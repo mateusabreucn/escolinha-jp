@@ -1,0 +1,385 @@
+# Escolinha JP — System Design (high-level spec)
+
+> **Status:** draft for review · **Date:** 2026-11-12 · **Owner:** Mateus (developer) · **Tech lead:** Claude
+> **Supersedes:** "Requisitos e Arquitetura v1.2" where they differ. Client decisions remain in `decisoes-reuniao-2026-11` (meeting notes).
+> **Data model:** `docs/database/schema.dbml` (v0.4).
+> **Milestone specs:** one per milestone in `docs/superpowers/specs/`, written before that milestone starts.
+
+Sections marked **[PROVISIONAL]** are agreed for now but expected to be revisited before or during their milestone.
+
+---
+
+## 1. Purpose and success criteria
+
+Escolinha JP is a social track-and-field foundation in Rio Verde-GO serving children, teenagers and adults. We deliver:
+
+1. A **public homepage** (`escolinhajp.com.br`).
+2. An **internal system** ("Hub Institucional", `app.escolinhajp.com.br`) for management, coaches, athletes and guardians.
+
+**Success means:**
+
+- 100% of the functional requirements in section 4 are delivered, in production, by **2026-12-20** (feature freeze **2026-12-16**).
+- Every protected API route has an automated denied-access test.
+- The two critical flows have E2E tests and pass in CI.
+- Backups run daily and a restore has been tested before real data is loaded.
+- The client has tested every milestone on staging (homologação).
+
+## 2. Constraints
+
+| Constraint | Detail |
+|---|---|
+| Team | Mateus is the only developer. Code is AI-generated; Mateus specifies, reviews, approves and deploys. Claude acts as tech lead (plans, specs, Linear). |
+| Time | Weekdays 19:00–21:30 (2.5 h), Saturdays 08:00–12:30 and 14:00–19:00 (9.5 h). About 124 h of human time until 2026-12-19. |
+| Language | Code, docs, commits, skills and agents in **English**. Everything the end user sees is in **Brazilian Portuguese**. |
+| Infra | One VPS (Hostinger KVM 2, 2 vCPU, 8 GB RAM), shared with Mateus's personal projects, isolated by containers. |
+| Volume | Hundreds of athletes. No distributed cache, no external queue. |
+| Legal | LGPD, with minors' data, health data and socioeconomic data. Data retained indefinitely (client decision, stated in the privacy terms). |
+
+## 3. Users and access model
+
+### 3.1 People, users and athletes
+
+One human is **one row in `people`** (name, CPF, birth date, sex, phone, address).
+
+| Concept | Table | Rule |
+|---|---|---|
+| Person | `people` | Identity data. CPF unique; required for athletes and guardians. |
+| Login | `users` | Optional, one per person. Email unique. Password argon2id. |
+| Athlete | `athletes` | Athletic data for a person (level, health, sizes, consent). |
+| Guardian | `athlete_guardians` | Links an athlete to a guardian **person**. Several per athlete, one primary. |
+| Coach | `coaches` | Coach profile for a user. |
+
+Examples:
+- A mother who is also an athlete is one person with an athlete record and guardian links. She has **one login** and a context switcher ("Minha área / Área da Maria").
+- A minor **may** have their own login (if they have an email) **and** is also managed by every linked guardian.
+
+### 3.2 Roles
+
+- **Stored roles** (`user_roles`): `admin`, `management`, `coach`. A user can hold several.
+- **Derived roles**: `athlete` (the user's person has an athlete record) and `guardian` (the person has guardian links). Never assigned by hand.
+
+| Role | Can |
+|---|---|
+| Admin | Everything, including users, roles, system settings and the audit report. |
+| Management | Enrollments, athletes, documents, events, inventory, feed, site content, settings, socioeconomic data. |
+| Coach | Groups, trainings, roll call, feedback replies, feed posts, competition results. |
+| Athlete | Own data, own trainings and feedback, events (RSVP), documents, justifications, feed (like, comment, vote). |
+| Guardian | Same as the athlete, for each linked athlete. |
+
+### 3.3 Permissions (RBAC + relationship rules)
+
+- One policy function, `can(user, action, resource)`, in `packages/shared`.
+- **Matrix:** role × resource × action.
+- **Relationship rules:** an athlete acts on themselves; a guardian on linked athletes; a coach on trainings, assignments and sessions they own or coach; management and admin on everything in their scope.
+- **The API is the authority** on every route. The front end only hides UI.
+- Each module owns its policy file; a registry discovers them (avoids a single shared file that every agent edits).
+- **Locked fields:** once registered, `cpf` and `birth_date` (drives the category) are editable only by admin and management.
+- **Sensitive data tiers:**
+
+| Data | Who sees | Who edits |
+|---|---|---|
+| Socioeconomic | The athlete, linked guardians, management, admin. Never coaches. | The athlete, linked guardians, management, admin |
+| Health (blood type, allergies, medical notes) | The athlete, linked guardians, coaches of the athlete's groups/trainings, management, admin | The athlete, linked guardians, management, admin |
+| Documents | The athlete, linked guardians, management, admin | Upload: athlete, guardians, management. Review: management, admin |
+
+### 3.4 Audit
+
+- A service-layer helper writes `audit_logs` for: athlete and person data, guardian links, documents, roles and permissions, attendance edits, enrollment decisions.
+- Each entry: actor user, action, entity, entity id, before/after diff, IP, timestamp.
+- **Sensitive fields** (health, socioeconomic) are logged as "fields changed" **without values**.
+- The table is **append-only**: the application's database role has no `UPDATE` or `DELETE` on it.
+- **"Relatório de auditoria"** page: admin only, filters (user, entity, action, date range), CSV export.
+
+## 4. Functional scope
+
+### 4.1 Access
+Login (email and password), invite by email, password reset (single-use expiring tokens), roles, context switcher, sessions with revocation, rate limiting, audit report.
+
+### 4.2 Enrollment
+- Public form at an undisclosed URL (management shares it). No link generation by the system.
+- Every enrollment enters an approval queue (`pending → in_review → approved | rejected`). No vacancy limit or waiting list.
+- Current students enroll through the same form the first time.
+- On approval, one transaction creates the person, the athlete and guardian links, **matching existing people by CPF** first (no duplicates). Invites are sent to guardians, to adult athletes, and to minors who gave their own email.
+- Anti-spam: rate limit on the endpoint; captcha decided during M4.
+
+### 4.3 Athletes
+Full profile (personal, health, sizes, school, image consent), several modalities (with history), one technical level (with history), category **computed** from birth year (CBAt rule, never stored), guardians, socioeconomic data, history tab (from the audit log).
+
+### 4.4 Documents
+"Digital folder" per athlete. Document types configured with a requirement (`enrollment`, `competition`, `optional`), minors-only flag and validity. Management approves or requests resubmission. Resubmission creates a **new version**; nothing is deleted.
+
+### 4.5 Groups and trainings [PROVISIONAL]
+- A **group** is a roster managed by coaches (`group_members` with join and leave dates). Recommended level, modalities and category are **hints**; coaches can add anyone. A "suggest members" helper lists matching athletes not yet in the group.
+- A group can have several coaches (lead or assistant).
+- A **training** is content: prescribed (blocks → items) or a PDF.
+- A **training assignment** says who and when: a group **or** a single athlete, with date, start/end time and location. One training can have many assignments (Group X Monday, Group C Wednesday).
+- **Exclusions:** an athlete can be excluded from a group's assignment.
+- **Customize for one athlete:** clones the training, assigns the clone to that athlete, and excludes them from the group assignment.
+- **Duplicate** copies a training for reuse (e.g., next week).
+- **Who sees what:** an athlete sees every assignment that reaches them (via their groups on that date, minus exclusions, plus individual assignments), in a weekly view.
+- **Feedback:** one per athlete per assignment (completed, effort 1–10, mood, pain, comment). Items flagged `records_result` collect one result per repetition.
+- **Who edits:** any coach creates trainings; a coach edits only their own; management edits any.
+- Trainer–athlete chat on feedback: out of scope unless decided during M5.
+
+### 4.6 Attendance [PROVISIONAL]
+- Each training assignment is a **session**; each event that counts for attendance is also a session.
+- When roll call opens, the expected list is computed once and **frozen** (group roster on that date minus exclusions, or the individual athlete, or the event's convoked athletes who did not answer "no").
+- Statuses: `present`, `absent`, `excused`; empty means not taken. "Mark all present" on mobile.
+- Who marks: the assignment's coach, the group's coaches, management. Later edits are allowed and audited.
+- **Daily frequency (derived):** expected if the athlete has at least one session that day; present if present in at least one; excused only if every non-present session is excused.
+- **Monthly %** = present days ÷ (expected days − excused days).
+- **Justification:** athlete, guardian or coach, optional attachment, allowed after the fact, audited. Excused does not count as an absence.
+- **Weekly email** (Mondays): athletes below the threshold (default 60%) in the current month, with at least N expected days (default 3). Recipients from `notification_subscriptions` (default: management) until the client decides.
+
+### 4.7 Calendar and competitions
+- Events: external competition, foundation event, meeting, uniform delivery, other.
+- **Convocation:** pick groups and/or athletes; each becomes an `event_participation` with RSVP.
+- Convocation checklist: RSVP, competition documents, travel authorization status.
+- **Travel authorization:** event can require it and provide a template; athlete or guardian uploads the signed term; management approves or requests resubmission.
+- **Results:** per participation and discipline: mark as typed, normalized value (ms for time, mm for distance/height), position, medal. Each discipline defines its measurement and whether lower or higher is better.
+- **Personal records:** a database view, best competition mark per athlete per discipline. Training results feed per-exercise progress charts, not official records.
+- A single agenda shows trainings and events to athletes and guardians.
+
+### 4.8 Feed
+- Management and coaches publish: notice, news, achievement, poll.
+- Targets: everyone, a role, groups, or individual athletes. Guardians see posts aimed at their athletes.
+- Pin, mark important, publish on the homepage.
+- Everyone likes and comments; comments are soft-deleted (author or management).
+- Polls: single or multiple choice, closing date, one vote set per user.
+- Text: limited Markdown, sanitized on render.
+- Publishing publicly requires management and a mandatory image-authorization confirmation; public images are copied to the public bucket.
+
+### 4.9 Inventory and uniforms
+- Items → size variants → quantity. Quantity changes **only** through stock movements in a transaction; a database check keeps it ≥ 0. Movements are append-only.
+- Low-stock list (below the item's minimum).
+- Uniforms are **loans only**: delivery = "out" movement + loan; return = "return" movement. No due date (client undecided).
+- Management and admin only.
+
+### 4.10 Public site
+Home, about, modalities, contact, news (public posts), upcoming events (events marked for the website), banners, quick links, privacy policy, terms. Banners and quick links managed in the panel. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
+
+### 4.11 Settings
+No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold. Management and admin edit. Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
+
+### 4.12 Out of scope
+- **Never:** native app (the panel is a PWA), payments and fees, enrollment link generation.
+- **Not in this delivery:** push and WhatsApp notifications, trainer–athlete chat (unless decided in M5), read receipts on posts.
+
+## 5. Architecture
+
+### 5.1 Repository (pnpm monorepo + Turborepo)
+
+```
+apps/api/                Fastify + Drizzle, one folder per domain module
+apps/web/                Panel: React + Vite, PWA, static build
+apps/site/               Homepage: Next.js
+packages/shared/         Zod schemas, permission matrix, pure rules (category, mark parsing, attendance %)
+packages/api-client/     GENERATED from openapi.json (never edited by hand)
+packages/design-tokens/  Theme tokens (CSS variables) shared by web and site
+deploy/                  Compose files, Caddy snippets, deploy and backup scripts
+docs/adr/                Architecture decisions, one per file
+docs/database/           DBML (design reference)
+docs/superpowers/specs/  Specs (system + one per milestone)
+docs/superpowers/plans/  Implementation plans
+.agents/                 Project skills and subagents (source); symlinked into tool-specific folders
+AGENTS.md                Single source of agent rules (short); CLAUDE.md points to it
+```
+
+### 5.2 Runtime
+
+```
+Browser
+ ├── escolinhajp.com.br       → site container (Next.js)
+ └── app.escolinhajp.com.br   → web container (static panel)
+        └── /api               → api container (Fastify) → PostgreSQL (private network)
+                                                          → Cloudflare R2 (files)
+                                                          → Resend (email)
+Shared Caddy (only process on 80/443) routes by host.
+```
+
+- Panel and API share an origin: session cookie `httpOnly`, `Secure`, `SameSite=Strict`; no CORS.
+- The site reads `/api/public/*` (read-only) server-side; the API calls the site's revalidation endpoint when public content changes.
+- API modules: routes, service, repository and tests together. Permission checks in the service layer.
+- **Files:** uploads go through the API (size limit, type allowlist, content sniffing, server-generated keys) into a private R2 bucket. Downloads via short-lived signed URLs after a permission check. Only site images live in the public bucket.
+- **Background jobs:** a single-instance scheduler (`node-cron`) inside the API process triggers the weekly email; an outbox loop sends queued emails with retries (`email_outbox`, `FOR UPDATE SKIP LOCKED`).
+- Outside production, email is only sent to an allowlist of test addresses.
+
+### 5.3 API contract (contract-first, OpenAPI)
+
+1. Routes are declared with Zod schemas (`fastify-type-provider-zod`).
+2. `pnpm api:spec` writes `packages/api-client/openapi.json` (committed).
+3. `pnpm api:client` generates a typed client and TanStack Query hooks (`@hey-api/openapi-ts`).
+4. CI regenerates both and **fails on any difference**.
+5. Response schemas act as an allowlist: fields not in the schema never leave the server.
+
+Parallel flow: the backend agent lands route stubs + schemas first; the frontend agent builds against the generated client (MSW mocks fed by the spec) while the backend implements.
+
+### 5.4 Stack
+
+| Layer | Choice |
+|---|---|
+| Language / runtime | TypeScript (strict) on Node.js 24 LTS |
+| API | Fastify 5, Zod, Drizzle ORM, postgres.js, pino |
+| Database | PostgreSQL 18 |
+| Panel | React, Vite, React Router, TanStack Query, Tailwind CSS v4, shadcn/ui (Radix), react-hook-form, vite-plugin-pwa |
+| Site | Next.js (App Router), Tailwind CSS v4 |
+| Client generation | @hey-api/openapi-ts |
+| Tests | Vitest, Testcontainers (Postgres), MSW, Playwright |
+| Quality | ESLint (flat config) + typescript-eslint, Prettier, Conventional Commits (commitlint + lefthook) |
+| Security in CI | gitleaks, `pnpm audit` (high and above), Dependabot alerts |
+| Infra | Docker Compose, Caddy, GitHub Actions, GHCR images |
+| Services | Cloudflare (DNS, R2), Resend |
+
+Exact versions are pinned by the lockfile in M1.
+
+## 6. Environments, branches and deployment
+
+| Environment | Where | Data | Deployed from |
+|---|---|---|---|
+| Dev | Local containers | Seeded, disposable | — |
+| Staging (homologação) | VPS, `hml.<staging-domain>` and `app-hml.<staging-domain>` | **Synthetic only** | `staging` branch |
+| Production | VPS, `escolinhajp.com.br` and `app.escolinhajp.com.br` | Real | `prod` branch |
+
+Each environment has its own database, credentials and buckets. API integration tests use their own disposable Postgres.
+
+**Staging domain:** a domain Mateus owns (or Hostinger's free domain as fallback, provided DNS records can be edited). Hostnames use one level (`app-hml.`) so they stay compatible with Cloudflare's free certificate if proxying is enabled later. M1 uses DNS-only records so Caddy obtains certificates directly.
+
+**Branches:**
+- `dev` is the default branch. All PRs merge here. CI only; no deployment.
+- `staging` is advanced **fast-forward only** from `dev` by a "promote" workflow, when Mateus decides (typically at a milestone's end). Push to `staging` deploys to staging.
+- `prod` is advanced fast-forward only from `staging` after the client tests. Push to `prod` runs a backup, then deploys to production.
+- No direct commits to `staging` or `prod`. Hotfixes go to `dev` and are promoted.
+
+**Deploy:** CI builds images (tagged by commit SHA) and pushes to GHCR, then connects over SSH as a dedicated `deploy` user whose key can only run one script (`authorized_keys` forced command). The script pulls images, runs migrations, restarts the stack and checks health. The `deploy` user has no general `sudo` or Docker group membership; a single `sudoers` rule allows that one script.
+
+**Capacity:** every container has memory and CPU limits so no project can starve the others. Re-evaluate a separate production VPS before real data is loaded (M10).
+
+**Backups:** daily encrypted `pg_dump` (age) to a separate R2 bucket; retention 7 daily, 4 weekly, 12 monthly via prefix lifecycle rules; weekly VPS snapshot; documented restore, tested in M1 (staging) and M10 (production).
+
+**Observability:** structured logs (pino) with rotation, `/api/health`, Docker healthchecks, external uptime monitor.
+
+## 7. Non-functional requirements
+
+- **LGPD:** image consent per athlete; health and socioeconomic data restricted (3.3); audit; privacy terms reviewed by the client; indefinite retention stated in the terms.
+- **Security:** sessions as in 5.2, hashed session tokens in the database, expiry and revocation; argon2id; Zod on every input; parameterized queries only; upload checks; rate limits on login, reset and enrollment; CSP, HSTS and related headers; secrets only in environment variables; `securitymaxxing:diff` on sensitive PRs and `securitymaxxing:ship-check` before go-live.
+- **Mobile-first:** designed at 360 px first; touch targets ≥ 44 px; roll call and feedback optimized for one-hand use; Playwright runs a mobile viewport by default.
+- **Accessibility:** WCAG 2.1 AA as the target for the panel's core flows.
+- **Maintainability:** catalogs editable without code (4.11).
+
+## 8. Development process
+
+### 8.1 Spec-driven and test-driven
+
+1. **Milestone spec** (Claude writes, Mateus approves **once per milestone**).
+2. **Plan** (`superpowers:writing-plans`) → **Linear issues**.
+3. Per issue: tests written first from the acceptance criteria (red), implementation (green), refactor.
+4. PR → CI green → review → merge to `dev`.
+5. Milestone end: promote to staging, demo, client tests.
+
+### 8.2 Linear issue = work order
+
+Every issue starts with:
+
+- **Recommended model** and why (strongest model for permissions, security and complex domain logic; standard model for CRUD slices and UI; light model for mechanical work).
+- **Parallel-safe:** yes/no. **Blocked by:** issue IDs.
+- **Spec reference.**
+- **Acceptance criteria** and **test plan**.
+- **Skills to load** (explicit list).
+- **Files/modules touched.**
+- **Security level:** normal or sensitive (sensitive triggers the security review).
+
+The agent's first step (`task-intake` skill) is to read the whole issue, confirm its model fits the recommendation (otherwise stop and tell Mateus), and load only the listed skills.
+
+### 8.3 Parallel agents
+
+- Any number of agents may run in parallel, but **never on the same issue or the same files**. Claude checks file overlap when planning.
+- **Ownership:** the backend agent owns the schema, migrations, `packages/shared` and the API contract. The frontend agent edits only `apps/web`, `apps/site` and `packages/design-tokens`, and never touches the schema.
+- **One schema change at a time.** Schema changes land in their own small PR, merged first.
+- Generated files are never merged by hand: rebase, regenerate, commit.
+- Merges are one at a time; the next PR rebases on `dev` and reruns CI.
+- Practical limit: Mateus's review capacity (about 2–3 PRs per weekday evening).
+
+### 8.4 Reviews
+
+- The reviewer subagent runs once per PR (not per commit), using a different model from the implementer when practical.
+- `securitymaxxing:diff` runs only on issues marked sensitive.
+- PRs are small, one per Linear issue, branch named with the issue ID (`dev-123-short-slug`).
+
+### 8.5 Agents and skills (built in M2)
+
+- `AGENTS.md`: short rules and an index. `CLAUDE.md` points to it.
+- Skills live in `.agents/skills/`, symlinked to `.claude/skills/` and to other tools' paths. They build on the Superpowers skills and on installed skills (`design-taste-frontend`, `responsive-design`, `securitymaxxing`).
+- Planned skills: `task-intake`, `commit-and-pr`, `api-route-and-contract`, `api-module-structure`, `web-feature-structure` (mobile-first), `permissions-rbac`, `testing-conventions`, `ui-language-ptbr`, `review-checklist`, `security-checklist`.
+- Subagents: read-only `reviewer`; `backend-implementer` and `frontend-implementer`, scoped to their folders, used only for parallel runs.
+- A skill router is deferred until usage shows a need.
+
+### 8.6 Testing
+
+- **Unit (Vitest):** category calculation, mark parsing and normalization, attendance computations, permission matrix.
+- **API integration (Vitest + Testcontainers):** every route against a real Postgres, including a denied-access test for every protected route.
+- **E2E (Playwright, mobile viewport):** (1) enrollment → approval → first login; (2) coach creates a training → roll call → athlete sends feedback.
+- **CI gates:** lint, typecheck, unit, integration, E2E, OpenAPI sync check, gitleaks, `pnpm audit`.
+
+## 9. Milestones and schedule
+
+Each milestone is a Linear project milestone made of vertical slices (API + panel + tests together).
+
+| # | Milestone | Dates | Human hours | Contents |
+|---|---|---|---|---|
+| M1 | Foundation | Thu 11-12 – Fri 11-13 | 5 (shared with M2) | Accounts and services, monorepo, tooling, CI/CD, staging deploy, design system v0, backups |
+| M2 | Agents | Fri 11-13 | (above) | `AGENTS.md`, `CLAUDE.md`, skills, subagents, Linear issue template |
+| M3 | Identity & Access | Sat 11-14 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, file uploads, email outbox, context switcher |
+| M4 | Enrollment & Athletes | Sun 11-15 – Fri 11-20 | 12.5 | Catalogs (categories, levels, modalities, document types), public form, approval queue, athlete profile, guardians, socioeconomic, documents |
+| M5 | Groups & Trainings | Sat 11-21 – Fri 11-27 | 22 | Groups, rosters, trainings, assignments, exclusions, feedback with partials |
+| M6 | Attendance | Sat 11-28 – Fri 12-04 | 22 (shared with M7) | Sessions, roll call, justification, daily/monthly frequency, report, weekly email |
+| M7 | Calendar & Competitions | Sat 11-28 – Fri 12-04 | (above) | Events, convocations, RSVP, results, personal records, travel authorization, agenda |
+| M8 | Community & Inventory | Sat 12-05 – Fri 12-11 | 22 (shared with M9) | Feed, polls, inventory, uniform loans |
+| M9 | Public Site | Sat 12-05 – Fri 12-11 | (above) | Homepage, branding, news, events, banners, quick links, SEO, legal pages |
+| M10 | Hardening & Delivery | Sat 12-12 – Sat 12-19 | 31.5 | Spillover (until freeze 12-16), security and LGPD review, production setup, data load, restore drill, manuals, final report, training |
+
+Overflow rule: Sunday absorbs a missed Saturday target; the next milestone starts after it. **Critical path:** M1 → M3 → M4 → M5 → M6.
+
+The **branding** issue (apply logo and palette to the tokens) is scheduled as soon as the logo arrives, ideally before the first client demo (end of M4).
+
+## 10. Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| No schedule slack; M3 in one day; M6+M7 in one week | Delivery slips | Specs and plans ready before each slot; parallel agents; Sunday overflow; Dec 12–16 buffer |
+| Client dependencies (logo, domain transfer, document list, prefecture model) | M9 and go-live blocked | Placeholders and configurable catalogs; Hostinger domain as fallback; chase pending items weekly |
+| Groups/attendance model not confirmed by client | Rework in M5–M6 | Marked provisional; validate with the client before M5 starts |
+| Review volume for one person | Defects reach staging | Per-milestone approval, small PRs, CI gates, reviewer subagent |
+| Shared VPS (blast radius, capacity) | Outage affects the client | Container limits, isolated networks, backups, re-evaluate before real data |
+
+## 11. Open items
+
+**Client:** document list (enrollment × competition); logo in vector; prefecture socioeconomic model; validation of groups/attendance model; travel authorization template; domain transfer; weekly-email recipients; uniform return deadline (if any).
+
+**During implementation:** captcha on enrollment (M4); trainer–athlete chat (M5); whether event types, stock movement reasons and guardian relationships become editable (default: fixed enums).
+
+## 12. Decision log (brainstorming, 2026-11-12)
+
+| # | Decision |
+|---|---|
+| D1 | Superpowers workflow; project skills layered on top. Specs in `docs/superpowers/specs/`. |
+| D2 | Claude is the tech lead and owns the plan and Linear. |
+| D3 | Milestones by deliverable (vertical slices), never by layer. M1 Foundation and M2 Agents are separate. |
+| D4 | Deadline is hard; all requirements delivered. |
+| D5 | Approval per milestone, not per task. |
+| D6 | API contract via Fastify + Zod → OpenAPI → generated client. |
+| D7 | Next.js for the site, Vite for the panel, in one monorepo; one container per app. |
+| D8 | `people` table; one login per person; context switcher; minors may log in and are also managed by guardians; several guardians, all with full access. |
+| D9 | Stored roles admin/management/coach; athlete and guardian derived. |
+| D10 | CPF unique and required for athletes; CPF and birth date locked after registration. |
+| D11 | Audit append-only, sensitive values redacted; admin-only audit report with export. |
+| D12 | Enum values in English with Portuguese labels in the UI. |
+| D13 | Audiences removed; groups are manual rosters with recommendations; trainings attach to groups or athletes via assignments [provisional]. |
+| D14 | Attendance per athlete per session; daily frequency derived [provisional]. |
+| D15 | Personal records from competition results with typed metrics; disciplines define measurement and direction. |
+| D16 | Cron triggers jobs; outbox only for email delivery and retries. |
+| D17 | Branches `dev` → `staging` → `prod`, fast-forward promotions. |
+| D18 | Parallel agents allowed on disjoint files; backend owns schema and contract. |
+| D19 | Design system v0 in M1; branding applied when the logo arrives. |
+| D20 | Dedicated restricted `deploy` user; per-container resource limits. |
+| D21 | Daily encrypted backups from M1. |
+| D22 | `post_views` dropped. |

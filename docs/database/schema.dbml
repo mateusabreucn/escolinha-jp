@@ -1,0 +1,930 @@
+// Escolinha JP — Data model (v0.4 · 2026-11-12)
+// Database: PostgreSQL · ORM: Drizzle
+//
+// Conventions:
+// - ids are uuid (except audit_logs and foundation_settings); created_at/updated_at on every table (omitted below where they add nothing).
+// - Enum VALUES are English; the UI shows Portuguese labels.
+// - Files always go through `files`.
+// - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
+// - [PROVISIONAL] = agreed for now, expected to be revisited (groups, trainings, attendance).
+//
+// Changes from v0.3:
+// - NEW `people`: one row per human. `users` keeps only login data; `athletes` keeps only athletic data.
+// - REMOVED `guardians`: `athlete_guardians` links an athlete to a guardian person.
+// - `role` enum now holds stored roles only (admin, management, coach). athlete/guardian are derived.
+// - REMOVED audiences (audiences, audience_modalities, audience_levels, audience_categories, audience_groups, audience_athletes).
+// - Groups are manual rosters (`group_members`) with recommendations; `group_schedules` removed.
+// - Trainings are content; `training_assignments` (group OR athlete + date/time) replace `training_dates`.
+// - Feedback is per assignment; sessions come from assignments or events.
+// - Events: convocation is the list of `event_participations` (no audience).
+// - Posts target roles, groups or athletes via target tables; `post_views` removed.
+// - `disciplines` gain measurement and direction; results store normalized values.
+// - Enum values translated to English (guardian_relationship, etc.).
+
+Project escolinha_jp {
+  database_type: 'PostgreSQL'
+  Note: 'Hub Institucional + Homepage — Escolinha JP'
+}
+
+// ───────────────────────── ENUMS ─────────────────────────
+
+Enum role {
+  admin
+  management
+  coach
+}
+Enum user_status {
+  invited
+  active
+  inactive
+}
+Enum token_type {
+  invite
+  password_reset
+}
+Enum sex {
+  female
+  male
+}
+Enum athlete_status {
+  active
+  on_leave
+  inactive
+}
+Enum guardian_relationship {
+  mother
+  father
+  grandparent
+  uncle_aunt
+  sibling
+  legal_guardian
+  other
+}
+Enum enrollment_status {
+  pending
+  in_review
+  approved
+  rejected
+}
+Enum document_requirement {
+  enrollment
+  competition
+  optional
+}
+Enum document_status {
+  pending
+  approved
+  resubmit_requested
+}
+Enum group_coach_role {
+  lead
+  assistant
+}
+Enum training_mode {
+  prescribed
+  pdf
+}
+Enum block_kind {
+  warmup
+  drills
+  main
+  cooldown
+}
+Enum mood {
+  exhausted
+  ok
+  good
+  great
+}
+Enum attendance_status {
+  present
+  absent
+  excused
+}
+Enum event_type {
+  external_competition
+  foundation_event
+  meeting
+  uniform_delivery
+  other
+}
+Enum rsvp {
+  pending
+  yes
+  no
+}
+Enum measurement {
+  time
+  distance
+  height
+  points
+}
+Enum better_direction {
+  lower
+  higher
+}
+Enum medal {
+  gold
+  silver
+  bronze
+}
+Enum post_type {
+  notice
+  news
+  achievement
+  poll
+}
+Enum post_audience {
+  everyone
+  targeted [note: 'use post_target_roles / post_target_groups / post_target_athletes']
+}
+Enum target_role {
+  athletes
+  guardians
+  coaches
+  management
+}
+Enum movement_direction {
+  in
+  out
+}
+Enum movement_reason {
+  donation
+  purchase
+  sponsor
+  loan
+  return
+  loss
+}
+Enum loan_status {
+  with_athlete
+  returned
+}
+Enum email_status {
+  queued
+  sent
+  failed
+}
+
+// ─────────────────── PEOPLE, ACCESS AND AUDIT ───────────────────
+
+Table people {
+  id uuid [pk]
+  full_name varchar [not null]
+  cpf varchar(11) [unique, note: 'digits only; required for athletes and guardians (app rule); locked after registration']
+  rg varchar
+  birth_date date [note: 'required for athletes; locked after registration (drives category)']
+  sex sex
+  phone varchar
+  contact_email varchar [note: 'contact only; login email lives in users']
+  address_zip varchar
+  address_street varchar
+  address_number varchar
+  address_complement varchar
+  address_district varchar
+  address_city varchar
+  address_state char(2)
+  photo_file_id uuid [ref: > files.id]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz [note: 'soft delete']
+  Note: 'One row per human. A guardian who is also an athlete is ONE person.'
+}
+
+Table users {
+  id uuid [pk]
+  person_id uuid [unique, not null, ref: - people.id]
+  email varchar [unique, not null, note: 'login; stored lower-case']
+  password_hash varchar [note: 'argon2id; null while invited']
+  status user_status [not null, default: 'invited']
+  last_login_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table user_roles {
+  user_id uuid [ref: > users.id]
+  role role
+  granted_by uuid [ref: > users.id]
+  granted_at timestamptz [not null]
+  indexes {
+    (user_id, role) [pk]
+  }
+  Note: 'Stored roles only. athlete = person has an athletes row; guardian = person has athlete_guardians rows.'
+}
+
+Table auth_sessions {
+  id uuid [pk]
+  user_id uuid [ref: > users.id, not null]
+  token_hash varchar [unique, not null, note: 'sha-256 of the random cookie token']
+  ip inet
+  user_agent varchar
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table user_tokens {
+  id uuid [pk]
+  user_id uuid [ref: > users.id, not null]
+  type token_type [not null]
+  token_hash varchar [unique, not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table audit_logs {
+  id bigserial [pk]
+  actor_user_id uuid [ref: > users.id]
+  action varchar [not null, note: 'e.g. athlete.update, document.approve, role.grant']
+  entity varchar [not null]
+  entity_id uuid
+  changes jsonb [note: 'before/after diff; sensitive fields (health, socioeconomic) list field names only, no values']
+  ip inet
+  created_at timestamptz [not null]
+  indexes {
+    (entity, entity_id)
+    actor_user_id
+    created_at
+  }
+  Note: 'APPEND-ONLY: the app DB role has no UPDATE/DELETE. Feeds the athlete History tab and the admin-only "Relatório de auditoria".'
+}
+
+Table files {
+  id uuid [pk]
+  storage_key varchar [unique, not null, note: 'key in the bucket']
+  bucket varchar [not null, note: 'private files bucket or public site bucket']
+  original_name varchar [not null]
+  mime_type varchar [not null, note: 'detected from content, not trusted from the client']
+  size_bytes int [not null]
+  sha256 varchar
+  uploaded_by uuid [ref: > users.id]
+  is_public boolean [not null, default: false, note: 'true only for site images (banners, public posts)']
+  created_at timestamptz [not null]
+}
+
+Table email_outbox {
+  id uuid [pk]
+  to_email varchar [not null]
+  template varchar [not null, note: 'invite, password_reset, low_attendance_weekly, ...']
+  payload jsonb
+  status email_status [not null, default: 'queued']
+  attempts int [not null, default: 0]
+  next_attempt_at timestamptz
+  sent_at timestamptz
+  error text
+  created_at timestamptz [not null]
+  Note: 'Worker picks rows with FOR UPDATE SKIP LOCKED. Outside production, only allowlisted addresses are sent.'
+}
+
+Table notification_subscriptions {
+  user_id uuid [ref: > users.id]
+  kind varchar [note: 'low_attendance_weekly, new_enrollment, ...']
+  indexes {
+    (user_id, kind) [pk]
+  }
+  Note: 'Recipients of the weekly low-attendance email (client undecided; default: management)'
+}
+
+// ─────────────────── SETTINGS (CATALOGS) ───────────────────
+
+Table categories {
+  id uuid [pk]
+  name varchar [not null, note: 'Iniciação, Sub-14, Sub-16, Sub-18, Sub-20, Sub-23, Adulto']
+  age_min int [note: 'age in the year = reference year − birth year (CBAt)']
+  age_max int
+  position int [not null]
+  active boolean [not null, default: true]
+  Note: 'An athlete category is COMPUTED, never stored.'
+}
+
+Table technical_levels {
+  id uuid [pk]
+  name varchar [not null, note: 'Iniciante, Intermediário, Avançado, Alto Rendimento']
+  position int [not null]
+  active boolean [not null, default: true]
+}
+
+Table modalities {
+  id uuid [pk]
+  parent_id uuid [ref: > modalities.id, note: 'null = parent (Corrida, Campo). Max depth 2.']
+  name varchar [not null, note: 'Fundo, Meio-fundo, Velocidade, Saltos, Arremessos...']
+  active boolean [not null, default: true]
+}
+
+Table disciplines {
+  id uuid [pk]
+  modality_id uuid [ref: > modalities.id, not null]
+  name varchar [not null, note: '100 m, 800 m, salto em distância...']
+  measurement measurement [not null]
+  better better_direction [not null, note: 'time → lower; distance/height → higher']
+  active boolean [not null, default: true]
+}
+
+Table document_types {
+  id uuid [pk]
+  code varchar [unique]
+  name varchar [not null]
+  requirement document_requirement [not null]
+  minors_only boolean [not null, default: false]
+  validity_months int [note: 'null = never expires']
+  active boolean [not null, default: true]
+  Note: 'Final list comes from the client.'
+}
+
+Table locations {
+  id uuid [pk]
+  name varchar [not null]
+  address varchar
+  active boolean [not null, default: true]
+}
+
+Table foundation_settings {
+  id int [pk, note: 'single row (id = 1)']
+  name varchar
+  cnpj varchar
+  address varchar
+  phone varchar
+  email varchar
+  logo_file_id uuid [ref: > files.id]
+  low_attendance_threshold int [not null, default: 60, note: '%']
+  low_attendance_min_days int [not null, default: 3, note: 'minimum expected days in the month before an athlete can be flagged']
+}
+
+// ─────────────────── ATHLETES AND ENROLLMENT ───────────────────
+
+Table athletes {
+  id uuid [pk]
+  person_id uuid [unique, not null, ref: - people.id]
+  registration_number int [unique, not null, note: 'displayed as #001']
+  school_name varchar
+  school_grade varchar
+  technical_level_id uuid [ref: > technical_levels.id, note: 'one level per athlete']
+  blood_type varchar [note: 'health tier']
+  allergies text [note: 'health tier']
+  medical_notes text [note: 'health tier']
+  emergency_contact_name varchar
+  emergency_contact_phone varchar
+  shirt_size varchar
+  shorts_size varchar
+  shoe_size int
+  image_consent boolean [not null, default: false]
+  image_consent_at timestamptz
+  status athlete_status [not null, default: 'active']
+  enrolled_at date [not null]
+  left_at date
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table athlete_modalities {
+  id uuid [pk]
+  athlete_id uuid [ref: > athletes.id, not null]
+  modality_id uuid [ref: > modalities.id, not null]
+  started_at date [not null]
+  ended_at date [note: 'null = active; history kept']
+}
+
+Table athlete_level_history {
+  id uuid [pk]
+  athlete_id uuid [ref: > athletes.id, not null]
+  technical_level_id uuid [ref: > technical_levels.id, not null]
+  changed_at timestamptz [not null]
+  changed_by uuid [ref: > users.id]
+}
+
+Table athlete_socioeconomic {
+  athlete_id uuid [pk, ref: - athletes.id]
+  family_income_range varchar
+  household_size int
+  school_type varchar [note: 'public / private']
+  social_program boolean
+  extra jsonb [note: 'extra fields from the prefecture model']
+  updated_at timestamptz [not null]
+  Note: 'Visible to the athlete, linked guardians, management and admin. Never coaches. Exact fields pending the prefecture model.'
+}
+
+Table athlete_guardians {
+  athlete_id uuid [ref: > athletes.id]
+  guardian_person_id uuid [ref: > people.id]
+  relationship guardian_relationship [not null]
+  is_primary boolean [not null, default: false]
+  created_at timestamptz [not null]
+  indexes {
+    (athlete_id, guardian_person_id) [pk]
+  }
+  Note: 'Several guardians per athlete, all with full access. At most one primary per athlete (partial unique index).'
+}
+
+Table enrollments {
+  id uuid [pk]
+  protocol varchar [unique, not null, note: 'INS-2026-0043']
+  status enrollment_status [not null, default: 'pending']
+  form_data jsonb [not null, note: 'snapshot of the submitted form (validated by Zod), including guardians']
+  submitted_at timestamptz [not null]
+  submitted_ip inet
+  reviewed_by uuid [ref: > users.id]
+  reviewed_at timestamptz
+  rejection_reason text
+  athlete_id uuid [ref: - athletes.id, note: 'set on approval']
+  Note: 'Undisclosed URL shared by management. Approval matches existing people by CPF before creating new ones.'
+}
+
+Table athlete_documents {
+  id uuid [pk]
+  athlete_id uuid [ref: > athletes.id, not null]
+  enrollment_id uuid [ref: > enrollments.id]
+  event_participation_id uuid [ref: > event_participations.id, note: 'e.g. travel authorization']
+  document_type_id uuid [ref: > document_types.id, not null]
+  file_id uuid [ref: > files.id, not null]
+  version int [not null, default: 1]
+  status document_status [not null, default: 'pending']
+  expires_at date
+  uploaded_by uuid [ref: > users.id]
+  reviewed_by uuid [ref: > users.id]
+  reviewed_at timestamptz
+  review_note text
+  created_at timestamptz [not null]
+  Note: 'The digital folder. Resubmission creates a new version; nothing is deleted.'
+}
+
+// ─────────────────── GROUPS AND TRAININGS [PROVISIONAL] ───────────────────
+
+Table coaches {
+  id uuid [pk]
+  user_id uuid [unique, not null, ref: - users.id]
+  cref varchar
+  bio text
+}
+
+Table groups {
+  id uuid [pk]
+  name varchar [not null, note: 'e.g. "Grupo X — Meio-fundo"']
+  color varchar
+  recommended_level_id uuid [ref: > technical_levels.id, note: 'hint only']
+  recommended_category_id uuid [ref: > categories.id, note: 'hint only']
+  active boolean [not null, default: true]
+  created_by uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  Note: 'A roster managed by coaches. Recommendations drive the "suggest members" helper; they never restrict membership.'
+}
+
+Table group_recommended_modalities {
+  group_id uuid [ref: > groups.id]
+  modality_id uuid [ref: > modalities.id]
+  indexes {
+    (group_id, modality_id) [pk]
+  }
+}
+
+Table group_members {
+  id uuid [pk]
+  group_id uuid [ref: > groups.id, not null]
+  athlete_id uuid [ref: > athletes.id, not null]
+  joined_at date [not null]
+  left_at date [note: 'null = current member; history kept']
+  added_by uuid [ref: > users.id]
+  Note: 'At most one open membership per (group, athlete) (partial unique index where left_at is null).'
+}
+
+Table group_coaches {
+  group_id uuid [ref: > groups.id]
+  coach_id uuid [ref: > coaches.id]
+  role group_coach_role [not null, default: 'lead']
+  indexes {
+    (group_id, coach_id) [pk]
+  }
+}
+
+Table trainings {
+  id uuid [pk]
+  coach_id uuid [ref: > coaches.id, not null, note: 'owner']
+  title varchar [not null]
+  goal text
+  mode training_mode [not null]
+  pdf_file_id uuid [ref: > files.id]
+  notes text
+  source_training_id uuid [ref: > trainings.id, note: 'set when duplicated or customized for one athlete']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  Note: 'Content only. Who and when lives in training_assignments.'
+}
+
+Table training_assignments {
+  id uuid [pk]
+  training_id uuid [ref: > trainings.id, not null]
+  group_id uuid [ref: > groups.id]
+  athlete_id uuid [ref: > athletes.id]
+  date date [not null]
+  start_time time
+  end_time time
+  location_id uuid [ref: > locations.id]
+  created_by uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  Note: 'CHECK: exactly one of group_id / athlete_id. One training can have many assignments (Group X Mon, Group C Wed).'
+}
+
+Table training_assignment_exclusions {
+  assignment_id uuid [ref: > training_assignments.id]
+  athlete_id uuid [ref: > athletes.id]
+  reason varchar [note: 'e.g. customized individual training']
+  indexes {
+    (assignment_id, athlete_id) [pk]
+  }
+  Note: 'Removes one athlete from a group assignment (used by "customize for athlete").'
+}
+
+Table training_blocks {
+  id uuid [pk]
+  training_id uuid [ref: > trainings.id, not null]
+  kind block_kind [not null]
+  position int [not null]
+}
+
+Table training_items {
+  id uuid [pk]
+  block_id uuid [ref: > training_blocks.id, not null]
+  position int [not null]
+  exercise varchar [not null]
+  sets int
+  reps varchar
+  distance varchar
+  target varchar [note: 'target time/intensity, e.g. 32"']
+  rest varchar
+  notes text
+  records_result boolean [not null, default: false, note: 'athlete records each repetition']
+}
+
+Table training_feedbacks {
+  id uuid [pk]
+  assignment_id uuid [ref: > training_assignments.id, not null]
+  athlete_id uuid [ref: > athletes.id, not null]
+  completed boolean [not null]
+  rpe smallint [note: '1–10 (CHECK)']
+  mood mood
+  has_pain boolean
+  pain_location varchar
+  comment text
+  submitted_by uuid [ref: > users.id, note: 'athlete or guardian']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (assignment_id, athlete_id) [unique]
+  }
+}
+
+Table training_item_results {
+  id uuid [pk]
+  feedback_id uuid [ref: > training_feedbacks.id, not null]
+  item_id uuid [ref: > training_items.id, not null]
+  set_number int [not null, note: 'repetition 1 of 6, 2 of 6...']
+  result_text varchar [note: 'as typed: 31"8']
+  result_value numeric [note: 'normalized: ms for time, mm for distance']
+  notes text
+  indexes {
+    (feedback_id, item_id, set_number) [unique]
+  }
+}
+
+// ─────────────────── ATTENDANCE [PROVISIONAL] ───────────────────
+
+Table sessions {
+  id uuid [pk]
+  training_assignment_id uuid [unique, ref: - training_assignments.id]
+  event_id uuid [unique, ref: - events.id]
+  date date [not null]
+  start_time time
+  end_time time
+  location_id uuid [ref: > locations.id]
+  roll_call_opened_at timestamptz [note: 'expected list frozen at this moment']
+  roll_call_opened_by uuid [ref: > users.id]
+  cancelled_at timestamptz
+  Note: 'CHECK: exactly one of training_assignment_id / event_id. Daily and monthly frequency are DERIVED (views/queries), never stored.'
+}
+
+Table attendance_records {
+  id uuid [pk]
+  session_id uuid [ref: > sessions.id, not null]
+  athlete_id uuid [ref: > athletes.id, not null]
+  status attendance_status [note: 'null = not taken yet']
+  note text
+  marked_by uuid [ref: > users.id]
+  marked_at timestamptz
+  justification text
+  justification_file_id uuid [ref: > files.id, note: 'e.g. medical certificate']
+  justified_by uuid [ref: > users.id, note: 'athlete, guardian or coach']
+  justified_at timestamptz
+  indexes {
+    (session_id, athlete_id) [unique]
+  }
+  Note: 'Rows are created (frozen) when roll call opens. Excused does not count as absence.'
+}
+
+// ─────────────────── CALENDAR AND COMPETITIONS ───────────────────
+
+Table events {
+  id uuid [pk]
+  title varchar [not null]
+  type event_type [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz
+  location_text varchar
+  description text
+  banner_file_id uuid [ref: > files.id]
+  external_url varchar [note: 'external registration/regulation']
+  show_on_website boolean [not null, default: false]
+  counts_for_attendance boolean [not null, default: true]
+  requires_travel_authorization boolean [not null, default: false]
+  authorization_template_file_id uuid [ref: > files.id]
+  created_by uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table event_participations {
+  id uuid [pk]
+  event_id uuid [ref: > events.id, not null]
+  athlete_id uuid [ref: > athletes.id, not null]
+  rsvp rsvp [not null, default: 'pending']
+  rsvp_by uuid [ref: > users.id, note: 'athlete or guardian']
+  authorization_status document_status [note: 'null = not required']
+  convoked_by uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  indexes {
+    (event_id, athlete_id) [unique]
+  }
+  Note: 'The convocation list. Created by picking groups and/or athletes (resolved at that moment).'
+}
+
+Table participation_disciplines {
+  participation_id uuid [ref: > event_participations.id]
+  discipline_id uuid [ref: > disciplines.id]
+  indexes {
+    (participation_id, discipline_id) [pk]
+  }
+}
+
+Table competition_results {
+  id uuid [pk]
+  participation_id uuid [ref: > event_participations.id, not null]
+  discipline_id uuid [ref: > disciplines.id, not null]
+  mark_text varchar [note: 'as typed: 2:14.35 / 5,42 m']
+  mark_value numeric [note: 'normalized: ms (time), mm (distance/height), points']
+  position int
+  medal medal
+  recorded_by uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  Note: 'Personal records = VIEW: best mark_value per (athlete, discipline) using disciplines.better.'
+}
+
+// ─────────────────── FEED ───────────────────
+
+Table posts {
+  id uuid [pk]
+  author_id uuid [ref: > users.id, not null, note: 'management or coach only']
+  type post_type [not null]
+  content text [not null, note: 'limited Markdown, sanitized on render']
+  attachment_file_id uuid [ref: > files.id]
+  audience post_audience [not null, default: 'everyone']
+  pinned boolean [not null, default: false]
+  important boolean [not null, default: false]
+  is_public boolean [not null, default: false, note: 'shown on the homepage; requires image-authorization confirmation']
+  public_confirmed_by uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+}
+
+Table post_target_roles {
+  post_id uuid [ref: > posts.id]
+  role target_role
+  indexes {
+    (post_id, role) [pk]
+  }
+}
+
+Table post_target_groups {
+  post_id uuid [ref: > posts.id]
+  group_id uuid [ref: > groups.id]
+  indexes {
+    (post_id, group_id) [pk]
+  }
+}
+
+Table post_target_athletes {
+  post_id uuid [ref: > posts.id]
+  athlete_id uuid [ref: > athletes.id]
+  indexes {
+    (post_id, athlete_id) [pk]
+  }
+  Note: 'Guardians see posts targeted at their athletes.'
+}
+
+Table post_images {
+  post_id uuid [ref: > posts.id]
+  file_id uuid [ref: > files.id]
+  position int [not null]
+  indexes {
+    (post_id, file_id) [pk]
+  }
+}
+
+Table post_likes {
+  post_id uuid [ref: > posts.id]
+  user_id uuid [ref: > users.id]
+  created_at timestamptz [not null]
+  indexes {
+    (post_id, user_id) [pk]
+  }
+}
+
+Table post_comments {
+  id uuid [pk]
+  post_id uuid [ref: > posts.id, not null]
+  author_id uuid [ref: > users.id, not null]
+  content text [not null]
+  created_at timestamptz [not null]
+  deleted_at timestamptz [note: 'moderation']
+  deleted_by uuid [ref: > users.id]
+}
+
+Table polls {
+  post_id uuid [pk, ref: - posts.id]
+  question varchar [not null]
+  allow_multiple boolean [not null, default: false]
+  closes_at timestamptz
+}
+
+Table poll_options {
+  id uuid [pk]
+  post_id uuid [ref: > polls.post_id, not null]
+  label varchar [not null]
+  position int [not null]
+}
+
+Table poll_votes {
+  option_id uuid [ref: > poll_options.id]
+  user_id uuid [ref: > users.id]
+  voted_at timestamptz [not null]
+  indexes {
+    (option_id, user_id) [pk]
+  }
+  Note: 'One vote set per user per poll (single choice enforced in the service).'
+}
+
+// ─────────────────── INVENTORY AND UNIFORMS ───────────────────
+
+Table inventory_categories {
+  id uuid [pk]
+  name varchar [not null, note: 'e.g. Uniforme, Material de treino, Medalhas']
+  active boolean [not null, default: true]
+}
+
+Table inventory_items {
+  id uuid [pk]
+  name varchar [not null]
+  category_id uuid [ref: > inventory_categories.id, not null]
+  photo_file_id uuid [ref: > files.id]
+  min_stock int [not null, default: 0]
+  active boolean [not null, default: true]
+}
+
+Table inventory_variants {
+  id uuid [pk]
+  item_id uuid [ref: > inventory_items.id, not null]
+  size varchar [note: 'PP..GG, 10/12/14, numbers; null = one size']
+  quantity int [not null, default: 0, note: 'CHECK quantity >= 0; changed only by stock_movements in the same transaction']
+  indexes {
+    (item_id, size) [unique]
+  }
+}
+
+Table stock_movements {
+  id uuid [pk]
+  variant_id uuid [ref: > inventory_variants.id, not null]
+  direction movement_direction [not null]
+  reason movement_reason [not null]
+  quantity int [not null, note: 'CHECK > 0']
+  occurred_at timestamptz [not null]
+  by_user_id uuid [ref: > users.id]
+  athlete_id uuid [ref: > athletes.id]
+  note text
+  Note: 'Append-only.'
+}
+
+Table uniform_loans {
+  id uuid [pk]
+  athlete_id uuid [ref: > athletes.id, not null]
+  variant_id uuid [ref: > inventory_variants.id, not null]
+  delivered_at date [not null]
+  returned_at date
+  status loan_status [not null]
+  out_movement_id uuid [ref: - stock_movements.id]
+  return_movement_id uuid [ref: - stock_movements.id]
+  Note: 'Loans only. No due date (client undecided).'
+}
+
+// ─────────────────── SITE CONTENT ───────────────────
+
+Table banners {
+  id uuid [pk]
+  title varchar [not null]
+  subtitle varchar
+  image_file_id uuid [ref: > files.id, not null]
+  cta_label varchar
+  cta_url varchar
+  starts_at timestamptz
+  ends_at timestamptz
+  position int [not null]
+  active boolean [not null, default: true]
+}
+
+Table quick_links {
+  id uuid [pk]
+  label varchar [not null]
+  url varchar [not null]
+  icon varchar
+  position int [not null]
+  active boolean [not null, default: true]
+}
+
+// ─────────────────── DIAGRAM GROUPS ───────────────────
+
+TableGroup access {
+  people
+  users
+  user_roles
+  auth_sessions
+  user_tokens
+  audit_logs
+  files
+  email_outbox
+  notification_subscriptions
+}
+TableGroup settings {
+  categories
+  technical_levels
+  modalities
+  disciplines
+  document_types
+  locations
+  inventory_categories
+  foundation_settings
+}
+TableGroup athletes_enrollment {
+  athletes
+  athlete_modalities
+  athlete_level_history
+  athlete_socioeconomic
+  athlete_guardians
+  enrollments
+  athlete_documents
+}
+TableGroup groups_trainings {
+  coaches
+  groups
+  group_recommended_modalities
+  group_members
+  group_coaches
+  trainings
+  training_assignments
+  training_assignment_exclusions
+  training_blocks
+  training_items
+  training_feedbacks
+  training_item_results
+}
+TableGroup attendance {
+  sessions
+  attendance_records
+}
+TableGroup calendar {
+  events
+  event_participations
+  participation_disciplines
+  competition_results
+}
+TableGroup feed {
+  posts
+  post_target_roles
+  post_target_groups
+  post_target_athletes
+  post_images
+  post_likes
+  post_comments
+  polls
+  poll_options
+  poll_votes
+}
+TableGroup inventory {
+  inventory_items
+  inventory_variants
+  stock_movements
+  uniform_loans
+}
+TableGroup site {
+  banners
+  quick_links
+}
