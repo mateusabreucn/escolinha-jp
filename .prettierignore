@@ -4,3 +4,4 @@ dist
 packages/api-client/src/generated
 packages/api-client/openapi.json
 docs/database/schema.dbml
+docs
