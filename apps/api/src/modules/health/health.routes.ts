@@ -29,7 +29,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{ db: Db; version: string }> = 
     {
       schema: {
         tags: ['system'],
-        summary: 'Liveness and database check',
+        summary: 'Liveness and database check (stale probe)',
         response: { 200: healthResponseSchema, 503: healthResponseSchema },
       },
     },
