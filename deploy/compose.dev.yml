@@ -1,0 +1,19 @@
+name: escolinha-dev
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: escolinha
+      POSTGRES_PASSWORD: escolinha
+      POSTGRES_DB: escolinha
+    ports:
+      - '54329:5432'
+    volumes:
+      - pgdata-dev:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U escolinha']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  pgdata-dev:

@@ -30,6 +30,8 @@ pnpm install        # also installs git hooks (lefthook)
 | `pnpm test:integration` | API integration tests (needs Docker)     |
 | `pnpm format`           | Prettier                                 |
 
+Local database for development: `docker compose -f deploy/compose.dev.yml up -d --wait` (Postgres on host port **54329**, to avoid clashing with other local databases), then `cp .env.example apps/api/.env`, `pnpm --filter @escolinha/api db:migrate` and `db:seed`.
+
 Commits must follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced by commitlint).
 
 ## Repository layout
