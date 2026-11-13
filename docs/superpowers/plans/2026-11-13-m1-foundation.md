@@ -123,7 +123,7 @@ Labels: `opus`, `api`, `db`, `agent-ready`. Covers spec P1, P2. Backend agent ow
 - Produces:
   - `loadConfig(env: NodeJS.ProcessEnv): AppConfig` — throws `ConfigError` whose message lists every invalid variable. `AppConfig = { appEnv: 'development' | 'test' | 'staging' | 'production'; host: string; port: number; databaseUrl: string; logLevel: 'fatal'|'error'|'warn'|'info'|'debug'|'trace'; appVersion: string }`. Env names: `APP_ENV`, `HOST` (default `0.0.0.0`), `PORT` (default `3000`), `DATABASE_URL` (required, `postgres://` URL), `LOG_LEVEL` (default `info`), `APP_VERSION` (default `dev`).
   - `createDb(databaseUrl: string): { db: Db; close(): Promise<void> }`.
-  - `buildApp(deps: { config: AppConfig; db: Db; logger?: boolean }): Promise<FastifyInstance>` — registers helmet, Zod type provider, swagger (title "Escolinha JP API", version from `appVersion`), and modules under prefix `/api`. Does not listen.
+  - `buildApp(deps: { config: AppConfig; db: Db; logger?: boolean }): Promise<FastifyInstance>` — registers helmet, Zod type provider, OpenAPI via `@fastify/swagger` (title "Escolinha JP API", version from `appVersion`) and docs UI via `@scalar/fastify-api-reference` at `/api/docs` (enabled outside production), and modules under prefix `/api`. Does not listen.
   - Route `GET /api/health` → `200 { status: 'ok', db: 'ok', version }` or `503 { status: 'error', db: 'error', version }`; Zod response schemas for both; DB probe `select 1` with a 2 s timeout.
   - `startTestDatabase(): Promise<{ url: string; stop(): Promise<void> }>` — Testcontainers `postgres:18-alpine`, runs migrations before returning.
   - Scripts: `dev` (tsx watch), `build` (tsc → `dist`), `start` (`node dist/server.js`), `db:generate`, `db:migrate` (`node dist/db/migrate.js` in containers, `tsx src/db/migrate.ts` locally), `db:seed`, `test` (unit), `test:integration` (`*.int.test.ts`).
@@ -143,7 +143,7 @@ Labels: `opus`, `api`, `db`, `agent-ready`. Covers spec P1, P2. Backend agent ow
   - migrations created `foundation_settings`; running `seed` twice leaves exactly one row.
 - [ ] **Step 7: Run** `pnpm --filter @escolinha/api test:integration` → FAIL.
 - [ ] **Step 8: Implement** `createDb`, `buildApp`, health module, `migrate.ts` (drizzle `migrate()` then exit). Log with pino; never log `DATABASE_URL`.
-- [ ] **Step 9: Run** → PASS. Manual: `docker compose -f deploy/compose.dev.yml up -d && pnpm --filter @escolinha/api db:migrate && pnpm --filter @escolinha/api dev`, then `curl localhost:3000/api/health` → `{"status":"ok",...}`; `curl localhost:3000/api/docs/json` returns the OpenAPI document.
+- [ ] **Step 9: Run** → PASS. Manual: `docker compose -f deploy/compose.dev.yml up -d && pnpm --filter @escolinha/api db:migrate && pnpm --filter @escolinha/api dev`, then `curl localhost:3000/api/health` → `{"status":"ok",...}`; `curl localhost:3000/api/openapi.json` returns the OpenAPI document and `/api/docs` shows Scalar.
 - [ ] **Step 10: Commit** `feat(api): fastify skeleton with config, drizzle and health check`.
 
 ---
