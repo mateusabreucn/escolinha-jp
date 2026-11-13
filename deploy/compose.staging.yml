@@ -1,0 +1,82 @@
+# Staging stack. Run by deploy.sh from /opt/escolinha/staging (compose file + .env side by side).
+# No ports are published: the shared Caddy reaches the services over the external `proxy` network.
+name: escolinha-staging
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '3' }
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: escolinha
+      POSTGRES_DB: escolinha
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U escolinha -d escolinha']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  migrate:
+    image: ghcr.io/mateusabreucn/escolinha-api:${IMAGE_TAG:?set IMAGE_TAG}
+    profiles: ['migrate']
+    command: ['node', 'dist/db/migrate.js']
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+    mem_limit: 256m
+    cpus: 0.5
+
+  api:
+    <<: *defaults
+    image: ghcr.io/mateusabreucn/escolinha-api:${IMAGE_TAG:?set IMAGE_TAG}
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks:
+      internal:
+      proxy:
+        aliases: [escolinha-staging-api]
+    mem_limit: 512m
+    cpus: 1.0
+
+  web:
+    <<: *defaults
+    image: ghcr.io/mateusabreucn/escolinha-web:${IMAGE_TAG:?set IMAGE_TAG}
+    networks:
+      proxy:
+        aliases: [escolinha-staging-web]
+    mem_limit: 128m
+    cpus: 0.5
+
+  site:
+    <<: *defaults
+    image: ghcr.io/mateusabreucn/escolinha-site:${IMAGE_TAG:?set IMAGE_TAG}
+    environment:
+      API_INTERNAL_URL: http://api:3000
+    networks:
+      internal:
+      proxy:
+        aliases: [escolinha-staging-site]
+    mem_limit: 384m
+    cpus: 0.5
+
+networks:
+  internal:
+    name: escolinha_staging
+  proxy:
+    external: true
+
+volumes:
+  pgdata:

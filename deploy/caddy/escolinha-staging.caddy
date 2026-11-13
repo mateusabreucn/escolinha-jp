@@ -1,0 +1,31 @@
+# Include from the shared Caddyfile (e.g. `import /opt/escolinha/caddy/*.caddy`).
+# Services are reached by alias on the external `proxy` Docker network.
+
+(escolinha_staging_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+}
+
+hml.mateusdev.io {
+	import escolinha_staging_headers
+	encode zstd gzip
+	reverse_proxy escolinha-staging-site:3100
+}
+
+app-hml.mateusdev.io {
+	import escolinha_staging_headers
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy escolinha-staging-api:3000
+	}
+	handle {
+		reverse_proxy escolinha-staging-web:8080
+	}
+}
