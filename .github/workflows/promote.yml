@@ -1,0 +1,53 @@
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Branch to promote into (dev -> staging, staging -> prod)
+        required: true
+        type: choice
+        options: [staging, prod]
+
+concurrency:
+  group: promote-${{ inputs.target }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fast-forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.ff.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: ff
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            staging) source=dev ;;
+            prod) source=staging ;;
+            *) echo "bad target: $TARGET"; exit 1 ;;
+          esac
+          sha="$(deploy/ci/fast-forward.sh "$source" "$TARGET")"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: fast-forward
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ inputs.target }}
+      sha: ${{ needs.fast-forward.outputs.sha }}
+    secrets: inherit

@@ -35,7 +35,7 @@ jobs:
         run: pnpm api:check
       - name: Shell scripts
         run: |
-          shellcheck deploy/bin/*.sh deploy/tests/*.sh
+          shellcheck deploy/bin/*.sh deploy/ci/*.sh deploy/tests/*.sh
           for test in deploy/tests/*.test.sh; do bash "$test"; done
 
   integration:
