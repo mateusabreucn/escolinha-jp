@@ -30,6 +30,25 @@ pnpm install        # also installs git hooks (lefthook)
 | `pnpm test:integration` | API integration tests (needs Docker)     |
 | `pnpm format`           | Prettier                                 |
 
+Local database for development: `docker compose -f deploy/compose.dev.yml up -d --wait` (Postgres on host port **54329**, to avoid clashing with other local databases), then `cp .env.example apps/api/.env`, `pnpm --filter @escolinha/api db:migrate` and `db:seed`.
+
+### Local development
+
+```bash
+docker compose -f deploy/compose.dev.yml up -d --wait   # Postgres on :54329
+cp .env.example apps/api/.env                           # first time only
+pnpm --filter @escolinha/api db:migrate && pnpm --filter @escolinha/api db:seed
+pnpm dev
+```
+
+| App                 | URL                                               |
+| ------------------- | ------------------------------------------------- |
+| API (+ Scalar docs) | http://localhost:3000 (`/api/docs`)               |
+| Panel (Vite)        | http://localhost:5173 (proxies `/api` to the API) |
+| Public site (Next)  | http://localhost:3100                             |
+
+After changing API routes or schemas, run `pnpm api:spec && pnpm api:client` (or just `pnpm api:check` to verify nothing is stale) and commit the generated files in `packages/api-client`.
+
 Commits must follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced by commitlint).
 
 ## Repository layout

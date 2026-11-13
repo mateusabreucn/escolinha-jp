@@ -19,7 +19,7 @@
 - Latest stable version of every dependency at install time; the lockfile pins them. Never `latest`/`*` ranges in `package.json`.
 - TypeScript `strict: true`, `noUncheckedIndexedAccess: true`, ESM everywhere (`"type": "module"`).
 - Package names: `@escolinha/api`, `@escolinha/web`, `@escolinha/site`, `@escolinha/shared`, `@escolinha/api-client`, `@escolinha/design-tokens`, `@escolinha/e2e`.
-- Ports: api `3000`, web dev `5173`, site `3001`, web container `8080`.
+- Ports: api `3000`, web dev `5173`, site `3100`, web container `8080`.
 - Staging hosts: `hml.mateusdev.io` (site), `app-hml.mateusdev.io` (panel + `/api`).
 - Containers run as non-root, publish no ports, and have memory and CPU limits.
 - Secrets only in environment variables or GitHub secrets. `.env*` files are git-ignored except `.env.example`.
@@ -218,10 +218,10 @@ Labels: `haiku`, `site`, `agent-ready`. Covers spec P7, P8.
 - Modify: root `package.json` (`dev` runs api, web, site in parallel through turbo)
 
 **Interfaces:**
-- Produces: Next.js App Router site, `output: 'standalone'`, `dev`/`start` on port `3001`; `<html lang="pt-BR">`; metadata title "Escolinha JP"; home page with `<h1>Escolinha JP</h1>` and paragraph "Site em construção."; imports `@escolinha/design-tokens/theme.css`.
+- Produces: Next.js App Router site, `output: 'standalone'`, `dev`/`start` on port `3100`; `<html lang="pt-BR">`; metadata title "Escolinha JP"; home page with `<h1>Escolinha JP</h1>` and paragraph "Site em construção."; imports `@escolinha/design-tokens/theme.css`.
 
 - [ ] **Step 1:** Create the app; `pnpm --filter @escolinha/site build` succeeds and `.next/standalone` exists.
-- [ ] **Step 2:** `pnpm dev` (with dev Postgres up) serves api `:3000`, web `:5173`, site `:3001`; README "Local development" section updated with the exact commands.
+- [ ] **Step 2:** `pnpm dev` (with dev Postgres up) serves api `:3000`, web `:5173`, site `:3100`; README "Local development" section updated with the exact commands.
 - [ ] **Step 3: Commit** `feat(site): next.js skeleton and local dev orchestration`.
 
 ---
@@ -251,7 +251,7 @@ Labels: `sonnet`, `infra`, `agent-ready`. Covers spec D1–D3, D6.
   - Images `ghcr.io/mateusabreucn/escolinha-{api,web,site}:<sha>`. Builds use repo root as context and `turbo prune <pkg> --docker`.
   - `api`: Node 24 slim, user `node`, `CMD ["node","dist/server.js"]`, healthcheck `node -e` fetch of `http://127.0.0.1:3000/api/health`.
   - `web`: build stage runs `vite build`; runtime `caddy:2-alpine` as user `65534`, `XDG_DATA_HOME=/tmp/caddy`, listens `:8080`, `try_files {path} /index.html`, `Cache-Control: no-cache` for `index.html` and the service worker, long cache for hashed assets.
-  - `site`: Next standalone, user `node`, port `3001`.
+  - `site`: Next standalone, user `node`, port `3100`.
   - `compose.staging.yml` (project name `escolinha-staging`, image tag from `${IMAGE_TAG}`):
 
 | Service | Networks (aliases on `proxy`) | Limits | Notes |
@@ -263,7 +263,7 @@ Labels: `sonnet`, `infra`, `agent-ready`. Covers spec D1–D3, D6.
 | `site` | `internal`, `proxy` (`escolinha-staging-site`) | 384 MB, 0.5 CPU | `API_INTERNAL_URL=http://api:3000` |
 
     No `ports:` anywhere. `internal` is a project network; `proxy` is `external: true`. All services `restart: unless-stopped`.
-  - `escolinha-staging.caddy`: `hml.mateusdev.io` → `escolinha-staging-site:3001`; `app-hml.mateusdev.io` → `handle /api/*` → `escolinha-staging-api:3000`, `handle` → `escolinha-staging-web:8080`. Headers on both: `Strict-Transport-Security "max-age=31536000"`, `X-Content-Type-Options nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `X-Frame-Options DENY`, `Permissions-Policy "camera=(), microphone=(), geolocation=()"`, `X-Robots-Tag "noindex, nofollow"` (staging only), `-Server`. CSP is added in M3 with auth.
+  - `escolinha-staging.caddy`: `hml.mateusdev.io` → `escolinha-staging-site:3100`; `app-hml.mateusdev.io` → `handle /api/*` → `escolinha-staging-api:3000`, `handle` → `escolinha-staging-web:8080`. Headers on both: `Strict-Transport-Security "max-age=31536000"`, `X-Content-Type-Options nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `X-Frame-Options DENY`, `Permissions-Policy "camera=(), microphone=(), geolocation=()"`, `X-Robots-Tag "noindex, nofollow"` (staging only), `-Server`. CSP is added in M3 with auth.
 
 - [ ] **Step 1:** Write the Dockerfiles and `.dockerignore`; build all three locally: `docker build -f deploy/docker/api.Dockerfile -t escolinha-api:local .` (same for web, site). Verify non-root: `docker run --rm --entrypoint id escolinha-api:local` prints a non-zero uid.
 - [ ] **Step 2:** Write `compose.staging.yml`; verify `IMAGE_TAG=local docker compose -f deploy/compose.staging.yml config` succeeds and `grep -c "ports:" deploy/compose.staging.yml` prints `0`.
@@ -323,7 +323,7 @@ Labels: `sonnet`, `infra`, `agent-ready`. Blocked by Tasks 4, 5, 6. Covers spec 
 - Produces: workflow `ci` on `pull_request` and `push` to `dev`, jobs:
   - `quality`: pnpm install (cache), `lint`, `typecheck`, `test`, `build`, `api:check`, `shellcheck deploy/bin/*.sh`, `bash deploy/tests/*.test.sh`.
   - `integration`: `pnpm test:integration` (Testcontainers on the runner's Docker).
-  - `e2e`: service `postgres:18-alpine`; migrate + seed; Playwright `webServer` starts api (`:3000`), web `vite preview` (`:4173`, proxy `/api`), site (`:3001`); runs projects `mobile` (viewport 360×780, default) and `desktop` (1280×800); uploads report on failure.
+  - `e2e`: service `postgres:18-alpine`; migrate + seed; Playwright `webServer` starts api (`:3000`), web `vite preview` (`:4173`, proxy `/api`), site (`:3100`); runs projects `mobile` (viewport 360×780, default) and `desktop` (1280×800); uploads report on failure.
   - `security`: `gitleaks/gitleaks-action`, `pnpm audit --audit-level=high`.
 - Smoke tests (`smoke.spec.ts`):
   - panel `/` shows "Escolinha JP" and "API: OK";

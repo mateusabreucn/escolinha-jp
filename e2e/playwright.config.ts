@@ -1,0 +1,45 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const databaseUrl =
+  process.env.DATABASE_URL ?? 'postgres://escolinha:escolinha@localhost:54329/escolinha';
+
+// Runs against the built apps (run `pnpm build` first). Needs Postgres with the schema migrated.
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: { trace: 'retain-on-failure' },
+  projects: [
+    {
+      name: 'mobile',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 780 }, hasTouch: true },
+    },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
+  ],
+  webServer: [
+    {
+      command: 'node apps/api/dist/server.js',
+      cwd: '..',
+      url: 'http://localhost:3000/api/health',
+      env: { APP_ENV: 'test', LOG_LEVEL: 'warn', PORT: '3000', DATABASE_URL: databaseUrl },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'pnpm --filter @escolinha/web preview',
+      cwd: '..',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'pnpm --filter @escolinha/site start',
+      cwd: '..',
+      url: 'http://localhost:3100',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
+});

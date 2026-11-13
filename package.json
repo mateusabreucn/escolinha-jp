@@ -11,10 +11,14 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "vitest run",
+    "test": "turbo run test",
     "test:integration": "turbo run test:integration",
     "format": "prettier --write .",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "api:spec": "pnpm --filter @escolinha/api exec tsx src/scripts/export-openapi.ts",
+    "api:client": "pnpm --filter @escolinha/api-client generate",
+    "api:check": "pnpm api:spec && pnpm api:client && test -z \"$(git status --porcelain -- packages/api-client)\"",
+    "test:e2e": "pnpm --filter @escolinha/e2e e2e"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
