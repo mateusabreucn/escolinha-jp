@@ -237,12 +237,12 @@ Exact versions are pinned by the lockfile in M1.
 | Environment | Where | Data | Deployed from |
 |---|---|---|---|
 | Dev | Local containers | Seeded, disposable | — |
-| Staging (homologação) | VPS, `hml.<staging-domain>` and `app-hml.<staging-domain>` | **Synthetic only** | `staging` branch |
+| Staging (homologação) | VPS, `hml.mateusdev.io` and `app-hml.mateusdev.io` | **Synthetic only** | `staging` branch |
 | Production | VPS, `escolinhajp.com.br` and `app.escolinhajp.com.br` | Real | `prod` branch |
 
 Each environment has its own database, credentials and buckets. API integration tests use their own disposable Postgres.
 
-**Staging domain:** a domain Mateus owns (or Hostinger's free domain as fallback, provided DNS records can be edited). Hostnames use one level (`app-hml.`) so they stay compatible with Cloudflare's free certificate if proxying is enabled later. M1 uses DNS-only records so Caddy obtains certificates directly.
+**Staging domain:** `mateusdev.io` (owned by Mateus). Hostnames use one level (`app-hml.`) so they stay compatible with Cloudflare's free certificate if proxying is enabled later. M1 uses DNS-only records so Caddy obtains certificates directly.
 
 **Branches:**
 - `dev` is the default branch. All PRs merge here. CI only; no deployment.

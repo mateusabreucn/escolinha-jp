@@ -17,13 +17,13 @@ Do these first, on Thursday evening, because DNS and verification take time.
 
 | # | Task | Done when |
 |---|---|---|
-| A1 | Staging domain (own domain, or Hostinger free domain if DNS records are editable) | Domain resolves; DNS managed in Cloudflare (or the registrar, if Cloudflare is not possible) |
+| A1 | Staging domain `mateusdev.io` (bought 2026-11-13) added to Cloudflare | Domain resolves; DNS managed in Cloudflare (or the registrar, if Cloudflare is not possible) |
 | A2 | DNS records (DNS-only, not proxied): `hml`, `app-hml` → VPS IP | `dig` returns the VPS IP |
 | A3 | Cloudflare R2: buckets `escolinha-staging-files` (private), `escolinha-public` (public, site images), `escolinha-backups` (private). Production files bucket created in M10 | Buckets exist; one API token per purpose, scoped to its bucket |
 | A4 | R2 lifecycle rules on `escolinha-backups`: `daily/` 7 days, `weekly/` 28 days, `monthly/` 365 days | Rules visible in the dashboard |
 | A5 | Resend: account, staging domain verified (SPF, DKIM), DMARC record `p=none` to start | Test email delivered to Mateus's inbox |
 | A6 | GitHub: default branch `dev`; branches `staging` and `prod` created; Actions secrets set; GHCR enabled | Secrets listed in repo settings; branch protection applied where the plan allows |
-| A7 | External uptime monitor on `https://app-hml.<domain>/api/health` | Monitor green; alert email configured |
+| A7 | External uptime monitor on `https://app-hml.mateusdev.io/api/health` | Monitor green; alert email configured |
 | A8 | VPS snapshot of the clean server | Snapshot listed in Hostinger panel |
 
 ### 2.2 Monorepo and tooling
@@ -56,7 +56,7 @@ Do these first, on Thursday evening, because DNS and verification take time.
 |---|---|---|
 | D1 | Multi-stage Dockerfiles: `api` (Node, non-root), `web` (static files served by Caddy file_server), `site` (Next.js standalone, non-root) | Images build in CI; each runs as non-root |
 | D2 | `deploy/compose.staging.yml`: api, web, site, postgres; networks `proxy` (external) and `escolinha_staging` (internal); **no published ports**; memory and CPU limits on every service; healthchecks | `docker compose config` validates; `docker stats` shows limits |
-| D3 | Caddy site blocks for `hml.<domain>` (→ site) and `app-hml.<domain>` (`/api/*` → api, rest → web), with security headers | HTTPS works on both hosts; SSL Labs grade A or better |
+| D3 | Caddy site blocks for `hml.mateusdev.io` (→ site) and `app-hml.mateusdev.io` (`/api/*` → api, rest → web), with security headers | HTTPS works on both hosts; SSL Labs grade A or better |
 | D4 | VPS user `deploy`: no password, no general sudo, not in the `docker` group; SSH key with `restrict,command="/opt/escolinha/bin/deploy.sh"`; one `sudoers` rule for that script | Running any other command with the deploy key fails |
 | D5 | `deploy.sh <env> <sha>`: validates inputs, pulls images, runs migrations (one-off api container), `up -d`, waits for health, prints result; non-zero exit on failure | Deploying the same SHA twice is a no-op; a failing healthcheck fails the job |
 | D6 | Environment files on the VPS (`/opt/escolinha/staging/.env`, mode 600, owned by root); never in the repo | `gitleaks` clean; `.env.example` documents every variable |
