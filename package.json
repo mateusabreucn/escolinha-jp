@@ -18,7 +18,9 @@
     "api:spec": "pnpm --filter @escolinha/api exec tsx src/scripts/export-openapi.ts",
     "api:client": "pnpm --filter @escolinha/api-client generate",
     "api:check": "pnpm api:spec && pnpm api:client && test -z \"$(git status --porcelain -- packages/api-client)\"",
-    "test:e2e": "pnpm --filter @escolinha/e2e e2e"
+    "test:e2e": "pnpm --filter @escolinha/e2e e2e",
+    "agents:check": "node scripts/check-agents.ts",
+    "test:scripts": "tsc -p scripts && eslint scripts && vitest run --dir scripts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

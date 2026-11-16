@@ -1,0 +1,1 @@
+../../.agents/agents/frontend-implementer.md
