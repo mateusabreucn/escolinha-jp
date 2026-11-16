@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 export function LoginPage() {
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Entrar</h1>
+      <img src="/brand/emblem.webp" alt="Escolinha JP" width={80} height={78} className="mx-auto" />
+      <h1 className="text-center text-2xl font-semibold">Entrar</h1>
       <Card>
         <CardTitle>Acesse sua conta</CardTitle>
         <form className="mt-4 flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
