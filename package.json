@@ -20,7 +20,8 @@
     "api:check": "pnpm api:spec && pnpm api:client && test -z \"$(git status --porcelain -- packages/api-client)\"",
     "test:e2e": "pnpm --filter @escolinha/e2e e2e",
     "agents:check": "node scripts/check-agents.ts",
-    "test:scripts": "tsc -p scripts && eslint scripts && vitest run --dir scripts"
+    "test:scripts": "tsc -p scripts && eslint scripts && vitest run --dir scripts",
+    "brand:assets": "pnpm --filter @escolinha/design-tokens brand:assets"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
