@@ -8,6 +8,9 @@ const read = (name: string) =>
 const REQUIRED_VARIABLES = [
   '--color-primary',
   '--color-primary-foreground',
+  '--color-accent',
+  '--color-accent-foreground',
+  '--color-ring',
   '--color-background',
   '--color-foreground',
   '--color-muted',

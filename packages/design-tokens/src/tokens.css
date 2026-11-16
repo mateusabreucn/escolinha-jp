@@ -1,15 +1,20 @@
 /*
- * Design tokens. Neutral placeholder palette: branding replaces the values later, the names never change.
- * Brand color hex values are also used for the PWA manifest (theme_color, background_color).
+ * Design tokens. Branding v1 (2026-11-16): indigo and yellow sampled from the client's raster logos.
+ * Names never change; values are confirmed against the vector logo when it arrives.
+ * Rules for using them: .agents/skills/brand-guidelines/SKILL.md. Yellow (accent) is a background only.
+ * The primary and background hex values are also used for the PWA manifest (theme_color, background_color).
  */
 :root {
-  --color-primary: #0f766e;
+  --color-primary: #1e0a40;
   --color-primary-foreground: #ffffff;
+  --color-accent: #fef100;
+  --color-accent-foreground: #1e0a40;
+  --color-ring: #1e0a40;
   --color-background: #ffffff;
-  --color-foreground: #0f172a;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #475569;
-  --color-border: #e2e8f0;
+  --color-foreground: #1a1530;
+  --color-muted: #f4f2f8;
+  --color-muted-foreground: #5b5570;
+  --color-border: #e4e0ec;
   --color-success: #15803d;
   --color-danger: #b91c1c;
 
@@ -20,6 +25,6 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
 
-  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
-  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.12);
+  --shadow-sm: 0 1px 2px 0 rgb(30 10 64 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(30 10 64 / 0.12);
 }
