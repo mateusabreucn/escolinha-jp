@@ -30,7 +30,8 @@ services:
   migrate:
     image: ghcr.io/mateusabreucn/escolinha-api:${IMAGE_TAG:?set IMAGE_TAG}
     profiles: ['migrate']
-    command: ['node', 'dist/db/migrate.js']
+    # Seed is idempotent (insert ... on conflict do nothing), so running it on every deploy is safe.
+    command: ['sh', '-c', 'node dist/db/migrate.js && node dist/db/seed.js']
     env_file: .env
     depends_on:
       postgres: { condition: service_healthy }

@@ -7,6 +7,7 @@ export const healthResponseSchema = z.object({
   status: z.enum(['ok', 'error']),
   db: z.enum(['ok', 'error']),
   version: z.string(),
+  commit: z.string(),
 });
 
 const DB_PROBE_TIMEOUT_MS = 2000;
@@ -23,7 +24,10 @@ async function databaseIsReachable(db: Db): Promise<boolean> {
   }
 }
 
-export const healthRoutes: FastifyPluginAsyncZod<{ db: Db; version: string }> = (app, options) => {
+export const healthRoutes: FastifyPluginAsyncZod<{ db: Db; version: string; commit: string }> = (
+  app,
+  options,
+) => {
   app.get(
     '/health',
     {
@@ -39,6 +43,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{ db: Db; version: string }> = 
         status: up ? 'ok' : 'error',
         db: up ? 'ok' : 'error',
         version: options.version,
+        commit: options.commit,
       } as const;
       return reply.code(up ? 200 : 503).send(body);
     },

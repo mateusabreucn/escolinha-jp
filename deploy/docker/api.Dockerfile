@@ -12,8 +12,8 @@ RUN pnpm --filter @escolinha/api build \
  && cp -r apps/api/dist apps/api/drizzle /out/
 
 FROM node:24-slim AS runtime
-ARG APP_VERSION=dev
-ENV NODE_ENV=production APP_VERSION=$APP_VERSION PORT=3000
+ARG APP_COMMIT=dev
+ENV NODE_ENV=production APP_COMMIT=$APP_COMMIT PORT=3000
 WORKDIR /app
 COPY --from=build --chown=node:node /out/ /app/
 USER node

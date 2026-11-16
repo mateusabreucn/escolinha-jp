@@ -13,7 +13,8 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   port: 0,
   databaseUrl,
   logLevel: 'fatal',
-  appVersion: 'test-version',
+  appVersion: '1.2.3',
+  commit: 'abc1234',
 });
 
 describe('GET /api/health', () => {
@@ -34,7 +35,12 @@ describe('GET /api/health', () => {
     });
     const response = await app.inject({ method: 'GET', url: '/api/health' });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: 'ok', db: 'ok', version: 'test-version' });
+    expect(response.json()).toEqual({
+      status: 'ok',
+      db: 'ok',
+      version: '1.2.3',
+      commit: 'abc1234',
+    });
     await app.close();
     await connection.close();
   });
@@ -47,7 +53,12 @@ describe('GET /api/health', () => {
     const response = await app.inject({ method: 'GET', url: '/api/health' });
     expect(Date.now() - startedAt).toBeLessThan(3000);
     expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'error', db: 'error', version: 'test-version' });
+    expect(response.json()).toEqual({
+      status: 'error',
+      db: 'error',
+      version: '1.2.3',
+      commit: 'abc1234',
+    });
     await app.close();
     await connection.close();
   });

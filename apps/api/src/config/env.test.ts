@@ -12,8 +12,14 @@ describe('loadConfig', () => {
       port: 3000,
       databaseUrl,
       logLevel: 'info',
-      appVersion: 'dev',
+      commit: 'dev',
     });
+    expect(config.appVersion).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it('reads the commit from APP_COMMIT', () => {
+    const sha = 'a'.repeat(40);
+    expect(loadConfig({ DATABASE_URL: databaseUrl, APP_COMMIT: sha }).commit).toBe(sha);
   });
 
   it('names the missing DATABASE_URL', () => {

@@ -40,6 +40,11 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
     });
   }
 
-  await app.register(healthRoutes, { prefix: '/api', db, version: config.appVersion });
+  await app.register(healthRoutes, {
+    prefix: '/api',
+    db,
+    version: config.appVersion,
+    commit: config.commit,
+  });
   return app;
 }
