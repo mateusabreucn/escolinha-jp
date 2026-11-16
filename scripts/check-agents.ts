@@ -58,8 +58,43 @@ function checkIndex(kind: string, heading: string, names: string[], index: strin
   return errors;
 }
 
+/** Entries of a directory, without dotfiles. Empty when the directory does not exist. */
 function listDirectory(path: string) {
-  return existsSync(path) ? readdirSync(path, { withFileTypes: true }) : [];
+  if (!existsSync(path)) return [];
+  return readdirSync(path, { withFileTypes: true }).filter((entry) => !entry.name.startsWith('.'));
+}
+
+/** The skills (folders) and subagents (`.md` files) defined in `.agents/`, sorted by name. */
+export function listAgents(root: string): { skills: string[]; agents: string[] } {
+  const skills = listDirectory(join(root, '.agents', 'skills'))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const agents = listDirectory(join(root, '.agents', 'agents'))
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name.slice(0, -'.md'.length))
+    .sort();
+  return { skills, agents };
+}
+
+/** Anything in `.agents/<kind>` that is not a skill folder or an agent `.md` file. */
+function checkStrayEntries(root: string, kind: 'skills' | 'agents', valid: string[]): string[] {
+  const expected = kind === 'skills' ? 'a skill folder' : 'an agent .md file';
+  return listDirectory(join(root, '.agents', kind))
+    .map((entry) => entry.name)
+    .filter((name) => !valid.includes(name))
+    .map((name) => `.agents/${kind}/${name} is not ${expected}: move or remove it`);
+}
+
+/** Entries under `.claude/<kind>` with no source in `.agents/<kind>` (orphans and direct writes). */
+function checkOrphanLinks(root: string, kind: 'skills' | 'agents', valid: string[]): string[] {
+  return listDirectory(join(root, '.claude', kind))
+    .map((entry) => entry.name)
+    .filter((name) => !valid.includes(name))
+    .map(
+      (name) =>
+        `.claude/${kind}/${name} has no source in .agents/${kind}: remove it, or create the source there and link to it`,
+    );
 }
 
 export function checkAgents(root: string): string[] {
@@ -68,10 +103,24 @@ export function checkAgents(root: string): string[] {
   const agentsMd = readFileSync(agentsMdPath, 'utf8');
   const errors: string[] = [];
 
-  const skills = listDirectory(join(root, '.agents', 'skills'))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+  const { skills, agents } = listAgents(root);
+  errors.push(...checkStrayEntries(root, 'skills', skills));
+  errors.push(
+    ...checkStrayEntries(
+      root,
+      'agents',
+      agents.map((name) => `${name}.md`),
+    ),
+  );
+  errors.push(...checkOrphanLinks(root, 'skills', skills));
+  errors.push(
+    ...checkOrphanLinks(
+      root,
+      'agents',
+      agents.map((name) => `${name}.md`),
+    ),
+  );
+
   for (const name of skills) {
     const source = `.agents/skills/${name}`;
     const skillFile = join(root, source, 'SKILL.md');
@@ -98,10 +147,6 @@ export function checkAgents(root: string): string[] {
   }
   errors.push(...checkIndex('skill', 'Skills', skills, readIndex(agentsMd, 'Skills')));
 
-  const agents = listDirectory(join(root, '.agents', 'agents'))
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => entry.name.slice(0, -'.md'.length))
-    .sort();
   for (const name of agents) {
     const source = `.agents/agents/${name}.md`;
     const frontmatter = readFrontmatter(readFileSync(join(root, source), 'utf8'));
@@ -130,6 +175,6 @@ if (entryPoint && import.meta.url === pathToFileURL(entryPoint).href) {
     for (const error of errors) console.error(`  - ${error}`);
     process.exit(1);
   }
-  const count = (path: string) => listDirectory(join(root, '.agents', path)).length;
-  console.log(`agents:check OK (${count('skills')} skills, ${count('agents')} agents)`);
+  const { skills, agents } = listAgents(root);
+  console.log(`agents:check OK (${skills.length} skills, ${agents.length} agents)`);
 }

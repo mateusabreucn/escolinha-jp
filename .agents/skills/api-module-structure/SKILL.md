@@ -16,7 +16,7 @@ apps/api/src/modules/<module>/
   <module>.schemas.ts         Zod request/response schemas for this module's routes
   <module>.service.ts         Business rules, permission checks, audit calls, transactions
   <module>.repository.ts      Drizzle queries. The only file that touches tables
-  <module>.policy.ts          This module's permission rules (see permissions-rbac)
+  <module>.policy.ts          This module's permission rules. Location decided in M3: see permissions-rbac
   <module>.service.test.ts    Unit tests for pure rules
   <module>.routes.int.test.ts Integration tests against a real Postgres
 ```

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkAgents } from './check-agents.ts';
+import { checkAgents, listAgents } from './check-agents.ts';
 
 type Link = 'ok' | 'none' | 'copy' | 'wrong';
 type Entry = {
@@ -183,5 +183,55 @@ describe('checkAgents', () => {
     expect(errors.join('\n')).toContain('.claude/agents/builder.md is not a symlink');
     expect(errors.join('\n')).toContain('.agents/agents/helper.md has no description');
     expect(errors.join('\n')).toContain('"helper" is not listed');
+  });
+
+  it('rejects a dangling .claude symlink left after a skill was removed', () => {
+    const root = makeRepo();
+    symlinkSync('../../.agents/skills/gone', join(root, '.claude', 'skills', 'gone'));
+    const errors = checkAgents(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('.claude/skills/gone');
+    expect(errors[0]).toContain('no source');
+  });
+
+  it('rejects a skill written straight into .claude/skills', () => {
+    const root = makeRepo();
+    write(join(root, '.claude', 'skills', 'direct', 'SKILL.md'), document({ name: 'direct' }));
+    const errors = checkAgents(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('.claude/skills/direct');
+  });
+
+  it('rejects an agent written straight into .claude/agents', () => {
+    const root = makeRepo();
+    write(join(root, '.claude', 'agents', 'direct.md'), document({ name: 'direct' }));
+    const errors = checkAgents(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('.claude/agents/direct.md');
+  });
+
+  it('rejects a stray file in .agents/skills', () => {
+    const root = makeRepo();
+    write(join(root, '.agents', 'skills', 'NOTES.md'), 'notes');
+    const errors = checkAgents(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('.agents/skills/NOTES.md');
+  });
+
+  it('rejects a file that is not .md in .agents/agents', () => {
+    const root = makeRepo();
+    write(join(root, '.agents', 'agents', 'README.txt'), 'notes');
+    const errors = checkAgents(root);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('.agents/agents/README.txt');
+  });
+});
+
+describe('listAgents', () => {
+  it('counts only skill folders and agent .md files', () => {
+    const root = makeRepo({ skills: [{ name: 'foo' }, { name: 'bar' }] });
+    write(join(root, '.agents', 'skills', 'NOTES.md'), 'notes');
+    write(join(root, '.agents', 'agents', 'README.txt'), 'notes');
+    expect(listAgents(root)).toEqual({ skills: ['bar', 'foo'], agents: ['reviewer'] });
   });
 });
