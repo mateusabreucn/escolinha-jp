@@ -301,15 +301,17 @@ The agent's first step (`task-intake` skill) is to read the whole issue, confirm
 
 ### 8.4 Reviews
 
-- The reviewer subagent runs once per PR (not per commit), using a different model from the implementer when practical.
-- `securitymaxxing:diff` runs only on issues marked sensitive.
-- PRs are small, one per Linear issue, branch named with the issue ID (`dev-123-short-slug`).
+- One fresh review per milestone: the `reviewer` subagent, on the strongest model, checks the whole milestone range before promotion. A single PR is reviewed the same way when Mateus asks.
+- `securitymaxxing:diff` runs only on issues labelled `security`.
+- PRs are small, one per Linear issue, always into `dev`. The branch name is exactly the issue ID (`DEV-90`).
+- No AI attribution in commits or PRs.
 
 ### 8.5 Agents and skills (built in M2)
 
 - `AGENTS.md`: short rules and an index. `CLAUDE.md` points to it.
 - Skills live in `.agents/skills/`, symlinked to `.claude/skills/` and to other tools' paths. They build on the Superpowers skills and on installed skills (`design-taste-frontend`, `responsive-design`, `securitymaxxing`).
-- Planned skills: `task-intake`, `commit-and-pr`, `api-route-and-contract`, `api-module-structure`, `web-feature-structure` (mobile-first), `permissions-rbac`, `testing-conventions`, `ui-language-ptbr`, `review-checklist`, `security-checklist`.
+- Skills: `task-intake`, `commit-and-pr`, `api-route-and-contract`, `api-module-structure`, `web-feature-structure` (mobile-first), `permissions-rbac`, `testing-conventions`, `ui-language-ptbr`, `brand-guidelines`, `review-checklist`, `security-checklist`.
+- `pnpm agents:check` (in CI) keeps `.agents/`, the `.claude/` symlinks and the `AGENTS.md` index consistent.
 - Subagents: read-only `reviewer`; `backend-implementer` and `frontend-implementer`, scoped to their folders, used only for parallel runs.
 - A skill router is deferred until usage shows a need.
 
@@ -327,7 +329,7 @@ Each milestone is a Linear project milestone made of vertical slices (API + pane
 | # | Milestone | Dates | Human hours | Contents |
 |---|---|---|---|---|
 | M1 | Foundation | Thu 11-12 – Fri 11-13 | 5 (shared with M2) | Accounts and services, monorepo, tooling, CI/CD, staging deploy, design system v0, backups |
-| M2 | Agents | Fri 11-13 | (above) | `AGENTS.md`, `CLAUDE.md`, skills, subagents, Linear issue template |
+| M2 | Agents & Branding | Mon 11-16 – Tue 11-17 | 5 | `AGENTS.md`, `CLAUDE.md`, skills, subagents, Linear issue template, Branding v1 (palette, icons, logo on panel and site) |
 | M3 | Identity & Access | Sat 11-14 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, file uploads, email outbox, context switcher |
 | M4 | Enrollment & Athletes | Sun 11-15 – Fri 11-20 | 12.5 | Catalogs (categories, levels, modalities, document types), public form, approval queue, athlete profile, guardians, socioeconomic, documents |
 | M5 | Groups & Trainings | Sat 11-21 – Fri 11-27 | 22 | Groups, rosters, trainings, assignments, exclusions, feedback with partials |
@@ -339,7 +341,7 @@ Each milestone is a Linear project milestone made of vertical slices (API + pane
 
 Overflow rule: Sunday absorbs a missed Saturday target; the next milestone starts after it. **Critical path:** M1 → M3 → M4 → M5 → M6.
 
-The **branding** issue (apply logo and palette to the tokens) is scheduled as soon as the logo arrives, ideally before the first client demo (end of M4).
+**Branding v1** (palette and raster logos from the client's site) is applied in M2. The vector logo replaces the rasters with `pnpm brand:assets` when the client sends the PDF.
 
 ## 10. Risks
 
@@ -383,3 +385,4 @@ The **branding** issue (apply logo and palette to the tokens) is scheduled as so
 | D20 | Dedicated restricted `deploy` user; per-container resource limits. |
 | D21 | Daily encrypted backups from M1. |
 | D22 | `post_views` dropped. |
+| D23 | Branding v1 from the client's raster logos in M2; vectors swapped in with `pnpm brand:assets` when the PDF arrives. |

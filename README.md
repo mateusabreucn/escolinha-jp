@@ -73,3 +73,9 @@ docs/            Specs, plans, ADRs, data model, operations guides
 | Production            | `escolinhajp.com.br`, `app.escolinhajp.com.br` | Real      | `prod`        |
 
 `dev` is the default branch (all PRs merge here, CI only). `staging` and `prod` are advanced by fast-forward promotion only, never by direct commits.
+
+## Working with AI agents
+
+- [`AGENTS.md`](AGENTS.md) is the single source of agent rules; `CLAUDE.md` only imports it.
+- Project skills, subagents and templates live in `.agents/`. `.claude/` holds symlinks to them.
+- `pnpm agents:check` (also in CI) fails when the folders, the symlinks and the `AGENTS.md` index disagree.
