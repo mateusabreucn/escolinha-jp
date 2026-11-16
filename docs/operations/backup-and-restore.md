@@ -89,6 +89,6 @@ row count of `foundation_settings` (expected: `1`), and removes the container.
 
 ## Restore log
 
-| Date | Object | Result |
-| ---- | ------ | ------ |
-|      |        |        |
+| Date       | Object                                  | Result                                                                                 |
+| ---------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
+| 2026-11-16 | `daily/staging/` manual run after seed  | `restore-check.sh` printed `1` (`foundation_settings`); run by Mateus on his machine |

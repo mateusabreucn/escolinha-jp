@@ -99,7 +99,8 @@ The setup is correct when the first command prints `rejected`.
 ## Operating it
 
 - **Deploy by hand** (for example the very first time): `sudo /opt/escolinha/bin/deploy.sh staging <40-char-sha>`. Re-running the same sha is a no-op while the API is healthy.
-- **Roll back:** run the deploy workflow again with an older sha. Migrations are forward-only, so never roll back across a migration that dropped or renamed data; restore from backup instead (`docs/operations/restore.md`).
+- **Roll back:** Actions → **deploy** → Run workflow, pick the environment and paste the SHA of an earlier release (it must already be on that branch; `git log origin/staging` lists them). The image is reused, not rebuilt. Migrations are forward-only, so never roll back across a migration that dropped or renamed data; restore from backup instead (`docs/operations/backup-and-restore.md`).
+- **Disk:** each successful deploy removes images of other versions that no container uses.
 - **Update scripts or the compose file:** repeat step 2, then run a deploy.
 - **Rotate the CI key:** repeat step 3 with a new key and update the GitHub secret.
 - **Logs:** `docker compose -f /opt/escolinha/staging/compose.yml logs --tail 100 api`.

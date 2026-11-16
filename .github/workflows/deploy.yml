@@ -13,6 +13,18 @@ on:
         description: Full commit SHA to deploy
         required: true
         type: string
+  # Manual redeploy / rollback. The guard below only accepts commits already on the target branch.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: staging or prod
+        required: true
+        type: choice
+        options: [staging, prod]
+      sha:
+        description: Full commit SHA already on that branch (e.g. the previous release)
+        required: true
+        type: string
 
 concurrency:
   group: deploy-${{ inputs.environment || github.ref_name }}
@@ -26,7 +38,24 @@ env:
   SHA: ${{ inputs.sha || github.sha }}
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Only commits already on the target branch can be deployed
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^(staging|prod)$ ]] || { echo "::error::bad target: $TARGET"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad sha: $SHA"; exit 1; }
+          git fetch --quiet origin "$TARGET"
+          git merge-base --is-ancestor "$SHA" "origin/$TARGET" \
+            || { echo "::error::$SHA is not on origin/$TARGET"; exit 1; }
+
   images:
+    needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -37,16 +66,31 @@ jobs:
       matrix:
         app: [api, web, site]
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.sha || github.sha }}
-      - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      # Never rebuild a tag that exists: prod must run the exact image that was tested on staging,
+      # and a rollback must not overwrite the old image.
+      - name: Check whether the image already exists
+        id: existing
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/escolinha-${{ matrix.app }}:${{ inputs.sha || github.sha }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"; echo "$IMAGE exists; reusing it"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.existing.outputs.found != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - if: steps.existing.outputs.found != 'true'
+        uses: docker/setup-buildx-action@v4
+      - if: steps.existing.outputs.found != 'true'
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: deploy/docker/${{ matrix.app }}.Dockerfile

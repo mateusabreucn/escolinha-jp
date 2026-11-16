@@ -28,10 +28,10 @@ age -d -i "$AGE_IDENTITY_FILE" -o "$tmp/backup.dump" "$tmp/backup.dump.age"
 docker run -d --name "$container" -e POSTGRES_PASSWORD=restore -e POSTGRES_USER=escolinha \
   -e POSTGRES_DB=escolinha postgres:18-alpine >/dev/null
 for _ in $(seq 1 30); do
-  docker exec "$container" pg_isready -U escolinha -d escolinha >/dev/null 2>&1 && break
+  docker exec "$container" pg_isready -h 127.0.0.1 -U escolinha -d escolinha >/dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$container" pg_isready -U escolinha -d escolinha >/dev/null
+docker exec "$container" pg_isready -h 127.0.0.1 -U escolinha -d escolinha >/dev/null
 
 docker exec -i "$container" pg_restore -U escolinha -d escolinha --no-owner < "$tmp/backup.dump"
 echo "foundation_settings rows:"
