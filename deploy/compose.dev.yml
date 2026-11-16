@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: escolinha
       POSTGRES_DB: escolinha
     ports:
-      - '54329:5432'
+      - '127.0.0.1:54329:5432'
     volumes:
       - pgdata-dev:/var/lib/postgresql
     healthcheck:

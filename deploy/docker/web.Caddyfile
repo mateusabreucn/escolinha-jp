@@ -8,12 +8,18 @@
 	root * /srv
 	encode zstd gzip
 
-	# The shell and the service worker must always be revalidated; hashed assets never change.
-	@shell path / /index.html /sw.js /registerSW.js /manifest.webmanifest /workbox-*.js
-	header @shell Cache-Control "no-cache"
-	@assets path /assets/*
-	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# Hashed assets never change. A missing one is a plain 404, never index.html.
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
 
-	try_files {path} /index.html
-	file_server
+	# Everything else (shell, service worker, manifest, icons, deep links such as /entrar):
+	# real files or the SPA shell, always revalidated.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
 }

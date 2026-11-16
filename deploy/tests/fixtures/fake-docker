@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Fake docker for deploy-flow.test.sh. State dir: $FAKE_DOCKER_STATE.
+#   <service> file = "<health> <image>"; fail_health file => new containers stay "starting".
+st="${FAKE_DOCKER_STATE:?}"
+if [[ "$1" == compose ]]; then
+  shift 3 # -f compose.yml
+  [[ "$1" == --profile ]] && shift 2
+  case "$1" in
+    ps) [[ -f "$st/$3" ]] && echo "cid-$3"; exit 0 ;;
+    pull | run) exit 0 ;;
+    up)
+      health=healthy
+      [[ -f "$st/fail_health" ]] && health=starting
+      for s in api web site; do echo "$health ghcr.io/mateusabreucn/escolinha-$s:$IMAGE_TAG" > "$st/$s"; done
+      echo "healthy postgres" > "$st/postgres"
+      exit 0
+      ;;
+  esac
+fi
+case "$1" in
+  inspect) container="${*: -1}"; cat "$st/${container#cid-}" ;;
+  images | rmi) exit 0 ;;
+esac

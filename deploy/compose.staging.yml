@@ -18,7 +18,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql
-    networks: [internal]
+    networks: [db]
     mem_limit: 1g
     cpus: 1.0
     healthcheck:
@@ -35,7 +35,7 @@ services:
     env_file: .env
     depends_on:
       postgres: { condition: service_healthy }
-    networks: [internal]
+    networks: [db]
     mem_limit: 256m
     cpus: 0.5
 
@@ -46,6 +46,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     networks:
+      db:
       internal:
       proxy:
         aliases: [escolinha-staging-api]
@@ -74,8 +75,13 @@ services:
     cpus: 0.5
 
 networks:
+  # api <-> site. Only the api can reach the database.
   internal:
     name: escolinha_staging
+  # postgres, migrate and api. No outside access (internal: true).
+  db:
+    name: escolinha_staging_db
+    internal: true
   proxy:
     external: true
 
