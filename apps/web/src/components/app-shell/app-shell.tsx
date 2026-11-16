@@ -5,7 +5,7 @@ import { navItems } from './nav-items';
 
 const linkClass = cn(
   'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 );
 
 function Navigation({ orientation }: { orientation: 'bottom' | 'side' }) {
@@ -25,8 +25,15 @@ function Navigation({ orientation }: { orientation: 'bottom' | 'side' }) {
           className={({ isActive }) =>
             cn(
               linkClass,
-              isActive && 'bg-muted text-foreground',
-              orientation === 'bottom' && 'flex-1 justify-center',
+              orientation === 'side' &&
+                (isActive
+                  ? 'bg-accent text-accent-foreground'
+                  : 'hover:bg-muted hover:text-foreground'),
+              orientation === 'bottom' && 'relative flex-1 justify-center rounded-none',
+              // Active state on mobile: weight and a yellow bar, never colour alone.
+              orientation === 'bottom' &&
+                isActive &&
+                'font-semibold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
             )
           }
         >
@@ -41,7 +48,9 @@ function Navigation({ orientation }: { orientation: 'bottom' | 'side' }) {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-border bg-primary px-4 py-3 text-primary-foreground">
+      {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
+      <header className="flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground">
+        <img src="/brand/shield-mark.png" alt="" width={23} height={28} className="h-7 w-auto" />
         <span className="text-lg font-semibold">Escolinha JP</span>
       </header>
       <div className="flex flex-1">

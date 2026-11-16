@@ -20,15 +20,18 @@ test.describe('panel', () => {
     await page.goto(`${panel}/entrar`);
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
     await expect(page.getByText('Login disponível em breve')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Escolinha JP' })).toBeVisible();
   });
 
-  test('has no horizontal overflow', async ({ page }) => {
-    await page.goto(`${panel}/`);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-  });
+  for (const path of ['/', '/entrar']) {
+    test(`${path} has no horizontal overflow`, async ({ page }) => {
+      await page.goto(`${panel}${path}`);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
 });
 
 test.describe('site', () => {
@@ -36,5 +39,6 @@ test.describe('site', () => {
     await page.goto(`${site}/`);
     await expect(page.getByRole('heading', { name: 'Escolinha JP' })).toBeVisible();
     await expect(page.getByText('Site em construção.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Escolinha JP' })).toBeVisible();
   });
 });
