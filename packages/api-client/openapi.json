@@ -4,7 +4,7 @@
   },
   "info": {
     "title": "Escolinha JP API",
-    "version": "0.0.0"
+    "version": "0.1.0"
   },
   "openapi": "3.0.3",
   "paths": {
@@ -17,6 +17,9 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
                     "db": {
                       "enum": [
                         "ok",
@@ -38,7 +41,8 @@
                   "required": [
                     "status",
                     "db",
-                    "version"
+                    "version",
+                    "commit"
                   ],
                   "type": "object"
                 }
@@ -52,6 +56,9 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
                     "db": {
                       "enum": [
                         "ok",
@@ -73,7 +80,8 @@
                   "required": [
                     "status",
                     "db",
-                    "version"
+                    "version",
+                    "commit"
                   ],
                   "type": "object"
                 }

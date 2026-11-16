@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -6,7 +7,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// URL'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
-  APP_VERSION: z.string().min(1).default('dev'),
+  APP_COMMIT: z.string().min(1).default('dev'),
 });
 
 export interface AppConfig {
@@ -15,7 +16,16 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   logLevel: 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
+  /** Semantic version from apps/api/package.json. */
   appVersion: string;
+  /** Git commit the image was built from (set by CI), or 'dev'. */
+  commit: string;
+}
+
+// Same relative path works from src/config (dev, tests) and dist/config (image): ../../package.json.
+function readPackageVersion(): string {
+  const raw = readFileSync(new URL('../../package.json', import.meta.url), 'utf8');
+  return (JSON.parse(raw) as { version: string }).version;
 }
 
 export class ConfigError extends Error {
@@ -41,6 +51,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
     logLevel: values.LOG_LEVEL,
-    appVersion: values.APP_VERSION,
+    appVersion: readPackageVersion(),
+    commit: values.APP_COMMIT,
   };
 }

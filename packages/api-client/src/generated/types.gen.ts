@@ -16,6 +16,7 @@ export type GetApiHealthErrors = {
      * Default Response
      */
     503: {
+        commit: string;
         db: 'ok' | 'error';
         status: 'ok' | 'error';
         version: string;
@@ -29,6 +30,7 @@ export type GetApiHealthResponses = {
      * Default Response
      */
     200: {
+        commit: string;
         db: 'ok' | 'error';
         status: 'ok' | 'error';
         version: string;

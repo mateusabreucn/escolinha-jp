@@ -14,7 +14,6 @@ const outputPath = resolve(
 // The spec is generated from route schemas only. The pool is lazy, so no connection is ever opened.
 const config = loadConfig({
   APP_ENV: 'test',
-  APP_VERSION: '0.0.0',
   LOG_LEVEL: 'fatal',
   DATABASE_URL: 'postgres://openapi:openapi@127.0.0.1:1/openapi',
 });
