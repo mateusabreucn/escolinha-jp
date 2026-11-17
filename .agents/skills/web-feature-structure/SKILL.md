@@ -32,8 +32,8 @@ apps/web/src/
 - A component moves to `components/` only when a second feature needs it.
 - Features don't import from each other's folders. Share through `components/`, `lib/` or
   `packages/shared`.
-- New primitives follow the existing ones in `components/ui/` (Radix + `class-variance-authority`
-  - `cn`), styled only with design tokens.
+- New primitives follow the existing ones in `components/ui/`: Radix, `class-variance-authority`
+  and `cn`, styled only with design tokens.
 
 ## Routes and navigation
 
