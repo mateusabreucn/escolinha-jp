@@ -38,7 +38,8 @@ Conventional Commits, enforced by commitlint (`commitlint.config.js`) through le
 Run what CI's quality job runs, for the parts you touched:
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm test:scripts       # if you touched the root scripts/
 pnpm api:check          # if you touched API routes or schemas
 pnpm test:integration   # if you touched apps/api (needs Docker)
 pnpm agents:check       # if you touched .agents/ or AGENTS.md

@@ -4,16 +4,24 @@
  */
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const MAX_SKILL_LINES = 200;
 
 type Frontmatter = { name?: string; description?: string };
 
+/** A one-line YAML scalar without its surrounding quotes, if any. */
+function unquote(value: string): string {
+  const quoted = /^(["'])(.*)\1$/.exec(value);
+  return quoted ? quoted[2]!.trim() : value;
+}
+
 function readFrontmatter(content: string): Frontmatter {
   const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content)?.[1] ?? '';
-  const field = (key: string) =>
-    new RegExp(`^${key}:[ \\t]*(.+)$`, 'm').exec(block)?.[1]?.trim() || undefined;
+  const field = (key: string) => {
+    const raw = new RegExp(`^${key}:[ \\t]*(.+)$`, 'm').exec(block)?.[1]?.trim();
+    return raw === undefined ? undefined : unquote(raw) || undefined;
+  };
   return { name: field('name'), description: field('description') };
 }
 
@@ -168,7 +176,7 @@ export function checkAgents(root: string): string[] {
 
 const entryPoint = process.argv[1];
 if (entryPoint && import.meta.url === pathToFileURL(entryPoint).href) {
-  const root = process.cwd();
+  const root = fileURLToPath(new URL('..', import.meta.url));
   const errors = checkAgents(root);
   if (errors.length > 0) {
     console.error(`agents:check failed (${errors.length}):`);

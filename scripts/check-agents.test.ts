@@ -1,6 +1,8 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkAgents, listAgents } from './check-agents.ts';
 
@@ -224,6 +226,38 @@ describe('checkAgents', () => {
     const errors = checkAgents(root);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('.agents/agents/README.txt');
+  });
+});
+
+describe('frontmatter values', () => {
+  it.each([
+    ['double', '"foo"', '"Use when testing."'],
+    ['single', "'foo'", "'Use when testing.'"],
+  ])('accepts %s-quoted name and description', (_kind, name, description) => {
+    const root = makeRepo({ skills: [{ name: 'foo', frontmatterName: name, description }] });
+    expect(checkAgents(root)).toEqual([]);
+  });
+
+  it('rejects a quoted name that differs from the folder', () => {
+    const errors = checkAgents(makeRepo({ skills: [{ name: 'foo', frontmatterName: '"bar"' }] }));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('name "bar" does not match folder "foo"');
+  });
+
+  it('rejects an empty quoted description', () => {
+    const errors = checkAgents(makeRepo({ skills: [{ name: 'foo', description: '""' }] }));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('description');
+  });
+});
+
+describe('command line', () => {
+  it('checks the repository it lives in, whatever the working directory', () => {
+    const script = fileURLToPath(new URL('./check-agents.ts', import.meta.url));
+    const result = spawnSync(process.execPath, [script], { cwd: tmpdir(), encoding: 'utf8' });
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toMatch(/^agents:check OK \(\d+ skills, \d+ agents\)/);
+    expect(result.status).toBe(0);
   });
 });
 
