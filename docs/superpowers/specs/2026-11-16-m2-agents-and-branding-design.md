@@ -155,6 +155,8 @@ TDD: write the check first and run it against the empty layout (red). Deliberate
 
 ## 6. Deliverables — Branding v1
 
+> **Superseded by Branding v3 (D24, DEV-91).** The client keeps the original emblem, and the palette is now Azul JP `#004FA6` (primary), Amarelo JP `#FFCC00` (accent) and Índigo JP `#1E083F` (text). The values and asset list below are historical; the current rules are in the `brand-guidelines` skill and `packages/design-tokens/src/tokens.css`.
+
 ### 6.1 Tokens (`packages/design-tokens/src/tokens.css`)
 
 Token names stay; values change; three tokens are added (`accent`, `accent-foreground`, `ring`).
