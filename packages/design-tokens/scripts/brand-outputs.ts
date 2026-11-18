@@ -1,8 +1,9 @@
 /**
- * Every brand asset generated from `brand/source/`. Paths are relative to the repo root.
- * - contain: the source fitted inside width × height on a transparent background
- * - maskable / opaque: the shield at `markHeight` px, centred on a solid indigo square
- * - copy: the source file as it is
+ * Every brand asset generated from the vector logos in `brand/logos/`. Paths are relative to the
+ * repo root. `source` is a logo file name without `.svg`.
+ * - contain: the logo fitted inside width × height on a transparent background
+ * - maskable / opaque: the logo at `markHeight` px, centred on a solid Azul JP square
+ * - copy: the SVG file as it is
  */
 export type BrandOutput = {
   path: string;
@@ -13,11 +14,13 @@ export type BrandOutput = {
   markHeight?: number;
 };
 
-export const BRAND_INDIGO = '#1E0A40';
+/** `--color-primary` in tokens.css (Azul JP). */
+export const BRAND_BLUE = '#004FA6';
 
 /*
- * Maskable safe zone: a circle of radius 40% (204.8 px at 512). The shield's top corners sit at
- * (±0.414h, h/2) from the centre, so its height must stay under 315 px. 300 leaves a margin.
+ * Maskable safe zone: a circle of radius 40% (204.8 px at 512). The shield fills a square box, so
+ * its corners sit at (±h/2, ±h/2) from the centre and h must stay under 289 px. 270 leaves a margin.
+ * Every icon uses the client's original shield, unchanged (no simplified small version).
  */
 export const BRAND_OUTPUTS: readonly BrandOutput[] = [
   {
@@ -40,7 +43,7 @@ export const BRAND_OUTPUTS: readonly BrandOutput[] = [
     height: 512,
     source: 'shield',
     kind: 'maskable',
-    markHeight: 300,
+    markHeight: 270,
   },
   {
     path: 'apps/web/public/icons/apple-touch-icon-180.png',
@@ -66,19 +69,25 @@ export const BRAND_OUTPUTS: readonly BrandOutput[] = [
   },
   {
     path: 'apps/web/public/brand/shield-mark.png',
-    width: 53,
+    width: 64,
     height: 64,
     source: 'shield',
     kind: 'contain',
   },
   {
-    path: 'apps/web/public/brand/emblem.webp',
-    width: 152,
-    height: 149,
-    source: 'emblem',
+    path: 'apps/web/public/brand/shield.svg',
+    width: 128,
+    height: 128,
+    source: 'shield',
     kind: 'copy',
   },
-  { path: 'apps/site/src/app/icon.png', width: 32, height: 32, source: 'shield', kind: 'contain' },
+  {
+    path: 'apps/site/src/app/icon.png',
+    width: 32,
+    height: 32,
+    source: 'shield',
+    kind: 'contain',
+  },
   {
     path: 'apps/site/src/app/apple-icon.png',
     width: 180,
@@ -88,10 +97,10 @@ export const BRAND_OUTPUTS: readonly BrandOutput[] = [
     markHeight: 132,
   },
   {
-    path: 'apps/site/public/brand/emblem.webp',
-    width: 152,
-    height: 149,
-    source: 'emblem',
+    path: 'apps/site/public/brand/shield.svg',
+    width: 128,
+    height: 128,
+    source: 'shield',
     kind: 'copy',
   },
 ];
