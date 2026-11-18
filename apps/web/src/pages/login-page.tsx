@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 export function LoginPage() {
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-4">
-      <img src="/brand/emblem.webp" alt="Escolinha JP" width={80} height={78} className="mx-auto" />
+      <img src="/brand/shield.svg" alt="Escolinha JP" width={96} height={96} className="mx-auto" />
       <h1 className="text-center text-2xl font-semibold">Entrar</h1>
       <Card>
         <CardTitle>Acesse sua conta</CardTitle>
