@@ -15,6 +15,7 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   logLevel: 'fatal',
   appVersion: '1.2.3',
   commit: 'abc1234',
+  trustedProxyCidr: null,
 });
 
 describe('GET /api/health', () => {
