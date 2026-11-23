@@ -55,12 +55,27 @@ Rules:
   `packages/shared` and is imported by both.
 - JSON fields are `camelCase`. Enum values are English, lower `snake_case`. Dates are ISO 8601
   strings; a calendar date is `YYYY-MM-DD`.
-- Public, unauthenticated routes live under `/api/public/*` (plus `/api/health`). Everything else
-  requires a session _(first implemented in M3)_.
+- Public, unauthenticated routes live under `/api/public/*` (plus `/api/health` and the login,
+  invite and password routes under `/api/auth`). Everything else requires a session: add
+  `onRequest: requireSession` from `apps/api/src/modules/auth/auth.plugin.ts`, then read the caller
+  from `request.actor` (an `Actor` from `@escolinha/shared`, null when anonymous).
+- Every non-GET request must carry `Origin` equal to `APP_URL`, or the API answers 403 before the
+  route runs (`apps/api/src/http/origin-check.ts`). Integration tests send it on every non-GET.
 
-**Error responses** share one shape and one schema _(first implemented in M3 — the M3 issue that
-lands it adds the schema's path here)_. Until then, don't invent a per-route error body: declare
-the status and reuse the shared schema once it exists.
+**Error responses** share one shape, `{ error: { code, message } }` (M3-D15): `code` is English
+snake_case (`unauthorized`, `forbidden`, `not_found`, `validation_failed`, `rate_limited`, …),
+`message` is pt-BR for the panel to show. The schema and helpers live in
+`apps/api/src/http/errors.ts`:
+
+- declare `errorResponseSchema` for every error status the route can answer
+  (`401: errorResponseSchema`); never invent a per-route error body;
+- throw `unauthorized()`, `forbidden()`, `notFound()` or `rateLimited()` (each takes an optional
+  code and message), or `new HttpError(status, code, message)`, from a service or hook; the app's
+  error handler turns it into the body;
+- validation failures (400 `validation_failed`), unknown routes (404) and unexpected errors (500
+  `internal_error`, details only in the log) already answer with the shared body.
+
+A 204 declares `204: z.undefined().describe('No content')` and answers `reply.code(204).send()`.
 
 ## After changing any route or schema
 
