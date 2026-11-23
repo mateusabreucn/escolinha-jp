@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from './env.js';
 
 const databaseUrl = 'postgres://u:p@localhost:5432/db';
+const appUrl = 'https://app-hml.example.org';
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
@@ -67,9 +68,40 @@ describe('loadConfig', () => {
     });
 
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
-      const missing = { DATABASE_URL: databaseUrl, APP_ENV: appEnv };
+      const missing = { DATABASE_URL: databaseUrl, APP_ENV: appEnv, APP_URL: appUrl };
       expect(() => loadConfig(missing)).toThrow(/TRUSTED_PROXY_CIDR/);
       expect(loadConfig({ ...missing, TRUSTED_PROXY_CIDR: cidr }).trustedProxyCidr).toBe(cidr);
+    });
+  });
+
+  describe('APP_URL', () => {
+    const cidr = '172.18.0.0/16';
+
+    it('defaults to the local panel in development and test', () => {
+      expect(loadConfig({ DATABASE_URL: databaseUrl }).appUrl).toBe('http://localhost:5173');
+      const testConfig = loadConfig({ DATABASE_URL: databaseUrl, APP_ENV: 'test' });
+      expect(testConfig.appUrl).toBe('http://localhost:5173');
+    });
+
+    it('keeps only the origin, without a trailing slash', () => {
+      const config = loadConfig({ DATABASE_URL: databaseUrl, APP_URL: 'https://app.example.org/' });
+      expect(config.appUrl).toBe('https://app.example.org');
+    });
+
+    it.each([
+      'app.example.org',
+      'ftp://app.example.org',
+      'https://app.example.org/panel',
+      'https://app.example.org/?x=1',
+      'https://user:pass@app.example.org',
+    ])('rejects %s', (value) => {
+      expect(() => loadConfig({ DATABASE_URL: databaseUrl, APP_URL: value })).toThrow(/APP_URL/);
+    });
+
+    it.each(['staging', 'production'])('is required in %s', (appEnv) => {
+      const missing = { DATABASE_URL: databaseUrl, APP_ENV: appEnv, TRUSTED_PROXY_CIDR: cidr };
+      expect(() => loadConfig(missing)).toThrow(/APP_URL/);
+      expect(loadConfig({ ...missing, APP_URL: appUrl }).appUrl).toBe(appUrl);
     });
   });
 });
