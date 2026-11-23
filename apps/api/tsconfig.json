@@ -1,5 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "types": ["node"] },
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    // Typecheck, lint, tests and `tsx` read @escolinha/shared from source, so they work before it is
+    // built. tsconfig.build.json drops this and compiles against the package's built dist/.
+    "paths": { "@escolinha/shared": ["../../packages/shared/src/index.ts"] }
+  },
   "include": ["src", "test", "drizzle.config.ts", "vitest.config.ts"]
 }

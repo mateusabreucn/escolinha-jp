@@ -1,14 +1,20 @@
+import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import swagger from '@fastify/swagger';
 import scalar from '@scalar/fastify-api-reference';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   jsonSchemaTransform,
+  jsonSchemaTransformObject,
   serializerCompiler,
   validatorCompiler,
 } from 'fastify-type-provider-zod';
 import type { AppConfig } from './config/env.js';
 import type { Db } from './db/client.js';
+import { registerErrorHandling } from './http/errors.js';
+import { registerOriginCheck } from './http/origin-check.js';
+import { authPlugin } from './modules/auth/auth.plugin.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
 export interface AppDeps {
@@ -25,6 +31,7 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+  registerErrorHandling(app);
 
   await app.register(helmet);
   await app.register(swagger, {
@@ -32,6 +39,8 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
       info: { title: 'Escolinha JP API', version: config.appVersion },
     },
     transform: jsonSchemaTransform,
+    // Schemas with `.meta({ id })` (the shared error body) become named components.
+    transformObject: jsonSchemaTransformObject,
   });
   app.get('/api/openapi.json', { schema: { hide: true } }, () => app.swagger());
   if (config.appEnv !== 'production') {
@@ -41,11 +50,17 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
     });
   }
 
+  // Order matters: the Origin check rejects a forged request before the session is even read.
+  registerOriginCheck(app, config.appUrl);
+  await app.register(cookie);
+  await app.register(authPlugin, { db, config });
+
   await app.register(healthRoutes, {
     prefix: '/api',
     db,
     version: config.appVersion,
     commit: config.commit,
   });
+  await app.register(authRoutes, { prefix: '/api', db, config });
   return app;
 }

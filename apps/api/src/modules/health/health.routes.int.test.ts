@@ -16,6 +16,7 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   appVersion: '1.2.3',
   commit: 'abc1234',
   trustedProxyCidr: null,
+  appUrl: 'http://localhost:5173',
 });
 
 describe('GET /api/health', () => {

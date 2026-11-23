@@ -1,0 +1,166 @@
+import type { StoredRole } from '@escolinha/shared';
+import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import type { Db } from '../../db/client.js';
+import { authSessions, people, userRoles, users } from '../../db/schema/index.js';
+
+export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
+/** A connection or an open transaction: services pass whichever they hold. */
+export type DbExecutor = Db | DbTransaction;
+
+export interface LoginCandidate {
+  id: string;
+  passwordHash: string | null;
+  status: 'invited' | 'active' | 'inactive';
+}
+
+export async function findLoginCandidate(
+  db: DbExecutor,
+  email: string,
+): Promise<LoginCandidate | undefined> {
+  const [row] = await db
+    .select({ id: users.id, passwordHash: users.passwordHash, status: users.status })
+    .from(users)
+    .where(and(eq(users.email, email), isNull(users.deletedAt)));
+  return row;
+}
+
+export async function updateLastLogin(db: DbExecutor, userId: string, at: Date): Promise<void> {
+  await db.update(users).set({ lastLoginAt: at }).where(eq(users.id, userId));
+}
+
+export interface SessionWithUser {
+  sessionId: string;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  lastUsedAt: Date | null;
+  userId: string;
+  personId: string;
+  userStatus: 'invited' | 'active' | 'inactive';
+  userDeletedAt: Date | null;
+}
+
+export async function findSessionByTokenHash(
+  db: DbExecutor,
+  tokenHash: string,
+): Promise<SessionWithUser | undefined> {
+  const [row] = await db
+    .select({
+      sessionId: authSessions.id,
+      expiresAt: authSessions.expiresAt,
+      revokedAt: authSessions.revokedAt,
+      lastUsedAt: authSessions.lastUsedAt,
+      userId: users.id,
+      personId: users.personId,
+      userStatus: users.status,
+      userDeletedAt: users.deletedAt,
+    })
+    .from(authSessions)
+    .innerJoin(users, eq(users.id, authSessions.userId))
+    .where(eq(authSessions.tokenHash, tokenHash));
+  return row;
+}
+
+/** In STORED_ROLES order: Postgres sorts an enum by its declaration order. */
+export async function findStoredRoles(db: DbExecutor, userId: string): Promise<StoredRole[]> {
+  const rows = await db
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId))
+    .orderBy(asc(userRoles.role));
+  return rows.map((row) => row.role);
+}
+
+export async function findUserProfile(db: DbExecutor, userId: string) {
+  const [row] = await db
+    .select({
+      id: users.id,
+      personId: users.personId,
+      email: users.email,
+      fullName: people.fullName,
+    })
+    .from(users)
+    .innerJoin(people, eq(people.id, users.personId))
+    .where(eq(users.id, userId));
+  return row;
+}
+
+export interface NewSession {
+  userId: string;
+  tokenHash: string;
+  ip: string | null;
+  userAgent: string | null;
+  expiresAt: Date;
+  lastUsedAt: Date;
+}
+
+export async function insertSession(db: DbExecutor, values: NewSession): Promise<string> {
+  const [row] = await db.insert(authSessions).values(values).returning({ id: authSessions.id });
+  if (!row) throw new Error('auth_sessions insert returned no row');
+  return row.id;
+}
+
+export async function updateSessionTimes(
+  db: DbExecutor,
+  sessionId: string,
+  times: { expiresAt: Date; lastUsedAt: Date },
+): Promise<void> {
+  await db.update(authSessions).set(times).where(eq(authSessions.id, sessionId));
+}
+
+/** The session row with its owner, whatever its state; the service decides what to do with it. */
+export async function findSessionOwner(db: DbExecutor, sessionId: string) {
+  const [row] = await db
+    .select({
+      id: authSessions.id,
+      userId: authSessions.userId,
+      revokedAt: authSessions.revokedAt,
+      expiresAt: authSessions.expiresAt,
+    })
+    .from(authSessions)
+    .where(eq(authSessions.id, sessionId));
+  return row;
+}
+
+export async function revokeSession(db: DbExecutor, sessionId: string, at: Date): Promise<void> {
+  await db
+    .update(authSessions)
+    .set({ revokedAt: at })
+    .where(and(eq(authSessions.id, sessionId), isNull(authSessions.revokedAt)));
+}
+
+/** Revokes the user's unrevoked sessions, except one when given. Returns how many it revoked. */
+export async function revokeSessionsOfUser(
+  db: DbExecutor,
+  userId: string,
+  exceptSessionId: string | undefined,
+  at: Date,
+): Promise<number> {
+  const conditions = [eq(authSessions.userId, userId), isNull(authSessions.revokedAt)];
+  if (exceptSessionId !== undefined) conditions.push(ne(authSessions.id, exceptSessionId));
+  const rows = await db
+    .update(authSessions)
+    .set({ revokedAt: at })
+    .where(and(...conditions))
+    .returning({ id: authSessions.id });
+  return rows.length;
+}
+
+export async function listActiveSessions(db: DbExecutor, userId: string, now: Date) {
+  return db
+    .select({
+      id: authSessions.id,
+      createdAt: authSessions.createdAt,
+      lastUsedAt: authSessions.lastUsedAt,
+      ip: authSessions.ip,
+      userAgent: authSessions.userAgent,
+    })
+    .from(authSessions)
+    .where(
+      and(
+        eq(authSessions.userId, userId),
+        isNull(authSessions.revokedAt),
+        gt(authSessions.expiresAt, now),
+      ),
+    )
+    .orderBy(sql`${authSessions.lastUsedAt} desc nulls last`, desc(authSessions.createdAt));
+}
