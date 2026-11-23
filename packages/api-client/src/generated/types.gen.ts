@@ -4,6 +4,252 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type CurrentUser = {
+    derived: {
+        athleteIds: Array<string>;
+        guardianOfAthleteIds: Array<string>;
+    };
+    email: string;
+    fullName: string;
+    id: string;
+    personId: string;
+    roles: Array<'admin' | 'management' | 'coach'>;
+};
+
+export type CurrentUserInput = {
+    derived: {
+        athleteIds: Array<string>;
+        guardianOfAthleteIds: Array<string>;
+    };
+    email: string;
+    fullName: string;
+    id: string;
+    personId: string;
+    roles: Array<'admin' | 'management' | 'coach'>;
+};
+
+export type ErrorResponse = {
+    error: {
+        /**
+         * English snake_case, such as unauthorized or rate_limited
+         */
+        code: string;
+        /**
+         * pt-BR message the panel can show as is
+         */
+        message: string;
+    };
+};
+
+export type ErrorResponseInput = {
+    error: {
+        /**
+         * English snake_case, such as unauthorized or rate_limited
+         */
+        code: string;
+        /**
+         * pt-BR message the panel can show as is
+         */
+        message: string;
+    };
+};
+
+export type PostApiAuthLoginData = {
+    body: {
+        email: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/auth/login';
+};
+
+export type PostApiAuthLoginErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAuthLoginError = PostApiAuthLoginErrors[keyof PostApiAuthLoginErrors];
+
+export type PostApiAuthLoginResponses = {
+    /**
+     * Default Response
+     */
+    200: CurrentUser;
+};
+
+export type PostApiAuthLoginResponse = PostApiAuthLoginResponses[keyof PostApiAuthLoginResponses];
+
+export type PostApiAuthLogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/logout';
+};
+
+export type PostApiAuthLogoutErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiAuthLogoutError = PostApiAuthLogoutErrors[keyof PostApiAuthLogoutErrors];
+
+export type PostApiAuthLogoutResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAuthLogoutResponse = PostApiAuthLogoutResponses[keyof PostApiAuthLogoutResponses];
+
+export type GetApiAuthMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/me';
+};
+
+export type GetApiAuthMeErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+};
+
+export type GetApiAuthMeError = GetApiAuthMeErrors[keyof GetApiAuthMeErrors];
+
+export type GetApiAuthMeResponses = {
+    /**
+     * Default Response
+     */
+    200: CurrentUser;
+};
+
+export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
+
+export type DeleteApiAuthSessionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/sessions';
+};
+
+export type DeleteApiAuthSessionsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type DeleteApiAuthSessionsError = DeleteApiAuthSessionsErrors[keyof DeleteApiAuthSessionsErrors];
+
+export type DeleteApiAuthSessionsResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAuthSessionsResponse = DeleteApiAuthSessionsResponses[keyof DeleteApiAuthSessionsResponses];
+
+export type GetApiAuthSessionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/sessions';
+};
+
+export type GetApiAuthSessionsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+};
+
+export type GetApiAuthSessionsError = GetApiAuthSessionsErrors[keyof GetApiAuthSessionsErrors];
+
+export type GetApiAuthSessionsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        sessions: Array<{
+            createdAt: string;
+            current: boolean;
+            id: string;
+            ip: string | null;
+            lastUsedAt: string | null;
+            userAgent: string | null;
+        }>;
+    };
+};
+
+export type GetApiAuthSessionsResponse = GetApiAuthSessionsResponses[keyof GetApiAuthSessionsResponses];
+
+export type DeleteApiAuthSessionsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/auth/sessions/{id}';
+};
+
+export type DeleteApiAuthSessionsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiAuthSessionsByIdError = DeleteApiAuthSessionsByIdErrors[keyof DeleteApiAuthSessionsByIdErrors];
+
+export type DeleteApiAuthSessionsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAuthSessionsByIdResponse = DeleteApiAuthSessionsByIdResponses[keyof DeleteApiAuthSessionsByIdResponses];
+
 export type GetApiHealthData = {
     body?: never;
     path?: never;
