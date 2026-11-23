@@ -7,7 +7,7 @@ WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@escolinha/api..."
-RUN pnpm --filter @escolinha/api build \
+RUN pnpm --filter "@escolinha/api..." build \
  && pnpm --filter @escolinha/api deploy --legacy --prod --ignore-scripts /out \
  && cp -r apps/api/dist apps/api/drizzle /out/
 
