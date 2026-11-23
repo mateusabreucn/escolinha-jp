@@ -13,6 +13,7 @@ const config = (trustedProxyCidr: string | null): AppConfig => ({
   appVersion: '1.2.3',
   commit: 'abc1234',
   trustedProxyCidr,
+  appUrl: 'http://localhost:5173',
 });
 
 describe('client IP behind the proxy', () => {
@@ -55,5 +56,60 @@ describe('client IP behind the proxy', () => {
 
   it('cannot be spoofed by a forged chain: the rightmost untrusted hop wins', async () => {
     expect(await ipSeenBy('172.18.0.0/16', '172.18.0.5', '6.6.6.6, 1.2.3.4')).toBe('1.2.3.4');
+  });
+});
+
+describe('shared HTTP behaviour', () => {
+  let app: FastifyInstance | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
+  it('answers an unknown route with the shared 404 body', async () => {
+    app = await buildApp({ config: config(null), db: {} as Db });
+    const response = await app.inject({ method: 'GET', url: '/api/nothing-here' });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: { code: 'not_found', message: expect.any(String) as string },
+    });
+  });
+
+  it('rejects a non-GET request without the panel Origin before routing', async () => {
+    app = await buildApp({ config: config(null), db: {} as Db });
+    const response = await app.inject({ method: 'POST', url: '/api/nothing-here' });
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
+      error: { code: 'forbidden', message: expect.any(String) as string },
+    });
+  });
+
+  it('lets a non-GET request with the panel Origin through to routing', async () => {
+    app = await buildApp({ config: config(null), db: {} as Db });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/nothing-here',
+      headers: { origin: 'http://localhost:5173' },
+    });
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('does not ask GET requests for an Origin', async () => {
+    app = await buildApp({ config: config(null), db: {} as Db });
+    const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
+    expect(response.statusCode).toBe(200);
+  });
+
+  it('answers malformed JSON with the shared 400 body', async () => {
+    app = await buildApp({ config: config(null), db: {} as Db });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { origin: 'http://localhost:5173', 'content-type': 'application/json' },
+      payload: '{"email":',
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json<{ error: { code: string } }>().error.code).toBe('bad_request');
   });
 });

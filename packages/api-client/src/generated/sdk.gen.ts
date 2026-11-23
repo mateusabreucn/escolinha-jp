@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses } from './types.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,43 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Log in with email and password
+ */
+export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options: Options<PostApiAuthLoginData, ThrowOnError>): RequestResult<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError> => (options.client ?? client).post<PostApiAuthLoginResponses, PostApiAuthLoginErrors, ThrowOnError>({
+    url: '/api/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Log out of the current session
+ */
+export const postApiAuthLogout = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthLogoutData, ThrowOnError>): RequestResult<PostApiAuthLogoutResponses, PostApiAuthLogoutErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthLogoutResponses, PostApiAuthLogoutErrors, ThrowOnError>({ url: '/api/auth/logout', ...options });
+
+/**
+ * Current user
+ */
+export const getApiAuthMe = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuthMeData, ThrowOnError>): RequestResult<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError>({ url: '/api/auth/me', ...options });
+
+/**
+ * Revoke all own sessions except the current one
+ */
+export const deleteApiAuthSessions = <ThrowOnError extends boolean = false>(options?: Options<DeleteApiAuthSessionsData, ThrowOnError>): RequestResult<DeleteApiAuthSessionsResponses, DeleteApiAuthSessionsErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteApiAuthSessionsResponses, DeleteApiAuthSessionsErrors, ThrowOnError>({ url: '/api/auth/sessions', ...options });
+
+/**
+ * List own active sessions
+ */
+export const getApiAuthSessions = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuthSessionsData, ThrowOnError>): RequestResult<GetApiAuthSessionsResponses, GetApiAuthSessionsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuthSessionsResponses, GetApiAuthSessionsErrors, ThrowOnError>({ url: '/api/auth/sessions', ...options });
+
+/**
+ * Revoke one own session
+ */
+export const deleteApiAuthSessionsById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiAuthSessionsByIdData, ThrowOnError>): RequestResult<DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsByIdErrors, ThrowOnError>({ url: '/api/auth/sessions/{id}', ...options });
 
 /**
  * Liveness and database check
