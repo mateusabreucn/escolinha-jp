@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BRAND_OUTPUTS } from '../scripts/brand-outputs.ts';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
-const INDIGO = [0x1e, 0x0a, 0x40];
+const BLUE = [0x00, 0x4f, 0xa6];
 
 describe('generated brand assets', () => {
   it.each(BRAND_OUTPUTS.map((output) => [output.path, output] as const))(
@@ -42,10 +42,18 @@ describe('generated brand assets', () => {
         if (Math.hypot(x + 0.5 - info.width / 2, y + 0.5 - info.height / 2) <= safeRadius) continue;
         const offset = (y * info.width + x) * info.channels;
         const pixel = [data[offset], data[offset + 1], data[offset + 2], data[offset + 3]];
-        if (pixel.join() !== [...INDIGO, 255].join()) outside.push(`${x},${y}`);
+        if (pixel.join() !== [...BLUE, 255].join()) outside.push(`${x},${y}`);
       }
     }
     expect(outside).toEqual([]);
+  });
+
+  it('every output is rendered from a vector logo in brand/logos', () => {
+    for (const output of BRAND_OUTPUTS) {
+      expect(
+        existsSync(join(repoRoot, 'packages/design-tokens/brand/logos', `${output.source}.svg`)),
+      ).toBe(true);
+    }
   });
 
   it('apple touch icons are opaque', async () => {

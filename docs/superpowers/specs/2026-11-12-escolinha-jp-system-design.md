@@ -341,7 +341,7 @@ Each milestone is a Linear project milestone made of vertical slices (API + pane
 
 Overflow rule: Sunday absorbs a missed Saturday target; the next milestone starts after it. **Critical path:** M1 → M3 → M4 → M5 → M6.
 
-**Branding v1** (palette and raster logos from the client's site) is applied in M2. The vector logo replaces the rasters with `pnpm brand:assets` when the client sends the PDF.
+**Branding v3** (D24) replaces v1: the client's original emblem, unchanged, as vector SVGs from their CorelDRAW masters, with the client's colours (Azul JP `#004FA6`, Amarelo JP `#FFCC00`, Índigo JP `#1E083F`). Rules live in the `brand-guidelines` skill.
 
 ## 10. Risks
 
@@ -385,4 +385,5 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 | D20 | Dedicated restricted `deploy` user; per-container resource limits. |
 | D21 | Daily encrypted backups from M1. |
 | D22 | `post_views` dropped. |
-| D23 | Branding v1 from the client's raster logos in M2; vectors swapped in with `pnpm brand:assets` when the PDF arrives. |
+| D23 | Branding v1 from the client's raster logos in M2; vectors swapped in with `pnpm brand:assets` when the PDF arrives. Superseded by D24. |
+| D24 | Branding v3: the client keeps the original emblem (it is on the uniforms), never redrawn. Client colours as tokens (Azul JP `#004FA6`, Amarelo JP `#FFCC00`, Índigo JP `#1E083F`); every icon generated from the original shield. |

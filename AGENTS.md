@@ -30,20 +30,20 @@ skills to load.
 
 ## Commands
 
-| Command                                          | What it does                                                           |
-| ------------------------------------------------ | ---------------------------------------------------------------------- |
-| `pnpm install`                                   | Install dependencies (Node 24, pnpm 10)                                |
-| `docker compose -f deploy/compose.dev.yml up -d` | Start the dev Postgres (127.0.0.1:54329)                               |
-| `pnpm dev`                                       | Run api (3000), web (5173) and site (3100)                             |
-| `pnpm lint` / `pnpm typecheck`                   | ESLint and TypeScript, per package                                     |
-| `pnpm test`                                      | Unit tests (Vitest)                                                    |
-| `pnpm test:scripts`                              | Typecheck, lint and test the root `scripts/`                           |
-| `pnpm test:integration`                          | API integration tests (Testcontainers; needs Docker)                   |
-| `pnpm test:e2e`                                  | Playwright smoke tests against the built apps                          |
-| `pnpm api:spec` / `pnpm api:client`              | Export OpenAPI, then regenerate the client                             |
-| `pnpm api:check`                                 | Fail if the committed contract or client is stale                      |
-| `pnpm brand:assets`                              | Regenerate icons and logos from `packages/design-tokens/brand/source/` |
-| `pnpm agents:check`                              | Check `.agents/`, the `.claude/` symlinks and the indexes below        |
+| Command                                          | What it does                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `pnpm install`                                   | Install dependencies (Node 24, pnpm 10)                                         |
+| `docker compose -f deploy/compose.dev.yml up -d` | Start the dev Postgres (127.0.0.1:54329)                                        |
+| `pnpm dev`                                       | Run api (3000), web (5173) and site (3100)                                      |
+| `pnpm lint` / `pnpm typecheck`                   | ESLint and TypeScript, per package                                              |
+| `pnpm test`                                      | Unit tests (Vitest)                                                             |
+| `pnpm test:scripts`                              | Typecheck, lint and test the root `scripts/`                                    |
+| `pnpm test:integration`                          | API integration tests (Testcontainers; needs Docker)                            |
+| `pnpm test:e2e`                                  | Playwright smoke tests against the built apps                                   |
+| `pnpm api:spec` / `pnpm api:client`              | Export OpenAPI, then regenerate the client                                      |
+| `pnpm api:check`                                 | Fail if the committed contract or client is stale                               |
+| `pnpm brand:assets`                              | Regenerate icons from the vector logos in `packages/design-tokens/brand/logos/` |
+| `pnpm agents:check`                              | Check `.agents/`, the `.claude/` symlinks and the indexes below                 |
 
 ## Repo map
 

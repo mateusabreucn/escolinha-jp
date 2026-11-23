@@ -1,12 +1,15 @@
 ---
 name: brand-guidelines
-description: Use when making any visual change in apps/web, apps/site or packages/design-tokens: palette roles, contrast rules, logo usage, brand asset paths and how to regenerate them.
+description: 'Use when making any visual change in apps/web, apps/site or packages/design-tokens: palette roles, contrast rules, logo usage, typography, brand asset paths and how to regenerate them.'
 ---
 
-# Brand guidelines (Branding v1)
+# Brand guidelines (Branding v3)
 
-Escolinha JP's identity is a deep indigo and a bright yellow, taken from the client's logo. v1 is
-built from raster logos (2026-11-16); the vector logo replaces them when the client sends the PDF.
+Escolinha JP keeps its **original emblem**: the yellow shield with the three athletes, the indigo
+ribbon "ESCOLINHA JP" and the ring "Escolinha de Atletismo e Fundação Social JP · Rio Verde-GO".
+It is on the uniforms, so it is **never redrawn, simplified or recoloured**. v3 (2026-11-17) adds
+our layer around it: the client's blue and yellow as tokens, Barlow typography, lockups and
+applications. The visual brand kit is the "Manual de Marca Escolinha JP" artifact.
 
 ## Colours are tokens
 
@@ -15,99 +18,126 @@ Use the token classes (`bg-primary`, `text-muted-foreground`). Never write a hex
 arbitrary colour class in `apps/web` or `apps/site`. A new colour need is a new token, in the
 tokens package, with a contrast test.
 
-| Token                | Value                 | Role                                                               |
-| -------------------- | --------------------- | ------------------------------------------------------------------ |
-| `primary`            | `#1E0A40`             | Deep indigo: buttons, header, links                                |
-| `primary-foreground` | `#FFFFFF`             | Text on indigo (17.9:1)                                            |
-| `accent`             | `#FEF100`             | Yellow: active navigation, highlights, badges. **Background only** |
-| `accent-foreground`  | `#1E0A40`             | Text on yellow (15.2:1)                                            |
-| `ring`               | `#1E0A40`             | Focus outline on light surfaces                                    |
-| `background`         | `#FFFFFF`             | Page background                                                    |
-| `foreground`         | `#1A1530`             | Body text (17.6:1)                                                 |
-| `muted`              | `#F4F2F8`             | Indigo-tinted surface: hover, subtle panels                        |
-| `muted-foreground`   | `#5B5570`             | Secondary text (7.1:1 on white, 6.4:1 on muted)                    |
-| `border`             | `#E4E0EC`             | Borders and dividers                                               |
-| `success` / `danger` | `#15803D` / `#B91C1C` | Status only, never decoration                                      |
+| Token                        | Value                 | Role                                                  |
+| ---------------------------- | --------------------- | ----------------------------------------------------- |
+| `primary`                    | `#004FA6`             | Azul JP: primary buttons, header, links, headings     |
+| `primary-foreground`         | `#FFFFFF`             | Text on Azul JP (7.9:1)                               |
+| `accent`                     | `#FFCC00`             | Amarelo JP: highlights, badges, CTA on blue           |
+| `accent-foreground`          | `#1E083F`             | Índigo JP (the emblem's ink) on Amarelo JP (12:1)     |
+| `ring`                       | `#004FA6`             | Focus outline on light surfaces (7.9:1 on white)      |
+| `background`                 | `#FFFFFF`             | Page background                                       |
+| `foreground`                 | `#1E083F`             | Body text, Índigo JP (18:1)                           |
+| `muted`                      | `#EEF3FA`             | Blue-tinted surface: hover, subtle panels             |
+| `muted-foreground`           | `#4B4763`             | Secondary text (8.8:1 on white, 7.9:1 on muted)       |
+| `border`                     | `#DCE2EE`             | Borders and dividers (decoration only, never alone)   |
+| `surface-inverse`            | `#00336D`             | Deep blue band: site footer, hero band, dark sections |
+| `surface-inverse-foreground` | `#EEF2FA`             | Text on the deep blue band (11:1)                     |
+| `success` / `danger`         | `#15803D` / `#B91C1C` | Status only, never decoration                         |
+
+The emblem's own yellow (`#FFF200`) lives only inside the logo files. It is not a UI colour.
+`contrast.test.ts` pins primary, accent and the indigo to the client's values: they are fixed by
+the logo and the uniforms, so do not "improve" them.
 
 ## The yellow rule
 
-Yellow on white is 1.18:1: unreadable. So:
+Amarelo JP on white is 1.51:1: unreadable. So:
 
-- **Never yellow text.** Never `text-accent`, and never `var(--color-accent)` as a text, icon or
-  border-on-white colour in CSS or inline styles. A guard test
+- **Never yellow text on a light surface.** Never `text-accent`, and never `var(--color-accent)`
+  as a text, icon or border-on-white colour in CSS or inline styles. A guard test
   (`packages/design-tokens/src/brand-usage.test.ts`) fails on the `text-accent` class; it does not
   catch CSS or inline styles, so that part is on you.
-- **Yellow is a background, always with indigo on top:** `bg-accent text-accent-foreground`.
-- Yellow is an accent, not a surface. Use it for the one thing that should stand out on a screen
-  (the active nav item, a badge, a highlight bar), not for large areas or for every button.
-- On the indigo header, yellow may be used for focus outlines and small marks
-  (`focus-visible:outline-accent`).
+- **Yellow is a background with indigo on top:** `bg-accent text-accent-foreground`.
+- On blue (`primary`, `surface-inverse`) yellow may also be text, a focus outline or a small mark
+  (`focus-visible:outline-accent`); yellow on Azul JP is 5.2:1, on the deep band 8.2:1.
+- Yellow is the one thing that should stand out (a badge, the active nav item, the main CTA on a
+  blue band), not a large surface and not every button.
 
 ## Other colour rules
 
-- Primary actions are indigo (`bg-primary text-primary-foreground`). One primary action per screen.
-- Body text is `foreground`; secondary text is `muted-foreground`. Nothing lighter than
-  `muted-foreground` carries text.
-- Every text/background pair must reach WCAG AA (4.5:1). The pairs above are tested in
+- Primary actions are Azul JP (`bg-primary text-primary-foreground`). One per screen. On a blue
+  band the primary action flips to yellow (`bg-accent text-accent-foreground`).
+- Body text is `foreground`; secondary text is `muted-foreground`. Nothing lighter carries text.
+- Every text/background pair must reach WCAG AA (4.5:1). The pairs are tested in
   `packages/design-tokens/src/contrast.test.ts`; add a pair there when you introduce one.
 - State is never shown by colour alone: pair it with weight, an icon, text or `aria-current`.
-- No dark mode, no gradients over the brand colours, no extra accent colours.
-- Typography is the system font stack (`--font-sans`). No custom or display fonts.
+- No gradients over the brand colours and no extra accent colours. The panel has no dark mode;
+  the site uses `surface-inverse` bands, not a full dark theme.
+
+## Typography
+
+| Token            | Family                     | Use                                                      |
+| ---------------- | -------------------------- | -------------------------------------------------------- |
+| `--font-display` | Barlow Condensed (700–900) | Headings, numbers, labels on the site. Italic for impact |
+| `--font-sans`    | Barlow (400–600)           | Body text, forms, panel UI                               |
+
+- Barlow Condensed Black Italic echoes the emblem's italic ribbon lettering; it is our layer, the
+  emblem keeps its own lettering.
+- Both are OFL fonts. Self-host them (`next/font/google` in the site, `@fontsource/barlow` in the
+  panel); never link Google Fonts from a page. Until an app loads them, the system stack renders.
+- Display type is uppercase or sentence case, never both in one heading. Body text stays at 16 px
+  minimum, line height 1.5, max 65 characters per line.
 
 ## Logos
 
-Two marks, never mixed up:
+The repo keeps only the two logo files the code needs, in `packages/design-tokens/brand/logos/`.
+Both are the client's CorelDRAW masters converted to SVG, unchanged except for rounded
+coordinates. Text is outlined, so no file needs a font.
 
-| Mark                                        | File                                 | Use                                    |
-| ------------------------------------------- | ------------------------------------ | -------------------------------------- |
-| **Emblem** (runner + "ESCOLINHA JP" ribbon) | `/brand/emblem.webp`                 | Login page, site                       |
-| **Shield** ("JP" on the yellow shield)      | `/brand/shield-mark.png`, `/icons/*` | Panel header mark, PWA icons, favicons |
+| File         | Name                 | Use                                                         |
+| ------------ | -------------------- | ----------------------------------------------------------- |
+| `emblem.svg` | Selo (indigo ring)   | Full logo on white, light or yellow surfaces (120 px+)      |
+| `shield.svg` | Escudo (ring hidden) | Any surface. Header, login, favicons, avatars, under 120 px |
+
+The other variants (white-ring and one-colour seals, lockups with Barlow, wordmark, app icon,
+email signatures, letterheads) and the client's source PDFs live in the "Manual de Marca Escolinha
+JP" artifact. Add one to the repo only when code uses it.
 
 Rules:
 
-- **Emblem max width is 80 CSS px** until the vector arrives: the source is 152 px wide, and
-  anything larger blurs on 2× screens. Always set `width` and `height` to keep the 152:149 ratio.
-- The shield mark in the header is 28 px tall (the file is 53×64, i.e. 2×).
-- Never stretch, crop, recolour, rotate, outline or add shadows or effects to either mark.
-- Keep clear space of at least ¼ of the mark's width on every side.
-- The emblem goes on white or `muted` backgrounds only. On indigo, use the shield.
-- `alt="Escolinha JP"` when the mark stands alone; `alt=""` when the name is written next to it.
+- **Never redraw, simplify, recolour or rearrange the emblem or shield.** Our typography goes next
+  to it, never inside it.
+- **Minimum sizes:** emblem 120 px wide on screen, 30 mm in print (the ring text is unreadable
+  below that: use the shield); shield 16 px.
+- **Clear space:** at least ¼ of the shield's width on every side.
+- Always set `width` and `height` from the file's `viewBox` ratio (shield 1:1, emblem 192:204).
+- `emblem.svg` only on white, `muted` or `accent`; on blue use the shield or the white-ring seal
+  from the brand kit.
+- Never stretch, crop, rotate, outline or add shadows or effects.
+- `alt="Escolinha JP"` when the logo stands alone; `alt=""` when the name is written next to it.
 
 ## Asset files
 
-Sources live in `packages/design-tokens/brand/source/` (`emblem.webp`, `emblem-outlined.webp`,
-`shield.webp`). Everything else is **generated** from them and committed:
+Everything below is **generated** from `brand/logos/` and committed:
 
-- `apps/web/public/icons/` — `icon-192.png`, `icon-512.png`, `maskable-512.png` (shield inside the
-  80% safe zone on indigo), `apple-touch-icon-180.png`, `favicon-32.png`, `favicon-16.png`
-- `apps/web/public/brand/` — `shield-mark.png`, `emblem.webp`
-- `apps/site/src/app/icon.png`, `apple-icon.png`; `apps/site/public/brand/emblem.webp`
+- `apps/web/public/icons/`: `icon-192.png`, `icon-512.png`, `maskable-512.png` (shield inside the
+  80% safe zone on Azul JP), `apple-touch-icon-180.png`, `favicon-32.png`, `favicon-16.png`
+- `apps/web/public/brand/`: `shield-mark.png`, `shield.svg`
+- `apps/site/src/app/icon.png`, `apple-icon.png`; `apps/site/public/brand/shield.svg`
 
 The list of outputs and sizes is `packages/design-tokens/scripts/brand-outputs.ts`. Never edit a
-generated file by hand or add an icon outside that list.
+generated file by hand or add an icon outside that list. To use another logo in an app, add it to
+that list as a `copy` output.
 
 ```bash
 pnpm brand:assets    # regenerates every output; re-running must leave git status clean
 ```
 
-The PWA manifest (`apps/web/vite.config.ts`) uses `theme_color: '#1E0A40'` and
-`background_color: '#FFFFFF'`.
+The PWA manifest (`apps/web/vite.config.ts`) and `apps/web/index.html` use
+`theme_color: '#004FA6'` and `background_color: '#FFFFFF'`.
 
-## When the vector logo arrives
+## Changing a logo
 
-1. Export the emblem and the shield from the PDF as transparent PNG or WebP, at least 1024 px on
-   the long side, and replace the files in `brand/source/` (same names).
-2. Run `pnpm brand:assets` and commit the outputs.
-3. Run `pnpm --filter @escolinha/design-tokens test`. Fix expected sizes in `brand-outputs.ts` if
-   the emblem's ratio changed.
-4. Raise the 80 px emblem limit here and in the pages that use it.
-5. If the PDF's colours differ from `#1E0A40` / `#FEF100`, update `tokens.css` and this table; the
-   contrast tests must still pass.
+1. Only with the client's approval: the emblem is on the uniforms.
+2. Start from the client's master files (in the brand kit), replace the SVG in `brand/logos/`
+   (same file name), keep text outlined and the `viewBox` ratio, or update the sizes in
+   `brand-outputs.ts` and every `width`/`height` that uses it.
+3. Run `pnpm brand:assets` and commit the outputs.
+4. Run `pnpm --filter @escolinha/design-tokens test`.
 
 ## Checklist
 
 - [ ] Only token classes; no hex values in app code
-- [ ] No yellow text; yellow backgrounds carry indigo text
+- [ ] No yellow text on light surfaces; yellow backgrounds carry indigo text
 - [ ] New text/background pair added to the contrast test
-- [ ] Logos at the right size, undistorted, with correct `alt`
+- [ ] Original emblem untouched; right file for the size and surface, with clear space and `alt`
 - [ ] Assets regenerated with `pnpm brand:assets`, not edited by hand

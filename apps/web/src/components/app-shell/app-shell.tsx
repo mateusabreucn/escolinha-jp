@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
       <header className="flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground">
-        <img src="/brand/shield-mark.png" alt="" width={23} height={28} className="h-7 w-auto" />
+        <img src="/brand/shield-mark.png" alt="" width={28} height={28} className="h-7 w-auto" />
         <span className="text-lg font-semibold">Escolinha JP</span>
       </header>
       <div className="flex flex-1">

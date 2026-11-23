@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { LoginPage } from './login-page';
 
 describe('LoginPage', () => {
-  it('shows the emblem above the heading, 80px wide', () => {
+  it('shows the original shield above the heading at its 1:1 ratio', () => {
     render(<LoginPage />);
-    const emblem = screen.getByRole('img', { name: 'Escolinha JP' });
-    expect(emblem).toHaveAttribute('src', '/brand/emblem.webp');
-    expect(emblem).toHaveAttribute('width', '80');
+    const shield = screen.getByRole('img', { name: 'Escolinha JP' });
+    expect(shield).toHaveAttribute('src', '/brand/shield.svg');
+    expect(shield).toHaveAttribute('width', '96');
+    expect(shield).toHaveAttribute('height', '96');
     const heading = screen.getByRole('heading', { name: 'Entrar' });
-    expect(emblem.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(shield.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

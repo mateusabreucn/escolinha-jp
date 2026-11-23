@@ -42,6 +42,8 @@ describe('AppShell', () => {
     const { container } = renderShell();
     const mark = container.querySelector('header img');
     expect(mark).toHaveAttribute('src', '/brand/shield-mark.png');
+    expect(mark).toHaveAttribute('width', '28');
+    expect(mark).toHaveAttribute('height', '28');
     expect(mark).toHaveAttribute('alt', '');
   });
 

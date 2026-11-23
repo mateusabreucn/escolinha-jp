@@ -12,9 +12,12 @@
   --color-muted: var(--color-muted);
   --color-muted-foreground: var(--color-muted-foreground);
   --color-border: var(--color-border);
+  --color-surface-inverse: var(--color-surface-inverse);
+  --color-surface-inverse-foreground: var(--color-surface-inverse-foreground);
   --color-success: var(--color-success);
   --color-danger: var(--color-danger);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);

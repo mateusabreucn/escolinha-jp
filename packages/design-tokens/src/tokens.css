@@ -1,30 +1,37 @@
 /*
- * Design tokens. Branding v1 (2026-11-16): indigo and yellow sampled from the client's raster logos.
- * Names never change; values are confirmed against the vector logo when it arrives.
- * Rules for using them: .agents/skills/brand-guidelines/SKILL.md. Yellow (accent) is a background only.
+ * Design tokens. Branding v3 (2026-11-17): the client's original emblem, unchanged, with Azul JP,
+ * Amarelo JP and the emblem's indigo. Vector logos live in packages/design-tokens/brand/logos/.
+ * Rules for using them: .agents/skills/brand-guidelines/SKILL.md. Amarelo (accent) is never text on light surfaces.
  * The primary and background hex values are also used for the PWA manifest (theme_color, background_color).
  */
 :root {
-  --color-primary: #1e0a40;
+  --color-primary: #004fa6;
   --color-primary-foreground: #ffffff;
-  --color-accent: #fef100;
-  --color-accent-foreground: #1e0a40;
-  --color-ring: #1e0a40;
+  --color-accent: #ffcc00;
+  --color-accent-foreground: #1e083f;
+  --color-ring: #004fa6;
   --color-background: #ffffff;
-  --color-foreground: #1a1530;
-  --color-muted: #f4f2f8;
-  --color-muted-foreground: #5b5570;
-  --color-border: #e4e0ec;
+  --color-foreground: #1e083f;
+  --color-muted: #eef3fa;
+  --color-muted-foreground: #4b4763;
+  --color-border: #dce2ee;
+  --color-surface-inverse: #00336d;
+  --color-surface-inverse-foreground: #eef2fa;
   --color-success: #15803d;
   --color-danger: #b91c1c;
 
+  /* Barlow is loaded by each app (self-hosted); until then the system stack renders. */
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-display:
+    'Barlow Condensed', 'Arial Narrow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
 
-  --shadow-sm: 0 1px 2px 0 rgb(30 10 64 / 0.06);
-  --shadow-md: 0 4px 12px -2px rgb(30 10 64 / 0.12);
+  --shadow-sm: 0 1px 2px 0 rgb(30 8 63 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(30 8 63 / 0.12);
 }
