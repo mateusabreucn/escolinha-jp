@@ -1,4 +1,4 @@
-<!-- Title: Conventional Commit style, e.g. "feat(web): athlete list page". Keep every section brief. -->
+<!-- Title: "[DEV-NN] " + Conventional Commit line, e.g. "[DEV-90] feat(web): athlete list page". Keep every section brief. -->
 
 ## Summary
 

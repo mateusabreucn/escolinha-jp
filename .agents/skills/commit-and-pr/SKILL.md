@@ -9,7 +9,8 @@ description: Use when committing, pushing or opening a pull request in this repo
 
 - **Branch = issue ID, exactly:** `DEV-90`. No user prefix, no slug. Create it from `origin/dev`
   (`git fetch origin && git switch -c DEV-90 origin/dev`), not from a stale local `dev`.
-- **One issue = one branch = one small PR.**
+- **One issue = one branch = one small PR.** The PR title starts with the branch in brackets:
+  `[DEV-90] fix(agents): ...` (see "Pull request"). Commit messages do not carry the prefix.
 - **Every PR targets `dev`.** Never another feature branch, never `staging` or `prod` (those only
   move by the promote workflow). If your work depends on an unmerged branch, still open the PR
   against `dev` and say "merge after #NN" in the Summary. Dependent PRs merge bottom-up.
@@ -50,8 +51,9 @@ If `dev` moved, rebase (`git fetch origin && git rebase origin/dev`). Generated 
 
 ## Pull request
 
-Title: the same Conventional Commit line as the main commit. Body: this template
-(`.github/pull_request_template.md`), every section brief.
+Title: `[DEV-NN]` (the branch name, in brackets), a space, then the same Conventional Commit line as
+the main commit, for example `[DEV-90] fix(agents): close the M2 review minors`. Body: this
+template (`.github/pull_request_template.md`), every section brief.
 
 ```markdown
 ## Summary
@@ -72,7 +74,7 @@ Closes DEV-NN
 
 ```bash
 git push -u origin DEV-NN
-gh pr create --base dev --head DEV-NN --title "<type>(<scope>): <summary>" --body-file <file>
+gh pr create --base dev --head DEV-NN --title "[DEV-NN] <type>(<scope>): <summary>" --body-file <file>
 ```
 
 For a UI change, attach screenshots at 360 px and 1280 px under "How to test".
