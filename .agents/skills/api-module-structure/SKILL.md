@@ -43,8 +43,9 @@ resource (`athletes`, `enrollment`).
   (routes, jobs, other services) passes through them: `can(actor, '<module>.<rule>', resource)`
   from `@escolinha/shared`, with the loaded resource. A `preHandler` may reject requests with no
   session, but it is never the only guard.
-- **Audit calls live in the service**, in the same transaction as the change _(audit helper first
-  implemented in M3)_.
+- **Audit calls live in the service**, in the same transaction as the change: call
+  `recordAudit(tx, { actor, action, entity, entityId, before, after, ip, sensitiveFields })` from
+  `apps/api/src/modules/audit/audit.service.ts`.
 - A multi-step write runs in one `db.transaction(...)` opened by the service and passed to the
   repositories.
 - Pure rules with no I/O (category from birth year, mark parsing, attendance %) go in
