@@ -7,10 +7,19 @@ description: Use when a route or screen reads or changes protected data: stored 
 
 Source: system spec §3.2–3.4 (`docs/superpowers/specs/2026-11-12-escolinha-jp-system-design.md`).
 
-> **Status:** the rules below are decided. The code (`can()`, the policy registry, sessions) is
-> **first implemented in M3 — Identity & Access**. The M3 issue that lands it replaces this note
-> with the real file paths and a worked example. Until then, don't invent an alternative mechanism:
-> if your issue needs a permission check before M3 lands, stop and ask.
+## Where the code is
+
+| What                                                         | Path (`packages/shared/src/permissions/`) |
+| ------------------------------------------------------------ | ----------------------------------------- |
+| `StoredRole`, `DerivedRole`, `Actor`, `hasRole` (rules only) | `types.ts`                                |
+| `definePolicy`                                               | `define-policy.ts`                        |
+| One module's rules                                           | `policies/<module>.ts`                    |
+| The list of policies, one export line per module (M3-D14)    | `registry.ts`                             |
+| `can()`, the `Action` type                                   | `can.ts`                                  |
+| Matrix tests, one row per role × action                      | `policies/<module>.test.ts`               |
+
+Import from `@escolinha/shared`: `can`, `definePolicy`, `Actor`, `StoredRole`, `DerivedRole`,
+`STORED_ROLES`. Don't build a second mechanism.
 
 ## The one rule
 
@@ -37,20 +46,82 @@ Maria"); the server still checks every request against the athlete it targets.
 
 ## How a check is written
 
-- One policy function: `can(user, action, resource)`, in `packages/shared`, so the API and the
-  panel evaluate the same rules.
+- One policy function: `can(actor, action, resource)`, in `packages/shared`, so the API and the
+  panel evaluate the same rules. Actions are `<module>.<rule>` (`users.list`,
+  `sessions.revoke`); the type system rejects unknown actions and a missing or wrong resource.
+- **Deny by default.** No actor, an action no policy declares, or a rule returning anything but
+  `true` answers `false`.
 - Rules are a **matrix** (role × resource × action) plus **relationship rules**:
   - an athlete acts on themselves;
   - a guardian acts on athletes they are linked to;
   - a coach acts on trainings, assignments and sessions they own or coach, and on athletes in
     their groups;
   - management and admin act on everything in their scope.
-- **Each module owns its policy file** (`<module>.policy.ts`); a registry discovers them. Never add
-  a module's rules to a shared file that every agent edits.
+- **Each module owns its policy file**, `packages/shared/src/permissions/policies/<module>.ts`,
+  registered by one export line in `registry.ts`. Never add a module's rules to another module's
+  file. Policies check roles with `hasRole`; services and screens only ever call `can()`.
+- A rule decides from the actor and the resource it is given, nothing else. A guard that needs a
+  database query (M3-D13's "last active admin") lives in the service, after `can()`.
 - The service calls `can()` **before** reading or writing, with the loaded resource, so the check
   sees the real owner and links. Checking only the ID from the URL is an IDOR bug.
 - Denied → 403. No session → 401. When even the existence of the resource is private (another
   family's athlete), answer 404.
+
+## Worked example: own sessions
+
+The policy (`policies/sessions.ts`). The resource type is the second parameter; `can()` then
+requires it:
+
+```ts
+import { definePolicy } from '../define-policy.js';
+import type { Actor } from '../types.js';
+
+interface SessionOwner {
+  userId: string; // from the loaded session row, never from the URL
+}
+
+const isOwn = (actor: Actor, owner: SessionOwner) =>
+  typeof owner?.userId === 'string' && owner.userId !== '' && owner.userId === actor.userId;
+
+export const sessionsPolicy = definePolicy('sessions', { list: isOwn, revoke: isOwn });
+```
+
+Registered in `registry.ts` with one line:
+
+```ts
+export { sessionsPolicy } from './policies/sessions.js';
+```
+
+The service loads the resource first, then asks (`DELETE /auth/sessions/:id`; repository and
+error helper names are illustrative):
+
+```ts
+const session = await sessionsRepository.findById(tx, sessionId);
+if (!session || !can(actor, 'sessions.revoke', { userId: session.userId })) {
+  throw notFound(); // another user's session must not be confirmed to exist (M3 §5)
+}
+```
+
+A rule with no resource (`users.list: isAdmin`) is called as `can(actor, 'users.list')`. In the
+panel the same call hides the "Usuários" menu item.
+
+The matrix test (`policies/sessions.test.ts`) has one row per role × action, plus the own versus
+another user's case:
+
+```ts
+it.each(rows)('$role → $action on $owner sessions: $allowed', (row) => {
+  expect(can(actorWith(row.roles), row.action, { userId: row.ownerId })).toBe(row.allowed);
+});
+```
+
+## Adding a module's policy
+
+1. Create `policies/<module>.ts` exporting `<module>Policy = definePolicy('<module>', { ... })`.
+   The module name is the resource in the URL (`users`, `audit-logs`) and contains no dot.
+2. Add its export line to `registry.ts`.
+3. Write `policies/<module>.test.ts` first: every role (admin, management, coach, no role, and
+   the derived roles once they exist) × every action, plus each relationship rule's wrong-owner
+   case.
 
 ## Locked fields
 
@@ -86,7 +157,8 @@ id, before/after diff, IP, time. Health and socioeconomic fields are logged as "
   a coach on a group they don't coach, an athlete on another athlete;
 - for tiers: a coach's response contains no socioeconomic fields.
 
-The policy matrix itself has unit tests in `packages/shared`: one row per role × resource × action.
+The policy matrix itself has unit tests next to each policy
+(`packages/shared/src/permissions/policies/<module>.test.ts`): one row per role × action.
 
 ## In the panel
 
