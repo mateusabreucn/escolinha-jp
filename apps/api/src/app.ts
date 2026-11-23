@@ -20,7 +20,8 @@ export interface AppDeps {
 export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.logLevel === 'fatal' ? false : { level: config.logLevel },
-    trustProxy: true,
+    // Only the proxy range may set X-Forwarded-For; any other peer keeps its socket IP.
+    trustProxy: config.trustedProxyCidr ?? false,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

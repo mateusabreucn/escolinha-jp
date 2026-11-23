@@ -32,4 +32,44 @@ describe('loadConfig', () => {
     expect(attempt).toThrow(/DATABASE_URL/);
     expect(attempt).toThrow(/PORT/);
   });
+
+  describe('TRUSTED_PROXY_CIDR', () => {
+    const cidr = '172.18.0.0/16';
+
+    it('trusts nothing by default in development and test', () => {
+      expect(loadConfig({ DATABASE_URL: databaseUrl }).trustedProxyCidr).toBeNull();
+      const testConfig = loadConfig({ DATABASE_URL: databaseUrl, APP_ENV: 'test' });
+      expect(testConfig.trustedProxyCidr).toBeNull();
+    });
+
+    it('accepts an IPv4 CIDR', () => {
+      const config = loadConfig({ DATABASE_URL: databaseUrl, TRUSTED_PROXY_CIDR: cidr });
+      expect(config.trustedProxyCidr).toBe(cidr);
+    });
+
+    it('accepts an IPv6 CIDR', () => {
+      const config = loadConfig({ DATABASE_URL: databaseUrl, TRUSTED_PROXY_CIDR: 'fd00::/64' });
+      expect(config.trustedProxyCidr).toBe('fd00::/64');
+    });
+
+    it.each([
+      '172.18.0.0',
+      '172.18.0.0/33',
+      '999.1.1.1/8',
+      'proxy/16',
+      'true',
+      '0.0.0.0/0',
+      '::/0',
+    ])('rejects %s', (value) => {
+      expect(() => loadConfig({ DATABASE_URL: databaseUrl, TRUSTED_PROXY_CIDR: value })).toThrow(
+        /TRUSTED_PROXY_CIDR/,
+      );
+    });
+
+    it.each(['staging', 'production'])('is required in %s', (appEnv) => {
+      const missing = { DATABASE_URL: databaseUrl, APP_ENV: appEnv };
+      expect(() => loadConfig(missing)).toThrow(/TRUSTED_PROXY_CIDR/);
+      expect(loadConfig({ ...missing, TRUSTED_PROXY_CIDR: cidr }).trustedProxyCidr).toBe(cidr);
+    });
+  });
 });
