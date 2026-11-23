@@ -8,6 +8,13 @@
       "when": 1794577314058,
       "tag": "0000_fat_sir_ram",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795463138356,
+      "tag": "0001_identity_schema",
+      "breakpoints": true
     }
   ]
 }

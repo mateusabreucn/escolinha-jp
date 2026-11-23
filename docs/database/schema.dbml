@@ -1,4 +1,4 @@
-// Escolinha JP — Data model (v0.4 · 2026-11-12)
+// Escolinha JP — Data model (v0.5 · 2026-11-23)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
@@ -7,6 +7,13 @@
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
 // - [PROVISIONAL] = agreed for now, expected to be revisited (groups, trainings, attendance).
+//
+// Changes from v0.4 (M3 identity schema):
+// - `email_status` gains `suppressed` (outside production, addresses not on the allowlist are not sent).
+// - `auth_sessions.last_used_at` added (shown in "Minha conta").
+// - `audit_logs` is append-only through a database trigger that raises on UPDATE, DELETE and TRUNCATE.
+// - `users.email` has a check constraint: stored lower-case.
+// - `people.photo_file_id` has no foreign key yet; it is added in M4 with the `files` table.
 //
 // Changes from v0.3:
 // - NEW `people`: one row per human. `users` keeps only login data; `athletes` keeps only athletic data.
@@ -164,6 +171,7 @@ Enum email_status {
   queued
   sent
   failed
+  suppressed
 }
 
 // ─────────────────── PEOPLE, ACCESS AND AUDIT ───────────────────
@@ -222,6 +230,7 @@ Table auth_sessions {
   user_agent varchar
   expires_at timestamptz [not null]
   revoked_at timestamptz
+  last_used_at timestamptz
   created_at timestamptz [not null]
 }
 
@@ -249,7 +258,7 @@ Table audit_logs {
     actor_user_id
     created_at
   }
-  Note: 'APPEND-ONLY: the app DB role has no UPDATE/DELETE. Feeds the athlete History tab and the admin-only "Relatório de auditoria".'
+  Note: 'APPEND-ONLY: a trigger raises on UPDATE, DELETE and TRUNCATE. Feeds the athlete History tab and the admin-only "Relatório de auditoria".'
 }
 
 Table files {
