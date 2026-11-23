@@ -16,10 +16,13 @@ apps/api/src/modules/<module>/
   <module>.schemas.ts         Zod request/response schemas for this module's routes
   <module>.service.ts         Business rules, permission checks, audit calls, transactions
   <module>.repository.ts      Drizzle queries. The only file that touches tables
-  <module>.policy.ts          This module's permission rules. Location decided in M3: see permissions-rbac
   <module>.service.test.ts    Unit tests for pure rules
   <module>.routes.int.test.ts Integration tests against a real Postgres
 ```
+
+The module's permission rules are not in this folder: they live in
+`packages/shared/src/permissions/policies/<module>.ts`, registered in `registry.ts`, so the panel
+runs the same rules (M3-D14, see `permissions-rbac`).
 
 Create only the files the module needs. `health` has just `health.routes.ts` and its test because
 it has no rules and no tables. As soon as a route reads or writes a table, split it: the query goes
@@ -37,7 +40,8 @@ resource (`athletes`, `enrollment`).
 | Repository | Run Drizzle queries and return plain data                                                        | Check permissions, throw HTTP errors                           |
 
 - **Permission checks live in the service**, as the first thing a function does, so every caller
-  (routes, jobs, other services) passes through them. A `preHandler` may reject requests with no
+  (routes, jobs, other services) passes through them: `can(actor, '<module>.<rule>', resource)`
+  from `@escolinha/shared`, with the loaded resource. A `preHandler` may reject requests with no
   session, but it is never the only guard.
 - **Audit calls live in the service**, in the same transaction as the change _(audit helper first
   implemented in M3)_.
