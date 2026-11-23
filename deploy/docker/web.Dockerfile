@@ -7,7 +7,7 @@ WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@escolinha/web..."
-RUN pnpm --filter @escolinha/web build
+RUN pnpm --filter "@escolinha/web..." build
 
 FROM caddy:2-alpine AS runtime
 ENV XDG_DATA_HOME=/tmp/caddy XDG_CONFIG_HOME=/tmp/caddy
