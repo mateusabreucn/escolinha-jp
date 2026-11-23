@@ -75,6 +75,7 @@ Project skills live in `.agents/skills/<name>/SKILL.md`. Load one when its "use 
 | Skill                    | Use when                                               |
 | ------------------------ | ------------------------------------------------------ |
 | `task-intake`            | Starting work on any Linear issue                      |
+| `linear-issue`           | Creating or updating a Linear issue                    |
 | `commit-and-pr`          | Committing, pushing or opening a pull request          |
 | `testing-conventions`    | Writing or changing any test                           |
 | `review-checklist`       | Reviewing a PR or a milestone                          |
