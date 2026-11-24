@@ -1,8 +1,10 @@
+import { STORED_ROLES } from '@escolinha/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { roleLabels } from './labels';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -196,6 +198,19 @@ describe('/usuarios access', () => {
 });
 
 describe('invite dialog', () => {
+  it('lists the role checkboxes in the order of the shared STORED_ROLES', async () => {
+    mockSession(adminUser);
+    mockUsers();
+    renderRoutes('/usuarios');
+    await item('Ana Administradora');
+    await userEvent.click(screen.getByRole('button', { name: 'Novo usuário' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Convidar usuário' });
+    const names = within(dialog)
+      .getAllByRole('checkbox')
+      .map((box) => box.closest('label')?.textContent?.trim());
+    expect(names).toEqual(STORED_ROLES.map((role) => roleLabels[role]));
+  });
+
   it('sends name, email and roles, then closes and refreshes the list', async () => {
     mockSession(adminUser);
     const list = mockUsers();
@@ -480,6 +495,17 @@ describe('deactivate and reactivate', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Você não pode desativar a sua própria conta.',
     );
+  });
+
+  it('does not offer Desativar on the card of the logged-in admin, only on other cards', async () => {
+    mockSession({ ...adminUser, id: ID.ana });
+    mockUsers();
+    renderRoutes('/usuarios');
+    const own = await item('Ana Administradora');
+    expect(within(own).queryByRole('button', { name: /Desativar/ })).not.toBeInTheDocument();
+    expect(within(own).getByRole('button', { name: /Editar papéis/ })).toBeInTheDocument();
+    const other = await item('Caio Treinador');
+    expect(within(other).getByRole('button', { name: /Desativar/ })).toBeInTheDocument();
   });
 
   it('reactivates an inactive user after confirmation, and only offers it for inactive users', async () => {

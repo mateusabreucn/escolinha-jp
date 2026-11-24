@@ -1,11 +1,12 @@
 import { postApiUsersMutation } from '@escolinha/api-client';
+import type { StoredRole } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { messageForError } from '@/features/auth/api-error';
-import { GENERIC_USER_ERROR, USER_ERROR_CODES, type StoredRole } from './labels';
+import { GENERIC_USER_ERROR, USER_ERROR_CODES } from './labels';
 import { DialogActions, FormError, RolesFieldset } from './user-form-parts';
 import { useInvalidateUsers } from './use-invalidate-users';
 

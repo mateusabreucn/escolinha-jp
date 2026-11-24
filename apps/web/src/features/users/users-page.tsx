@@ -3,7 +3,7 @@ import {
   postApiUsersByIdInviteMutation,
   type UserSummary,
 } from '@escolinha/api-client';
-import { can, type Actor } from '@escolinha/shared';
+import { STORED_ROLES, can, type Actor, type StoredRole } from '@escolinha/shared';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
@@ -18,12 +18,10 @@ import { EditUserDialog } from './edit-user-dialog';
 import { InviteDialog } from './invite-dialog';
 import {
   GENERIC_USER_ERROR,
-  STORED_ROLES,
   USER_ERROR_CODES,
   USER_STATUSES,
   roleLabels,
   statusLabels,
-  type StoredRole,
   type UserStatus,
 } from './labels';
 import { StatusDialog } from './status-dialog';
