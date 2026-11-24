@@ -7,7 +7,8 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "types": ["vite/client", "vite-plugin-pwa/client", "node"],
-    "paths": { "@/*": ["./src/*"] }
+    // Lint, typecheck and tests read @escolinha/shared from source, so they work before it is built.
+    "paths": { "@/*": ["./src/*"], "@escolinha/shared": ["../../packages/shared/src/index.ts"] }
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"]
 }

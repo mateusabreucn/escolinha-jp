@@ -4,26 +4,29 @@ const panel = 'http://localhost:4173';
 const site = 'http://localhost:3100';
 
 test.describe('panel', () => {
-  test('home shows the shell and a healthy API', async ({ page }) => {
+  test('home without a session sends the visitor to the login', async ({ page }) => {
     await page.goto(`${panel}/`);
-    await expect(page.getByText('Escolinha JP').first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
-    await expect(page.getByText('API: OK')).toBeVisible();
+    await expect(page).toHaveURL(`${panel}/entrar`);
+    await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
   });
 
-  test('shows exactly one navigation for the current viewport', async ({ page }) => {
-    await page.goto(`${panel}/`);
-    await expect(page.getByRole('link', { name: 'Início' })).toHaveCount(1);
+  test('a protected page without a session goes to the login and remembers the page', async ({
+    page,
+  }) => {
+    await page.goto(`${panel}/usuarios`);
+    await expect(page).toHaveURL(`${panel}/entrar?voltar=%2Fusuarios`);
   });
 
-  test('deep link to /entrar renders the login placeholder', async ({ page }) => {
+  test('login page shows the form, the forgot-password link and the shield', async ({ page }) => {
     await page.goto(`${panel}/entrar`);
+    await expect(page.getByLabel('E-mail')).toBeEnabled();
+    await expect(page.getByLabel('Senha')).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
-    await expect(page.getByText('Login disponível em breve')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Esqueci minha senha' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Escolinha JP' })).toBeVisible();
   });
 
-  for (const path of ['/', '/entrar']) {
+  for (const path of ['/entrar', '/esqueci-a-senha', '/convite', '/redefinir-senha']) {
     test(`${path} has no horizontal overflow`, async ({ page }) => {
       await page.goto(`${panel}${path}`);
       const overflow = await page.evaluate(

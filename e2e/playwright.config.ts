@@ -26,7 +26,14 @@ export default defineConfig({
       command: 'node apps/api/dist/server.js',
       cwd: '..',
       url: 'http://localhost:3000/api/health',
-      env: { APP_ENV: 'test', LOG_LEVEL: 'warn', PORT: '3000', DATABASE_URL: databaseUrl },
+      env: {
+        APP_ENV: 'test',
+        LOG_LEVEL: 'warn',
+        PORT: '3000',
+        DATABASE_URL: databaseUrl,
+        // The panel is served by `vite preview`; its Origin must match for non-GET API calls.
+        APP_URL: 'http://localhost:4173',
+      },
       reuseExistingServer: !process.env.CI,
     },
     {

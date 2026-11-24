@@ -1,14 +1,19 @@
+import { postApiAuthLogoutMutation } from '@escolinha/api-client';
+import { useMutation } from '@tanstack/react-query';
+import { LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
+import { readApiError } from '@/features/auth/api-error';
+import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
-import { navItems } from './nav-items';
+import { visibleNavItems, type NavItem } from './nav-items';
 
 const linkClass = cn(
   'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 );
 
-function Navigation({ orientation }: { orientation: 'bottom' | 'side' }) {
+function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; items: NavItem[] }) {
   return (
     <nav
       aria-label="Navegação principal"
@@ -18,7 +23,7 @@ function Navigation({ orientation }: { orientation: 'bottom' | 'side' }) {
           : 'hidden w-56 shrink-0 flex-col gap-1 border-r border-border p-3 md:flex',
       )}
     >
-      {navItems.map(({ label, to, icon: Icon }) => (
+      {items.map(({ label, to, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -46,18 +51,57 @@ function Navigation({ orientation }: { orientation: 'bottom' | 'side' }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { actor, user } = useCurrentActor();
+  const items = visibleNavItems(actor);
+  const navigate = useNavigate();
+  const logout = useMutation({
+    ...postApiAuthLogoutMutation(),
+    onSuccess: leave,
+    // A 401 means the session is already gone, which is what logging out wanted.
+    onError: (error) => {
+      if (readApiError(error)?.code === 'unauthorized') void leave();
+    },
+  });
+
+  // The public layout drops the cached data once the protected screens are gone.
+  function leave() {
+    return navigate('/entrar', { replace: true });
+  }
+
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
       <header className="flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground">
         <img src="/brand/shield-mark.png" alt="" width={28} height={28} className="h-7 w-auto" />
         <span className="text-lg font-semibold">Escolinha JP</span>
+        {user && (
+          <span className="ml-auto hidden min-w-0 truncate text-sm sm:inline">{user.fullName}</span>
+        )}
+        <button
+          type="button"
+          onClick={() => logout.mutate({})}
+          disabled={logout.isPending}
+          className={cn(
+            'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50',
+            user ? '' : 'ml-auto',
+          )}
+        >
+          <LogOut aria-hidden className="size-5" />
+          Sair
+        </button>
       </header>
+      {logout.isError &&
+        !logout.isPending &&
+        readApiError(logout.error)?.code !== 'unauthorized' && (
+          <p role="alert" className="bg-muted px-4 py-2 text-sm font-medium text-danger">
+            Não foi possível sair agora. Tente novamente.
+          </p>
+        )}
       <div className="flex flex-1">
-        <Navigation orientation="side" />
+        <Navigation orientation="side" items={items} />
         <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">{children}</main>
       </div>
-      <Navigation orientation="bottom" />
+      <Navigation orientation="bottom" items={items} />
     </div>
   );
 }
