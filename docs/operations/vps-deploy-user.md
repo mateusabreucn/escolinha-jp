@@ -77,6 +77,14 @@ docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile
 
 DNS for `hml.mateusdev.io` and `app-hml.mateusdev.io` must already point to the VPS (DNS-only), otherwise certificate issuance fails.
 
+The panel host also sends a Content-Security-Policy (DEV-115). Check it from the laptop after the reload:
+
+```bash
+curl -sI https://app-hml.mateusdev.io/ | grep -i content-security-policy
+```
+
+It must print one line starting with `content-security-policy: default-src 'self';`. `/api/*` keeps the API's own policy, and the public site (`hml`) has none yet (M9). A browser that already has the panel's service worker keeps serving its cached page, without the header, until the next panel deploy; check in a private window, or clear the site data first (DevTools → Application → Storage → Clear site data).
+
 ## 7. Verify
 
 From any machine with the private key:
