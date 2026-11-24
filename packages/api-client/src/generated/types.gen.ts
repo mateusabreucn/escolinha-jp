@@ -4,6 +4,60 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AuditEntry = {
+    action: string;
+    actor: {
+        fullName: string;
+        userId: string;
+    } | null;
+    changes: Array<{
+        after: unknown;
+        before: unknown;
+        field: string;
+        kind: 'changed';
+    } | {
+        field: string;
+        kind: 'redacted';
+    }>;
+    createdAt: string;
+    entity: string;
+    entityId: string | null;
+    id: number;
+    ip: string | null;
+};
+
+export type AuditEntryInput = {
+    action: string;
+    actor: {
+        fullName: string;
+        userId: string;
+    } | null;
+    changes: Array<{
+        after: unknown;
+        before: unknown;
+        field: string;
+        kind: 'changed';
+    } | {
+        field: string;
+        kind: 'redacted';
+    }>;
+    createdAt: string;
+    entity: string;
+    entityId: string | null;
+    id: number;
+    ip: string | null;
+};
+
+export type AuditList = {
+    entries: Array<AuditEntry>;
+    nextCursor: string | null;
+};
+
+export type AuditListInput = {
+    entries: Array<AuditEntryInput>;
+    nextCursor: string | null;
+};
+
 export type CurrentUser = {
     derived: {
         athleteIds: Array<string>;
@@ -89,6 +143,86 @@ export type UserSummaryInput = {
     roles: Array<'admin' | 'management' | 'coach'>;
     status: 'invited' | 'active' | 'inactive';
 };
+
+export type GetApiAuditLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        actor?: string;
+        entity?: string;
+        action?: string;
+        from?: string;
+        to?: string;
+        limit?: number;
+        cursor?: string;
+    };
+    url: '/api/audit-logs';
+};
+
+export type GetApiAuditLogsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAuditLogsError = GetApiAuditLogsErrors[keyof GetApiAuditLogsErrors];
+
+export type GetApiAuditLogsResponses = {
+    /**
+     * Default Response
+     */
+    200: AuditList;
+};
+
+export type GetApiAuditLogsResponse = GetApiAuditLogsResponses[keyof GetApiAuditLogsResponses];
+
+export type GetApiAuditLogsExportData = {
+    body?: never;
+    path?: never;
+    query?: {
+        actor?: string;
+        entity?: string;
+        action?: string;
+        from?: string;
+        to?: string;
+    };
+    url: '/api/audit-logs/export';
+};
+
+export type GetApiAuditLogsExportErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAuditLogsExportError = GetApiAuditLogsExportErrors[keyof GetApiAuditLogsExportErrors];
+
+export type GetApiAuditLogsExportResponses = {
+    /**
+     * text/csv body
+     */
+    200: string;
+};
+
+export type GetApiAuditLogsExportResponse = GetApiAuditLogsExportResponses[keyof GetApiAuditLogsExportResponses];
 
 export type PostApiAuthInviteAcceptData = {
     body: {

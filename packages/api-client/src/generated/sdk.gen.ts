@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, PatchApiUsersByIdData, PatchApiUsersByIdErrors, PatchApiUsersByIdResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateErrors, PostApiUsersByIdDeactivateResponses, PostApiUsersByIdInviteData, PostApiUsersByIdInviteErrors, PostApiUsersByIdInviteResponses, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateErrors, PostApiUsersByIdReactivateResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiUsersByIdRolesData, PutApiUsersByIdRolesErrors, PutApiUsersByIdRolesResponses } from './types.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuditLogsData, GetApiAuditLogsErrors, GetApiAuditLogsExportData, GetApiAuditLogsExportErrors, GetApiAuditLogsExportResponses, GetApiAuditLogsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, PatchApiUsersByIdData, PatchApiUsersByIdErrors, PatchApiUsersByIdResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateErrors, PostApiUsersByIdDeactivateResponses, PostApiUsersByIdInviteData, PostApiUsersByIdInviteErrors, PostApiUsersByIdInviteResponses, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateErrors, PostApiUsersByIdReactivateResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiUsersByIdRolesData, PutApiUsersByIdRolesErrors, PutApiUsersByIdRolesResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,16 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * List audit entries, newest first, with filters and a cursor
+ */
+export const getApiAuditLogs = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuditLogsData, ThrowOnError>): RequestResult<GetApiAuditLogsResponses, GetApiAuditLogsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuditLogsResponses, GetApiAuditLogsErrors, ThrowOnError>({ url: '/api/audit-logs', ...options });
+
+/**
+ * Download the filtered audit report as CSV (UTF-8 with BOM, ";" separated)
+ */
+export const getApiAuditLogsExport = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuditLogsExportData, ThrowOnError>): RequestResult<GetApiAuditLogsExportResponses, GetApiAuditLogsExportErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuditLogsExportResponses, GetApiAuditLogsExportErrors, ThrowOnError>({ url: '/api/audit-logs/export', ...options });
 
 /**
  * Accept an invite: set a password and log in
