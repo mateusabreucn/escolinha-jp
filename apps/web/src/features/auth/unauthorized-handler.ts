@@ -1,5 +1,4 @@
 import { client } from '@escolinha/api-client';
-import type { QueryClient } from '@tanstack/react-query';
 import type { createBrowserRouter } from 'react-router';
 import { isPublicPath, loginPathFor } from '@/lib/safe-redirect';
 
@@ -18,17 +17,10 @@ const OWN_401_PREFIXES = [
 ];
 
 /**
- * Any other 401 means the session ended: go to `/entrar`, remembering the page, and drop cached
- * data. Public pages are left alone, so the handler can't loop on them. Returns an uninstall
+ * Any other 401 means the session ended: go to `/entrar`, remembering the page. Public pages are left alone, so the handler can't loop on them. Returns an uninstall
  * function.
  */
-export function installUnauthorizedHandler({
-  queryClient,
-  router,
-}: {
-  queryClient: QueryClient;
-  router: AppRouter;
-}): () => void {
+export function installUnauthorizedHandler({ router }: { router: AppRouter }): () => void {
   const id = client.interceptors.response.use((response, request) => {
     if (response.status !== 401) return response;
     const { pathname } = new URL(request.url);
@@ -37,10 +29,8 @@ export function installUnauthorizedHandler({
     const { location } = router.state;
     if (isPublicPath(location.pathname)) return response;
 
-    // Clear the cache only after leaving the protected page, or its queries would refetch.
-    void Promise.resolve(router.navigate(loginPathFor(location), { replace: true })).then(() =>
-      queryClient.clear(),
-    );
+    // The cached data is dropped by the public layout the user lands on (see `PublicLayout`).
+    void router.navigate(loginPathFor(location), { replace: true });
     return response;
   });
   return () => client.interceptors.response.eject(id);

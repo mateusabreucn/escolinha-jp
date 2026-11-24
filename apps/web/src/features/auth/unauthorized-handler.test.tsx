@@ -1,8 +1,9 @@
 import { client } from '@escolinha/api-client';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { adminUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { routes } from '@/router';
@@ -14,7 +15,12 @@ afterEach(() => uninstall?.());
 function setup(path: string) {
   const queryClient = new QueryClient();
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  uninstall = installUnauthorizedHandler({ queryClient, router });
+  uninstall = installUnauthorizedHandler({ router });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   return { queryClient, router };
 }
 

@@ -1,9 +1,16 @@
-import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import { Card } from '@/components/ui/card';
 
-/** Layout of the pages anyone can open: no navigation, content centred for a phone. */
+/**
+ * Layout of the pages anyone can open: no navigation, content centred for a phone. Reaching one
+ * means nobody is signed in (logout, an ended session), so cached data from the previous user is
+ * dropped here, once the protected screens are gone and can't refetch it.
+ */
 export function PublicLayout() {
+  const queryClient = useQueryClient();
+  useEffect(() => queryClient.clear(), [queryClient]);
   return (
     <main className="mx-auto min-h-dvh w-full max-w-sm p-4">
       <Outlet />

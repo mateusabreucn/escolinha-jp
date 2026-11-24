@@ -1,5 +1,5 @@
 import { postApiAuthLogoutMutation } from '@escolinha/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
@@ -54,7 +54,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { actor, user } = useCurrentActor();
   const items = visibleNavItems(actor);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const logout = useMutation({
     ...postApiAuthLogoutMutation(),
     onSuccess: leave,
@@ -64,10 +63,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
   });
 
-  // Clear the cache only after leaving the protected page, or its queries would refetch.
-  async function leave() {
-    await navigate('/entrar', { replace: true });
-    queryClient.clear();
+  // The public layout drops the cached data once the protected screens are gone.
+  function leave() {
+    return navigate('/entrar', { replace: true });
   }
 
   return (
