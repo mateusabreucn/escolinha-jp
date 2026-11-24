@@ -532,6 +532,14 @@ describe('POST /api/users (invite)', () => {
       'a full name over 200 characters',
       { fullName: 'a'.repeat(201), email: 'a@example.org', roles: [] },
     ],
+    [
+      'a null character in the full name',
+      { fullName: 'No\u0000me', email: 'a@example.org', roles: [] },
+    ],
+    [
+      'a null character in the email',
+      { fullName: 'Nome', email: 'a\u0000b@example.org', roles: [] },
+    ],
     ['a malformed email', { fullName: 'Nome', email: 'nao-e-email', roles: [] }],
     ['an unknown role', { fullName: 'Nome', email: 'a@example.org', roles: ['athlete'] }],
     ['a repeated role', { fullName: 'Nome', email: 'a@example.org', roles: ['coach', 'coach'] }],
@@ -646,16 +654,20 @@ describe('PATCH /api/users/:id', () => {
   it.each([
     ['an empty body', {}],
     ['a blank name', { fullName: ' ' }],
+    ['a null character in the name', { fullName: 'No\u0000me' }],
+    ['a null character in the email', { email: 'a\u0000b@example.org' }],
     ['a malformed email', { email: 'nao-e-email' }],
     ['an unknown field', { status: 'active' }],
-  ])('answers 400 for %s', async (_label, body) => {
+  ])('answers 400 for %s and changes nothing', async (_label, body) => {
     const who = await admin();
     const target = await invitedUser();
+    const before = await databaseSnapshot();
 
     const response = await patch(who, target.id, body);
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual(error('validation_failed'));
+    expect(await databaseSnapshot()).toEqual(before);
   });
 });
 
