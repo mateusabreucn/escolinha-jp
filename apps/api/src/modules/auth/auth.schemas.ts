@@ -1,9 +1,8 @@
 import { STORED_ROLES } from '@escolinha/shared';
 import { z } from 'zod';
-import { newPasswordSchema } from './password-rules.js';
 
 /** Compared lower-case and trimmed: `users.email` is stored lower-case. */
-const loginEmailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
+export const loginEmailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 export const loginBodySchema = z.object({
   email: loginEmailSchema,
@@ -49,14 +48,21 @@ export const noContentSchema = z.undefined().describe('No content');
  */
 const userTokenSchema = z.string().min(1).max(512);
 
+/**
+ * A password being set. The rule itself (`passwordProblem` in `@escolinha/shared`) runs in the
+ * service, so every refusal answers 400 `weak_password` with a pt-BR message naming what is
+ * missing. Here only a bound: far beyond any typed password is a malformed body.
+ */
+const newPasswordBodySchema = z.string().max(4096);
+
 export const acceptInviteBodySchema = z.object({
   token: userTokenSchema,
-  password: newPasswordSchema,
+  password: newPasswordBodySchema,
 });
 
 export const forgotPasswordBodySchema = z.object({ email: loginEmailSchema });
 
 export const resetPasswordBodySchema = z.object({
   token: userTokenSchema,
-  password: newPasswordSchema,
+  password: newPasswordBodySchema,
 });

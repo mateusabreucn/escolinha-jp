@@ -10,6 +10,21 @@ describe('@escolinha/shared permissions exports', () => {
     expect(shared.DERIVED_ROLES).toEqual(['athlete', 'guardian']);
   });
 
+  it('exports the password policy, so the API and the panel apply one rule', () => {
+    expect(shared.PASSWORD_MIN_LENGTH).toBe(8);
+    expect(shared.PASSWORD_MAX_LENGTH).toBe(128);
+    expect(shared.passwordRequirements('Senha-Forte1')).toEqual({
+      length: true,
+      uppercase: true,
+      lowercase: true,
+      digit: true,
+      special: true,
+    });
+    expect(shared.passwordProblem('Senha-Forte1')).toBeNull();
+    expect(shared.passwordMatchesEmail('a@b.org', 'A@B.org')).toBe(true);
+    expect(shared.newPasswordSchema.safeParse('Senha-Forte1').success).toBe(true);
+  });
+
   it('exports the Actor, StoredRole and DerivedRole types', () => {
     const stored: StoredRole = 'coach';
     const derived: DerivedRole = 'guardian';
