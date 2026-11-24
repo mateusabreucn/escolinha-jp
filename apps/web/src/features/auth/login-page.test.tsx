@@ -84,7 +84,7 @@ describe('LoginPage', () => {
   });
 
   it('shows the API message for a wrong email or password and keeps what was typed', async () => {
-    mockLogin(loginFailure(401, 'unauthorized', 'E-mail ou senha incorretos.'));
+    mockLogin(loginFailure(401, 'invalid_credentials', 'E-mail ou senha incorretos.'));
     renderRoutes('/entrar');
     await fillAndSubmit();
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');

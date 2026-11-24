@@ -14,7 +14,7 @@ import { messageForError } from './api-error';
 import { AuthPage, FormError } from './auth-page';
 
 const GENERIC_ERROR = 'Não foi possível entrar agora. Tente novamente.';
-const SHOWN_CODES = ['unauthorized', 'rate_limited'];
+const SHOWN_CODES = ['invalid_credentials', 'rate_limited'];
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
