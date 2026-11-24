@@ -1,6 +1,7 @@
 import { Writable } from 'node:stream';
 import { asc, eq } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import { passwordProblem } from '@escolinha/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
@@ -13,8 +14,8 @@ import { verifyPassword } from './password.js';
 import { hashSessionToken } from './session-token.js';
 import { consumeUserToken, createUserToken } from './user-tokens.service.js';
 
-const PASSWORD = 'senha-muito-segura';
-const NEW_PASSWORD = 'outra-senha-bem-longa';
+const PASSWORD = 'Senha-Senha-1';
+const NEW_PASSWORD = 'Outra-outra-2';
 const COOKIE = 'jp_session';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -121,6 +122,30 @@ async function snapshot(user: TestUser) {
 }
 
 const INVALID_TOKEN = { error: { code: 'invalid_token', message: expect.any(String) as string } };
+
+/** Mateus's rule (2026-11-24): 8 to 128 characters, upper, lower, digit, special, not the email. */
+const WEAK_PASSWORDS: [string, string][] = [
+  ['7 characters', 'Aa1!aaa'],
+  ['129 characters', `Aa1!${'a'.repeat(125)}`],
+  ['no uppercase letter', 'senha-forte-1'],
+  ['no lowercase letter', 'SENHA-FORTE-1'],
+  ['no digit', 'Senha-Forte-!'],
+  ['no special character', 'SenhaForte123'],
+  ['nothing but spaces', '        '],
+  ['nothing at all', ''],
+];
+
+/** The body the panel shows as is: weak_password with a pt-BR message naming what is missing. */
+const weak = (password: string, email?: string) => ({
+  error: { code: 'weak_password', message: passwordProblem(password, email) },
+});
+
+const EQUALS_EMAIL = {
+  error: { code: 'weak_password', message: 'A senha não pode ser igual ao seu e-mail.' },
+};
+
+/** The login email typed back with an upper-case first letter: meets every other requirement. */
+const sameAsEmail = (email: string) => `${email.charAt(0).toUpperCase()}${email.slice(1)}`;
 
 describe('token service (M3-D6)', () => {
   it('returns a 32-byte base64url token and stores only its SHA-256', async () => {
@@ -318,34 +343,31 @@ describe('POST /api/auth/invite/accept', () => {
     });
   });
 
-  it.each([
-    ['9 characters', 'a'.repeat(9)],
-    ['129 characters', 'a'.repeat(129)],
-  ])('rejects a password of %s with 400 and keeps the token', async (_label, password) => {
-    const user = await invitedUser();
-    const token = await mintToken(user.id, 'invite');
-    const before = await snapshot(user);
+  it.each(WEAK_PASSWORDS)(
+    'rejects a password with %s: 400 weak_password naming the rule, token kept',
+    async (_label, password) => {
+      const user = await invitedUser();
+      const token = await mintToken(user.id, 'invite');
+      const before = await snapshot(user);
 
-    const response = await accept(token, password);
+      const response = await accept(token, password);
 
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({
-      error: { code: 'validation_failed', message: expect.any(String) as string },
-    });
-    expect(await snapshot(user)).toEqual(before);
-  });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual(weak(password));
+      expect(sessionCookie(response)).toBeUndefined();
+      expect(await snapshot(user)).toEqual(before);
+    },
+  );
 
   it('rejects a password equal to the email with 400 and keeps the token', async () => {
     const user = await invitedUser(nextEmail('igual'));
     const token = await mintToken(user.id, 'invite');
     const before = await snapshot(user);
 
-    const response = await accept(token, user.email.toUpperCase());
+    const response = await accept(token, sameAsEmail(user.email));
 
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({
-      error: { code: 'weak_password', message: expect.any(String) as string },
-    });
+    expect(response.json()).toEqual(EQUALS_EMAIL);
     expect(sessionCookie(response)).toBeUndefined();
     expect(await snapshot(user)).toEqual(before);
     // The token still works with an acceptable password.
@@ -566,7 +588,7 @@ describe('POST /api/auth/password/reset', () => {
       expect((await reset(token, NEW_PASSWORD)).statusCode).toBe(204);
       const before = await snapshot(user);
 
-      const response = await reset(token, 'mais-uma-senha-longa');
+      const response = await reset(token, 'Mais-mais-3');
 
       expect(response.statusCode).toBe(400);
       expect(response.json()).toEqual(INVALID_TOKEN);
@@ -595,25 +617,36 @@ describe('POST /api/auth/password/reset', () => {
     const token = await mintToken(user.id, 'password_reset');
     const before = await snapshot(user);
 
-    const response = await reset(token, user.email);
+    const response = await reset(token, sameAsEmail(user.email));
 
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({
-      error: { code: 'weak_password', message: expect.any(String) as string },
-    });
+    expect(response.json()).toEqual(EQUALS_EMAIL);
     expect(await snapshot(user)).toEqual(before);
   });
 
-  it('rejects a short password with 400 and keeps the token', async () => {
-    const user = await activeUser();
-    const token = await mintToken(user.id, 'password_reset');
-    const before = await snapshot(user);
+  it.each(WEAK_PASSWORDS)(
+    'rejects a password with %s: 400 weak_password naming the rule, token kept',
+    async (_label, password) => {
+      const user = await activeUser();
+      const session = await createSession(connection.db, user.id, { ip: null, userAgent: null });
+      const token = await mintToken(user.id, 'password_reset');
+      const before = await snapshot(user);
 
-    const response = await reset(token, 'curta');
+      const response = await reset(token, password);
 
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual(weak(password));
+      expect(await snapshot(user)).toEqual(before);
+      expect((await me(session.token)).statusCode).toBe(200);
+      // The token still works with an acceptable password.
+      expect((await reset(token, NEW_PASSWORD)).statusCode).toBe(204);
+    },
+  );
+
+  it('rejects a body without a password with 400 validation_failed', async () => {
+    const response = await post('/api/auth/password/reset', { token: 'x' });
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ error: { code: 'validation_failed' } });
-    expect(await snapshot(user)).toEqual(before);
   });
 });
 
@@ -743,17 +776,17 @@ describe('logs', () => {
       const active = await activeUser();
 
       await send('/api/auth/invite/accept', { token: inviteToken, password: PASSWORD });
-      await send('/api/auth/invite/accept', { token: inviteToken, password: 'segredo-reusado' });
+      await send('/api/auth/invite/accept', { token: inviteToken, password: 'Reuso-reuso-4' });
       await send('/api/auth/password/forgot', { email: active.email });
       const [email] = await outboxTo(active.email);
       const resetToken = (email?.payload as { token: string }).token;
       await send('/api/auth/password/reset', { token: resetToken, password: NEW_PASSWORD });
-      await send('/api/auth/password/reset', { token: resetToken, password: 'segredo-reusado' });
+      await send('/api/auth/password/reset', { token: resetToken, password: 'Reuso-reuso-4' });
 
       const log = lines.join('');
       // The requests were logged, so the check below looks at real output.
       expect(log).toContain('/api/auth/password/reset');
-      for (const secret of [inviteToken, resetToken, PASSWORD, NEW_PASSWORD, 'segredo-reusado']) {
+      for (const secret of [inviteToken, resetToken, PASSWORD, NEW_PASSWORD, 'Reuso-reuso-4']) {
         expect(log).not.toContain(secret);
       }
     } finally {

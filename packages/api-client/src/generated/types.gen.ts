@@ -54,6 +54,42 @@ export type ErrorResponseInput = {
     };
 };
 
+export type UserList = {
+    page: number;
+    pageSize: number;
+    total: number;
+    users: Array<UserSummary>;
+};
+
+export type UserListInput = {
+    page: number;
+    pageSize: number;
+    total: number;
+    users: Array<UserSummaryInput>;
+};
+
+export type UserSummary = {
+    createdAt: string;
+    email: string;
+    fullName: string;
+    id: string;
+    lastLoginAt: string | null;
+    personId: string;
+    roles: Array<'admin' | 'management' | 'coach'>;
+    status: 'invited' | 'active' | 'inactive';
+};
+
+export type UserSummaryInput = {
+    createdAt: string;
+    email: string;
+    fullName: string;
+    id: string;
+    lastLoginAt: string | null;
+    personId: string;
+    roles: Array<'admin' | 'management' | 'coach'>;
+    status: 'invited' | 'active' | 'inactive';
+};
+
 export type PostApiAuthInviteAcceptData = {
     body: {
         password: string;
@@ -391,3 +427,303 @@ export type GetApiHealthResponses = {
 };
 
 export type GetApiHealthResponse = GetApiHealthResponses[keyof GetApiHealthResponses];
+
+export type GetApiUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        role?: 'admin' | 'management' | 'coach';
+        status?: 'invited' | 'active' | 'inactive';
+    };
+    url: '/api/users';
+};
+
+export type GetApiUsersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiUsersError = GetApiUsersErrors[keyof GetApiUsersErrors];
+
+export type GetApiUsersResponses = {
+    /**
+     * Default Response
+     */
+    200: UserList;
+};
+
+export type GetApiUsersResponse = GetApiUsersResponses[keyof GetApiUsersResponses];
+
+export type PostApiUsersData = {
+    body: {
+        email: string;
+        fullName: string;
+        roles: Array<'admin' | 'management' | 'coach'>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/users';
+};
+
+export type PostApiUsersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiUsersError = PostApiUsersErrors[keyof PostApiUsersErrors];
+
+export type PostApiUsersResponses = {
+    /**
+     * Default Response
+     */
+    201: UserSummary;
+};
+
+export type PostApiUsersResponse = PostApiUsersResponses[keyof PostApiUsersResponses];
+
+export type PatchApiUsersByIdData = {
+    body: {
+        email?: string;
+        fullName?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/users/{id}';
+};
+
+export type PatchApiUsersByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiUsersByIdError = PatchApiUsersByIdErrors[keyof PatchApiUsersByIdErrors];
+
+export type PatchApiUsersByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: UserSummary;
+};
+
+export type PatchApiUsersByIdResponse = PatchApiUsersByIdResponses[keyof PatchApiUsersByIdResponses];
+
+export type PostApiUsersByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/users/{id}/deactivate';
+};
+
+export type PostApiUsersByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiUsersByIdDeactivateError = PostApiUsersByIdDeactivateErrors[keyof PostApiUsersByIdDeactivateErrors];
+
+export type PostApiUsersByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: UserSummary;
+};
+
+export type PostApiUsersByIdDeactivateResponse = PostApiUsersByIdDeactivateResponses[keyof PostApiUsersByIdDeactivateResponses];
+
+export type PostApiUsersByIdInviteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/users/{id}/invite';
+};
+
+export type PostApiUsersByIdInviteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiUsersByIdInviteError = PostApiUsersByIdInviteErrors[keyof PostApiUsersByIdInviteErrors];
+
+export type PostApiUsersByIdInviteResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiUsersByIdInviteResponse = PostApiUsersByIdInviteResponses[keyof PostApiUsersByIdInviteResponses];
+
+export type PostApiUsersByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/users/{id}/reactivate';
+};
+
+export type PostApiUsersByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiUsersByIdReactivateError = PostApiUsersByIdReactivateErrors[keyof PostApiUsersByIdReactivateErrors];
+
+export type PostApiUsersByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: UserSummary;
+};
+
+export type PostApiUsersByIdReactivateResponse = PostApiUsersByIdReactivateResponses[keyof PostApiUsersByIdReactivateResponses];
+
+export type PutApiUsersByIdRolesData = {
+    body: {
+        roles: Array<'admin' | 'management' | 'coach'>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/users/{id}/roles';
+};
+
+export type PutApiUsersByIdRolesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiUsersByIdRolesError = PutApiUsersByIdRolesErrors[keyof PutApiUsersByIdRolesErrors];
+
+export type PutApiUsersByIdRolesResponses = {
+    /**
+     * Default Response
+     */
+    200: UserSummary;
+};
+
+export type PutApiUsersByIdRolesResponse = PutApiUsersByIdRolesResponses[keyof PutApiUsersByIdRolesResponses];

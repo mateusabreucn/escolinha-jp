@@ -19,6 +19,8 @@ export function testConfig(databaseUrl: string, overrides: Partial<AppConfig> = 
     resendApiKey: null,
     emailFrom: null,
     emailAllowlist: [],
+    bootstrapAdminEmail: null,
+    bootstrapAdminName: 'Administrador',
     ...overrides,
   };
 }

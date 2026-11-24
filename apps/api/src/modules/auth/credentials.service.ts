@@ -1,3 +1,8 @@
+import {
+  PASSWORD_EQUALS_EMAIL_MESSAGE,
+  passwordMatchesEmail,
+  passwordProblem,
+} from '@escolinha/shared';
 import type { Db } from '../../db/client.js';
 import { HttpError } from '../../http/errors.js';
 import { queueEmail } from '../email/email.service.js';
@@ -19,11 +24,24 @@ import {
   type SessionMeta,
 } from './auth.service.js';
 import { hashPassword } from './password.js';
-import { passwordMatchesEmail } from './password-rules.js';
 import { consumeUserToken, createUserToken, invalidToken } from './user-tokens.service.js';
 
-const weakPassword = () =>
-  new HttpError(400, 'weak_password', 'A senha não pode ser igual ao seu e-mail.');
+/** Every password refusal: 400 `weak_password`, with a pt-BR message the panel shows as is. */
+const weakPassword = (message: string) => new HttpError(400, 'weak_password', message);
+
+/**
+ * The shared rule (8 to 128 characters, upper, lower, digit, special), checked before any hashing
+ * or token lookup, so a refused password costs nothing and says nothing about the token.
+ */
+function assertPasswordRule(password: string): void {
+  const problem = passwordProblem(password);
+  if (problem !== null) throw weakPassword(problem);
+}
+
+/** The email part of the rule, once the token's user is known. */
+function assertNotEmail(password: string, email: string): void {
+  if (passwordMatchesEmail(password, email)) throw weakPassword(PASSWORD_EQUALS_EMAIL_MESSAGE);
+}
 
 /** The token's user must be in the state the flow expects, or the token is as good as unknown. */
 function assertState(
@@ -35,7 +53,7 @@ function assertState(
 
 export interface AcceptInviteInput extends SessionMeta {
   token: string;
-  /** Already checked against `newPasswordSchema` by the route. */
+  /** Checked here against the shared password rule. */
   password: string;
   /** The session the browser already carried, if any: replaced by the new one. */
   previousSessionId: string | null;
@@ -50,6 +68,7 @@ export async function acceptInvite(
   input: AcceptInviteInput,
   now: Date = new Date(),
 ): Promise<{ session: CreatedSession; user: CurrentUser }> {
+  assertPasswordRule(input.password);
   // Hashed before the transaction, so the user's row is locked only briefly and every request,
   // valid token or not, costs the same.
   const passwordHash = await hashPassword(input.password);
@@ -58,7 +77,7 @@ export async function acceptInvite(
     const userId = await consumeUserToken(tx, input.token, 'invite', now);
     const user = await lockUser(tx, userId);
     assertState(user, 'invited');
-    if (passwordMatchesEmail(input.password, user.email)) throw weakPassword();
+    assertNotEmail(input.password, user.email);
 
     await setUserPassword(tx, userId, { passwordHash, status: 'active' });
     if (input.previousSessionId !== null) await revokeSession(tx, input.previousSessionId, now);
@@ -104,7 +123,7 @@ export async function requestPasswordReset(
 
 export interface ResetPasswordInput {
   token: string;
-  /** Already checked against `newPasswordSchema` by the route. */
+  /** Checked here against the shared password rule. */
   password: string;
 }
 
@@ -117,13 +136,14 @@ export async function resetPassword(
   input: ResetPasswordInput,
   now: Date = new Date(),
 ): Promise<string> {
+  assertPasswordRule(input.password);
   const passwordHash = await hashPassword(input.password);
 
   return db.transaction(async (tx) => {
     const userId = await consumeUserToken(tx, input.token, 'password_reset', now);
     const user = await lockUser(tx, userId);
     assertState(user, 'active');
-    if (passwordMatchesEmail(input.password, user.email)) throw weakPassword();
+    assertNotEmail(input.password, user.email);
 
     await setUserPassword(tx, userId, { passwordHash, status: 'active' });
     await revokeUserSessions(tx, userId, undefined, now);

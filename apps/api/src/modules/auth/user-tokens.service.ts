@@ -49,6 +49,19 @@ export async function createUserToken(
 }
 
 /**
+ * Ends every unused invite and reset token of a user (deactivation), so a link already mailed
+ * can't be used later, not even after the user is reactivated.
+ */
+export async function expireUserTokens(
+  tx: DbTransaction,
+  userId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await expireUnusedUserTokens(tx, userId, 'invite', now);
+  await expireUnusedUserTokens(tx, userId, 'password_reset', now);
+}
+
+/**
  * Uses up a token of this type and returns its user's id, or throws `invalidToken()`. The user's
  * row stays locked until the transaction ends, so the caller can check the user's state and
  * change it safely; throwing after this rolls the consumption back.
