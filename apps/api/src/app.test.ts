@@ -14,6 +14,10 @@ const config = (trustedProxyCidr: string | null): AppConfig => ({
   commit: 'abc1234',
   trustedProxyCidr,
   appUrl: 'http://localhost:5173',
+  emailDriver: 'log',
+  resendApiKey: null,
+  emailFrom: null,
+  emailAllowlist: [],
 });
 
 describe('client IP behind the proxy', () => {

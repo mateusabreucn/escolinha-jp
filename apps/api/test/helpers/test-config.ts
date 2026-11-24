@@ -15,6 +15,10 @@ export function testConfig(databaseUrl: string, overrides: Partial<AppConfig> = 
     commit: 'abc1234',
     trustedProxyCidr: null,
     appUrl: TEST_APP_URL,
+    emailDriver: 'log',
+    resendApiKey: null,
+    emailFrom: null,
+    emailAllowlist: [],
     ...overrides,
   };
 }

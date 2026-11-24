@@ -15,15 +15,19 @@ import { registerErrorHandling } from './http/errors.js';
 import { registerOriginCheck } from './http/origin-check.js';
 import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import type { EmailDriver } from './modules/email/email.drivers.js';
+import { emailPlugin } from './modules/email/email.plugin.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 
 export interface AppDeps {
   config: AppConfig;
   db: Db;
+  /** Tests only: a fake email driver and a faster poll. */
+  email?: { driver?: EmailDriver; intervalMs?: number };
 }
 
 /** Builds the Fastify app without listening, so tests can use `inject`. */
-export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, email }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.logLevel === 'fatal' ? false : { level: config.logLevel },
     // Only the proxy range may set X-Forwarded-For; any other peer keeps its socket IP.
@@ -54,6 +58,12 @@ export async function buildApp({ config, db }: AppDeps): Promise<FastifyInstance
   registerOriginCheck(app, config.appUrl);
   await app.register(cookie);
   await app.register(authPlugin, { db, config });
+  await app.register(emailPlugin, {
+    db,
+    config,
+    driver: email?.driver,
+    intervalMs: email?.intervalMs,
+  });
 
   await app.register(healthRoutes, {
     prefix: '/api',
