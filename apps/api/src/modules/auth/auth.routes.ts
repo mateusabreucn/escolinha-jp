@@ -5,10 +5,13 @@ import type { Db } from '../../db/client.js';
 import { errorResponseSchema, rateLimited } from '../../http/errors.js';
 import { requireSession, sessionOf } from './auth.plugin.js';
 import {
+  acceptInviteBodySchema,
   currentUserSchema,
+  forgotPasswordBodySchema,
   loginBodySchema,
   noContentSchema,
   ownSessionListSchema,
+  resetPasswordBodySchema,
   sessionIdParamsSchema,
 } from './auth.schemas.js';
 import {
@@ -19,6 +22,7 @@ import {
   revokeOtherOwnSessions,
   revokeOwnSession,
 } from './auth.service.js';
+import { acceptInvite, requestPasswordReset, resetPassword } from './credentials.service.js';
 import { LoginFailureCounter } from './login-failures.js';
 import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 
@@ -30,6 +34,11 @@ export interface AuthRoutesOptions {
 // M3-D9: login 10/min per IP; 5 failures per 15 min per (email, IP) pair.
 const LOGIN_PER_IP = { max: 10, timeWindow: 60_000 };
 const PAIR_FAILURES = { maxFailures: 5, windowMs: 15 * 60_000 };
+// M3-D9: forgot password 5/hour per IP; invite acceptance and reset 10/hour per IP, each its own count.
+const HOUR_MS = 60 * 60_000;
+const FORGOT_PER_IP = { max: 5, timeWindow: HOUR_MS };
+const INVITE_ACCEPT_PER_IP = { max: 10, timeWindow: HOUR_MS };
+const RESET_PER_IP = { max: 10, timeWindow: HOUR_MS };
 
 export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, { db, config }) => {
   // In memory: the API runs as one instance. Keyed on request.ip, which DEV-83 makes the real
@@ -159,6 +168,87 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, 
     async (request, reply) => {
       const { actor, sessionId } = sessionOf(request);
       await revokeOtherOwnSessions(db, actor, sessionId);
+      return reply.code(204).send();
+    },
+  );
+
+  // Invite and reset tokens arrive in the JSON body, never in the URL (M3-D7), so they stay out of
+  // access logs; nothing here logs the body.
+  app.post(
+    '/auth/invite/accept',
+    {
+      config: { rateLimit: INVITE_ACCEPT_PER_IP },
+      schema: {
+        tags: ['auth'],
+        summary: 'Accept an invite: set a password and log in',
+        body: acceptInviteBodySchema,
+        response: {
+          200: currentUserSchema,
+          400: errorResponseSchema,
+          403: errorResponseSchema,
+          429: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { session, user } = await acceptInvite(db, {
+        token: request.body.token,
+        password: request.body.password,
+        ip: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+        previousSessionId: request.authSession?.id ?? null,
+      });
+      setSessionCookie(reply, config.appEnv, session.token, session.expiresAt);
+      return reply.code(200).send(user);
+    },
+  );
+
+  app.post(
+    '/auth/password/forgot',
+    {
+      config: { rateLimit: FORGOT_PER_IP },
+      schema: {
+        tags: ['auth'],
+        summary: 'Request a password reset email',
+        body: forgotPasswordBodySchema,
+        response: {
+          204: noContentSchema,
+          400: errorResponseSchema,
+          403: errorResponseSchema,
+          429: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      // Always 204, so the answer never says whether the email has an account (M3-D8).
+      await requestPasswordReset(db, request.body.email);
+      return reply.code(204).send();
+    },
+  );
+
+  app.post(
+    '/auth/password/reset',
+    {
+      config: { rateLimit: RESET_PER_IP },
+      schema: {
+        tags: ['auth'],
+        summary: 'Set a new password with a reset token',
+        body: resetPasswordBodySchema,
+        response: {
+          204: noContentSchema,
+          400: errorResponseSchema,
+          403: errorResponseSchema,
+          429: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const userId = await resetPassword(db, {
+        token: request.body.token,
+        password: request.body.password,
+      });
+      // Every session of the user is gone: drop this browser's cookie if it was one of them.
+      if (request.actor?.userId === userId) clearSessionCookie(reply, config.appEnv);
       return reply.code(204).send();
     },
   );

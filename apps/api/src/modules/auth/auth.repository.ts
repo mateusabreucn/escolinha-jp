@@ -1,7 +1,7 @@
 import type { StoredRole } from '@escolinha/shared';
 import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import { authSessions, people, userRoles, users } from '../../db/schema/index.js';
+import { authSessions, people, userRoles, users, userTokens } from '../../db/schema/index.js';
 
 export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
 /** A connection or an open transaction: services pass whichever they hold. */
@@ -163,4 +163,103 @@ export async function listActiveSessions(db: DbExecutor, userId: string, now: Da
       ),
     )
     .orderBy(sql`${authSessions.lastUsedAt} desc nulls last`, desc(authSessions.createdAt));
+}
+
+export type UserTokenType = (typeof userTokens.$inferSelect)['type'];
+
+export interface CredentialsTarget {
+  id: string;
+  email: string;
+  status: 'invited' | 'active' | 'inactive';
+  deletedAt: Date | null;
+}
+
+/**
+ * Locks the user's row until the transaction ends, so token creation, consumption and password
+ * changes for one user run one at a time. Always taken before the user's token rows, so two flows
+ * never wait on each other in opposite orders.
+ */
+export async function lockUser(
+  tx: DbTransaction,
+  userId: string,
+): Promise<CredentialsTarget | undefined> {
+  const [row] = await tx
+    .select({ id: users.id, email: users.email, status: users.status, deletedAt: users.deletedAt })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for('update');
+  return row;
+}
+
+/** Ends every unused, unexpired token of this type for the user by expiring it now. */
+export async function expireUnusedUserTokens(
+  tx: DbTransaction,
+  userId: string,
+  type: UserTokenType,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(userTokens)
+    .set({ expiresAt: now })
+    .where(
+      and(
+        eq(userTokens.userId, userId),
+        eq(userTokens.type, type),
+        isNull(userTokens.usedAt),
+        gt(userTokens.expiresAt, now),
+      ),
+    );
+}
+
+export async function insertUserToken(
+  tx: DbTransaction,
+  values: { userId: string; type: UserTokenType; tokenHash: string; expiresAt: Date },
+): Promise<void> {
+  await tx.insert(userTokens).values(values);
+}
+
+/** The owner of a token hash of this type, whatever the token's state; or undefined. */
+export async function findUserTokenOwner(
+  tx: DbTransaction,
+  tokenHash: string,
+  type: UserTokenType,
+): Promise<string | undefined> {
+  const [row] = await tx
+    .select({ userId: userTokens.userId })
+    .from(userTokens)
+    .where(and(eq(userTokens.tokenHash, tokenHash), eq(userTokens.type, type)));
+  return row?.userId;
+}
+
+/**
+ * Marks the token used in one statement, only if it is still unused and unexpired, so two
+ * requests racing with the same token can't both succeed. Returns the user id, or undefined.
+ */
+export async function markUserTokenUsed(
+  tx: DbTransaction,
+  tokenHash: string,
+  type: UserTokenType,
+  now: Date,
+): Promise<string | undefined> {
+  const [row] = await tx
+    .update(userTokens)
+    .set({ usedAt: now })
+    .where(
+      and(
+        eq(userTokens.tokenHash, tokenHash),
+        eq(userTokens.type, type),
+        isNull(userTokens.usedAt),
+        gt(userTokens.expiresAt, now),
+      ),
+    )
+    .returning({ userId: userTokens.userId });
+  return row?.userId;
+}
+
+export async function setUserPassword(
+  tx: DbTransaction,
+  userId: string,
+  values: { passwordHash: string; status: 'active' },
+): Promise<void> {
+  await tx.update(users).set(values).where(eq(users.id, userId));
 }

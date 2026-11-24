@@ -24,12 +24,22 @@ export interface AppDeps {
   db: Db;
   /** Tests only: a fake email driver and a faster poll. */
   email?: { driver?: EmailDriver; intervalMs?: number };
+  /** Tests only: where the logger writes, so a test can check what reaches the log. */
+  logStream?: NodeJS.WritableStream;
 }
 
 /** Builds the Fastify app without listening, so tests can use `inject`. */
-export async function buildApp({ config, db, email }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({
+  config,
+  db,
+  email,
+  logStream,
+}: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.logLevel === 'fatal' ? false : { level: config.logLevel },
+    logger:
+      config.logLevel === 'fatal'
+        ? false
+        : { level: config.logLevel, ...(logStream ? { stream: logStream } : {}) },
     // Only the proxy range may set X-Forwarded-For; any other peer keeps its socket IP.
     trustProxy: config.trustedProxyCidr ?? false,
   });
