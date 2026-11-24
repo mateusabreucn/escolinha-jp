@@ -6,6 +6,7 @@ const databaseUrl =
 // Runs against the built apps (run `pnpm build` first). Needs Postgres with the schema migrated.
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './global-setup.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -33,6 +34,8 @@ export default defineConfig({
         DATABASE_URL: databaseUrl,
         // The panel is served by `vite preview`; its Origin must match for non-GET API calls.
         APP_URL: 'http://localhost:4173',
+        // Keeps the invite token in email_outbox.payload so the tests can build the link (M3-D12).
+        EMAIL_DRIVER: 'log',
       },
       reuseExistingServer: !process.env.CI,
     },
