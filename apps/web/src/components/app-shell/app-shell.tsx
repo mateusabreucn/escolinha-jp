@@ -1,8 +1,8 @@
 import { postApiAuthLogoutMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
-import { LogOut } from 'lucide-react';
+import { CircleUser, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useNavigate } from 'react-router';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
@@ -77,13 +77,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         {user && (
           <span className="ml-auto hidden min-w-0 truncate text-sm sm:inline">{user.fullName}</span>
         )}
+        <Link
+          to="/minha-conta"
+          aria-label="Minha conta"
+          className={cn(
+            'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            user ? '' : 'ml-auto',
+          )}
+        >
+          <CircleUser aria-hidden className="size-5" />
+          <span className="hidden sm:inline">Minha conta</span>
+        </Link>
         <button
           type="button"
           onClick={() => logout.mutate({})}
           disabled={logout.isPending}
           className={cn(
             'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50',
-            user ? '' : 'ml-auto',
           )}
         >
           <LogOut aria-hidden className="size-5" />
