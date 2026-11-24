@@ -27,6 +27,11 @@ function isAppOrigin(value: string): boolean {
 }
 
 const DEFAULT_APP_URL = 'http://localhost:5173';
+const DEFAULT_BOOTSTRAP_ADMIN_NAME = 'Administrador';
+
+/** An empty or blank value in an env file counts as unset. */
+const blankAsUnset = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
 
 const envSchema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
@@ -47,6 +52,14 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(1).optional(),
   EMAIL_ALLOWLIST: z.string().default(''),
+  BOOTSTRAP_ADMIN_EMAIL: z.preprocess(
+    blankAsUnset,
+    z.string().trim().toLowerCase().pipe(z.email('must be an email address').max(254)).optional(),
+  ),
+  BOOTSTRAP_ADMIN_NAME: z.preprocess(
+    blankAsUnset,
+    z.string().trim().max(200).default(DEFAULT_BOOTSTRAP_ADMIN_NAME),
+  ),
 });
 
 export interface AppConfig {
@@ -71,6 +84,10 @@ export interface AppConfig {
   emailFrom: string | null;
   /** Lower-cased recipients allowed outside production; everyone else is suppressed. */
   emailAllowlist: string[];
+  /** M3-D11: the seed invites this email as the first admin while no user holds `admin`. */
+  bootstrapAdminEmail: string | null;
+  /** Full name for the bootstrap admin's person record. */
+  bootstrapAdminName: string;
 }
 
 // Same relative path works from src/config (dev, tests) and dist/config (image): ../../package.json.
@@ -138,5 +155,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     emailAllowlist: values.EMAIL_ALLOWLIST.split(',')
       .map((address) => address.trim().toLowerCase())
       .filter((address) => address !== ''),
+    bootstrapAdminEmail: values.BOOTSTRAP_ADMIN_EMAIL ?? null,
+    bootstrapAdminName: values.BOOTSTRAP_ADMIN_NAME,
   };
 }

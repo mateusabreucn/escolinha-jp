@@ -174,4 +174,42 @@ describe('loadConfig', () => {
       expect(config.emailAllowlist).toEqual(['a@x.com', 'b@y.com']);
     });
   });
+
+  describe('bootstrap admin (M3-D11)', () => {
+    const base = { DATABASE_URL: databaseUrl, APP_ENV: 'test' };
+
+    it('is off by default, with the default name', () => {
+      const config = loadConfig(base);
+      expect(config.bootstrapAdminEmail).toBeNull();
+      expect(config.bootstrapAdminName).toBe('Administrador');
+    });
+
+    it('treats empty values as unset', () => {
+      const config = loadConfig({ ...base, BOOTSTRAP_ADMIN_EMAIL: '', BOOTSTRAP_ADMIN_NAME: ' ' });
+      expect(config.bootstrapAdminEmail).toBeNull();
+      expect(config.bootstrapAdminName).toBe('Administrador');
+    });
+
+    it('reads the email trimmed and lower-cased, and the name trimmed', () => {
+      const config = loadConfig({
+        ...base,
+        BOOTSTRAP_ADMIN_EMAIL: ' Mateus@Example.org ',
+        BOOTSTRAP_ADMIN_NAME: ' Mateus Abreu ',
+      });
+      expect(config.bootstrapAdminEmail).toBe('mateus@example.org');
+      expect(config.bootstrapAdminName).toBe('Mateus Abreu');
+    });
+
+    it('rejects a malformed email, naming the variable but not the value', () => {
+      const attempt = () => loadConfig({ ...base, BOOTSTRAP_ADMIN_EMAIL: 'nao-e-email' });
+      expect(attempt).toThrow(/BOOTSTRAP_ADMIN_EMAIL/);
+      expect(attempt).not.toThrow(/nao-e-email/);
+    });
+
+    it('rejects a name over 200 characters', () => {
+      expect(() => loadConfig({ ...base, BOOTSTRAP_ADMIN_NAME: 'a'.repeat(201) })).toThrow(
+        /BOOTSTRAP_ADMIN_NAME/,
+      );
+    });
+  });
 });

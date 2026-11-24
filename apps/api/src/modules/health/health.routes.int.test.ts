@@ -21,6 +21,8 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   resendApiKey: null,
   emailFrom: null,
   emailAllowlist: [],
+  bootstrapAdminEmail: null,
+  bootstrapAdminName: 'Administrador',
 });
 
 describe('GET /api/health', () => {

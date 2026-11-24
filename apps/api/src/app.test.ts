@@ -18,6 +18,8 @@ const config = (trustedProxyCidr: string | null): AppConfig => ({
   resendApiKey: null,
   emailFrom: null,
   emailAllowlist: [],
+  bootstrapAdminEmail: null,
+  bootstrapAdminName: 'Administrador',
 });
 
 describe('client IP behind the proxy', () => {
