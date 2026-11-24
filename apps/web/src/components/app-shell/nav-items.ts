@@ -1,9 +1,25 @@
-import { House, type LucideIcon } from 'lucide-react';
+import { can, type Actor } from '@escolinha/shared';
+import { House, ScrollText, Users, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
+  /** Hides the item when it returns false. Hiding is UI only: the API checks every request. */
+  visible?: (actor: Actor | null) => boolean;
 }
 
-export const navItems: NavItem[] = [{ label: 'Início', to: '/', icon: House }];
+export const navItems: NavItem[] = [
+  { label: 'Início', to: '/', icon: House },
+  { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
+  {
+    label: 'Auditoria',
+    to: '/auditoria',
+    icon: ScrollText,
+    visible: (actor) => can(actor, 'audit-logs.read'),
+  },
+];
+
+export function visibleNavItems(actor: Actor | null): NavItem[] {
+  return navItems.filter((item) => item.visible?.(actor) ?? true);
+}

@@ -1,7 +1,15 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import { renderRoutes } from '@/test/render-routes';
 import { AppShell } from './app-shell';
+
+beforeEach(() => mockSession(adminUser));
 
 function renderShell() {
   return renderShellAt('/');
@@ -9,11 +17,15 @@ function renderShell() {
 
 function renderShellAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppShell>
-        <p>conteúdo</p>
-      </AppShell>
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <AppShell>
+          <p>conteúdo</p>
+        </AppShell>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -69,5 +81,85 @@ describe('AppShell', () => {
       expect(link).not.toHaveAttribute('aria-current');
       expect(link).toHaveClass('text-muted-foreground');
     }
+  });
+
+  describe('navigation filtered by permission', () => {
+    it('shows "Usuários" and "Auditoria" to an admin, in both navigations', async () => {
+      renderShell();
+      expect(await screen.findAllByRole('link', { name: 'Usuários' })).toHaveLength(2);
+      expect(screen.getAllByRole('link', { name: 'Auditoria' })).toHaveLength(2);
+      expect(screen.getAllByRole('link', { name: 'Usuários' })[0]).toHaveAttribute(
+        'href',
+        '/usuarios',
+      );
+      expect(screen.getAllByRole('link', { name: 'Auditoria' })[0]).toHaveAttribute(
+        'href',
+        '/auditoria',
+      );
+    });
+
+    it('hides the admin items from a coach but keeps "Início"', async () => {
+      mockSession(coachUser);
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Auditoria' })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: 'Início' })).toHaveLength(2);
+    });
+  });
+
+  describe('logout', () => {
+    const health = () =>
+      http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' }));
+
+    it('shows the person name and a labelled "Sair" button in the header', async () => {
+      renderShell();
+      expect(await screen.findByText('Ana Administradora')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+    });
+
+    it('calls the API, clears the cache and goes to /entrar', async () => {
+      let called = false;
+      server.use(
+        http.post('*/api/auth/logout', () => {
+          called = true;
+          return new HttpResponse(null, { status: 204 });
+        }),
+        health(),
+      );
+      const { router, queryClient } = renderRoutes('/');
+      await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+      expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+      expect(called).toBe(true);
+      expect(router.state.location.pathname).toBe('/entrar');
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    });
+
+    it('also leaves when the session was already gone (401)', async () => {
+      server.use(
+        http.post('*/api/auth/logout', () =>
+          HttpResponse.json(errorBody('unauthorized', 'Entre para continuar.'), { status: 401 }),
+        ),
+        health(),
+      );
+      renderRoutes('/');
+      await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+      expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    });
+
+    it('stays logged in and explains when the logout fails for another reason', async () => {
+      server.use(
+        http.post('*/api/auth/logout', () =>
+          HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
+        ),
+        health(),
+      );
+      renderRoutes('/');
+      await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Não foi possível sair agora. Tente novamente.',
+      );
+      expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    });
   });
 });

@@ -1,7 +1,12 @@
-import { Outlet, type RouteObject } from 'react-router';
+import { Link, Outlet, type RouteObject } from 'react-router';
 import { AppShell } from '@/components/app-shell/app-shell';
+import { PublicLayout } from '@/features/auth/auth-page';
+import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
+import { InvitePage } from '@/features/auth/invite-page';
+import { LoginPage } from '@/features/auth/login-page';
+import { RequireAuth } from '@/features/auth/require-auth';
+import { ResetPasswordPage } from '@/features/auth/reset-password-page';
 import { HomePage } from '@/pages/home-page';
-import { LoginPage } from '@/pages/login-page';
 
 function Layout() {
   return (
@@ -11,12 +16,40 @@ function Layout() {
   );
 }
 
+function NotFoundPage() {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col items-start gap-4">
+      <h1 className="text-2xl font-semibold">Página não encontrada</h1>
+      <p className="text-sm text-muted-foreground">O endereço que você abriu não existe.</p>
+      <Link
+        to="/"
+        className="flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        Voltar ao início
+      </Link>
+    </div>
+  );
+}
+
 export const routes: RouteObject[] = [
   {
-    element: <Layout />,
+    element: <PublicLayout />,
+    children: [
+      { path: '/entrar', element: <LoginPage /> },
+      { path: '/esqueci-a-senha', element: <ForgotPasswordPage /> },
+      { path: '/convite', element: <InvitePage /> },
+      { path: '/redefinir-senha', element: <ResetPasswordPage /> },
+    ],
+  },
+  {
+    element: (
+      <RequireAuth>
+        <Layout />
+      </RequireAuth>
+    ),
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/entrar', element: <LoginPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ];

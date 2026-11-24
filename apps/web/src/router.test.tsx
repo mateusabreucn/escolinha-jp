@@ -1,34 +1,29 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { adminUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { routes } from './router';
-
-function renderAt(path: string) {
-  server.use(
-    http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
-  );
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
-    </QueryClientProvider>,
-  );
-}
+import { renderRoutes } from '@/test/render-routes';
 
 describe('routes', () => {
-  it('renders the home page with the API status at "/"', async () => {
-    renderAt('/');
-    expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument();
+  it('renders the home page with the API status at "/" for a logged-in user', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
+    );
+    renderRoutes('/');
+    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
     expect(await screen.findByText('API: OK')).toBeInTheDocument();
   });
 
-  it('renders a disabled login form at "/entrar"', () => {
-    renderAt('/entrar');
-    expect(screen.getByLabelText('E-mail')).toBeDisabled();
-    expect(screen.getByLabelText('Senha')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled();
-    expect(screen.getByText('Login disponível em breve')).toBeInTheDocument();
+  it.each([
+    ['/entrar', 'Entrar'],
+    ['/esqueci-a-senha', 'Esqueci minha senha'],
+    ['/convite#token=x', 'Criar senha'],
+    ['/redefinir-senha#token=x', 'Redefinir senha'],
+  ])('renders the public page %s without the navigation', (path, heading) => {
+    renderRoutes(path);
+    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 });
