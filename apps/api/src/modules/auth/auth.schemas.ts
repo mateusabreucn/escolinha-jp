@@ -1,9 +1,12 @@
 import { STORED_ROLES } from '@escolinha/shared';
 import { z } from 'zod';
+import { newPasswordSchema } from './password-rules.js';
+
+/** Compared lower-case and trimmed: `users.email` is stored lower-case. */
+const loginEmailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 export const loginBodySchema = z.object({
-  /** Compared lower-case and trimmed: `users.email` is stored lower-case. */
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  email: loginEmailSchema,
   /** No length rule beyond the maximum here: rules apply when a password is set, not at login. */
   password: z.string().min(1).max(128),
 });
@@ -38,3 +41,22 @@ export const sessionIdParamsSchema = z.object({ id: z.uuid() });
 
 /** A 204. `z.undefined()` is documented as a response with no body. */
 export const noContentSchema = z.undefined().describe('No content');
+
+/**
+ * The raw invite or reset token, read by the panel from the URL fragment (M3-D7). Any non-empty
+ * string up to the maximum is accepted here, so a malformed token gets the same `invalid_token`
+ * answer as an unknown one.
+ */
+const userTokenSchema = z.string().min(1).max(512);
+
+export const acceptInviteBodySchema = z.object({
+  token: userTokenSchema,
+  password: newPasswordSchema,
+});
+
+export const forgotPasswordBodySchema = z.object({ email: loginEmailSchema });
+
+export const resetPasswordBodySchema = z.object({
+  token: userTokenSchema,
+  password: newPasswordSchema,
+});

@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses } from './types.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,18 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Accept an invite: set a password and log in
+ */
+export const postApiAuthInviteAccept = <ThrowOnError extends boolean = false>(options: Options<PostApiAuthInviteAcceptData, ThrowOnError>): RequestResult<PostApiAuthInviteAcceptResponses, PostApiAuthInviteAcceptErrors, ThrowOnError> => (options.client ?? client).post<PostApiAuthInviteAcceptResponses, PostApiAuthInviteAcceptErrors, ThrowOnError>({
+    url: '/api/auth/invite/accept',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Log in with email and password
@@ -39,6 +51,30 @@ export const postApiAuthLogout = <ThrowOnError extends boolean = false>(options?
  * Current user
  */
 export const getApiAuthMe = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuthMeData, ThrowOnError>): RequestResult<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError>({ url: '/api/auth/me', ...options });
+
+/**
+ * Request a password reset email
+ */
+export const postApiAuthPasswordForgot = <ThrowOnError extends boolean = false>(options: Options<PostApiAuthPasswordForgotData, ThrowOnError>): RequestResult<PostApiAuthPasswordForgotResponses, PostApiAuthPasswordForgotErrors, ThrowOnError> => (options.client ?? client).post<PostApiAuthPasswordForgotResponses, PostApiAuthPasswordForgotErrors, ThrowOnError>({
+    url: '/api/auth/password/forgot',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set a new password with a reset token
+ */
+export const postApiAuthPasswordReset = <ThrowOnError extends boolean = false>(options: Options<PostApiAuthPasswordResetData, ThrowOnError>): RequestResult<PostApiAuthPasswordResetResponses, PostApiAuthPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<PostApiAuthPasswordResetResponses, PostApiAuthPasswordResetErrors, ThrowOnError>({
+    url: '/api/auth/password/reset',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Revoke all own sessions except the current one

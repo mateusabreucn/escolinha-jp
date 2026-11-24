@@ -54,6 +54,42 @@ export type ErrorResponseInput = {
     };
 };
 
+export type PostApiAuthInviteAcceptData = {
+    body: {
+        password: string;
+        token: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/auth/invite/accept';
+};
+
+export type PostApiAuthInviteAcceptErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAuthInviteAcceptError = PostApiAuthInviteAcceptErrors[keyof PostApiAuthInviteAcceptErrors];
+
+export type PostApiAuthInviteAcceptResponses = {
+    /**
+     * Default Response
+     */
+    200: CurrentUser;
+};
+
+export type PostApiAuthInviteAcceptResponse = PostApiAuthInviteAcceptResponses[keyof PostApiAuthInviteAcceptResponses];
+
 export type PostApiAuthLoginData = {
     body: {
         email: string;
@@ -147,6 +183,77 @@ export type GetApiAuthMeResponses = {
 };
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
+
+export type PostApiAuthPasswordForgotData = {
+    body: {
+        email: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/auth/password/forgot';
+};
+
+export type PostApiAuthPasswordForgotErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAuthPasswordForgotError = PostApiAuthPasswordForgotErrors[keyof PostApiAuthPasswordForgotErrors];
+
+export type PostApiAuthPasswordForgotResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAuthPasswordForgotResponse = PostApiAuthPasswordForgotResponses[keyof PostApiAuthPasswordForgotResponses];
+
+export type PostApiAuthPasswordResetData = {
+    body: {
+        password: string;
+        token: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/auth/password/reset';
+};
+
+export type PostApiAuthPasswordResetErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAuthPasswordResetError = PostApiAuthPasswordResetErrors[keyof PostApiAuthPasswordResetErrors];
+
+export type PostApiAuthPasswordResetResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAuthPasswordResetResponse = PostApiAuthPasswordResetResponses[keyof PostApiAuthPasswordResetResponses];
 
 export type DeleteApiAuthSessionsData = {
     body?: never;
