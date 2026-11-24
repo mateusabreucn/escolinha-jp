@@ -108,6 +108,9 @@ function Sessions({ actor }: { actor: Actor }) {
         <ul className="flex flex-col gap-3">
           {sessions.data.sessions.map((session) => {
             const device = deviceLabel(session.userAgent);
+            const lastUse = session.lastUsedAt
+              ? formatDateTime(session.lastUsedAt)
+              : 'não informado';
             return (
               <li key={session.id} aria-label={device}>
                 <Card className="flex flex-col gap-3">
@@ -131,7 +134,7 @@ function Sessions({ actor }: { actor: Actor }) {
                     <Button
                       variant="outline"
                       className="self-start"
-                      aria-label={`Encerrar sessão: ${device}`}
+                      aria-label={`Encerrar sessão: ${device}, último uso ${lastUse}`}
                       disabled={busy}
                       onClick={() => endOne(session.id)}
                     >

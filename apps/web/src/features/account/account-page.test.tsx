@@ -9,7 +9,16 @@ import { renderRoutes } from '@/test/render-routes';
 const CURRENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const OTHER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-const sessions = [
+interface SessionFixture {
+  id: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  current: boolean;
+}
+
+const sessions: SessionFixture[] = [
   {
     id: CURRENT,
     createdAt: '2026-05-01T12:00:00.000Z',
@@ -75,6 +84,25 @@ describe('/minha-conta', () => {
     const other = screen.getByRole('listitem', { name: /Dispositivo desconhecido/ });
     expect(within(other).queryByText('Este dispositivo')).not.toBeInTheDocument();
     expect(within(other).getAllByText('Não informado').length).toBeGreaterThan(0);
+  });
+
+  it('names the device and its last use on each end-session button', async () => {
+    mockSession(adminUser);
+    mockSessions([
+      sessions[0]!,
+      {
+        ...sessions[1]!,
+        lastUsedAt: '2026-11-24T14:27:00.000Z',
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+      },
+    ]);
+    renderRoutes('/minha-conta');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Encerrar sessão: Chrome em Windows, último uso 24/11/2026 11:27',
+      }),
+    ).toBeVisible();
   });
 
   it('ends one session with DELETE for that id and removes it from the list', async () => {

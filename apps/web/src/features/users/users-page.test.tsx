@@ -164,6 +164,26 @@ describe('/usuarios list', () => {
   });
 });
 
+describe('/usuarios filters and paging', () => {
+  it.each([
+    ['role', 'Papel', 'Gestão'],
+    ['status', 'Situação', 'Convidado'],
+  ])('goes back to page 1 when the %s filter changes', async (_name, label, option) => {
+    mockSession(adminUser);
+    const calls = mockUsers([ana, caio], 80);
+    renderRoutes('/usuarios');
+    await item('Ana Administradora');
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima' }));
+    await waitFor(() => expect(calls[calls.length - 1]!.url.searchParams.get('page')).toBe('2'));
+    expect(await screen.findByText('Página 2 de 4')).toBeVisible();
+
+    await userEvent.selectOptions(screen.getByLabelText(label), option);
+
+    await waitFor(() => expect(calls[calls.length - 1]!.url.searchParams.get('page')).toBe('1'));
+    expect(await screen.findByText('Página 1 de 4')).toBeVisible();
+  });
+});
+
 describe('/usuarios access', () => {
   it('shows the no-access state to a non-admin and never asks for the list', async () => {
     mockSession(coachUser);
@@ -256,6 +276,45 @@ describe('invite dialog', () => {
   });
 });
 
+describe('dialog keyboard handling after a failed submit', () => {
+  async function openFailedInvite() {
+    mockSession(adminUser);
+    mockUsers();
+    mockWrite('post', '', {
+      status: 409,
+      code: 'email_taken',
+      message: 'Já existe um usuário com este e-mail.',
+    });
+    renderRoutes('/usuarios');
+    await item('Ana Administradora');
+    const opener = screen.getByRole('button', { name: 'Novo usuário' });
+    await userEvent.click(opener);
+    const dialog = await screen.findByRole('dialog', { name: 'Convidar usuário' });
+    await userEvent.type(within(dialog).getByLabelText('Nome completo'), 'Rita');
+    await userEvent.type(within(dialog).getByLabelText('E-mail'), 'ana@example.com');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Gestão' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar convite' }));
+    await within(dialog).findByRole('alert');
+    // The disabled submit button drops focus to the body in a real browser.
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    return { opener, dialog };
+  }
+
+  it('still closes with Escape and returns focus to the opener when focus is on the body', async () => {
+    const { opener } = await openFailedInvite();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it('moves focus back into the dialog on Tab when focus is on the body', async () => {
+    const { dialog } = await openFailedInvite();
+    await userEvent.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+});
+
 describe('edit name and email', () => {
   it('lets an admin edit the name but keeps the email locked for an active user', async () => {
     mockSession(adminUser);
@@ -332,6 +391,24 @@ describe('edit roles', () => {
     await waitFor(() => expect(put).toHaveLength(1));
     expect(put[0]!.body).toEqual({ roles: ['management', 'coach'] });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('refuses to save with no role chosen and never calls the API', async () => {
+    mockSession(adminUser);
+    mockUsers();
+    const put = mockWrite('put', `/${ID.caio}/roles`, { status: 200, body: caio });
+    renderRoutes('/usuarios');
+    await userEvent.click(
+      within(await item('Caio Treinador')).getByRole('button', { name: /Editar papéis/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Editar papéis' });
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Treinador(a)' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Escolha pelo menos um papel.',
+    );
+    expect(put).toHaveLength(0);
+    expect(dialog).toBeVisible();
   });
 
   it.each([
