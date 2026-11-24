@@ -1,0 +1,204 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import { renderRoutes } from '@/test/render-routes';
+
+const grant = {
+  id: 12,
+  createdAt: '2026-05-10T12:00:00.000Z',
+  action: 'role.grant',
+  entity: 'user',
+  entityId: '22222222-2222-4222-8222-222222222222',
+  actor: { userId: 'user-admin', fullName: 'Ana Administradora' },
+  ip: '203.0.113.9',
+  changes: [{ field: 'role', kind: 'changed', before: null, after: 'coach' }],
+};
+
+const sensitive = {
+  id: 11,
+  createdAt: '2026-05-09T12:00:00.000Z',
+  action: 'person.update',
+  entity: 'person',
+  entityId: '33333333-3333-4333-8333-333333333333',
+  actor: null,
+  ip: null,
+  changes: [
+    { field: 'allergies', kind: 'redacted' },
+    { field: 'fullName', kind: 'changed', before: 'Maria Silva', after: 'Maria Souza' },
+  ],
+};
+
+const users = {
+  users: [
+    {
+      id: 'user-admin',
+      personId: 'person-admin',
+      fullName: 'Ana Administradora',
+      email: 'ana@example.com',
+      status: 'active',
+      roles: ['admin'],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      lastLoginAt: null,
+    },
+  ],
+  page: 1,
+  pageSize: 100,
+  total: 1,
+};
+
+/** Answers the audit list from `pages` (one per call) and records every request URL. */
+function mockAudit(pages: { entries: unknown[]; nextCursor: string | null }[]) {
+  const urls: URL[] = [];
+  let call = 0;
+  server.use(
+    http.get('*/api/users', () => HttpResponse.json(users)),
+    http.get('*/api/audit-logs', ({ request }) => {
+      urls.push(new URL(request.url));
+      const page = pages[Math.min(call, pages.length - 1)];
+      call += 1;
+      return HttpResponse.json(page);
+    }),
+  );
+  return urls;
+}
+
+describe('/auditoria', () => {
+  it('lists entries with the actor name, a pt-BR action and a Brasília date', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [grant], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    expect(await screen.findByRole('heading', { name: 'Auditoria' })).toBeVisible();
+    const item = await screen.findByRole('listitem', { name: /Papel concedido/ });
+    expect(within(item).getByText('Ana Administradora')).toBeVisible();
+    expect(within(item).getByText('10/05/2026 09:00')).toBeVisible();
+    expect(within(item).getByText('Usuário')).toBeVisible();
+  });
+
+  it('shows Antes and Depois for each changed field, with "vazio" for a missing side', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [grant, sensitive], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    const item = await screen.findByRole('listitem', { name: /Papel concedido/ });
+    expect(within(item).getByText('Antes')).toBeVisible();
+    expect(within(item).getByText('Depois')).toBeVisible();
+    expect(within(item).getByText('vazio')).toBeVisible();
+    expect(within(item).getByText('coach')).toBeVisible();
+  });
+
+  it('shows a sensitive field as "(alterado)" with no values, and a system actor as "Sistema"', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [sensitive], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    const item = await screen.findByRole('listitem', { name: /Pessoa atualizada/ });
+    expect(within(item).getByText('allergies')).toBeVisible();
+    expect(within(item).getByText('(alterado)')).toBeVisible();
+    expect(within(item).getByText('Maria Silva')).toBeVisible();
+    expect(within(item).getByText('Sistema')).toBeVisible();
+    expect(within(item).getAllByText('Antes')).toHaveLength(1);
+  });
+
+  it('sends the chosen filters to the API and refetches', async () => {
+    mockSession(adminUser);
+    const urls = mockAudit([{ entries: [grant], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    expect(urls[0]!.searchParams.get('action')).toBeNull();
+
+    await userEvent.selectOptions(screen.getByLabelText('Ação'), 'Papel concedido');
+    await userEvent.selectOptions(screen.getByLabelText('Entidade'), 'Usuário');
+    await userEvent.selectOptions(screen.getByLabelText('Autor'), 'Ana Administradora');
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-05-31' } });
+
+    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    const last = urls[urls.length - 1]!;
+    expect(last.searchParams.get('action')).toBe('role.grant');
+    expect(last.searchParams.get('entity')).toBe('user');
+    expect(last.searchParams.get('actor')).toBe('user-admin');
+    expect(last.searchParams.get('from')).toBe('2026-05-01');
+    expect(last.searchParams.get('to')).toBe('2026-05-31');
+  });
+
+  it('loads the next page with the cursor and appends it', async () => {
+    mockSession(adminUser);
+    const urls = mockAudit([
+      { entries: [grant], nextCursor: 'MTE' },
+      { entries: [sensitive], nextCursor: null },
+    ]);
+    renderRoutes('/auditoria');
+    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }));
+    expect(await screen.findByRole('listitem', { name: /Pessoa atualizada/ })).toBeVisible();
+    expect(screen.getByRole('listitem', { name: /Papel concedido/ })).toBeVisible();
+    expect(urls[1]!.searchParams.get('cursor')).toBe('MTE');
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
+  });
+
+  it('offers the CSV as a same-origin download link carrying the filters', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [grant], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    const link = screen.getByRole('link', { name: 'Baixar CSV' });
+    expect(link).toHaveAttribute('href', '/api/audit-logs/export');
+    expect(link).toHaveAttribute('download');
+
+    await userEvent.selectOptions(screen.getByLabelText('Ação'), 'Papel concedido');
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
+    const filtered = screen.getByRole('link', { name: 'Baixar CSV' });
+    const href = new URL(filtered.getAttribute('href')!, 'http://localhost');
+    expect(href.pathname).toBe('/api/audit-logs/export');
+    expect(href.searchParams.get('action')).toBe('role.grant');
+    expect(href.searchParams.get('from')).toBe('2026-05-01');
+  });
+
+  it('shows an empty state when nothing matches', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    expect(await screen.findByText('Nenhum registro encontrado.')).toBeVisible();
+  });
+
+  it('shows an error with a retry when the list fails', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.get('*/api/users', () => HttpResponse.json(users)),
+      http.get('*/api/audit-logs', () =>
+        HttpResponse.json(errorBody('internal_error', 'Erro interno.'), { status: 500 }),
+      ),
+    );
+    renderRoutes('/auditoria');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar a auditoria.',
+    );
+    mockAudit([{ entries: [grant], nextCursor: null }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByRole('listitem', { name: /Papel concedido/ })).toBeVisible();
+  });
+
+  it('tells a non-admin they have no access and never asks for the report', async () => {
+    mockSession(coachUser);
+    const urls = mockAudit([{ entries: [grant], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();
+    expect(urls).toHaveLength(0);
+    expect(screen.queryByRole('link', { name: 'Baixar CSV' })).not.toBeInTheDocument();
+  });
+
+  it('shows the same message when the API answers 403', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.get('*/api/users', () => HttpResponse.json(users)),
+      http.get('*/api/audit-logs', () =>
+        HttpResponse.json(errorBody('forbidden', 'Você não tem permissão para isso.'), {
+          status: 403,
+        }),
+      ),
+    );
+    renderRoutes('/auditoria');
+    expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();
+  });
+});
