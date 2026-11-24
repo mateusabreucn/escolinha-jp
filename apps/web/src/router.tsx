@@ -1,4 +1,5 @@
 import { Link, Outlet, type RouteObject } from 'react-router';
+import { AuditPage } from '@/features/audit/audit-page';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { PublicLayout } from '@/features/auth/auth-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/auditoria', element: <AuditPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
