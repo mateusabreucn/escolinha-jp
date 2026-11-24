@@ -330,8 +330,8 @@ Each milestone is a Linear project milestone made of vertical slices (API + pane
 |---|---|---|---|---|
 | M1 | Foundation | Thu 11-12 – Fri 11-13 | 5 (shared with M2) | Accounts and services, monorepo, tooling, CI/CD, staging deploy, design system v0, backups |
 | M2 | Agents & Branding | Mon 11-16 – Tue 11-17 | 5 | `AGENTS.md`, `CLAUDE.md`, skills, subagents, Linear issue template, Branding v1 (palette, icons, logo on panel and site) |
-| M3 | Identity & Access | Sat 11-14 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, file uploads, email outbox, context switcher |
-| M4 | Enrollment & Athletes | Sun 11-15 – Fri 11-20 | 12.5 | Catalogs (categories, levels, modalities, document types), public form, approval queue, athlete profile, guardians, socioeconomic, documents |
+| M3 | Identity & Access | Mon 11-23 – Tue 11-24 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, email outbox |
+| M4 | Enrollment & Athletes | Sun 11-15 – Fri 11-20 | 12.5 | Catalogs (categories, levels, modalities, document types), public form, approval queue, athlete profile, guardians, socioeconomic, documents, file uploads, context switcher |
 | M5 | Groups & Trainings | Sat 11-21 – Fri 11-27 | 22 | Groups, rosters, trainings, assignments, exclusions, feedback with partials |
 | M6 | Attendance | Sat 11-28 – Fri 12-04 | 22 (shared with M7) | Sessions, roll call, justification, daily/monthly frequency, report, weekly email |
 | M7 | Calendar & Competitions | Sat 11-28 – Fri 12-04 | (above) | Events, convocations, RSVP, results, personal records, travel authorization, agenda |
@@ -387,3 +387,4 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 | D22 | `post_views` dropped. |
 | D23 | Branding v1 from the client's raster logos in M2; vectors swapped in with `pnpm brand:assets` when the PDF arrives. Superseded by D24. |
 | D24 | Branding v3: the client keeps the original emblem (it is on the uniforms), never redrawn. Client colours as tokens (Azul JP `#004FA6`, Amarelo JP `#FFCC00`, Índigo JP `#1E083F`); every icon generated from the original shield. |
+| D25 | File uploads and the context switcher moved from M3 to M4 (2026-11-24, decision M3-D1 in the M3 spec); scope unchanged. |
