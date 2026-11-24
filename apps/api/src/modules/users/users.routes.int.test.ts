@@ -1050,3 +1050,30 @@ describe('the last active admin keeps admin (M3-D13)', () => {
     expect(await rolesOf(invited.id)).toEqual([]);
   });
 });
+
+describe('PUT /api/users/:id/roles needs users.setRoles even when nothing changes', () => {
+  // No grant and no revoke means the per-role checks never run, so only the route-level
+  // `users.setRoles` check can refuse these.
+  const SAME_ROLES: [string, StoredRole[]][] = [
+    ['the same roles', ['coach', 'management']],
+    ['an empty list for a user with no roles', []],
+  ];
+
+  for (const [callerLabel, callerRoles] of NON_ADMINS) {
+    it.each(SAME_ROLES)(
+      `answers 403 for ${callerLabel} sending %s and changes nothing`,
+      async (_label, targetRoles) => {
+        const who = await caller(callerRoles);
+        const target = await activeUser('Alvo Sem Mudanca', targetRoles);
+        const before = await databaseSnapshot();
+
+        const response = await putRoles(who, target.id, targetRoles);
+
+        expect(response.statusCode).toBe(403);
+        expect(response.json()).toEqual(error('forbidden'));
+        expect(await databaseSnapshot()).toEqual(before);
+        expect(await auditFor(target.id)).toHaveLength(0);
+      },
+    );
+  }
+});

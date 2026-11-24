@@ -794,3 +794,61 @@ describe('logs', () => {
     }
   });
 });
+
+describe('one token used by several requests at once', () => {
+  const PARALLEL = 6;
+
+  it('lets an invite succeed exactly once, with one session and one active user', async () => {
+    const user = await invitedUser();
+    const token = await mintToken(user.id, 'invite');
+
+    const responses = await Promise.all(
+      Array.from({ length: PARALLEL }, () => accept(token, PASSWORD)),
+    );
+
+    const winners = responses.filter((response) => response.statusCode === 200);
+    const losers = responses.filter((response) => response.statusCode !== 200);
+    expect(winners).toHaveLength(1);
+    expect(losers).toHaveLength(PARALLEL - 1);
+    for (const loser of losers) {
+      expect(loser.statusCode).toBe(400);
+      expect(loser.json()).toEqual(INVALID_TOKEN);
+      expect(sessionCookie(loser)).toBeUndefined();
+    }
+    const sessions = await connection.db
+      .select()
+      .from(authSessions)
+      .where(eq(authSessions.userId, user.id));
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]?.revokedAt).toBeNull();
+    expect(sessionCookie(winners[0] as LightMyRequestResponse)).toBeDefined();
+    expect((await userRow(user.id)).status).toBe('active');
+    const [tokenRow] = await tokensOf(user.id);
+    expect(tokenRow?.usedAt).not.toBeNull();
+  });
+
+  it('lets a reset succeed exactly once and stores only the winning password', async () => {
+    const user = await activeUser();
+    const token = await mintToken(user.id, 'password_reset');
+    const passwords = Array.from({ length: PARALLEL }, (_, index) => `Nova-senha-${index}A`);
+
+    const responses = await Promise.all(passwords.map((password) => reset(token, password)));
+
+    const winnerIndex = responses.findIndex((response) => response.statusCode === 204);
+    expect(responses.filter((response) => response.statusCode === 204)).toHaveLength(1);
+    responses.forEach((response, index) => {
+      if (index === winnerIndex) return;
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual(INVALID_TOKEN);
+    });
+    const row = await userRow(user.id);
+    expect(await verifyPassword(row.passwordHash, passwords[winnerIndex] ?? '')).toBe(true);
+    for (const [index, password] of passwords.entries()) {
+      if (index !== winnerIndex) {
+        expect(await verifyPassword(row.passwordHash, password)).toBe(false);
+      }
+    }
+    const [tokenRow] = await tokensOf(user.id);
+    expect(tokenRow?.usedAt).not.toBeNull();
+  });
+});
