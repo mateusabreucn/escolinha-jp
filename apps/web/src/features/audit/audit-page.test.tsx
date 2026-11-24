@@ -155,6 +155,28 @@ describe('/auditoria', () => {
     expect(href.searchParams.get('from')).toBe('2026-05-01');
   });
 
+  it('disables the CSV link while the period is invalid and enables it again when fixed', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [grant], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    await screen.findByRole('listitem', { name: /Papel concedido/ });
+
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-31' } });
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-05-01' } });
+    const disabled = screen.getByRole('link', { name: 'Baixar CSV' });
+    expect(disabled).toHaveAttribute('aria-disabled', 'true');
+    expect(disabled).not.toHaveAttribute('href');
+    expect(disabled).not.toHaveAttribute('download');
+
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-06-30' } });
+    const enabled = screen.getByRole('link', { name: 'Baixar CSV' });
+    expect(enabled).not.toHaveAttribute('aria-disabled', 'true');
+    expect(enabled).toHaveAttribute('href');
+    expect(new URL(enabled.getAttribute('href')!, 'http://localhost').searchParams.get('to')).toBe(
+      '2026-06-30',
+    );
+  });
+
   it('shows an empty state when nothing matches', async () => {
     mockSession(adminUser);
     mockAudit([{ entries: [], nextCursor: null }]);

@@ -290,12 +290,25 @@ function AuditReport() {
     <>
       <FilterForm filters={filters} onChange={setFilters} invalidRange={invalidRange} />
       <div>
-        <Button asChild variant="outline" className="w-full sm:w-auto">
-          <a href={csvHref} download>
-            <Download aria-hidden="true" className="size-4" />
-            Baixar CSV
-          </a>
-        </Button>
+        {invalidRange ? (
+          <Button
+            asChild
+            variant="outline"
+            className="w-full cursor-not-allowed text-muted-foreground hover:bg-background sm:w-auto"
+          >
+            <a role="link" aria-disabled="true">
+              <Download aria-hidden="true" className="size-4" />
+              Baixar CSV
+            </a>
+          </Button>
+        ) : (
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <a href={csvHref} download>
+              <Download aria-hidden="true" className="size-4" />
+              Baixar CSV
+            </a>
+          </Button>
+        )}
       </div>
       {body}
     </>
