@@ -109,13 +109,13 @@ describe('LoginPage after the session ends', () => {
         return unauthorized();
       }),
     );
-    const { router } = renderRoutes('/usuarios?q=ana');
+    const { router } = renderRoutes('/atletas?q=ana');
     uninstall = installUnauthorizedHandler({ router });
     await screen.findByRole('heading', { name: 'Página não encontrada' });
     await client.get({ url: '/api/auth/sessions' });
     expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
     await settle();
     expect(router.state.location.pathname).toBe('/entrar');
-    expect(router.state.location.search).toBe('?voltar=%2Fusuarios%3Fq%3Dana');
+    expect(router.state.location.search).toBe('?voltar=%2Fatletas%3Fq%3Dana');
   });
 });

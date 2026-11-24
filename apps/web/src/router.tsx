@@ -1,4 +1,5 @@
 import { Link, Outlet, type RouteObject } from 'react-router';
+import { AccountPage } from '@/features/account/account-page';
 import { AuditPage } from '@/features/audit/audit-page';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { PublicLayout } from '@/features/auth/auth-page';
@@ -7,6 +8,7 @@ import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { UsersPage } from '@/features/users/users-page';
 import { HomePage } from '@/pages/home-page';
 
 function Layout() {
@@ -50,6 +52,8 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/usuarios', element: <UsersPage /> },
+      { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

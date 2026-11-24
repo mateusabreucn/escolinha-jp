@@ -43,6 +43,13 @@ describe('AppShell', () => {
     for (const link of links) expect(link).toHaveAttribute('href', '/');
   });
 
+  it('links the header to "Minha conta" for any signed-in user', async () => {
+    renderShell();
+    const link = await screen.findByRole('link', { name: 'Minha conta' });
+    expect(link).toHaveAttribute('href', '/minha-conta');
+    expect(link).toHaveClass('min-h-11');
+  });
+
   it('keeps touch targets at least 44px tall (min-h-11)', () => {
     renderShell();
     for (const link of screen.getAllByRole('link', { name: 'Início' })) {

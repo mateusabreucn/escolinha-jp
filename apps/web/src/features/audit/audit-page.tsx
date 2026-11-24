@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { formatDateTime } from '@/lib/format-date-time';
 import { cn } from '@/lib/utils';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
@@ -29,24 +30,6 @@ const FIELD_LABELS: Record<string, string> = {
   role: 'Papel',
   status: 'Situação',
 };
-
-const dateTime = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Sao_Paulo',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-/** `dd/mm/aaaa hh:mm` in Brasília time, whatever the device's time zone. */
-function formatDateTime(iso: string): string {
-  const part = Object.fromEntries(
-    dateTime.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
-  );
-  return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;
-}
 
 interface Filters {
   actor: string;
