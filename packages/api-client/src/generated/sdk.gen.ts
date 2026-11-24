@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses } from './types.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, PatchApiUsersByIdData, PatchApiUsersByIdErrors, PatchApiUsersByIdResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateErrors, PostApiUsersByIdDeactivateResponses, PostApiUsersByIdInviteData, PostApiUsersByIdInviteErrors, PostApiUsersByIdInviteResponses, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateErrors, PostApiUsersByIdReactivateResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiUsersByIdRolesData, PutApiUsersByIdRolesErrors, PutApiUsersByIdRolesResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -95,3 +95,59 @@ export const deleteApiAuthSessionsById = <ThrowOnError extends boolean = false>(
  * Liveness and database check
  */
 export const getApiHealth = <ThrowOnError extends boolean = false>(options?: Options<GetApiHealthData, ThrowOnError>): RequestResult<GetApiHealthResponses, GetApiHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetApiHealthResponses, GetApiHealthErrors, ThrowOnError>({ url: '/api/health', ...options });
+
+/**
+ * List users, with search and filters
+ */
+export const getApiUsers = <ThrowOnError extends boolean = false>(options?: Options<GetApiUsersData, ThrowOnError>): RequestResult<GetApiUsersResponses, GetApiUsersErrors, ThrowOnError> => (options?.client ?? client).get<GetApiUsersResponses, GetApiUsersErrors, ThrowOnError>({ url: '/api/users', ...options });
+
+/**
+ * Invite a user by email
+ */
+export const postApiUsers = <ThrowOnError extends boolean = false>(options: Options<PostApiUsersData, ThrowOnError>): RequestResult<PostApiUsersResponses, PostApiUsersErrors, ThrowOnError> => (options.client ?? client).post<PostApiUsersResponses, PostApiUsersErrors, ThrowOnError>({
+    url: '/api/users',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit full name, or login email while invited
+ */
+export const patchApiUsersById = <ThrowOnError extends boolean = false>(options: Options<PatchApiUsersByIdData, ThrowOnError>): RequestResult<PatchApiUsersByIdResponses, PatchApiUsersByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiUsersByIdResponses, PatchApiUsersByIdErrors, ThrowOnError>({
+    url: '/api/users/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a user and end their sessions
+ */
+export const postApiUsersByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiUsersByIdDeactivateData, ThrowOnError>): RequestResult<PostApiUsersByIdDeactivateResponses, PostApiUsersByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiUsersByIdDeactivateResponses, PostApiUsersByIdDeactivateErrors, ThrowOnError>({ url: '/api/users/{id}/deactivate', ...options });
+
+/**
+ * Resend the invite to an invited user
+ */
+export const postApiUsersByIdInvite = <ThrowOnError extends boolean = false>(options: Options<PostApiUsersByIdInviteData, ThrowOnError>): RequestResult<PostApiUsersByIdInviteResponses, PostApiUsersByIdInviteErrors, ThrowOnError> => (options.client ?? client).post<PostApiUsersByIdInviteResponses, PostApiUsersByIdInviteErrors, ThrowOnError>({ url: '/api/users/{id}/invite', ...options });
+
+/**
+ * Reactivate a user
+ */
+export const postApiUsersByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiUsersByIdReactivateData, ThrowOnError>): RequestResult<PostApiUsersByIdReactivateResponses, PostApiUsersByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiUsersByIdReactivateResponses, PostApiUsersByIdReactivateErrors, ThrowOnError>({ url: '/api/users/{id}/reactivate', ...options });
+
+/**
+ * Replace stored roles
+ */
+export const putApiUsersByIdRoles = <ThrowOnError extends boolean = false>(options: Options<PutApiUsersByIdRolesData, ThrowOnError>): RequestResult<PutApiUsersByIdRolesResponses, PutApiUsersByIdRolesErrors, ThrowOnError> => (options.client ?? client).put<PutApiUsersByIdRolesResponses, PutApiUsersByIdRolesErrors, ThrowOnError>({
+    url: '/api/users/{id}/roles',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
