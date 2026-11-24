@@ -330,7 +330,7 @@ Each milestone is a Linear project milestone made of vertical slices (API + pane
 |---|---|---|---|---|
 | M1 | Foundation | Thu 11-12 – Fri 11-13 | 5 (shared with M2) | Accounts and services, monorepo, tooling, CI/CD, staging deploy, design system v0, backups |
 | M2 | Agents & Branding | Mon 11-16 – Tue 11-17 | 5 | `AGENTS.md`, `CLAUDE.md`, skills, subagents, Linear issue template, Branding v1 (palette, icons, logo on panel and site) |
-| M3 | Identity & Access | Mon 11-23 – Tue 11-24 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, email outbox |
+| M3 | Identity & Access | Sat 11-14 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, email outbox |
 | M4 | Enrollment & Athletes | Sun 11-15 – Fri 11-20 | 12.5 | Catalogs (categories, levels, modalities, document types), public form, approval queue, athlete profile, guardians, socioeconomic, documents, file uploads, context switcher |
 | M5 | Groups & Trainings | Sat 11-21 – Fri 11-27 | 22 | Groups, rosters, trainings, assignments, exclusions, feedback with partials |
 | M6 | Attendance | Sat 11-28 – Fri 12-04 | 22 (shared with M7) | Sessions, roll call, justification, daily/monthly frequency, report, weekly email |
