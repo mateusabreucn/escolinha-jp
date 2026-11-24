@@ -165,7 +165,8 @@ What the seed line can say instead:
 | `bootstrap admin: skipped, a user with BOOTSTRAP_ADMIN_EMAIL ...` | That email already has an account without admin. The seed never promotes an existing account; pick another address or ask for help. |
 
 If the deploy fails at the migrate step with `Invalid environment configuration`, the message
-names each wrong variable (never its value). Fix the `.env` (step 4) and run **deploy** again.
+names every wrong or missing variable in one go (never its value). Fix them all in the `.env` (step 4)
+and run **deploy** again.
 The previous version kept running in the meantime.
 
 ## 7. Confirm the invite arrives (your inbox)
