@@ -3,6 +3,11 @@ import { ConfigError, loadConfig } from './env.js';
 
 const databaseUrl = 'postgres://u:p@localhost:5432/db';
 const appUrl = 'https://app-hml.example.org';
+const emailResend = {
+  EMAIL_DRIVER: 'resend',
+  RESEND_API_KEY: 're_test_key',
+  EMAIL_FROM: 'Escolinha JP <nao-responda@example.org>',
+};
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
@@ -68,7 +73,12 @@ describe('loadConfig', () => {
     });
 
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
-      const missing = { DATABASE_URL: databaseUrl, APP_ENV: appEnv, APP_URL: appUrl };
+      const missing = {
+        ...emailResend,
+        DATABASE_URL: databaseUrl,
+        APP_ENV: appEnv,
+        APP_URL: appUrl,
+      };
       expect(() => loadConfig(missing)).toThrow(/TRUSTED_PROXY_CIDR/);
       expect(loadConfig({ ...missing, TRUSTED_PROXY_CIDR: cidr }).trustedProxyCidr).toBe(cidr);
     });
@@ -99,9 +109,69 @@ describe('loadConfig', () => {
     });
 
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
-      const missing = { DATABASE_URL: databaseUrl, APP_ENV: appEnv, TRUSTED_PROXY_CIDR: cidr };
+      const missing = {
+        ...emailResend,
+        DATABASE_URL: databaseUrl,
+        APP_ENV: appEnv,
+        TRUSTED_PROXY_CIDR: cidr,
+      };
       expect(() => loadConfig(missing)).toThrow(/APP_URL/);
       expect(loadConfig({ ...missing, APP_URL: appUrl }).appUrl).toBe(appUrl);
+    });
+  });
+
+  describe('email settings', () => {
+    const base = { DATABASE_URL: databaseUrl };
+    const deployed = (appEnv: string) => ({
+      ...base,
+      APP_ENV: appEnv,
+      APP_URL: appUrl,
+      TRUSTED_PROXY_CIDR: '172.18.0.0/16',
+    });
+
+    it('defaults to the log driver with no key, sender or allowlist', () => {
+      expect(loadConfig(base)).toMatchObject({
+        emailDriver: 'log',
+        resendApiKey: null,
+        emailFrom: null,
+        emailAllowlist: [],
+      });
+    });
+
+    it('rejects an unknown driver', () => {
+      expect(() => loadConfig({ ...base, EMAIL_DRIVER: 'smtp' })).toThrow(/EMAIL_DRIVER/);
+    });
+
+    it.each(['staging', 'production'])('rejects the log driver in %s', (appEnv) => {
+      expect(() => loadConfig(deployed(appEnv))).toThrow(/EMAIL_DRIVER/);
+      expect(() => loadConfig({ ...deployed(appEnv), EMAIL_DRIVER: 'log' })).toThrow(
+        /EMAIL_DRIVER/,
+      );
+      expect(loadConfig({ ...deployed(appEnv), ...emailResend }).emailDriver).toBe('resend');
+    });
+
+    it('requires the key and the sender with the resend driver, naming both', () => {
+      const attempt = () => loadConfig({ ...base, EMAIL_DRIVER: 'resend' });
+      expect(attempt).toThrow(/RESEND_API_KEY/);
+      expect(attempt).toThrow(/EMAIL_FROM/);
+    });
+
+    it('never puts the API key in an error message', () => {
+      const attempt = () =>
+        loadConfig({ ...base, EMAIL_DRIVER: 'resend', RESEND_API_KEY: 're_super_secret' });
+      expect(attempt).toThrow(ConfigError);
+      expect(attempt).not.toThrow(/re_super_secret/);
+    });
+
+    it('reads the key and the sender', () => {
+      const config = loadConfig({ ...base, ...emailResend });
+      expect(config.resendApiKey).toBe('re_test_key');
+      expect(config.emailFrom).toBe('Escolinha JP <nao-responda@example.org>');
+    });
+
+    it('parses the allowlist: trimmed, lower-cased, no empty entries', () => {
+      const config = loadConfig({ ...base, EMAIL_ALLOWLIST: ' A@X.com, b@y.com ,, ' });
+      expect(config.emailAllowlist).toEqual(['a@x.com', 'b@y.com']);
     });
   });
 });

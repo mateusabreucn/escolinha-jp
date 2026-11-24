@@ -1,0 +1,35 @@
+import type { AppConfig } from '../../config/env.js';
+
+/** A row is tried this many times; the last failure marks it `failed`. */
+export const maxAttempts = 5;
+
+const baseDelayMs = 30_000;
+
+/** Wait before the next try, after `attempt` tries have failed: 30 s, 1 min, 2 min, 4 min. */
+export function retryDelayMs(attempt: number): number {
+  return baseDelayMs * 2 ** (attempt - 1);
+}
+
+export interface SuppressionInput {
+  appEnv: AppConfig['appEnv'];
+  driver: AppConfig['emailDriver'];
+  allowlist: readonly string[];
+  to: string;
+}
+
+/**
+ * Outside production, a real send (`resend`) goes only to allowlisted addresses, so staging never
+ * emails real people by accident (M3-D12). The `log` driver sends nothing, so nothing is suppressed.
+ */
+export function isSuppressed({ appEnv, driver, allowlist, to }: SuppressionInput): boolean {
+  if (appEnv === 'production' || driver === 'log') return false;
+  return !allowlist.includes(to.trim().toLowerCase());
+}
+
+/** The payload without the raw token. Everything else stays for support and audit. */
+export function stripToken(payload: unknown): Record<string, unknown> | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const rest = { ...(payload as Record<string, unknown>) };
+  delete rest.token;
+  return rest;
+}

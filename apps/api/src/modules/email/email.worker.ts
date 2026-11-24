@@ -1,0 +1,171 @@
+import { and, asc, eq, isNull, lte, or } from 'drizzle-orm';
+import type { AppConfig } from '../../config/env.js';
+import type { Db } from '../../db/client.js';
+import { emailOutbox } from '../../db/schema/index.js';
+import type { EmailDriver } from './email.drivers.js';
+import { isSuppressed, maxAttempts, retryDelayMs, stripToken } from './email.policy.js';
+import { renderEmail } from './email.templates.js';
+
+export type EmailWorkerConfig = Pick<
+  AppConfig,
+  'appEnv' | 'appUrl' | 'emailDriver' | 'emailAllowlist'
+>;
+
+export interface ProcessDeps {
+  config: EmailWorkerConfig;
+  driver: EmailDriver;
+  now?: () => Date;
+}
+
+const pollIntervalMs = 5_000;
+const maxErrorLength = 500;
+
+function describeError(error: unknown): string {
+  const message = error instanceof Error ? error.message : 'unknown error';
+  return message.slice(0, maxErrorLength);
+}
+
+/**
+ * Takes the oldest due row (`FOR UPDATE SKIP LOCKED`, so parallel workers never share one), sends
+ * it and records the outcome in the same transaction. Returns false when nothing was due.
+ */
+export async function processNextEmail(
+  db: Db,
+  { config, driver, now = () => new Date() }: ProcessDeps,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const moment = now();
+    const [row] = await tx
+      .select()
+      .from(emailOutbox)
+      .where(
+        and(
+          eq(emailOutbox.status, 'queued'),
+          or(isNull(emailOutbox.nextAttemptAt), lte(emailOutbox.nextAttemptAt, moment)),
+        ),
+      )
+      .orderBy(asc(emailOutbox.createdAt))
+      .limit(1)
+      .for('update', { skipLocked: true });
+    if (!row) return false;
+
+    // `log` keeps the payload so the E2E test can read the link from the row (M3-D12).
+    const finalPayload = config.emailDriver === 'log' ? row.payload : stripToken(row.payload);
+    const attempts = row.attempts + 1;
+    const update = (values: Partial<typeof emailOutbox.$inferInsert>) =>
+      tx.update(emailOutbox).set(values).where(eq(emailOutbox.id, row.id));
+
+    if (
+      isSuppressed({
+        appEnv: config.appEnv,
+        driver: config.emailDriver,
+        allowlist: config.emailAllowlist,
+        to: row.toEmail,
+      })
+    ) {
+      await update({ status: 'suppressed', payload: finalPayload, nextAttemptAt: null });
+      return true;
+    }
+
+    let rendered;
+    try {
+      rendered = renderEmail(row.template, row.payload, config.appUrl);
+    } catch (error) {
+      // A row that can never be rendered would fail every retry: stop now.
+      await update({
+        status: 'failed',
+        attempts,
+        error: describeError(error),
+        payload: finalPayload,
+        nextAttemptAt: null,
+      });
+      return true;
+    }
+
+    try {
+      await driver.send({ id: row.id, to: row.toEmail, template: row.template, ...rendered });
+    } catch (error) {
+      const message = describeError(error);
+      if (attempts >= maxAttempts) {
+        await update({
+          status: 'failed',
+          attempts,
+          error: message,
+          payload: finalPayload,
+          nextAttemptAt: null,
+        });
+      } else {
+        await update({
+          attempts,
+          error: message,
+          nextAttemptAt: new Date(moment.getTime() + retryDelayMs(attempts)),
+        });
+      }
+      return true;
+    }
+    await update({
+      status: 'sent',
+      attempts,
+      sentAt: moment,
+      error: null,
+      payload: finalPayload,
+      nextAttemptAt: null,
+    });
+    return true;
+  });
+}
+
+export interface EmailWorkerLogger {
+  error(data: object, message: string): void;
+}
+
+export interface EmailWorkerOptions extends ProcessDeps {
+  db: Db;
+  log: EmailWorkerLogger;
+  intervalMs?: number;
+}
+
+export interface EmailWorker {
+  /** Stops polling and waits for the send in flight, so nothing runs after the app closed. */
+  stop(): Promise<void>;
+}
+
+/** Polls the outbox every `intervalMs` (5 s). Ticks never overlap and a failed tick never stops the loop. */
+export function startEmailWorker({
+  db,
+  log,
+  intervalMs = pollIntervalMs,
+  ...deps
+}: EmailWorkerOptions): EmailWorker {
+  let stopped = false;
+  let timer: NodeJS.Timeout | undefined;
+  let running: Promise<void> = Promise.resolve();
+
+  const drain = async (): Promise<void> => {
+    try {
+      while (!stopped && (await processNextEmail(db, deps))) {
+        // Keep going until nothing is due.
+      }
+    } catch (error) {
+      // Query errors can carry parameters (the payload holds a token): log only the kind of failure.
+      const code = (error as { cause?: { code?: unknown } }).cause?.code;
+      log.error({ code: typeof code === 'string' ? code : undefined }, 'email worker tick failed');
+    }
+  };
+
+  const schedule = (): void => {
+    if (stopped) return;
+    timer = setTimeout(() => {
+      running = drain().finally(schedule);
+    }, intervalMs);
+  };
+  schedule();
+
+  return {
+    async stop() {
+      stopped = true;
+      clearTimeout(timer);
+      await running;
+    },
+  };
+}

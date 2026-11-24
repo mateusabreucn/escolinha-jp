@@ -43,6 +43,10 @@ const envSchema = z.object({
     .string()
     .refine(isAppOrigin, 'must be an http(s) origin such as https://app.example.org')
     .optional(),
+  EMAIL_DRIVER: z.enum(['resend', 'log']).default('log'),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(1).optional(),
+  EMAIL_ALLOWLIST: z.string().default(''),
 });
 
 export interface AppConfig {
@@ -59,6 +63,14 @@ export interface AppConfig {
   trustedProxyCidr: string | null;
   /** Origin of the panel, without a trailing slash. Non-GET /api requests must come from it (M3-D4). */
   appUrl: string;
+  /** `log` only writes the email to the API log (development and test); `resend` sends it. */
+  emailDriver: 'resend' | 'log';
+  /** Secret. Set when `emailDriver` is `resend`; never log it. */
+  resendApiKey: string | null;
+  /** Sender such as `Escolinha JP <nao-responda@example.org>`; set when `emailDriver` is `resend`. */
+  emailFrom: string | null;
+  /** Lower-cased recipients allowed outside production; everyone else is suppressed. */
+  emailAllowlist: string[];
 }
 
 // Same relative path works from src/config (dev, tests) and dist/config (image): ../../package.json.
@@ -94,6 +106,22 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       throw new ConfigError(`Invalid environment configuration:\n- ${problems.join('\n- ')}`);
     }
   }
+  const emailProblems: string[] = [];
+  if (deployed && values.EMAIL_DRIVER === 'log') {
+    emailProblems.push(
+      `EMAIL_DRIVER: must be resend when APP_ENV is ${values.APP_ENV} (log would hide real emails)`,
+    );
+  }
+  if (values.EMAIL_DRIVER === 'resend') {
+    for (const name of ['RESEND_API_KEY', 'EMAIL_FROM'] as const) {
+      if (values[name] === undefined) {
+        emailProblems.push(`${name}: required when EMAIL_DRIVER is resend`);
+      }
+    }
+  }
+  if (emailProblems.length > 0) {
+    throw new ConfigError(`Invalid environment configuration:\n- ${emailProblems.join('\n- ')}`);
+  }
   return {
     appEnv: values.APP_ENV,
     host: values.HOST,
@@ -104,5 +132,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     commit: values.APP_COMMIT,
     trustedProxyCidr: values.TRUSTED_PROXY_CIDR ?? null,
     appUrl: new URL(values.APP_URL ?? DEFAULT_APP_URL).origin,
+    emailDriver: values.EMAIL_DRIVER,
+    resendApiKey: values.RESEND_API_KEY ?? null,
+    emailFrom: values.EMAIL_FROM ?? null,
+    emailAllowlist: values.EMAIL_ALLOWLIST.split(',')
+      .map((address) => address.trim().toLowerCase())
+      .filter((address) => address !== ''),
   };
 }

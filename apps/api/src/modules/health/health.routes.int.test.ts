@@ -17,6 +17,10 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   commit: 'abc1234',
   trustedProxyCidr: null,
   appUrl: 'http://localhost:5173',
+  emailDriver: 'log',
+  resendApiKey: null,
+  emailFrom: null,
+  emailAllowlist: [],
 });
 
 describe('GET /api/health', () => {
