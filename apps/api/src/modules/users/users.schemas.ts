@@ -13,7 +13,7 @@ const storedRoleListSchema = z
   .max(STORED_ROLES.length)
   .refine((roles) => new Set(roles).size === roles.length, 'each role at most once');
 
-const fullNameSchema = z.string().trim().min(1).max(200);
+const fullNameSchema = noNul(z.string().trim().min(1).max(200));
 
 export const userSummarySchema = z
   .object({
