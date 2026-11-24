@@ -49,7 +49,10 @@ goes in `packages/shared` with unit tests.
 
 - Playwright runs against the **built** apps, so run `pnpm build` first. It needs the dev Postgres
   migrated and seeded (`docker compose -f deploy/compose.dev.yml up -d`, then
-  `pnpm --filter @escolinha/api db:migrate` and `db:seed`).
+  `pnpm --filter @escolinha/api db:migrate` and `db:seed`). Seed with
+  `BOOTSTRAP_ADMIN_EMAIL=admin-e2e@example.org`: `e2e/global-setup.ts` accepts that admin's invite
+  (token read from `email_outbox`; the e2e API runs with `EMAIL_DRIVER=log`). Use a throwaway
+  database, since the access tests create users.
 - Two projects in `e2e/playwright.config.ts`: `mobile` (360×780, touch) and `desktop` (1280×800).
   Every test must pass in both. Design for mobile first.
 - Keep E2E for whole flows (enrollment → approval → first login; training → roll call → feedback)

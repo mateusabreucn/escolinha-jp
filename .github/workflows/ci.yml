@@ -84,8 +84,10 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @escolinha/api db:migrate
       - run: pnpm --filter @escolinha/api db:seed
+        env:
+          BOOTSTRAP_ADMIN_EMAIL: admin-e2e@example.org
       - run: pnpm --filter @escolinha/e2e exec playwright install --with-deps chromium
-      - name: Smoke tests (mobile and desktop viewports)
+      - name: E2E tests (mobile and desktop viewports)
         run: pnpm --filter @escolinha/e2e e2e
       - uses: actions/upload-artifact@v7
         if: failure()
