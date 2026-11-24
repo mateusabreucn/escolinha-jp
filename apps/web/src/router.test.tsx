@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { adminUser, mockSession } from '@/test/api-mocks';
+import { adminUser, mockNoSession, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -21,9 +21,10 @@ describe('routes', () => {
     ['/esqueci-a-senha', 'Esqueci minha senha'],
     ['/convite#token=x', 'Criar senha'],
     ['/redefinir-senha#token=x', 'Redefinir senha'],
-  ])('renders the public page %s without the navigation', (path, heading) => {
+  ])('renders the public page %s without the navigation', async (path, heading) => {
+    mockNoSession();
     renderRoutes(path);
-    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 });

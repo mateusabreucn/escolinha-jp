@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { adminUser, coachUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { AppShell } from './app-shell';
@@ -123,6 +123,7 @@ describe('AppShell', () => {
       server.use(
         http.post('*/api/auth/logout', () => {
           called = true;
+          mockNoSession();
           return new HttpResponse(null, { status: 204 });
         }),
         health(),
@@ -137,9 +138,12 @@ describe('AppShell', () => {
 
     it('also leaves when the session was already gone (401)', async () => {
       server.use(
-        http.post('*/api/auth/logout', () =>
-          HttpResponse.json(errorBody('unauthorized', 'Entre para continuar.'), { status: 401 }),
-        ),
+        http.post('*/api/auth/logout', () => {
+          mockNoSession();
+          return HttpResponse.json(errorBody('unauthorized', 'Entre para continuar.'), {
+            status: 401,
+          });
+        }),
         health(),
       );
       renderRoutes('/');

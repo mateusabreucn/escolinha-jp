@@ -1,13 +1,13 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
-import { adminUser, errorBody } from '@/test/api-mocks';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { adminUser, errorBody, mockNoSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
 async function fillAndSubmit(email = 'ana@example.com', password = 'Segredo#123') {
-  await userEvent.type(screen.getByLabelText('E-mail'), email);
+  await userEvent.type(await screen.findByLabelText('E-mail'), email);
   await userEvent.type(screen.getByLabelText('Senha'), password);
   await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 }
@@ -27,9 +27,11 @@ const loginFailure = (status: number, code: string, message: string) =>
   Response.json(errorBody(code, message), { status });
 
 describe('LoginPage', () => {
-  it('shows the original shield above the heading at its 1:1 ratio', () => {
+  beforeEach(() => mockNoSession());
+
+  it('shows the original shield above the heading at its 1:1 ratio', async () => {
     renderRoutes('/entrar');
-    const shield = screen.getByRole('img', { name: 'Escolinha JP' });
+    const shield = await screen.findByRole('img', { name: 'Escolinha JP' });
     expect(shield).toHaveAttribute('src', '/brand/shield.svg');
     expect(shield).toHaveAttribute('width', '96');
     expect(shield).toHaveAttribute('height', '96');
@@ -37,9 +39,9 @@ describe('LoginPage', () => {
     expect(shield.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('renders an enabled, labelled form with a link to "Esqueci minha senha"', () => {
+  it('renders an enabled, labelled form with a link to "Esqueci minha senha"', async () => {
     renderRoutes('/entrar');
-    expect(screen.getByLabelText('E-mail')).toBeEnabled();
+    expect(await screen.findByLabelText('E-mail')).toBeEnabled();
     expect(screen.getByLabelText('Senha')).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
     expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute(
