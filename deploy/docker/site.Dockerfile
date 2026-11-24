@@ -7,7 +7,7 @@ WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@escolinha/site..."
-RUN pnpm --filter @escolinha/site build
+RUN pnpm --filter "@escolinha/site..." build
 
 FROM node:24-slim AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3100 HOSTNAME=0.0.0.0
