@@ -1,0 +1,248 @@
+import type { StoredRole } from '@escolinha/shared';
+import { and, asc, count, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
+import { people, userRoles, users } from '../../db/schema/index.js';
+import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
+
+export type UserStatus = (typeof users.$inferSelect)['status'];
+
+/** A user with their person's name and stored roles (in STORED_ROLES order). */
+export interface UserRecord {
+  id: string;
+  personId: string;
+  fullName: string;
+  email: string;
+  status: UserStatus;
+  hasPassword: boolean;
+  createdAt: Date;
+  lastLoginAt: Date | null;
+  roles: StoredRole[];
+}
+
+const userColumns = {
+  id: users.id,
+  personId: users.personId,
+  fullName: people.fullName,
+  email: users.email,
+  status: users.status,
+  hasPassword: sql<boolean>`${users.passwordHash} is not null`,
+  createdAt: users.createdAt,
+  lastLoginAt: users.lastLoginAt,
+};
+
+/** Roles per user id, each list in STORED_ROLES order (Postgres sorts an enum by declaration). */
+async function rolesByUser(db: DbExecutor, userIds: string[]): Promise<Map<string, StoredRole[]>> {
+  const result = new Map<string, StoredRole[]>(userIds.map((id) => [id, []]));
+  if (userIds.length === 0) return result;
+  const rows = await db
+    .select({ userId: userRoles.userId, role: userRoles.role })
+    .from(userRoles)
+    .where(inArray(userRoles.userId, userIds))
+    .orderBy(asc(userRoles.role));
+  for (const row of rows) result.get(row.userId)?.push(row.role);
+  return result;
+}
+
+/** `%`, `_` and `\` typed in a search match themselves, not as LIKE wildcards. */
+function containsPattern(text: string): string {
+  return `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+}
+
+export interface UserListFilter {
+  search?: string | undefined;
+  role?: StoredRole | undefined;
+  status?: UserStatus | undefined;
+  limit: number;
+  offset: number;
+}
+
+export async function listUsers(
+  db: DbExecutor,
+  filter: UserListFilter,
+): Promise<{ rows: UserRecord[]; total: number }> {
+  const conditions: SQL[] = [isNull(users.deletedAt)];
+  if (filter.search) {
+    const pattern = containsPattern(filter.search);
+    const match = or(ilike(people.fullName, pattern), ilike(users.email, pattern));
+    if (match) conditions.push(match);
+  }
+  if (filter.role) {
+    conditions.push(
+      inArray(
+        users.id,
+        db
+          .select({ userId: userRoles.userId })
+          .from(userRoles)
+          .where(eq(userRoles.role, filter.role)),
+      ),
+    );
+  }
+  if (filter.status) conditions.push(eq(users.status, filter.status));
+  const where = and(...conditions);
+
+  const [totals] = await db
+    .select({ total: count() })
+    .from(users)
+    .innerJoin(people, eq(people.id, users.personId))
+    .where(where);
+  const rows = await db
+    .select(userColumns)
+    .from(users)
+    .innerJoin(people, eq(people.id, users.personId))
+    .where(where)
+    .orderBy(asc(people.fullName), asc(users.id))
+    .limit(filter.limit)
+    .offset(filter.offset);
+  const roles = await rolesByUser(
+    db,
+    rows.map((row) => row.id),
+  );
+  return {
+    rows: rows.map((row) => ({ ...row, roles: roles.get(row.id) ?? [] })),
+    total: totals?.total ?? 0,
+  };
+}
+
+/** The user with this id (not soft-deleted), or undefined. */
+export async function findUser(db: DbExecutor, userId: string): Promise<UserRecord | undefined> {
+  const [row] = await db
+    .select(userColumns)
+    .from(users)
+    .innerJoin(people, eq(people.id, users.personId))
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+  if (!row) return undefined;
+  const roles = await rolesByUser(db, [row.id]);
+  return { ...row, roles: roles.get(row.id) ?? [] };
+}
+
+/**
+ * Same as `findUser`, but locks the user's row until the transaction ends, so two changes to one
+ * user run one after the other. Same lock as the token service takes on `users`.
+ */
+export async function lockUserRecord(
+  tx: DbTransaction,
+  userId: string,
+): Promise<UserRecord | undefined> {
+  const [row] = await tx
+    .select(userColumns)
+    .from(users)
+    .innerJoin(people, eq(people.id, users.personId))
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .for('update', { of: users });
+  if (!row) return undefined;
+  const roles = await rolesByUser(tx, [row.id]);
+  return { ...row, roles: roles.get(row.id) ?? [] };
+}
+
+/**
+ * Serializes every change that can take `admin` away from someone (role changes, deactivation,
+ * the bootstrap seed) for the rest of the transaction. Counting active admins after this lock
+ * sees every earlier such change, so two admins demoting each other can't both succeed (M3-D13).
+ */
+export async function lockAdminChanges(tx: DbTransaction): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('escolinha.users.admin_changes'))`);
+}
+
+/** Active, not deleted users holding `admin`, other than `exceptUserId`. */
+export async function countActiveAdminsExcept(
+  tx: DbTransaction,
+  exceptUserId: string,
+): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(userRoles)
+    .innerJoin(users, eq(users.id, userRoles.userId))
+    .where(
+      and(
+        eq(userRoles.role, 'admin'),
+        eq(users.status, 'active'),
+        isNull(users.deletedAt),
+        ne(users.id, exceptUserId),
+      ),
+    );
+  return row?.total ?? 0;
+}
+
+/** Whether any user that is not deleted holds `admin`, whatever their status. */
+export async function anyUserHoldsAdmin(tx: DbTransaction): Promise<boolean> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(userRoles)
+    .innerJoin(users, eq(users.id, userRoles.userId))
+    .where(and(eq(userRoles.role, 'admin'), isNull(users.deletedAt)));
+  return (row?.total ?? 0) > 0;
+}
+
+/** Whether a user (deleted or not) already has this login email; emails are unique for good. */
+export async function emailInUse(db: DbExecutor, email: string): Promise<boolean> {
+  const [row] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+  return row !== undefined;
+}
+
+export async function insertPersonAndUser(
+  tx: DbTransaction,
+  values: { fullName: string; email: string },
+): Promise<{ userId: string; personId: string }> {
+  const [person] = await tx
+    .insert(people)
+    .values({ fullName: values.fullName })
+    .returning({ id: people.id });
+  if (!person) throw new Error('people insert returned no row');
+  const [user] = await tx
+    .insert(users)
+    .values({ personId: person.id, email: values.email, status: 'invited' })
+    .returning({ id: users.id });
+  if (!user) throw new Error('users insert returned no row');
+  return { userId: user.id, personId: person.id };
+}
+
+export async function insertRoles(
+  tx: DbTransaction,
+  userId: string,
+  roles: readonly StoredRole[],
+  grantedBy: string | null,
+): Promise<void> {
+  if (roles.length === 0) return;
+  await tx.insert(userRoles).values(roles.map((role) => ({ userId, role, grantedBy })));
+}
+
+export async function deleteRoles(
+  tx: DbTransaction,
+  userId: string,
+  roles: readonly StoredRole[],
+): Promise<void> {
+  if (roles.length === 0) return;
+  await tx
+    .delete(userRoles)
+    .where(and(eq(userRoles.userId, userId), inArray(userRoles.role, [...roles])));
+}
+
+export async function updateUserEmail(
+  tx: DbTransaction,
+  userId: string,
+  email: string,
+): Promise<void> {
+  await tx.update(users).set({ email }).where(eq(users.id, userId));
+}
+
+export async function updateUserStatus(
+  tx: DbTransaction,
+  userId: string,
+  status: UserStatus,
+): Promise<void> {
+  await tx.update(users).set({ status }).where(eq(users.id, userId));
+}
+
+export async function updatePersonName(
+  tx: DbTransaction,
+  personId: string,
+  fullName: string,
+): Promise<void> {
+  await tx.update(people).set({ fullName }).where(eq(people.id, personId));
+}
+
+/** A Postgres unique violation (two requests creating the same email at once). */
+export function isUniqueViolation(error: unknown): boolean {
+  const cause = error instanceof DrizzleQueryError ? error.cause : error;
+  return (cause as { code?: unknown } | undefined)?.code === '23505';
+}

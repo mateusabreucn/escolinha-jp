@@ -1,0 +1,409 @@
+import { can, STORED_ROLES, type Actor, type StoredRole } from '@escolinha/shared';
+import type { Db } from '../../db/client.js';
+import { forbidden, HttpError, notFound } from '../../http/errors.js';
+import { recordAudit, type AuditActor } from '../audit/audit.service.js';
+import type { DbTransaction } from '../auth/auth.repository.js';
+import { revokeUserSessions } from '../auth/auth.service.js';
+import { createUserToken, expireUserTokens } from '../auth/user-tokens.service.js';
+import { queueEmail } from '../email/email.service.js';
+import {
+  anyUserHoldsAdmin,
+  countActiveAdminsExcept,
+  deleteRoles,
+  emailInUse,
+  insertPersonAndUser,
+  insertRoles,
+  isUniqueViolation,
+  listUsers as listUserRecords,
+  lockAdminChanges,
+  lockUserRecord,
+  updatePersonName,
+  updateUserEmail,
+  updateUserStatus,
+  type UserRecord,
+  type UserStatus,
+} from './users.repository.js';
+
+/** What the routes pass about the request: the client IP for the audit entry. */
+export interface RequestMeta {
+  ip: string | null;
+}
+
+// Refusals, each with its own code (M3-D15) and a pt-BR message the panel shows as is.
+const userNotFound = () => notFound('not_found', 'Usuário não encontrado.');
+const emailTaken = () => new HttpError(409, 'email_taken', 'Já existe um usuário com este e-mail.');
+const emailNotEditable = () =>
+  new HttpError(
+    409,
+    'email_not_editable',
+    'O e-mail de login só pode ser corrigido enquanto o convite estiver pendente.',
+  );
+const notInvited = () =>
+  new HttpError(
+    409,
+    'not_invited',
+    'Só é possível reenviar o convite para quem ainda não ativou a conta.',
+  );
+const cannotDeactivateSelf = () =>
+  new HttpError(409, 'cannot_deactivate_self', 'Você não pode desativar a sua própria conta.');
+const cannotRemoveOwnAdmin = () =>
+  new HttpError(
+    409,
+    'cannot_remove_own_admin',
+    'Você não pode remover o seu próprio papel de administrador.',
+  );
+const lastAdmin = () =>
+  new HttpError(
+    409,
+    'last_admin',
+    'É preciso manter pelo menos um administrador ativo. Promova outra pessoa antes.',
+  );
+
+export interface UserSummary {
+  id: string;
+  personId: string;
+  fullName: string;
+  email: string;
+  status: UserStatus;
+  roles: StoredRole[];
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+function toSummary(user: UserRecord): UserSummary {
+  return {
+    id: user.id,
+    personId: user.personId,
+    fullName: user.fullName,
+    email: user.email,
+    status: user.status,
+    roles: user.roles,
+    createdAt: user.createdAt.toISOString(),
+    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+  };
+}
+
+/** In STORED_ROLES order, so audit entries and responses are stable. */
+const inRoleOrder = (roles: Iterable<StoredRole>) => {
+  const set = new Set(roles);
+  return STORED_ROLES.filter((role) => set.has(role));
+};
+
+async function lockTarget(tx: DbTransaction, userId: string): Promise<UserRecord> {
+  const user = await lockUserRecord(tx, userId);
+  if (!user) throw userNotFound();
+  return user;
+}
+
+/** Re-reads the user inside the transaction, after a change, for the response. */
+async function reload(tx: DbTransaction, userId: string): Promise<UserSummary> {
+  return toSummary(await lockTarget(tx, userId));
+}
+
+/** Runs a transaction; a unique violation on the email (a concurrent invite) becomes 409. */
+async function withEmailConflict<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (isUniqueViolation(error)) throw emailTaken();
+    throw error;
+  }
+}
+
+/** The invite email: a fresh token (ending older ones) queued in the same transaction (M3-D12). */
+async function sendInvite(tx: DbTransaction, userId: string, email: string): Promise<void> {
+  const token = await createUserToken(tx, userId, 'invite');
+  await queueEmail(tx, { to: email, template: 'invite', payload: { token } });
+}
+
+interface NewInvitedUser {
+  fullName: string;
+  email: string;
+  roles: readonly StoredRole[];
+}
+
+/**
+ * Person + invited user + roles + invite email, with `user.invite` and one `role.grant` per role.
+ * Shared by `POST /users` and the bootstrap seed (actor null).
+ */
+async function createInvitedUser(
+  tx: DbTransaction,
+  input: NewInvitedUser,
+  actor: AuditActor,
+  meta: RequestMeta,
+): Promise<string> {
+  if (await emailInUse(tx, input.email)) throw emailTaken();
+  const { userId } = await insertPersonAndUser(tx, input);
+  const roles = inRoleOrder(input.roles);
+  await insertRoles(tx, userId, roles, actor?.userId ?? null);
+  await sendInvite(tx, userId, input.email);
+
+  const audit = { actor, entity: 'user', entityId: userId, ip: meta.ip };
+  await recordAudit(tx, {
+    ...audit,
+    action: 'user.invite',
+    after: { email: input.email, fullName: input.fullName },
+  });
+  for (const role of roles) {
+    await recordAudit(tx, { ...audit, action: 'role.grant', after: { role } });
+  }
+  return userId;
+}
+
+export interface ListUsersQuery {
+  page: number;
+  pageSize: number;
+  search?: string | undefined;
+  role?: StoredRole | undefined;
+  status?: UserStatus | undefined;
+}
+
+export async function listUsers(db: Db, actor: Actor, query: ListUsersQuery) {
+  if (!can(actor, 'users.list')) throw forbidden();
+  const { rows, total } = await listUserRecords(db, {
+    search: query.search === '' ? undefined : query.search,
+    role: query.role,
+    status: query.status,
+    limit: query.pageSize,
+    offset: (query.page - 1) * query.pageSize,
+  });
+  return { users: rows.map(toSummary), page: query.page, pageSize: query.pageSize, total };
+}
+
+/** `POST /users`: invites a person by email with the given stored roles. */
+export async function inviteUser(
+  db: Db,
+  actor: Actor,
+  input: NewInvitedUser,
+  meta: RequestMeta,
+): Promise<UserSummary> {
+  if (!can(actor, 'users.invite')) throw forbidden();
+  for (const role of input.roles) {
+    if (!can(actor, 'roles.grant', { role })) throw forbidden();
+  }
+  return withEmailConflict(() =>
+    db.transaction(async (tx) => {
+      const userId = await createInvitedUser(tx, input, actor, meta);
+      return reload(tx, userId);
+    }),
+  );
+}
+
+export interface UpdateUserInput {
+  fullName?: string | undefined;
+  email?: string | undefined;
+}
+
+/**
+ * `PATCH /users/:id`: the full name always; the login email only while the user is invited (a
+ * typo fix). A corrected email gets a fresh invite, which ends the token mailed to the wrong
+ * address.
+ */
+export async function updateUser(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  input: UpdateUserInput,
+  meta: RequestMeta,
+): Promise<UserSummary> {
+  if (!can(actor, 'users.update')) throw forbidden();
+  return withEmailConflict(() =>
+    db.transaction(async (tx) => {
+      const user = await lockTarget(tx, userId);
+      const newEmail = input.email !== undefined && input.email !== user.email ? input.email : null;
+      const newName =
+        input.fullName !== undefined && input.fullName !== user.fullName ? input.fullName : null;
+
+      if (newEmail !== null) {
+        if (user.status !== 'invited') throw emailNotEditable();
+        if (await emailInUse(tx, newEmail)) throw emailTaken();
+      }
+      if (newName !== null) {
+        await updatePersonName(tx, user.personId, newName);
+        await recordAudit(tx, {
+          actor,
+          action: 'person.update',
+          entity: 'person',
+          entityId: user.personId,
+          before: { fullName: user.fullName },
+          after: { fullName: newName },
+          ip: meta.ip,
+        });
+      }
+      if (newEmail !== null) {
+        await updateUserEmail(tx, user.id, newEmail);
+        await recordAudit(tx, {
+          actor,
+          action: 'user.update',
+          entity: 'user',
+          entityId: user.id,
+          before: { email: user.email },
+          after: { email: newEmail },
+          ip: meta.ip,
+        });
+        await sendInvite(tx, user.id, newEmail);
+      }
+      return reload(tx, user.id);
+    }),
+  );
+}
+
+/**
+ * Refuses a change that would leave no active admin (M3-D13). Call after `lockAdminChanges`, so
+ * the count sees every earlier change and two concurrent demotions can't both pass.
+ */
+async function assertAnotherActiveAdmin(tx: DbTransaction, target: UserRecord): Promise<void> {
+  if (target.status !== 'active' || !target.roles.includes('admin')) return;
+  if ((await countActiveAdminsExcept(tx, target.id)) === 0) throw lastAdmin();
+}
+
+/**
+ * `PUT /users/:id/roles`: replaces the stored roles. `can()` is checked once per role granted or
+ * revoked, and each one writes its own `role.grant` / `role.revoke` entry.
+ */
+export async function setUserRoles(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  roles: readonly StoredRole[],
+  meta: RequestMeta,
+): Promise<UserSummary> {
+  if (!can(actor, 'users.setRoles')) throw forbidden();
+  return db.transaction(async (tx) => {
+    await lockAdminChanges(tx);
+    const user = await lockTarget(tx, userId);
+    const wanted = new Set(roles);
+    const current = new Set(user.roles);
+    const granted = inRoleOrder(roles).filter((role) => !current.has(role));
+    const revoked = user.roles.filter((role) => !wanted.has(role));
+
+    for (const role of granted) {
+      if (!can(actor, 'roles.grant', { role })) throw forbidden();
+    }
+    for (const role of revoked) {
+      if (!can(actor, 'roles.revoke', { role })) throw forbidden();
+    }
+    if (revoked.includes('admin')) {
+      if (user.id === actor.userId) throw cannotRemoveOwnAdmin();
+      await assertAnotherActiveAdmin(tx, user);
+    }
+
+    await deleteRoles(tx, user.id, revoked);
+    await insertRoles(tx, user.id, granted, actor.userId);
+    const audit = { actor, entity: 'user', entityId: user.id, ip: meta.ip };
+    for (const role of granted) {
+      await recordAudit(tx, { ...audit, action: 'role.grant', after: { role } });
+    }
+    for (const role of revoked) {
+      await recordAudit(tx, { ...audit, action: 'role.revoke', before: { role } });
+    }
+    return reload(tx, user.id);
+  });
+}
+
+/**
+ * `POST /users/:id/deactivate`: the user can no longer log in. Ends all their sessions (M3-D2)
+ * and their unused invite and reset links. Already inactive: answers as is, audits nothing.
+ */
+export async function deactivateUser(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  meta: RequestMeta,
+): Promise<UserSummary> {
+  if (!can(actor, 'users.deactivate')) throw forbidden();
+  return db.transaction(async (tx) => {
+    await lockAdminChanges(tx);
+    const user = await lockTarget(tx, userId);
+    if (user.id === actor.userId) throw cannotDeactivateSelf();
+    if (user.status === 'inactive') return toSummary(user);
+    await assertAnotherActiveAdmin(tx, user);
+
+    await updateUserStatus(tx, user.id, 'inactive');
+    await revokeUserSessions(tx, user.id);
+    await expireUserTokens(tx, user.id);
+    await recordAudit(tx, {
+      actor,
+      action: 'user.deactivate',
+      entity: 'user',
+      entityId: user.id,
+      before: { status: user.status },
+      after: { status: 'inactive' },
+      ip: meta.ip,
+    });
+    return reload(tx, user.id);
+  });
+}
+
+/**
+ * `POST /users/:id/reactivate`: back to `active`, or to `invited` when the user never set a
+ * password (the admin can then resend the invite). A user who is not inactive answers as is.
+ */
+export async function reactivateUser(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  meta: RequestMeta,
+): Promise<UserSummary> {
+  if (!can(actor, 'users.reactivate')) throw forbidden();
+  return db.transaction(async (tx) => {
+    const user = await lockTarget(tx, userId);
+    if (user.status !== 'inactive') return toSummary(user);
+    const status: UserStatus = user.hasPassword ? 'active' : 'invited';
+
+    await updateUserStatus(tx, user.id, status);
+    await recordAudit(tx, {
+      actor,
+      action: 'user.reactivate',
+      entity: 'user',
+      entityId: user.id,
+      before: { status: user.status },
+      after: { status },
+      ip: meta.ip,
+    });
+    return reload(tx, user.id);
+  });
+}
+
+/** `POST /users/:id/invite`: a fresh invite for a user who hasn't accepted yet. */
+export async function resendInvite(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  meta: RequestMeta,
+): Promise<void> {
+  if (!can(actor, 'users.invite')) throw forbidden();
+  await db.transaction(async (tx) => {
+    const user = await lockTarget(tx, userId);
+    if (user.status !== 'invited') throw notInvited();
+    await sendInvite(tx, user.id, user.email);
+    await recordAudit(tx, {
+      actor,
+      action: 'user.invite',
+      entity: 'user',
+      entityId: user.id,
+      after: { email: user.email },
+      ip: meta.ip,
+    });
+  });
+}
+
+export type BootstrapAdminResult = 'invited' | 'admin_exists' | 'email_taken';
+
+/**
+ * M3-D11, run by the seed on every deploy: while no user holds `admin`, invites `email` as an
+ * admin (a system action: audited with no actor). Otherwise changes nothing, so it is idempotent.
+ * An existing account with that email is never promoted.
+ */
+export async function bootstrapFirstAdmin(
+  db: Db,
+  input: { email: string; fullName: string },
+): Promise<BootstrapAdminResult> {
+  return db.transaction(async (tx) => {
+    await lockAdminChanges(tx);
+    if (await anyUserHoldsAdmin(tx)) return 'admin_exists';
+    if (await emailInUse(tx, input.email)) return 'email_taken';
+    await createInvitedUser(tx, { ...input, roles: ['admin'] }, null, { ip: null });
+    return 'invited';
+  });
+}

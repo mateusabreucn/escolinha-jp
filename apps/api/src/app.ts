@@ -18,6 +18,7 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { usersRoutes } from './modules/users/users.routes.js';
 
 export interface AppDeps {
   config: AppConfig;
@@ -82,5 +83,6 @@ export async function buildApp({
     commit: config.commit,
   });
   await app.register(authRoutes, { prefix: '/api', db, config });
+  await app.register(usersRoutes, { prefix: '/api', db });
   return app;
 }
