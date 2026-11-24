@@ -1,5 +1,6 @@
 import { STORED_ROLES } from '@escolinha/shared';
 import { z } from 'zod';
+import { noNul } from '../../http/schemas.js';
 import { loginEmailSchema } from '../auth/auth.schemas.js';
 
 export const USER_STATUSES = ['invited', 'active', 'inactive'] as const;
@@ -31,7 +32,7 @@ export const userListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
   /** Part of the full name or the login email, any case. */
-  search: z.string().trim().max(254).optional(),
+  search: noNul(z.string().trim().max(254)).optional(),
   role: storedRoleSchema.optional(),
   status: z.enum(USER_STATUSES).optional(),
 });

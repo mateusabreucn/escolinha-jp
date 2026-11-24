@@ -400,6 +400,7 @@ describe('GET /api/users', () => {
     ['an unknown role', '?role=athlete'],
     ['an unknown status', '?status=deleted'],
     ['a search over 254 characters', `?search=${'a'.repeat(255)}`],
+    ['a null character in the search', '?search=a%00b'],
   ])('answers 400 for %s', async (_label, query) => {
     const who = await admin();
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { noNul } from '../../http/schemas.js';
 
 /** An opaque cursor: the base64url of the last row's id. Anything else is a 400. */
 export function encodeCursor(id: number): string {
@@ -12,7 +13,7 @@ export function decodeCursor(cursor: string): number | null {
   return Number(text);
 }
 
-const filterTextSchema = z.string().trim().min(1).max(64);
+const filterTextSchema = noNul(z.string().trim().min(1).max(64));
 
 const filterFields = {
   /** The user who made the change. */

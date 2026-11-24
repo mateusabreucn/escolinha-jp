@@ -451,4 +451,24 @@ describe('GET /api/audit-logs/export', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json<ErrBody>().error.code).toBe('validation_failed');
   });
+
+  it('answers 400 as JSON, before streaming, for a null character in a text filter', async () => {
+    const admin = await caller(['admin']);
+    const response = await exportCsv(admin, '?entity=a%00b');
+    expect(response.statusCode).toBe(400);
+    expect(response.headers['content-type']).not.toContain('text/csv');
+    expect(response.json<ErrBody>().error.code).toBe('validation_failed');
+  });
+});
+
+describe('a null character in the text filters', () => {
+  it.each([
+    ['entity', '?entity=a%00b'],
+    ['action', '?action=a%00b'],
+  ])('answers 400 validation_failed for %s on the list', async (_name, query) => {
+    const admin = await caller(['admin']);
+    const response = await list(admin, query);
+    expect(response.statusCode).toBe(400);
+    expect(response.json<ErrBody>().error.code).toBe('validation_failed');
+  });
 });
