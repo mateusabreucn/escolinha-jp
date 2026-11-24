@@ -34,7 +34,14 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api\//], runtimeCaching: [] },
     }),
   ],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@escolinha/shared': fileURLToPath(
+        new URL('../../packages/shared/src/index.ts', import.meta.url),
+      ),
+    },
+  },
   server: { port: 5173, proxy: apiProxy },
   preview: { proxy: apiProxy },
 });
