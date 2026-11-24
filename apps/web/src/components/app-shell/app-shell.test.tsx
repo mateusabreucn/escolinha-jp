@@ -132,7 +132,7 @@ describe('AppShell', () => {
       expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
       expect(called).toBe(true);
       expect(router.state.location.pathname).toBe('/entrar');
-      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      await expect.poll(() => queryClient.getQueryCache().getAll().length).toBe(0);
     });
 
     it('also leaves when the session was already gone (401)', async () => {
