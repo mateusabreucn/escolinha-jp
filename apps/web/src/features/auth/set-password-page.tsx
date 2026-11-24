@@ -5,9 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readApiError } from './api-error';
 import { AuthPage, FormError } from './auth-page';
+import { firstMissingRequirement, PasswordChecklist } from './password-checklist';
 
-const PASSWORD_RULE =
-  'Use no mínimo 8 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.';
 const GENERIC_ERROR = 'Não foi possível salvar a senha agora. Tente novamente.';
 const SHOWN_CODES = ['weak_password', 'validation_failed', 'rate_limited'];
 
@@ -50,6 +49,11 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
     event.preventDefault();
     if (!token) return;
     setError(null);
+    const missing = firstMissingRequirement(password);
+    if (missing) {
+      setError(missing);
+      return;
+    }
     if (password !== confirmation) {
       setMismatch(true);
       return;
@@ -97,13 +101,14 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
             type="password"
             autoComplete="new-password"
             required
-            aria-describedby="password-rule"
+            aria-describedby="password-requirements"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setError(null);
+            }}
           />
-          <p id="password-rule" className="text-sm text-muted-foreground">
-            {PASSWORD_RULE}
-          </p>
+          <PasswordChecklist id="password-requirements" password={password} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-password">Confirmar nova senha</Label>

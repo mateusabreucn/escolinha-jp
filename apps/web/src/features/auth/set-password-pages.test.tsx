@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -6,8 +6,26 @@ import { adminUser, errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
-const HINT =
-  'Use no mínimo 8 caracteres, com letra maiúscula, letra minúscula, número e caractere especial.';
+const REQUIREMENTS = [
+  'De 8 a 128 caracteres',
+  'Uma letra maiúscula',
+  'Uma letra minúscula',
+  'Um número',
+  'Um caractere especial (como ! @ # ?)',
+] as const;
+
+/** The checklist row for one requirement. */
+function requirement(label: string) {
+  const row = screen.getByText(label).closest('li');
+  if (!row) throw new Error(`no checklist row for ${label}`);
+  return row;
+}
+
+function expectState(label: string, state: 'atendido' | 'pendente') {
+  const other = state === 'atendido' ? 'pendente' : 'atendido';
+  expect(requirement(label)).toHaveTextContent(state);
+  expect(requirement(label)).not.toHaveTextContent(other);
+}
 
 /** The memory router keeps its own location, so the real URL is set to what the email link opens. */
 function openLink(path: string) {
@@ -42,13 +60,93 @@ const pages = [
 ] as const;
 
 describe.each(pages)('$name', ({ path, api, heading, button }) => {
-  it('renders two labelled password fields and the static password rule', () => {
+  it('renders two labelled password fields and the requirements checklist', () => {
     openLink(`${path}#token=tok123`);
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     expect(screen.getByLabelText('Nova senha')).toHaveAttribute('type', 'password');
     expect(screen.getByLabelText('Nova senha')).toHaveAttribute('autocomplete', 'new-password');
     expect(screen.getByLabelText('Confirmar nova senha')).toHaveAttribute('type', 'password');
-    expect(screen.getByText(HINT)).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Requisitos da senha' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(REQUIREMENTS.length);
+    expect(screen.getByLabelText('Nova senha')).toHaveAccessibleDescription(
+      /De 8 a 128 caracteres/,
+    );
+  });
+
+  it('starts with every requirement pending', () => {
+    openLink(`${path}#token=tok123`);
+    for (const label of REQUIREMENTS) expectState(label, 'pendente');
+  });
+
+  it('flips each requirement to met as the person types', async () => {
+    openLink(`${path}#token=tok123`);
+    const field = screen.getByLabelText('Nova senha');
+    await userEvent.type(field, 'abcdefgh');
+    expectState('De 8 a 128 caracteres', 'atendido');
+    expectState('Uma letra minúscula', 'atendido');
+    expectState('Uma letra maiúscula', 'pendente');
+    expectState('Um número', 'pendente');
+    expectState('Um caractere especial (como ! @ # ?)', 'pendente');
+    await userEvent.type(field, 'A');
+    expectState('Uma letra maiúscula', 'atendido');
+    await userEvent.type(field, '1');
+    expectState('Um número', 'atendido');
+    await userEvent.type(field, '#');
+    expectState('Um caractere especial (como ! @ # ?)', 'atendido');
+    await userEvent.clear(field);
+    for (const label of REQUIREMENTS) expectState(label, 'pendente');
+  });
+
+  it('counts an accented uppercase letter as uppercase', async () => {
+    openLink(`${path}#token=tok123`);
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'É');
+    expectState('Uma letra maiúscula', 'atendido');
+    expectState('Uma letra minúscula', 'pendente');
+  });
+
+  it('marks the length unmet again past 128 characters', async () => {
+    openLink(`${path}#token=tok123`);
+    await userEvent.click(screen.getByLabelText('Nova senha'));
+    await userEvent.paste('a'.repeat(128));
+    expectState('De 8 a 128 caracteres', 'atendido');
+    await userEvent.paste('a');
+    expectState('De 8 a 128 caracteres', 'pendente');
+  });
+
+  it('announces the checklist to screen readers', () => {
+    openLink(`${path}#token=tok123`);
+    const list = screen.getByRole('list', { name: 'Requisitos da senha' });
+    expect(list).toHaveAttribute('aria-live', 'polite');
+    expect(requirement('Um número')).toHaveTextContent('Um número, pendente');
+  });
+
+  it('does not call the API and names the first missing requirement when one is unmet', async () => {
+    let called = false;
+    server.use(
+      http.post(api, () => {
+        called = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    openLink(`${path}#token=tok123`);
+    await fill('segredo#123');
+    const submit = screen.getByRole('button', { name: button });
+    expect(submit).toBeEnabled();
+    await userEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A senha precisa ter uma letra maiúscula.',
+    );
+    expect(called).toBe(false);
+    expect(submit).toBeEnabled();
+  });
+
+  it('clears the missing-requirement message once the password is fixed', async () => {
+    openLink(`${path}#token=tok123`);
+    await fill('segredo#123');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'X');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('reads the token from the URL fragment and removes it from the address bar', async () => {
@@ -105,7 +203,7 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
         ),
       );
       openLink(`${path}#token=tok123`);
-      await fill('Segredo123');
+      await fill('Segredo#123');
       await userEvent.click(screen.getByRole('button', { name: button }));
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'A senha precisa ter um caractere especial.',
