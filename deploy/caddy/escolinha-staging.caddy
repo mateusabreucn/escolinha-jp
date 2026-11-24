@@ -13,6 +13,15 @@
 	}
 }
 
+# Panel only (DEV-115). The built panel loads every script, style, image, font, the manifest and the
+# service worker from its own origin, and calls the API on that same origin, so 'self' covers it all.
+# No 'unsafe-inline': vite-plugin-pwa registers the service worker from a file (registerSW.js), not an
+# inline script. Open a directive only when a real browser shows a violation, and say why in the PR.
+# Not used for /api/*: the API sends its own policy (helmet). Not used for the public site (M9).
+(escolinha_staging_panel_csp) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+}
+
 hml.mateusdev.io {
 	import escolinha_staging_headers
 	encode zstd gzip
@@ -26,6 +35,7 @@ app-hml.mateusdev.io {
 		reverse_proxy escolinha-staging-api:3000
 	}
 	handle {
+		import escolinha_staging_panel_csp
 		reverse_proxy escolinha-staging-web:8080
 	}
 }
