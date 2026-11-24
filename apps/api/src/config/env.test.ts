@@ -212,4 +212,92 @@ describe('loadConfig', () => {
       );
     });
   });
+
+  describe('one error for every problem (DEV-113)', () => {
+    const message = (env: NodeJS.ProcessEnv): string => {
+      try {
+        loadConfig(env);
+      } catch (error) {
+        expect(error).toBeInstanceOf(ConfigError);
+        return (error as ConfigError).message;
+      }
+      throw new Error('loadConfig did not throw');
+    };
+    const bulletCount = (text: string) => text.split('\n').filter((l) => l.startsWith('- ')).length;
+
+    it('reports a missing APP_URL, the log driver and a missing TRUSTED_PROXY_CIDR together', () => {
+      const text = message({ DATABASE_URL: databaseUrl, APP_ENV: 'staging', EMAIL_DRIVER: 'log' });
+      expect(text).toMatch(/^Invalid environment configuration:/);
+      expect(text).toMatch(/TRUSTED_PROXY_CIDR: required when APP_ENV is staging/);
+      expect(text).toMatch(/APP_URL: required when APP_ENV is staging/);
+      expect(text).toMatch(/EMAIL_DRIVER: must be resend when APP_ENV is staging/);
+      expect(bulletCount(text)).toBe(3);
+    });
+
+    it('reports every missing deployed and resend variable in production', () => {
+      const text = message({
+        DATABASE_URL: databaseUrl,
+        APP_ENV: 'production',
+        EMAIL_DRIVER: 'resend',
+      });
+      for (const name of ['TRUSTED_PROXY_CIDR', 'APP_URL', 'RESEND_API_KEY', 'EMAIL_FROM']) {
+        expect(text).toContain(`${name}: required`);
+      }
+      expect(bulletCount(text)).toBe(4);
+    });
+
+    it('reports basic validation problems together with the deployed and email rules', () => {
+      const text = message({ DATABASE_URL: 'mysql://x', APP_ENV: 'staging', PORT: 'abc' });
+      for (const name of [
+        'DATABASE_URL',
+        'PORT',
+        'TRUSTED_PROXY_CIDR',
+        'APP_URL',
+        'EMAIL_DRIVER',
+      ]) {
+        expect(text).toContain(name);
+      }
+      expect(bulletCount(text)).toBe(5);
+    });
+
+    it('reports a set-but-invalid variable once, without calling it missing', () => {
+      const text = message({
+        DATABASE_URL: databaseUrl,
+        APP_ENV: 'staging',
+        ...emailResend,
+        TRUSTED_PROXY_CIDR: 'not-a-cidr',
+      });
+      expect(text.match(/TRUSTED_PROXY_CIDR/g)).toHaveLength(1);
+      expect(text).toMatch(/APP_URL: required/);
+      expect(bulletCount(text)).toBe(2);
+    });
+
+    it('still reports the other groups when APP_ENV or EMAIL_DRIVER is itself invalid', () => {
+      const text = message({ DATABASE_URL: databaseUrl, APP_ENV: 'qa', EMAIL_DRIVER: 'resend' });
+      expect(text).toMatch(/APP_ENV/);
+      expect(text).toMatch(/RESEND_API_KEY: required/);
+      expect(text).toMatch(/EMAIL_FROM: required/);
+    });
+
+    it('never prints a value, even from a variable that is set but invalid', () => {
+      const secrets = {
+        DATABASE_URL: 'mysql://user:db_secret_pw@host/db',
+        APP_ENV: 'staging',
+        EMAIL_DRIVER: 'smtp_secret_driver',
+        RESEND_API_KEY: '',
+        EMAIL_FROM: 'sender_secret@example.org',
+        TRUSTED_PROXY_CIDR: 'cidr_secret',
+        APP_URL: 'https://user:url_secret@app.example.org/path',
+        BOOTSTRAP_ADMIN_EMAIL: 'email_secret',
+        PORT: 'port_secret',
+      };
+      const text = message(secrets);
+      for (const value of Object.values(secrets)) {
+        if (value !== 'staging' && value !== '') expect(text).not.toContain(value);
+      }
+      expect(text).not.toMatch(
+        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret/,
+      );
+    });
+  });
 });

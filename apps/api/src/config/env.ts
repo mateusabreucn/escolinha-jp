@@ -103,42 +103,46 @@ export class ConfigError extends Error {
   }
 }
 
-/** Parses environment variables. Throws a ConfigError naming every invalid variable (never its value). */
+/**
+ * Parses environment variables. Collects every problem (basic validation, staging and production
+ * rules, email rules) and throws one ConfigError naming each invalid variable, never its value.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const parsed = envSchema.safeParse(env);
+  const problems: string[] = [];
   if (!parsed.success) {
-    const problems = parsed.error.issues.map(
-      (issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`,
+    problems.push(
+      ...parsed.error.issues.map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`),
     );
-    throw new ConfigError(`Invalid environment configuration:\n- ${problems.join('\n- ')}`);
   }
-  const values = parsed.data;
-  const deployed = values.APP_ENV === 'staging' || values.APP_ENV === 'production';
+  // The rules below run even when basic validation failed, so one pass reports every problem.
+  // APP_ENV and EMAIL_DRIVER only drive a rule when they are valid on their own.
+  const appEnv = envSchema.shape.APP_ENV.safeParse(env.APP_ENV);
+  const emailDriver = envSchema.shape.EMAIL_DRIVER.safeParse(env.EMAIL_DRIVER);
+  const deployed = appEnv.success && (appEnv.data === 'staging' || appEnv.data === 'production');
   if (deployed) {
-    const missing = (['TRUSTED_PROXY_CIDR', 'APP_URL'] as const).filter(
-      (name) => values[name] === undefined,
-    );
-    if (missing.length > 0) {
-      const problems = missing.map((name) => `${name}: required when APP_ENV is ${values.APP_ENV}`);
-      throw new ConfigError(`Invalid environment configuration:\n- ${problems.join('\n- ')}`);
-    }
-  }
-  const emailProblems: string[] = [];
-  if (deployed && values.EMAIL_DRIVER === 'log') {
-    emailProblems.push(
-      `EMAIL_DRIVER: must be resend when APP_ENV is ${values.APP_ENV} (log would hide real emails)`,
-    );
-  }
-  if (values.EMAIL_DRIVER === 'resend') {
-    for (const name of ['RESEND_API_KEY', 'EMAIL_FROM'] as const) {
-      if (values[name] === undefined) {
-        emailProblems.push(`${name}: required when EMAIL_DRIVER is resend`);
+    for (const name of ['TRUSTED_PROXY_CIDR', 'APP_URL'] as const) {
+      if (env[name] === undefined) {
+        problems.push(`${name}: required when APP_ENV is ${appEnv.data}`);
       }
     }
   }
-  if (emailProblems.length > 0) {
-    throw new ConfigError(`Invalid environment configuration:\n- ${emailProblems.join('\n- ')}`);
+  if (deployed && emailDriver.success && emailDriver.data === 'log') {
+    problems.push(
+      `EMAIL_DRIVER: must be resend when APP_ENV is ${appEnv.data} (log would hide real emails)`,
+    );
   }
+  if (emailDriver.success && emailDriver.data === 'resend') {
+    for (const name of ['RESEND_API_KEY', 'EMAIL_FROM'] as const) {
+      if (env[name] === undefined) {
+        problems.push(`${name}: required when EMAIL_DRIVER is resend`);
+      }
+    }
+  }
+  if (!parsed.success || problems.length > 0) {
+    throw new ConfigError(`Invalid environment configuration:\n- ${problems.join('\n- ')}`);
+  }
+  const values = parsed.data;
   return {
     appEnv: values.APP_ENV,
     host: values.HOST,
