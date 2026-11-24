@@ -8,7 +8,7 @@ const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 /** Pages that show a brand image, and the app whose `public/` folder serves it. */
 const PAGES = [
   { file: 'apps/web/src/components/app-shell/app-shell.tsx', app: 'apps/web' },
-  { file: 'apps/web/src/pages/login-page.tsx', app: 'apps/web' },
+  { file: 'apps/web/src/features/auth/auth-page.tsx', app: 'apps/web' },
   { file: 'apps/site/src/app/page.tsx', app: 'apps/site' },
 ];
 
