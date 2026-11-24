@@ -83,7 +83,7 @@ export function renderEmail(template: string, payload: unknown, appUrl: string):
     <p>${escapeHtml(greeting)}</p>
     <p>${escapeHtml(text.intro)}</p>
     <p>
-      <a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 20px; background: #1b5e20; color: #ffffff; text-decoration: none; border-radius: 6px;">${escapeHtml(text.button)}</a>
+      <a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 20px; background: #004FA6; color: #ffffff; text-decoration: none; border-radius: 6px;">${escapeHtml(text.button)}</a>
     </p>
     <p>Se o botão não funcionar, copie e cole este endereço no navegador:<br>${escapeHtml(link)}</p>
     <p>${escapeHtml(text.outro)}</p>
