@@ -3,8 +3,25 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.js';
-import { deleteApiAuthSessions, deleteApiAuthSessionsById, getApiAuthMe, getApiAuthSessions, getApiHealth, type Options, postApiAuthLogin, postApiAuthLogout } from '../sdk.gen.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdError, DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsData, DeleteApiAuthSessionsError, DeleteApiAuthSessionsResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiAuthSessionsData, GetApiAuthSessionsError, GetApiAuthSessionsResponse, GetApiHealthData, GetApiHealthError, GetApiHealthResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthLogoutData, PostApiAuthLogoutError, PostApiAuthLogoutResponse } from '../types.gen.js';
+import { deleteApiAuthSessions, deleteApiAuthSessionsById, getApiAuthMe, getApiAuthSessions, getApiHealth, type Options, postApiAuthInviteAccept, postApiAuthLogin, postApiAuthLogout, postApiAuthPasswordForgot, postApiAuthPasswordReset } from '../sdk.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdError, DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsData, DeleteApiAuthSessionsError, DeleteApiAuthSessionsResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiAuthSessionsData, GetApiAuthSessionsError, GetApiAuthSessionsResponse, GetApiHealthData, GetApiHealthError, GetApiHealthResponse, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptError, PostApiAuthInviteAcceptResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthLogoutData, PostApiAuthLogoutError, PostApiAuthLogoutResponse, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotError, PostApiAuthPasswordForgotResponse, PostApiAuthPasswordResetData, PostApiAuthPasswordResetError, PostApiAuthPasswordResetResponse } from '../types.gen.js';
+
+/**
+ * Accept an invite: set a password and log in
+ */
+export const postApiAuthInviteAcceptMutation = (options?: Partial<Options<PostApiAuthInviteAcceptData>>): UseMutationOptions<PostApiAuthInviteAcceptResponse, PostApiAuthInviteAcceptError, Options<PostApiAuthInviteAcceptData>> => {
+    const mutationOptions: UseMutationOptions<PostApiAuthInviteAcceptResponse, PostApiAuthInviteAcceptError, Options<PostApiAuthInviteAcceptData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAuthInviteAccept({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Log in with email and password
@@ -90,6 +107,40 @@ export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => quer
     },
     queryKey: getApiAuthMeQueryKey(options)
 });
+
+/**
+ * Request a password reset email
+ */
+export const postApiAuthPasswordForgotMutation = (options?: Partial<Options<PostApiAuthPasswordForgotData>>): UseMutationOptions<PostApiAuthPasswordForgotResponse, PostApiAuthPasswordForgotError, Options<PostApiAuthPasswordForgotData>> => {
+    const mutationOptions: UseMutationOptions<PostApiAuthPasswordForgotResponse, PostApiAuthPasswordForgotError, Options<PostApiAuthPasswordForgotData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAuthPasswordForgot({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set a new password with a reset token
+ */
+export const postApiAuthPasswordResetMutation = (options?: Partial<Options<PostApiAuthPasswordResetData>>): UseMutationOptions<PostApiAuthPasswordResetResponse, PostApiAuthPasswordResetError, Options<PostApiAuthPasswordResetData>> => {
+    const mutationOptions: UseMutationOptions<PostApiAuthPasswordResetResponse, PostApiAuthPasswordResetError, Options<PostApiAuthPasswordResetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAuthPasswordReset({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Revoke all own sessions except the current one
