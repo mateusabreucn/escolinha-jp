@@ -1,11 +1,9 @@
 import type { UserSummary } from '@escolinha/api-client';
+import type { StoredRole } from '@escolinha/shared';
 
-export type StoredRole = UserSummary['roles'][number];
 export type UserStatus = UserSummary['status'];
 
-/** Display order of the stored roles everywhere in the panel. */
-export const STORED_ROLES: readonly StoredRole[] = ['admin', 'management', 'coach'];
-
+/** pt-BR label of every stored role; a new role in `@escolinha/shared` fails to compile until labelled. */
 export const roleLabels: Record<StoredRole, string> = {
   admin: 'Administrador(a)',
   management: 'Gestão',

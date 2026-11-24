@@ -77,15 +77,17 @@ export function UserCard({
               Reenviar convite
             </Button>
           )}
-          {user.status !== 'inactive' && can(actor, 'users.deactivate') && (
-            <Button
-              variant="outline"
-              aria-label={`Desativar ${name}`}
-              onClick={() => onAction('deactivate', user)}
-            >
-              Desativar
-            </Button>
-          )}
+          {user.status !== 'inactive' &&
+            user.id !== actor.userId &&
+            can(actor, 'users.deactivate') && (
+              <Button
+                variant="outline"
+                aria-label={`Desativar ${name}`}
+                onClick={() => onAction('deactivate', user)}
+              >
+                Desativar
+              </Button>
+            )}
           {user.status === 'inactive' && can(actor, 'users.reactivate') && (
             <Button
               variant="outline"

@@ -1,8 +1,13 @@
 /** Pages anyone can open. Never a return target, and never redirected away from on a 401. */
 const PUBLIC_PATHS = ['/entrar', '/esqueci-a-senha', '/convite', '/redefinir-senha'];
 
+/** Case and trailing slashes do not make another page: `/ENTRAR/` is the login page too. */
+function normalizePathname(pathname: string): string {
+  return pathname.toLowerCase().replace(/\/+$/, '');
+}
+
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.includes(pathname);
+  return PUBLIC_PATHS.includes(normalizePathname(pathname));
 }
 
 const PLACEHOLDER_ORIGIN = 'http://internal.invalid';
@@ -31,6 +36,8 @@ export function safeInternalPath(raw: string | null | undefined): string | null 
     return null;
   }
   if (url.origin !== PLACEHOLDER_ORIGIN || isPublicPath(url.pathname)) return null;
+  // Dot segments can collapse `/..//host` into `//host`, which browsers read as another site.
+  if (url.pathname.startsWith('//')) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

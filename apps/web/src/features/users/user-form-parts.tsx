@@ -1,6 +1,7 @@
+import { STORED_ROLES, type StoredRole } from '@escolinha/shared';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { STORED_ROLES, roleLabels, type StoredRole } from './labels';
+import { roleLabels } from './labels';
 
 /** The error line of a dialog form: one message, announced when it appears. */
 export function FormError({ children }: { children: ReactNode }) {
