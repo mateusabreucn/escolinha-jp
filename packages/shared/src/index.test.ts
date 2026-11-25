@@ -37,4 +37,16 @@ describe('@escolinha/shared permissions exports', () => {
     expect(shared.can(actor, 'users.list')).toBe(false);
     expect(derived).toBe('guardian');
   });
+
+  it('exports the M4 rules, so the API and the panel agree', () => {
+    expect(shared.ageInYear('2012-12-31', 2026)).toBe(14);
+    expect(shared.categoryFor('2012-12-31', [], 2026)).toBeNull();
+    expect(shared.isMinorOn('2008-05-20', '2026-05-20')).toBe(false);
+    expect(shared.formatProtocol(2026, 43)).toBe('INS-2026-0043');
+    expect(shared.formatRegistration(1)).toBe('#001');
+    expect(typeof shared.enrollmentFormSchema.safeParse).toBe('function');
+    expect(typeof shared.createEnrollmentFormSchema).toBe('function');
+    expect(shared.enrollmentStatusLabels.pending).toBe('Pendente');
+    expect(shared.GUARDIAN_RELATIONSHIPS).toContain('legal_guardian');
+  });
 });
