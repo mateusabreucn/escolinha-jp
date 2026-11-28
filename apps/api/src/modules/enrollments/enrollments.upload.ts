@@ -13,6 +13,33 @@ export const MAX_SNAPSHOT_BYTES = 64 * KB;
 /** M4-D3: every file of one submission together. */
 export const MAX_TOTAL_FILE_BYTES = 30 * MB;
 
+/**
+ * The most public submissions the API reads at the same time, across every client. Each one holds
+ * its files in memory until every check passes (up to 30 MB of files, about 30–40 MB with the
+ * parser's buffers), and the API container runs with `mem_limit: 512m`. Three keep the worst case
+ * near 120 MB. The per-IP rate limit alone doesn't bound this: one IP may hold 10 uploads open.
+ */
+export const MAX_CONCURRENT_SUBMISSIONS = 3;
+
+/** A counter of submissions being read. Take a slot before reading the body; release it in `finally`. */
+export class SubmissionSlots {
+  private inUse = 0;
+
+  constructor(private readonly capacity: number) {}
+
+  /** Takes a slot, or answers false when every slot is taken. */
+  tryAcquire(): boolean {
+    if (this.inUse >= this.capacity) return false;
+    this.inUse += 1;
+    return true;
+  }
+
+  release(): void {
+    if (this.inUse === 0) throw new Error('SubmissionSlots released more often than acquired');
+    this.inUse -= 1;
+  }
+}
+
 const DOCUMENT_RULE = ruleFor('enrollment_document');
 
 const tooManyFiles = () =>

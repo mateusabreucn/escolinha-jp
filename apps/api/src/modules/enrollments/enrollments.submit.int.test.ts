@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Writable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 import { asc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -567,5 +567,150 @@ describe('POST /api/public/enrollments', () => {
         expect(response.statusCode).toBe(400);
       });
     });
+  });
+});
+
+/** The global cap on submissions read at the same time (see MAX_CONCURRENT_SUBMISSIONS). */
+const CAPACITY = 3;
+
+const RATE_LIMITED = {
+  error: {
+    code: 'rate_limited',
+    message: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+  },
+};
+
+/** A complete submission body with one document. */
+function submissionBody(document: Buffer) {
+  return multipartForm([
+    { name: 'snapshot', value: JSON.stringify(adultForm()) },
+    { name: 'documentTypeIds', value: identityTypeId },
+    { name: 'documents', filename: 'documento.pdf', content: document },
+  ]);
+}
+
+/**
+ * A submission whose body stops in the middle of its file until the test releases it, as a slow
+ * phone upload would. `reading` resolves when the API starts reading the body, which it only does
+ * after taking a slot; it rejects if the API answers before reading anything.
+ */
+function stalledSubmission(document: Buffer) {
+  const { payload, headers } = submissionBody(document);
+  const splitAt = payload.length - 500;
+  let markStarted: () => void = () => undefined;
+  const started = new Promise<void>((resolve) => (markStarted = resolve));
+  let first = true;
+  const stream = new Readable({
+    read() {
+      if (!first) return;
+      first = false;
+      this.push(payload.subarray(0, splitAt));
+      markStarted();
+    },
+  });
+  const response = app.inject({
+    method: 'POST',
+    url: '/api/public/enrollments',
+    remoteAddress: nextIp(),
+    headers: { ...headers, origin: TEST_APP_URL },
+    payload: stream,
+  });
+  const answeredEarly = response.then((early) => {
+    throw new Error(`answered ${early.statusCode} before reading the body`);
+  });
+  return {
+    reading: Promise.race([started, answeredEarly]),
+    response,
+    finish() {
+      stream.push(payload.subarray(splitAt));
+      stream.push(null);
+      return response;
+    },
+    abort() {
+      stream.destroy(new Error('the phone lost its connection'));
+      return response.then(
+        () => undefined,
+        () => undefined,
+      );
+    },
+  };
+}
+
+/** Fills every slot with stalled submissions and waits until the API is reading each of them. */
+async function fillEverySlot() {
+  const stalled = Array.from({ length: CAPACITY }, () => stalledSubmission(fixtures.pdf(2000)));
+  await Promise.all(stalled.map((submission) => submission.reading));
+  return stalled;
+}
+
+describe('POST /api/public/enrollments under concurrent uploads', () => {
+  it(`reads at most ${CAPACITY} submissions at once and answers 429 to the next, whatever the IP`, async () => {
+    const stalled = await fillEverySlot();
+
+    await expectNothingStored(async () => {
+      const extra = await submit({ documents: [{ content: fixtures.pdf() }] });
+      expect(extra.statusCode).toBe(429);
+      expect(extra.json()).toEqual(RATE_LIMITED);
+    });
+
+    const finished = await Promise.all(stalled.map((submission) => submission.finish()));
+    expect(finished.map((response) => response.statusCode)).toEqual([201, 201, 201]);
+  });
+
+  it('frees the slot when a stalled submission succeeds, is refused or is aborted', async () => {
+    const valid = stalledSubmission(fixtures.pdf(2000));
+    const refused = stalledSubmission(Buffer.concat([fixtures.html(), Buffer.alloc(2000, 0x20)]));
+    const aborted = stalledSubmission(fixtures.pdf(2000));
+    await Promise.all([valid.reading, refused.reading, aborted.reading]);
+    expect((await submit()).statusCode).toBe(429);
+
+    // A success frees its slot.
+    expect((await valid.finish()).statusCode).toBe(201);
+    expect((await submit()).statusCode).toBe(201);
+    const refill1 = stalledSubmission(fixtures.pdf(2000));
+    await refill1.reading;
+    expect((await submit()).statusCode).toBe(429);
+
+    // A refusal (here a file of a type not allowed) frees its slot.
+    const refusal = await refused.finish();
+    expect(refusal.statusCode).toBe(400);
+    expect(refusal.json<{ error: { code: string } }>().error.code).toBe('file_type_not_allowed');
+    expect((await submit()).statusCode).toBe(201);
+    const refill2 = stalledSubmission(fixtures.pdf(2000));
+    await refill2.reading;
+    expect((await submit()).statusCode).toBe(429);
+
+    // A client that goes away mid-upload frees its slot.
+    await aborted.abort();
+    expect((await submit()).statusCode).toBe(201);
+
+    await Promise.all([refill1.finish(), refill2.finish()]);
+  });
+
+  it('keeps its full capacity after many refused and aborted submissions', async () => {
+    const orphan = minorForm();
+    orphan.guardians = [];
+    const refusals = [
+      await submit({ snapshot: orphan }),
+      await submit({ snapshot: null }),
+      await submit({ honeypot: 'bot' }),
+      await submit({ documents: [{ content: fixtures.html() }] }),
+      await submit({ documents: Array.from({ length: 7 }, () => ({ content: fixtures.pdf() })) }),
+      await submit({ documents: [{ content: fixtures.pdf(10 * MB) }] }),
+      await submit({ documents: [{ content: fixtures.pdf() }], documentTypeIds: [] }),
+    ];
+    expect(refusals.map((response) => response.statusCode)).toEqual([
+      400, 400, 400, 400, 400, 400, 400,
+    ]);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const aborted = stalledSubmission(fixtures.pdf(2000));
+      await aborted.reading;
+      await aborted.abort();
+    }
+
+    const stalled = await fillEverySlot();
+    expect((await submit()).statusCode).toBe(429);
+    await Promise.all(stalled.map((submission) => submission.finish()));
+    expect((await submit()).statusCode).toBe(201);
   });
 });

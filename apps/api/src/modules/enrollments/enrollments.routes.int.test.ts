@@ -338,6 +338,18 @@ describe('GET /api/enrollments/:id', () => {
     expect(body).not.toHaveProperty('submittedIp');
   });
 
+  it('tells browsers and proxies not to store the snapshot (Cache-Control: no-store)', async () => {
+    const management = await caller(['management']);
+    const row = await submitted();
+
+    const detail = await call('GET', `/api/enrollments/${row.id}`, management);
+    const list = await call('GET', '/api/enrollments', management);
+
+    expect(detail.statusCode).toBe(200);
+    expect(detail.headers['cache-control']).toBe('no-store');
+    expect(list.headers['cache-control']).toBe('no-store');
+  });
+
   it('answers 404 for an unknown id and 400 for an id that is not a uuid', async () => {
     const management = await caller(['management']);
     expect((await call('GET', `/api/enrollments/${MISSING_ID}`, management)).statusCode).toBe(404);

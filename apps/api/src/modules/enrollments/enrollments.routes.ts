@@ -27,7 +27,12 @@ import {
   updateEnrollmentSnapshot,
   type EnrollmentsDeps,
 } from './enrollments.service.js';
-import { MAX_SNAPSHOT_BYTES, readSubmission } from './enrollments.upload.js';
+import {
+  MAX_CONCURRENT_SUBMISSIONS,
+  MAX_SNAPSHOT_BYTES,
+  readSubmission,
+  SubmissionSlots,
+} from './enrollments.upload.js';
 
 export interface EnrollmentsRoutesOptions {
   db: Db;
@@ -35,7 +40,8 @@ export interface EnrollmentsRoutesOptions {
   now: () => Date;
 }
 
-// M4-D2: 10 submissions per hour per IP, refused ones included.
+// M4-D2: 10 submissions per hour per IP, refused ones included. The memory of the uploads being
+// read is bounded separately, across all IPs, by MAX_CONCURRENT_SUBMISSIONS.
 const SUBMIT_PER_IP = { max: 10, timeWindow: 60 * 60_000 };
 
 /** Every refusal a queue route on one enrollment can answer; each route adds its own 2xx. */
@@ -59,6 +65,8 @@ export const enrollmentsRoutes: FastifyPluginAsyncZod<EnrollmentsRoutesOptions> 
 
   const formSchema = createEnrollmentFormSchema(now);
   const deps: EnrollmentsDeps = { db, files: app.files, now, formSchema };
+  // One counter per app: the memory it protects is this process's.
+  const submissionSlots = new SubmissionSlots(MAX_CONCURRENT_SUBMISSIONS);
 
   // Minors' personal, health and socioeconomic data: never stored by a browser or proxy cache.
   // A file response keeps the `private, no-store` that sendFile sets.
@@ -99,8 +107,16 @@ export const enrollmentsRoutes: FastifyPluginAsyncZod<EnrollmentsRoutesOptions> 
       },
     },
     async (request, reply) => {
-      const submission = await readSubmission(request);
-      const result = await submitEnrollment(deps, submission, { ip: request.ip });
+      // Taken before the body is read and freed whatever happens next: success, refusal, a
+      // database error or a client that goes away mid-upload.
+      if (!submissionSlots.tryAcquire()) throw rateLimited();
+      let result: { protocol: string };
+      try {
+        const submission = await readSubmission(request);
+        result = await submitEnrollment(deps, submission, { ip: request.ip });
+      } finally {
+        submissionSlots.release();
+      }
       return reply.code(201).send(result);
     },
   );
