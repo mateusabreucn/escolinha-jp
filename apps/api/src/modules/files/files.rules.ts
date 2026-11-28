@@ -105,16 +105,15 @@ function encodeRfc5987(value: string): string {
 }
 
 /**
- * `Content-Disposition` for a download. The name is the stored one with the extension of the
- * detected type (a PNG uploaded as `foto.pdf` downloads as `foto.png`). Characters that could end
- * the quoted string or split the header become `_`; `filename` is an ASCII fallback and
- * `filename*` carries the UTF-8 name.
+ * `Content-Disposition` for a stored file. Always `inline`: the panel opens files in a new tab and
+ * the browser's viewer offers the download (Mateus, 2026-11-28). Safe because only PDF, JPEG, PNG
+ * and WEBP detected from the content are ever stored, and `sendFile` adds `nosniff`.
+ *
+ * The name is the stored one with the extension of the detected type (a PNG uploaded as
+ * `foto.pdf` is named `foto.png`). Characters that could end the quoted string or split the
+ * header become `_`; `filename` is an ASCII fallback and `filename*` carries the UTF-8 name.
  */
-export function contentDisposition(
-  type: 'inline' | 'attachment',
-  name: string,
-  mime: string,
-): string {
+export function contentDisposition(name: string, mime: string): string {
   const extension = Object.hasOwn(EXTENSIONS, mime) ? EXTENSIONS[mime as AllowedType] : 'bin';
   const safe = replaceControls(name, '_').replace(/["\\;:/]/g, '_');
   const base = safe.replace(/\.[^.]*$/, '').trim() || FALLBACK_NAME;
@@ -123,5 +122,5 @@ export function contentDisposition(
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7e]/g, '_');
-  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(full)}`;
+  return `inline; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(full)}`;
 }

@@ -13,14 +13,6 @@ import {
 } from './files.service.js';
 import { createStorageDriver, type StorageDriver } from './files.storage.js';
 
-export interface SendFileOptions {
-  /**
-   * Always `Content-Disposition: attachment`, images included. Without it a PDF (or any non-image)
-   * is an attachment and an image is inline. Enrollment documents should pass it (M4-D3).
-   */
-  forceAttachment?: boolean;
-}
-
 /** What other modules call, after their own `can()` check (M4-D4). */
 export interface FilesApi {
   storeUpload(
@@ -29,10 +21,12 @@ export interface FilesApi {
     options: StoreUploadOptions,
   ): Promise<StoredFile>;
   /**
-   * Streams the file to `reply` with its stored (detected) type. **No permission check**: the
-   * caller must have checked the caller may see this file before calling it. 404 for an unknown id.
+   * Streams the file to `reply` inline (it opens in the browser), with its stored (detected) type,
+   * `nosniff` and `Cache-Control: private, no-store`. **No permission check**: the caller must
+   * have checked the caller may see this file before calling it. 404 for an unknown id. The panel
+   * links to the caller's route with a plain same-site URL, so the session cookie is sent.
    */
-  sendFile(reply: FastifyReply, fileId: string, options?: SendFileOptions): Promise<FastifyReply>;
+  sendFile(reply: FastifyReply, fileId: string): Promise<FastifyReply>;
 }
 
 declare module 'fastify' {
@@ -62,19 +56,12 @@ export const filesPlugin = fp<FilesPluginOptions>(
 
     app.decorate('files', {
       storeUpload: (tx, file, options) => service.storeUpload(tx, file, options),
-      async sendFile(reply, fileId, options = {}) {
+      async sendFile(reply, fileId) {
         const { row, body } = await service.openFile(fileId);
-        const disposition =
-          options.forceAttachment === true || !row.mimeType.startsWith('image/')
-            ? 'attachment'
-            : 'inline';
         return reply
           .header('Content-Type', row.mimeType)
           .header('Content-Length', String(row.sizeBytes))
-          .header(
-            'Content-Disposition',
-            contentDisposition(disposition, row.originalName, row.mimeType),
-          )
+          .header('Content-Disposition', contentDisposition(row.originalName, row.mimeType))
           .header('X-Content-Type-Options', 'nosniff')
           .header('Cache-Control', 'private, no-store')
           .send(body);

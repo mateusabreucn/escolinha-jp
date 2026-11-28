@@ -34,12 +34,8 @@ function addTestRoutes(app: FastifyInstance, connection: DbConnection): void {
       );
     },
   );
-  app.get<{ Params: { id: string }; Querystring: { attachment?: string } }>(
-    '/test/files/:id',
-    (request, reply) =>
-      app.files.sendFile(reply, request.params.id, {
-        forceAttachment: request.query.attachment === '1',
-      }),
+  app.get<{ Params: { id: string } }>('/test/files/:id', (request, reply) =>
+    app.files.sendFile(reply, request.params.id),
   );
 }
 
@@ -264,7 +260,7 @@ describe('files service with the local driver', () => {
       return response.json<{ id: string }>().id;
     }
 
-    it('streams a PDF as an attachment with exact headers', async () => {
+    it('streams a PDF inline with exact headers, so it opens in the browser', async () => {
       const content = fixtures.pdf(200);
       const id = await uploaded('Certidão de nascimento.pdf', content);
 
@@ -273,7 +269,7 @@ describe('files service with the local driver', () => {
       expect(response.statusCode).toBe(200);
       expect(response.headers['content-type']).toBe('application/pdf');
       expect(response.headers['content-disposition']).toBe(
-        `attachment; filename="Certidao de nascimento.pdf"; filename*=UTF-8''Certid%C3%A3o%20de%20nascimento.pdf`,
+        `inline; filename="Certidao de nascimento.pdf"; filename*=UTF-8''Certid%C3%A3o%20de%20nascimento.pdf`,
       );
       expect(response.headers['x-content-type-options']).toBe('nosniff');
       expect(response.headers['cache-control']).toBe('private, no-store');
@@ -295,18 +291,6 @@ describe('files service with the local driver', () => {
       expect(response.headers['x-content-type-options']).toBe('nosniff');
       expect(response.headers['cache-control']).toBe('private, no-store');
       expect(response.rawPayload).toEqual(content);
-    });
-
-    it('sends an image as an attachment when the caller forces it', async () => {
-      const id = await uploaded('foto.png', fixtures.png());
-
-      const response = await app.inject({ method: 'GET', url: `/test/files/${id}?attachment=1` });
-
-      expect(response.statusCode).toBe(200);
-      expect(response.headers['content-type']).toBe('image/png');
-      expect(response.headers['content-disposition']).toBe(
-        `attachment; filename="foto.png"; filename*=UTF-8''foto.png`,
-      );
     });
 
     it.each(['00000000-0000-4000-8000-000000000000', 'not-a-uuid'])(
