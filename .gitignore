@@ -11,3 +11,6 @@ test-results
 .DS_Store
 
 next-env.d.ts
+
+# Uploaded files from the local storage driver (apps/api/.data/files)
+.data/

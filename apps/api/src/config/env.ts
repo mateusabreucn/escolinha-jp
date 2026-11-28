@@ -26,6 +26,26 @@ function isAppOrigin(value: string): boolean {
   );
 }
 
+/**
+ * The R2 S3 endpoint, such as `https://<account-id>.r2.cloudflarestorage.com`: https only, no
+ * credentials, path, query or fragment (the bucket goes in R2_FILES_BUCKET).
+ */
+function isR2Endpoint(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    url.protocol === 'https:' &&
+    url.username === '' &&
+    url.password === '' &&
+    url.pathname === '/' &&
+    url.search === '' &&
+    url.hash === ''
+  );
+}
+
+/** S3 bucket naming: 3 to 63 lower-case letters, digits, dots and hyphens. */
+const BUCKET_NAME = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
+
 const DEFAULT_APP_URL = 'http://localhost:5173';
 const DEFAULT_BOOTSTRAP_ADMIN_NAME = 'Administrador';
 
@@ -60,7 +80,46 @@ const envSchema = z.object({
     blankAsUnset,
     z.string().trim().max(200).default(DEFAULT_BOOTSTRAP_ADMIN_NAME),
   ),
+  STORAGE_DRIVER: z.enum(['r2', 'local']).default('local'),
+  LOCAL_STORAGE_DIR: z.preprocess(blankAsUnset, z.string().default('.data/files')),
+  R2_ENDPOINT: z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .refine(
+        isR2Endpoint,
+        'must be an https origin such as https://<account-id>.r2.cloudflarestorage.com',
+      )
+      .optional(),
+  ),
+  R2_ACCESS_KEY_ID: z.preprocess(blankAsUnset, z.string().optional()),
+  R2_SECRET_ACCESS_KEY: z.preprocess(blankAsUnset, z.string().optional()),
+  R2_FILES_BUCKET: z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .regex(
+        BUCKET_NAME,
+        'must be a bucket name: 3 to 63 lower-case letters, digits, dots, hyphens',
+      )
+      .optional(),
+  ),
 });
+
+const R2_VARIABLES = [
+  'R2_ENDPOINT',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_FILES_BUCKET',
+] as const;
+
+/** Where the `r2` storage driver connects. The two keys are secrets: never log them. */
+export interface R2Config {
+  endpoint: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+}
 
 export interface AppConfig {
   appEnv: 'development' | 'test' | 'staging' | 'production';
@@ -88,6 +147,12 @@ export interface AppConfig {
   bootstrapAdminEmail: string | null;
   /** Full name for the bootstrap admin's person record. */
   bootstrapAdminName: string;
+  /** M4-D5: `local` (a directory; development and test only) or `r2` (Cloudflare R2, S3 API). */
+  storageDriver: 'r2' | 'local';
+  /** Directory the `local` driver writes to. */
+  localStorageDir: string;
+  /** Set when `storageDriver` is `r2`. Holds secrets; never log it. */
+  r2: R2Config | null;
 }
 
 // Same relative path works from src/config (dev, tests) and dist/config (image): ../../package.json.
@@ -103,9 +168,30 @@ export class ConfigError extends Error {
   }
 }
 
+/** The R2 settings when the r2 driver is chosen; loadConfig has already checked all four are set. */
+function r2Config(values: z.infer<typeof envSchema>): R2Config | null {
+  const { R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_FILES_BUCKET } = values;
+  if (
+    values.STORAGE_DRIVER !== 'r2' ||
+    R2_ENDPOINT === undefined ||
+    R2_ACCESS_KEY_ID === undefined ||
+    R2_SECRET_ACCESS_KEY === undefined ||
+    R2_FILES_BUCKET === undefined
+  ) {
+    return null;
+  }
+  return {
+    // Keep the origin only: the S3 client appends the bucket and key itself.
+    endpoint: new URL(R2_ENDPOINT).origin,
+    accessKeyId: R2_ACCESS_KEY_ID,
+    secretAccessKey: R2_SECRET_ACCESS_KEY,
+    bucket: R2_FILES_BUCKET,
+  };
+}
+
 /**
  * Parses environment variables. Collects every problem (basic validation, staging and production
- * rules, email rules) and throws one ConfigError naming each invalid variable, never its value.
+ * rules, email and storage rules) and throws one ConfigError naming each invalid variable, never its value.
  */
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   const parsed = envSchema.safeParse(env);
@@ -119,6 +205,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   // APP_ENV and EMAIL_DRIVER only drive a rule when they are valid on their own.
   const appEnv = envSchema.shape.APP_ENV.safeParse(env.APP_ENV);
   const emailDriver = envSchema.shape.EMAIL_DRIVER.safeParse(env.EMAIL_DRIVER);
+  const storageDriver = envSchema.shape.STORAGE_DRIVER.safeParse(env.STORAGE_DRIVER);
   const deployed = appEnv.success && (appEnv.data === 'staging' || appEnv.data === 'production');
   if (deployed) {
     for (const name of ['TRUSTED_PROXY_CIDR', 'APP_URL'] as const) {
@@ -136,6 +223,18 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     for (const name of ['RESEND_API_KEY', 'EMAIL_FROM'] as const) {
       if (env[name] === undefined) {
         problems.push(`${name}: required when EMAIL_DRIVER is resend`);
+      }
+    }
+  }
+  if (deployed && storageDriver.success && storageDriver.data === 'local') {
+    problems.push(
+      `STORAGE_DRIVER: must be r2 when APP_ENV is ${appEnv.data} (local keeps files on the container disk)`,
+    );
+  }
+  if (storageDriver.success && storageDriver.data === 'r2') {
+    for (const name of R2_VARIABLES) {
+      if (blankAsUnset(env[name]) === undefined) {
+        problems.push(`${name}: required when STORAGE_DRIVER is r2`);
       }
     }
   }
@@ -161,5 +260,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       .filter((address) => address !== ''),
     bootstrapAdminEmail: values.BOOTSTRAP_ADMIN_EMAIL ?? null,
     bootstrapAdminName: values.BOOTSTRAP_ADMIN_NAME,
+    storageDriver: values.STORAGE_DRIVER,
+    localStorageDir: values.LOCAL_STORAGE_DIR,
+    r2: r2Config(values),
   };
 }

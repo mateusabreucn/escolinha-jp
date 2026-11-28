@@ -21,6 +21,9 @@ export function testConfig(databaseUrl: string, overrides: Partial<AppConfig> = 
     emailAllowlist: [],
     bootstrapAdminEmail: null,
     bootstrapAdminName: 'Administrador',
+    storageDriver: 'local',
+    localStorageDir: '.data/test-files',
+    r2: null,
     ...overrides,
   };
 }

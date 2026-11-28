@@ -1,0 +1,157 @@
+import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { fileTypeFromBuffer } from 'file-type';
+import type { Db } from '../../db/client.js';
+import { HttpError, notFound } from '../../http/errors.js';
+import { findFileById, insertFile, type FileRow, type FilesExecutor } from './files.repository.js';
+import {
+  isAllowedType,
+  ruleFor,
+  storedName,
+  tooLargeMessage,
+  typeNotAllowedMessage,
+  type FileKind,
+  type KindRule,
+} from './files.rules.js';
+import { newStorageKey, type StorageDriver } from './files.storage.js';
+
+/**
+ * One uploaded file as `@fastify/multipart` hands it over (`await request.file()`). Only the
+ * stream and the name are read; the client's declared MIME type is ignored on purpose.
+ */
+export interface UploadedFile {
+  file: Readable & { truncated?: boolean };
+  filename: string;
+}
+
+export interface StoreUploadOptions {
+  kind: FileKind;
+  /** The user uploading. `null` only for `enrollment_document` (anonymous public form, M4-D3). */
+  uploadedBy: string | null;
+}
+
+export interface StoredFile {
+  id: string;
+  kind: FileKind;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  uploadedBy: string | null;
+  createdAt: Date;
+}
+
+export interface OpenedFile {
+  row: FileRow;
+  body: Readable;
+}
+
+export interface FilesService {
+  storeUpload(
+    tx: FilesExecutor,
+    file: UploadedFile,
+    options: StoreUploadOptions,
+  ): Promise<StoredFile>;
+  /** Loads the row and opens the object. 404 when the id is unknown. No permission check. */
+  openFile(fileId: string): Promise<OpenedFile>;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const fileTooLarge = (rule: KindRule) =>
+  new HttpError(400, 'file_too_large', tooLargeMessage(rule));
+const fileTypeNotAllowed = (rule: KindRule) =>
+  new HttpError(400, 'file_type_not_allowed', typeNotAllowedMessage(rule));
+
+/** Reads the stream into memory, refusing as soon as it passes `maxBytes`, and hashes it on the way. */
+async function readWithinLimit(
+  file: UploadedFile['file'],
+  rule: KindRule,
+): Promise<{ bytes: Buffer; sha256: string }> {
+  const hash = createHash('sha256');
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of file as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    // Leaving the loop destroys the stream: the rest of the file is never read.
+    if (size > rule.maxBytes) throw fileTooLarge(rule);
+    hash.update(chunk);
+    chunks.push(chunk);
+  }
+  // The multipart parser stops a file at its own cap (just above the largest kind limit).
+  if (file.truncated) throw fileTooLarge(rule);
+  return { bytes: Buffer.concat(chunks, size), sha256: hash.digest('hex') };
+}
+
+/**
+ * Files module (M4-4). Has no route of its own (M4-D4): every caller checks `can()` for its own
+ * resource first, then calls these.
+ */
+export function createFilesService({
+  db,
+  storage,
+}: {
+  db: Db;
+  storage: StorageDriver;
+}): FilesService {
+  return {
+    /**
+     * Validates and stores one upload, then inserts its `files` row with `tx`. The size limit is
+     * enforced while streaming; the type comes from the content; the key is generated here. On a
+     * refusal (400 `file_too_large` or `file_type_not_allowed`) nothing is stored. The bytes are
+     * held in memory (at most 10 MB) until they pass every check, so a refused file never reaches
+     * the bucket. The row is inserted before the object is written: if the write fails, the error
+     * rolls the caller's transaction back. If the caller's transaction fails after this returns,
+     * an unreferenced object may remain in the bucket; it is never served (no row points to it).
+     */
+    async storeUpload(tx, file, { kind, uploadedBy }) {
+      const rule = ruleFor(kind);
+      if (uploadedBy === null && kind !== 'enrollment_document') {
+        file.file.resume();
+        throw new Error(
+          `storeUpload needs an uploader for ${kind} (only enrollment_document may be anonymous)`,
+        );
+      }
+
+      const { bytes, sha256 } = await readWithinLimit(file.file, rule);
+      const detected = await fileTypeFromBuffer(bytes);
+      if (!isAllowedType(rule, detected?.mime)) throw fileTypeNotAllowed(rule);
+      const mimeType = detected.mime;
+
+      const storageKey = newStorageKey();
+      const row = await insertFile(tx, {
+        storageKey,
+        bucket: storage.bucket,
+        originalName: storedName(file.filename),
+        mimeType,
+        sizeBytes: bytes.length,
+        sha256,
+        kind,
+        uploadedBy,
+        isPublic: false,
+      });
+      await storage.put(storageKey, Readable.from(bytes), {
+        contentType: mimeType,
+        sizeBytes: bytes.length,
+      });
+
+      return {
+        id: row.id,
+        kind: row.kind,
+        originalName: row.originalName,
+        mimeType: row.mimeType,
+        sizeBytes: row.sizeBytes,
+        sha256,
+        uploadedBy: row.uploadedBy,
+        createdAt: row.createdAt,
+      };
+    },
+
+    async openFile(fileId) {
+      if (!UUID.test(fileId)) throw notFound();
+      const row = await findFileById(db, fileId);
+      if (!row) throw notFound();
+      return { row, body: await storage.get(row.storageKey) };
+    },
+  };
+}

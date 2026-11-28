@@ -18,6 +18,7 @@ import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
+import { filesPlugin } from './modules/files/files.plugin.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 
@@ -76,6 +77,7 @@ export async function buildApp({
     driver: email?.driver,
     intervalMs: email?.intervalMs,
   });
+  await app.register(filesPlugin, { db, config });
 
   await app.register(healthRoutes, {
     prefix: '/api',
