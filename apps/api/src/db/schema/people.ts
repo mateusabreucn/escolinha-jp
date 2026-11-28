@@ -1,5 +1,6 @@
 import { char, date, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import { sexEnum } from './enums.js';
+import { files } from './files.js';
 
 /** One row per human. A guardian who is also an athlete is one person. */
 export const people = pgTable('people', {
@@ -20,8 +21,7 @@ export const people = pgTable('people', {
   addressDistrict: varchar('address_district'),
   addressCity: varchar('address_city'),
   addressState: char('address_state', { length: 2 }),
-  /** References `files.id`; the foreign key is added in M4, when `files` exists. */
-  photoFileId: uuid('photo_file_id'),
+  photoFileId: uuid('photo_file_id').references(() => files.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
