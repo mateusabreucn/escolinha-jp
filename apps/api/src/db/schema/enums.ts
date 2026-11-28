@@ -6,3 +6,41 @@ export const userStatusEnum = pgEnum('user_status', ['invited', 'active', 'inact
 export const tokenTypeEnum = pgEnum('token_type', ['invite', 'password_reset']);
 export const sexEnum = pgEnum('sex', ['female', 'male']);
 export const emailStatusEnum = pgEnum('email_status', ['queued', 'sent', 'failed', 'suppressed']);
+export const athleteStatusEnum = pgEnum('athlete_status', ['active', 'on_leave', 'inactive']);
+export const guardianRelationshipEnum = pgEnum('guardian_relationship', [
+  'mother',
+  'father',
+  'grandparent',
+  'uncle_aunt',
+  'sibling',
+  'legal_guardian',
+  'other',
+]);
+export const enrollmentStatusEnum = pgEnum('enrollment_status', [
+  'pending',
+  'in_review',
+  'approved',
+  'rejected',
+]);
+export const documentRequirementEnum = pgEnum('document_requirement', [
+  'enrollment',
+  'competition',
+  'optional',
+]);
+export const documentStatusEnum = pgEnum('document_status', [
+  'pending',
+  'approved',
+  'resubmit_requested',
+]);
+export const measurementEnum = pgEnum('measurement', ['time', 'distance', 'height', 'points']);
+export const betterDirectionEnum = pgEnum('better_direction', ['lower', 'higher']);
+/**
+ * A consistency label only. Download permission never comes from `kind`: it comes from the link
+ * tables (`enrollment_files`, `athlete_documents`, `people.photo_file_id`).
+ */
+export const fileKindEnum = pgEnum('file_kind', [
+  'enrollment_document',
+  'athlete_document',
+  'athlete_photo',
+  'site_image',
+]);

@@ -1,4 +1,4 @@
-// Escolinha JP — Data model (v0.5 · 2026-11-23)
+// Escolinha JP — Data model (v0.6 · 2026-11-28)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
@@ -7,6 +7,23 @@
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
 // - [PROVISIONAL] = agreed for now, expected to be revisited (groups, trainings, attendance).
+//
+// Changes from v0.5 (M4 schema, one migration):
+// - M4 tables created: `files`, `categories`, `technical_levels`, `modalities`, `disciplines`, `document_types`,
+//   `locations`, `athletes`, `athlete_modalities`, `athlete_level_history`, `athlete_socioeconomic`,
+//   `athlete_guardians`, `enrollments`, `athlete_documents`.
+// - NEW enum `file_kind` and NOT NULL column `files.kind`. It is a consistency label only: download permission
+//   never comes from `kind`, it comes from the link tables (decision M4-D21).
+// - NEW table `enrollment_files`: links a file uploaded with a public enrollment to its enrollment and document type
+//   before any athlete exists. `file_id` is unique. On approval the file becomes version 1 in `athlete_documents`,
+//   with `athlete_documents.enrollment_id` recording where it came from.
+// - `people.photo_file_id` now has its foreign key to `files.id`.
+// - NEW sequences `athlete_registration_seq` and `enrollment_protocol_seq` (M4-D13).
+// - Partial unique indexes: one primary guardian per athlete; one open `athlete_modalities` row per athlete and modality.
+// - `athlete_documents` is unique on (athlete_id, document_type_id, version).
+// - Plain index `athlete_guardians_guardian_person_id_idx` on `athlete_guardians(guardian_person_id)`, for the per-request derived-roles lookup (M4-D6).
+// - `athlete_documents.event_participation_id` is a plain uuid with no foreign key until `event_participations` exists (M7).
+// - No foreign key cascades (ON DELETE NO ACTION everywhere). The 6-files-per-enrollment limit is an API rule, not a database one.
 //
 // Changes from v0.4 (M3 identity schema):
 // - `email_status` gains `suppressed` (outside production, addresses not on the allowlist are not sent).
@@ -167,6 +184,12 @@ Enum loan_status {
   with_athlete
   returned
 }
+Enum file_kind {
+  enrollment_document
+  athlete_document
+  athlete_photo
+  site_image
+}
 Enum email_status {
   queued
   sent
@@ -269,7 +292,8 @@ Table files {
   mime_type varchar [not null, note: 'detected from content, not trusted from the client']
   size_bytes int [not null]
   sha256 varchar
-  uploaded_by uuid [ref: >? users.id]
+  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id)']
+  uploaded_by uuid [ref: >? users.id, note: 'null for anonymous enrollment uploads']
   is_public boolean [not null, default: false, note: 'true only for site images (banners, public posts)']
   created_at timestamptz [not null]
 }
@@ -394,6 +418,9 @@ Table athlete_modalities {
   modality_id uuid [ref: > modalities.id, not null]
   started_at date [not null]
   ended_at date [note: 'null = active; history kept']
+  indexes {
+    (athlete_id, modality_id) [unique, note: 'partial: where ended_at is null (one open row per athlete and modality)']
+  }
 }
 
 Table athlete_level_history {
@@ -423,6 +450,7 @@ Table athlete_guardians {
   created_at timestamptz [not null]
   indexes {
     (athlete_id, guardian_person_id) [pk]
+    guardian_person_id [name: 'athlete_guardians_guardian_person_id_idx', note: 'which athletes is this person a guardian of (derived roles, M4-D6); the pk starts with athlete_id']
   }
   Note: 'Several guardians per athlete, all with full access. At most one primary per athlete (partial unique index).'
 }
@@ -456,7 +484,19 @@ Table athlete_documents {
   reviewed_at timestamptz
   review_note text
   created_at timestamptz [not null]
-  Note: 'The digital folder. Resubmission creates a new version; nothing is deleted.'
+  indexes {
+    (athlete_id, document_type_id, version) [unique]
+  }
+  Note: 'The digital folder. Resubmission creates a new version; nothing is deleted. enrollment_id records where a file came from on approval.'
+}
+
+Table enrollment_files {
+  id uuid [pk]
+  enrollment_id uuid [ref: > enrollments.id, not null]
+  file_id uuid [unique, ref: - files.id, not null]
+  document_type_id uuid [ref: > document_types.id, not null]
+  created_at timestamptz [not null]
+  Note: 'Files uploaded with a public enrollment, before an athlete exists. THIS table authorises their download (management only), never files.kind. Limit of 6 per enrollment is enforced by the API. No cascades.'
 }
 
 // ─────────────────── GROUPS AND TRAININGS [PROVISIONAL] ───────────────────
