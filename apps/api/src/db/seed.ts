@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../config/env.js';
+import { seedCatalogDefaults } from '../modules/catalogs/catalogs.seed.js';
 import { bootstrapFirstAdmin, type BootstrapAdminResult } from '../modules/users/users.service.js';
 import { createDb } from './client.js';
 import { foundationSettings } from './schema/index.js';
@@ -21,6 +22,7 @@ export async function runSeed(databaseUrl: string, options: SeedOptions = {}): P
       .insert(foundationSettings)
       .values({ id: 1, name: 'Escolinha JP' })
       .onConflictDoNothing();
+    await seedCatalogDefaults(connection.db);
 
     const bootstrap = options.bootstrapAdmin;
     if (!bootstrap?.email) return { bootstrapAdmin: 'not_configured' };

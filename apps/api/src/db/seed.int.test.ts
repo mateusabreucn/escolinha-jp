@@ -3,7 +3,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startTestDatabase, type TestDatabase } from '../../test/helpers/test-database.js';
 import { createTestUser } from '../../test/helpers/test-users.js';
 import { createDb, type DbConnection } from './client.js';
-import { auditLogs, emailOutbox, people, userRoles, users, userTokens } from './schema/index.js';
+import {
+  auditLogs,
+  categories,
+  disciplines,
+  documentTypes,
+  emailOutbox,
+  locations,
+  modalities,
+  people,
+  technicalLevels,
+  userRoles,
+  users,
+  userTokens,
+} from './schema/index.js';
 import { runSeed } from './seed.js';
 
 const EMAIL = 'mateus@example.org';
@@ -134,5 +147,135 @@ describe('seed: bootstrap admin (M3-D11)', () => {
     const result = await runSeed(database.url);
 
     expect(result.bootstrapAdmin).toBe('not_configured');
+  });
+});
+
+describe('seed: catalog defaults (M4 spec 4.4)', () => {
+  let database: TestDatabase;
+  let connection: DbConnection;
+  const db = () => connection.db;
+  const NO_ADMIN = { bootstrapAdmin: { email: null, name: 'Administrador' } };
+
+  beforeAll(async () => {
+    database = await startTestDatabase();
+    connection = createDb(database.url);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+    await database.stop();
+  });
+
+  async function catalogs() {
+    return {
+      categories: await db().select().from(categories).orderBy(asc(categories.position)),
+      levels: await db().select().from(technicalLevels).orderBy(asc(technicalLevels.position)),
+      modalities: await db().select().from(modalities).orderBy(asc(modalities.name)),
+      documentTypes: await db().select().from(documentTypes).orderBy(asc(documentTypes.name)),
+    };
+  }
+
+  it('seeds the CBAt categories, four levels, the modality tree and the document types', async () => {
+    await runSeed(database.url, NO_ADMIN);
+
+    const seeded = await catalogs();
+    expect(seeded.categories.map((c) => [c.name, c.ageMin, c.ageMax])).toEqual([
+      ['Iniciação', null, 11],
+      ['Sub-14', 12, 13],
+      ['Sub-16', 14, 15],
+      ['Sub-18', 16, 17],
+      ['Sub-20', 18, 19],
+      ['Sub-23', 20, 22],
+      ['Adulto', 23, null],
+    ]);
+    expect(seeded.categories.every((c) => c.active)).toBe(true);
+    expect(seeded.levels.map((l) => l.name)).toEqual([
+      'Iniciante',
+      'Intermediário',
+      'Avançado',
+      'Alto Rendimento',
+    ]);
+    const byId = new Map(seeded.modalities.map((m) => [m.id, m.name]));
+    const tree = seeded.modalities.map((m) => [m.name, m.parentId ? byId.get(m.parentId) : null]);
+    expect(tree).toEqual(
+      expect.arrayContaining([
+        ['Corrida', null],
+        ['Campo', null],
+        ['Velocidade', 'Corrida'],
+        ['Meio-fundo', 'Corrida'],
+        ['Fundo', 'Corrida'],
+        ['Barreiras', 'Corrida'],
+        ['Saltos', 'Campo'],
+        ['Arremessos', 'Campo'],
+      ]),
+    );
+    expect(seeded.modalities).toHaveLength(8);
+    expect(seeded.documentTypes).toHaveLength(4);
+    for (const type of seeded.documentTypes) {
+      expect(type.name).toContain('a confirmar com a fundação');
+      expect(type.code).toEqual(expect.any(String));
+    }
+    const medical = seeded.documentTypes.find((t) => t.name.startsWith('Atestado médico'));
+    expect(medical).toMatchObject({ requirement: 'competition', validityMonths: 12 });
+    const guardian = seeded.documentTypes.find((t) =>
+      t.name.startsWith('Documento do responsável'),
+    );
+    expect(guardian).toMatchObject({ requirement: 'enrollment', minorsOnly: true });
+    expect(await db().select().from(disciplines)).toHaveLength(0);
+    expect(await db().select().from(locations)).toHaveLength(0);
+  });
+
+  it('a second run changes nothing', async () => {
+    await runSeed(database.url, NO_ADMIN);
+    const before = await catalogs();
+    expect(before.categories).toHaveLength(7);
+
+    await runSeed(database.url, NO_ADMIN);
+
+    expect(await catalogs()).toEqual(before);
+  });
+
+  it('never overwrites or recreates an edited row', async () => {
+    await runSeed(database.url, NO_ADMIN);
+    await db()
+      .update(categories)
+      .set({ name: 'Sub-14 regional', ageMax: 14 })
+      .where(eq(categories.name, 'Sub-14'));
+    await db()
+      .update(technicalLevels)
+      .set({ active: false })
+      .where(eq(technicalLevels.name, 'Iniciante'));
+    await db()
+      .update(modalities)
+      .set({ name: 'Provas de pista' })
+      .where(eq(modalities.name, 'Corrida'));
+    await db()
+      .update(documentTypes)
+      .set({ name: 'Identidade', validityMonths: 60 })
+      .where(eq(documentTypes.code, 'athlete_identity'));
+    const before = await catalogs();
+
+    await runSeed(database.url, NO_ADMIN);
+
+    const after = await catalogs();
+    expect(after).toEqual(before);
+    expect(after.categories).toHaveLength(7);
+    expect(after.categories.find((c) => c.name === 'Sub-14 regional')?.ageMax).toBe(14);
+    expect(after.levels.find((l) => l.name === 'Iniciante')?.active).toBe(false);
+    expect(after.modalities).toHaveLength(8);
+    expect(after.documentTypes).toHaveLength(4);
+  });
+
+  it('adds the defaults of a catalog that is still empty without touching the others', async () => {
+    await runSeed(database.url, NO_ADMIN);
+    await db().delete(technicalLevels);
+    const before = await catalogs();
+
+    await runSeed(database.url, NO_ADMIN);
+
+    const after = await catalogs();
+    expect(after.levels).toHaveLength(4);
+    expect(after.categories).toEqual(before.categories);
+    expect(after.modalities).toEqual(before.modalities);
   });
 });

@@ -14,6 +14,7 @@ import type { Db } from './db/client.js';
 import { registerErrorHandling } from './http/errors.js';
 import { registerOriginCheck } from './http/origin-check.js';
 import { auditRoutes } from './modules/audit/audit.routes.js';
+import { catalogsRoutes } from './modules/catalogs/catalogs.routes.js';
 import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
@@ -88,5 +89,6 @@ export async function buildApp({
   await app.register(authRoutes, { prefix: '/api', db, config });
   await app.register(usersRoutes, { prefix: '/api', db });
   await app.register(auditRoutes, { prefix: '/api', db });
+  await app.register(catalogsRoutes, { prefix: '/api', db });
   return app;
 }
