@@ -2,7 +2,7 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import swagger from '@fastify/swagger';
 import scalar from '@scalar/fastify-api-reference';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import {
   jsonSchemaTransform,
   jsonSchemaTransformObject,
@@ -19,6 +19,7 @@ import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
+import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
 import { filesPlugin } from './modules/files/files.plugin.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
@@ -30,6 +31,8 @@ export interface AppDeps {
   email?: { driver?: EmailDriver; intervalMs?: number };
   /** Tests only: where the logger writes, so a test can check what reaches the log. */
   logStream?: NodeJS.WritableStream;
+  /** Tests only: a fixed clock for the enrollment protocol year and the form's date rules. */
+  now?: () => Date;
 }
 
 /** Builds the Fastify app without listening, so tests can use `inject`. */
@@ -38,12 +41,25 @@ export async function buildApp({
   db,
   email,
   logStream,
+  now = () => new Date(),
 }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
       config.logLevel === 'fatal'
         ? false
-        : { level: config.logLevel, ...(logStream ? { stream: logStream } : {}) },
+        : {
+            level: config.logLevel,
+            ...(logStream ? { stream: logStream } : {}),
+            // Fastify's request line without the query string: searches carry CPFs and emails.
+            serializers: {
+              req: (request: FastifyRequest) => ({
+                method: request.method,
+                url: request.url.split('?')[0],
+                host: request.host,
+                remoteAddress: request.ip,
+              }),
+            },
+          },
     // Only the proxy range may set X-Forwarded-For; any other peer keeps its socket IP.
     trustProxy: config.trustedProxyCidr ?? false,
   });
@@ -90,5 +106,6 @@ export async function buildApp({
   await app.register(usersRoutes, { prefix: '/api', db });
   await app.register(auditRoutes, { prefix: '/api', db });
   await app.register(catalogsRoutes, { prefix: '/api', db });
+  await app.register(enrollmentsRoutes, { prefix: '/api', db, now });
   return app;
 }

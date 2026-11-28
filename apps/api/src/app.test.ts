@@ -1,3 +1,4 @@
+import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
@@ -108,6 +109,26 @@ describe('shared HTTP behaviour', () => {
     app = await buildApp({ config: config(null), db: {} as Db });
     const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
     expect(response.statusCode).toBe(200);
+  });
+
+  it('logs the request path without its query string, where searches carry CPFs and emails', async () => {
+    const lines: string[] = [];
+    app = await buildApp({
+      config: { ...config(null), logLevel: 'info' },
+      db: {} as Db,
+      logStream: new Writable({
+        write(chunk: Buffer, _encoding, done) {
+          lines.push(chunk.toString('utf8'));
+          done();
+        },
+      }),
+    });
+    await app.inject({ method: 'GET', url: '/api/nothing-here?search=111.444.777-35&page=2' });
+
+    const log = lines.join('');
+    expect(log).toContain('"url":"/api/nothing-here"');
+    expect(log).not.toContain('111.444.777-35');
+    expect(log).not.toContain('search=');
   });
 
   it('answers malformed JSON with the shared 400 body', async () => {
