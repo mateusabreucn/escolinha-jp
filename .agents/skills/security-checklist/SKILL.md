@@ -50,8 +50,8 @@ one updates this skill with the real file paths.
 ## Files _(M3)_
 
 - Uploads go through the API: size limit, type allowlist, content sniffing, server-generated keys.
-- Downloads use short-lived signed URLs issued after a permission check. The files bucket is
-  private.
+- Downloads are streamed through the API after a permission check (M4-D4); no signed or public URL
+  is ever issued. The files bucket is private.
 
 ## Logs and audit
 
