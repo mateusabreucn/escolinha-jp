@@ -45,3 +45,48 @@ test.describe('site', () => {
     await expect(page.getByRole('img', { name: 'Escolinha JP' })).toBeVisible();
   });
 });
+
+// Barlow and Barlow Condensed are self-hosted. The panel keeps the family names; next/font renames
+// them (`__Barlow_Condensed_1a2b3c`), so the patterns accept both spellings.
+const displayFamily = /^"?(__)?Barlow[ _]Condensed/;
+const sansFamily = /^"?(__)?Barlow(?![ _]Condensed)/;
+const googleFonts = /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//;
+
+const typographyPages = [
+  { name: 'panel', url: `${panel}/entrar` },
+  { name: 'site', url: `${site}/` },
+];
+
+for (const { name, url } of typographyPages) {
+  test.describe(`${name} typography`, () => {
+    test('headings use Barlow Condensed and the body uses Barlow, all self-hosted', async ({
+      page,
+    }) => {
+      const googleRequests: string[] = [];
+      page.on('request', (request) => {
+        if (googleFonts.test(request.url())) googleRequests.push(request.url());
+      });
+
+      await page.goto(url, { waitUntil: 'networkidle' });
+      const families = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const computed = (selector: string) =>
+          getComputedStyle(document.querySelector(selector) as Element).fontFamily;
+        return {
+          h1: computed('h1'),
+          body: computed('body'),
+          loaded: [...document.fonts]
+            .filter((face) => face.status === 'loaded')
+            .map((face) => face.family),
+        };
+      });
+
+      expect(families.h1).toMatch(displayFamily);
+      expect(families.body).toMatch(sansFamily);
+      // The font files were really downloaded, not just named in the CSS.
+      expect(families.loaded.some((family) => displayFamily.test(family))).toBe(true);
+      expect(families.loaded.some((family) => sansFamily.test(family))).toBe(true);
+      expect(googleRequests).toEqual([]);
+    });
+  });
+}

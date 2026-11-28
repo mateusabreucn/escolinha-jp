@@ -2,8 +2,23 @@
 @import '@escolinha/design-tokens/theme.css';
 
 @layer base {
+  /* Same tokens as the panel, with the self-hosted next/font families first. */
   html {
+    --font-sans:
+      var(--font-barlow), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+      'Helvetica Neue', Arial, sans-serif;
+    --font-display:
+      var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, -apple-system,
+      'Segoe UI', Roboto, sans-serif;
     font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
   }
   body {
     @apply bg-background text-foreground antialiased;
