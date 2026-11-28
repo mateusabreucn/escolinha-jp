@@ -1095,6 +1095,1000 @@
         ],
         "type": "object"
       },
+      "EnrollmentDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentFile"
+            },
+            "type": "array"
+          },
+          "formData": {
+            "$ref": "#/components/schemas/EnrollmentFormData"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "possibleDuplicate": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "reviewedBy": {
+            "format": "uuid",
+            "nullable": true,
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_review",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "status",
+          "submittedAt",
+          "possibleDuplicate",
+          "formData",
+          "reviewedBy",
+          "reviewedAt",
+          "rejectionReason",
+          "files"
+        ],
+        "type": "object"
+      },
+      "EnrollmentDetailInput": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentFileInput"
+            },
+            "type": "array"
+          },
+          "formData": {
+            "$ref": "#/components/schemas/EnrollmentFormDataInput"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "possibleDuplicate": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "reviewedBy": {
+            "format": "uuid",
+            "nullable": true,
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_review",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "status",
+          "submittedAt",
+          "possibleDuplicate",
+          "formData",
+          "reviewedBy",
+          "reviewedAt",
+          "rejectionReason",
+          "files"
+        ],
+        "type": "object"
+      },
+      "EnrollmentFile": {
+        "additionalProperties": false,
+        "properties": {
+          "documentTypeId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "documentTypeName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "documentTypeId",
+          "documentTypeName",
+          "originalName",
+          "mimeType",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
+      "EnrollmentFileInput": {
+        "properties": {
+          "documentTypeId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "documentTypeName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "documentTypeId",
+          "documentTypeName",
+          "originalName",
+          "mimeType",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
+      "EnrollmentFormData": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "additionalProperties": false,
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "complement": {
+                "type": "string"
+              },
+              "district": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "street": {
+                "type": "string"
+              },
+              "zip": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "zip",
+              "street",
+              "number",
+              "district",
+              "city",
+              "state"
+            ],
+            "type": "object"
+          },
+          "athlete": {
+            "additionalProperties": false,
+            "properties": {
+              "birthDate": {
+                "type": "string"
+              },
+              "cpf": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "rg": {
+                "type": "string"
+              },
+              "sex": {
+                "enum": [
+                  "female",
+                  "male"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "fullName",
+              "cpf",
+              "birthDate",
+              "sex",
+              "phone"
+            ],
+            "type": "object"
+          },
+          "dataConsent": {
+            "type": "boolean"
+          },
+          "emergencyContact": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "type": "object"
+          },
+          "guardians": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "cpf": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "relationship": {
+                  "enum": [
+                    "mother",
+                    "father",
+                    "grandparent",
+                    "uncle_aunt",
+                    "sibling",
+                    "legal_guardian",
+                    "other"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fullName",
+                "cpf",
+                "relationship",
+                "phone"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "health": {
+            "additionalProperties": false,
+            "properties": {
+              "allergies": {
+                "type": "string"
+              },
+              "bloodType": {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              "medicalNotes": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "imageConsent": {
+            "type": "boolean"
+          },
+          "modalityIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "school": {
+            "additionalProperties": false,
+            "properties": {
+              "grade": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "sizes": {
+            "additionalProperties": false,
+            "properties": {
+              "shirt": {
+                "type": "string"
+              },
+              "shoe": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "shorts": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "socioeconomic": {
+            "additionalProperties": false,
+            "properties": {
+              "familyIncomeRange": {
+                "type": "string"
+              },
+              "householdSize": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "schoolType": {
+                "type": "string"
+              },
+              "socialProgram": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "athlete",
+          "address",
+          "school",
+          "health",
+          "emergencyContact",
+          "sizes",
+          "modalityIds",
+          "imageConsent",
+          "dataConsent",
+          "guardians",
+          "socioeconomic"
+        ],
+        "type": "object"
+      },
+      "EnrollmentFormDataInput": {
+        "properties": {
+          "address": {
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "complement": {
+                "type": "string"
+              },
+              "district": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "street": {
+                "type": "string"
+              },
+              "zip": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "zip",
+              "street",
+              "number",
+              "district",
+              "city",
+              "state"
+            ],
+            "type": "object"
+          },
+          "athlete": {
+            "properties": {
+              "birthDate": {
+                "type": "string"
+              },
+              "cpf": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "rg": {
+                "type": "string"
+              },
+              "sex": {
+                "enum": [
+                  "female",
+                  "male"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "fullName",
+              "cpf",
+              "birthDate",
+              "sex",
+              "phone"
+            ],
+            "type": "object"
+          },
+          "dataConsent": {
+            "type": "boolean"
+          },
+          "emergencyContact": {
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "type": "object"
+          },
+          "guardians": {
+            "items": {
+              "properties": {
+                "cpf": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "relationship": {
+                  "enum": [
+                    "mother",
+                    "father",
+                    "grandparent",
+                    "uncle_aunt",
+                    "sibling",
+                    "legal_guardian",
+                    "other"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fullName",
+                "cpf",
+                "relationship",
+                "phone"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "health": {
+            "properties": {
+              "allergies": {
+                "type": "string"
+              },
+              "bloodType": {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              "medicalNotes": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "imageConsent": {
+            "type": "boolean"
+          },
+          "modalityIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "school": {
+            "properties": {
+              "grade": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "sizes": {
+            "properties": {
+              "shirt": {
+                "type": "string"
+              },
+              "shoe": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "shorts": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "socioeconomic": {
+            "properties": {
+              "familyIncomeRange": {
+                "type": "string"
+              },
+              "householdSize": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "schoolType": {
+                "type": "string"
+              },
+              "socialProgram": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "athlete",
+          "address",
+          "school",
+          "health",
+          "emergencyContact",
+          "sizes",
+          "modalityIds",
+          "imageConsent",
+          "dataConsent",
+          "guardians",
+          "socioeconomic"
+        ],
+        "type": "object"
+      },
+      "EnrollmentList": {
+        "additionalProperties": false,
+        "properties": {
+          "enrollments": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "pageSize": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "total": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enrollments",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "EnrollmentListInput": {
+        "properties": {
+          "enrollments": {
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentSummaryInput"
+            },
+            "type": "array"
+          },
+          "page": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "pageSize": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "total": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enrollments",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "EnrollmentOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "documentTypes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "minorsOnly": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "minorsOnly"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "modalities": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "children": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "children"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "modalities",
+          "documentTypes"
+        ],
+        "type": "object"
+      },
+      "EnrollmentOptionsInput": {
+        "properties": {
+          "documentTypes": {
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "minorsOnly": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "minorsOnly"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "modalities": {
+            "items": {
+              "properties": {
+                "children": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "children"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "modalities",
+          "documentTypes"
+        ],
+        "type": "object"
+      },
+      "EnrollmentProtocol": {
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "description": "INS-<year>-<NNNN>",
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol"
+        ],
+        "type": "object"
+      },
+      "EnrollmentProtocolInput": {
+        "properties": {
+          "protocol": {
+            "description": "INS-<year>-<NNNN>",
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol"
+        ],
+        "type": "object"
+      },
+      "EnrollmentSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "athleteName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "possibleDuplicate": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_review",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "status",
+          "submittedAt",
+          "possibleDuplicate",
+          "athleteName"
+        ],
+        "type": "object"
+      },
+      "EnrollmentSummaryInput": {
+        "properties": {
+          "athleteName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "possibleDuplicate": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_review",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "status",
+          "submittedAt",
+          "possibleDuplicate",
+          "athleteName"
+        ],
+        "type": "object"
+      },
       "ErrorResponse": {
         "additionalProperties": false,
         "properties": {
@@ -4491,6 +5485,877 @@
         ]
       }
     },
+    "/api/enrollments": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "in_review",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentList"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "List enrollments, with search and filters",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/enrollments/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentDetail"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Get one enrollment with its snapshot and files",
+        "tags": [
+          "enrollments"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "address": {
+                    "properties": {
+                      "city": {
+                        "maxLength": 80,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "complement": {
+                        "maxLength": 60,
+                        "type": "string"
+                      },
+                      "district": {
+                        "maxLength": 80,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "number": {
+                        "maxLength": 20,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "state": {
+                        "pattern": "^[A-Za-z]{2}$",
+                        "type": "string"
+                      },
+                      "street": {
+                        "maxLength": 120,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "zip": {
+                        "maxLength": 30,
+                        "pattern": "^[\\d\\s().+-]+$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "zip",
+                      "street",
+                      "number",
+                      "district",
+                      "city",
+                      "state"
+                    ],
+                    "type": "object"
+                  },
+                  "athlete": {
+                    "properties": {
+                      "birthDate": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "type": "string"
+                      },
+                      "cpf": {
+                        "maxLength": 30,
+                        "pattern": "^[\\d\\s().+-]+$",
+                        "type": "string"
+                      },
+                      "email": {
+                        "maxLength": 254,
+                        "type": "string"
+                      },
+                      "fullName": {
+                        "maxLength": 120,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "phone": {
+                        "maxLength": 30,
+                        "pattern": "^[\\d\\s().+-]+$",
+                        "type": "string"
+                      },
+                      "rg": {
+                        "maxLength": 20,
+                        "type": "string"
+                      },
+                      "sex": {
+                        "enum": [
+                          "female",
+                          "male"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "fullName",
+                      "cpf",
+                      "birthDate",
+                      "sex",
+                      "phone"
+                    ],
+                    "type": "object"
+                  },
+                  "dataConsent": {
+                    "enum": [
+                      true
+                    ],
+                    "type": "boolean"
+                  },
+                  "emergencyContact": {
+                    "properties": {
+                      "name": {
+                        "maxLength": 120,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "phone": {
+                        "maxLength": 30,
+                        "pattern": "^[\\d\\s().+-]+$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "phone"
+                    ],
+                    "type": "object"
+                  },
+                  "guardians": {
+                    "items": {
+                      "properties": {
+                        "cpf": {
+                          "maxLength": 30,
+                          "pattern": "^[\\d\\s().+-]+$",
+                          "type": "string"
+                        },
+                        "email": {
+                          "maxLength": 254,
+                          "type": "string"
+                        },
+                        "fullName": {
+                          "maxLength": 120,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "phone": {
+                          "maxLength": 30,
+                          "pattern": "^[\\d\\s().+-]+$",
+                          "type": "string"
+                        },
+                        "relationship": {
+                          "enum": [
+                            "mother",
+                            "father",
+                            "grandparent",
+                            "uncle_aunt",
+                            "sibling",
+                            "legal_guardian",
+                            "other"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fullName",
+                        "cpf",
+                        "relationship",
+                        "phone"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "health": {
+                    "properties": {
+                      "allergies": {
+                        "maxLength": 2000,
+                        "type": "string"
+                      },
+                      "bloodType": {
+                        "enum": [
+                          "A+",
+                          "A-",
+                          "B+",
+                          "B-",
+                          "AB+",
+                          "AB-",
+                          "O+",
+                          "O-"
+                        ],
+                        "type": "string"
+                      },
+                      "medicalNotes": {
+                        "maxLength": 2000,
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "imageConsent": {
+                    "type": "boolean"
+                  },
+                  "modalityIds": {
+                    "default": [],
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "school": {
+                    "properties": {
+                      "grade": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "name": {
+                        "maxLength": 120,
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "sizes": {
+                    "properties": {
+                      "shirt": {
+                        "maxLength": 10,
+                        "type": "string"
+                      },
+                      "shoe": {
+                        "maximum": 60,
+                        "minimum": 15,
+                        "type": "integer"
+                      },
+                      "shorts": {
+                        "maxLength": 10,
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "socioeconomic": {
+                    "properties": {
+                      "familyIncomeRange": {
+                        "maxLength": 100,
+                        "type": "string"
+                      },
+                      "householdSize": {
+                        "maximum": 30,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "schoolType": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "socialProgram": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "athlete",
+                  "address",
+                  "emergencyContact",
+                  "imageConsent",
+                  "dataConsent"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentDetail"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Replace the snapshot of an open enrollment",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/enrollments/{id}/files/{fileId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "description": "The file, served inline",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "description": "The file, served inline",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "description": "The file, served inline",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "description": "The file, served inline",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file, served inline"
+          },
+          "400": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Download a document sent with an enrollment",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/enrollments/{id}/reject": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentDetail"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Reject an open enrollment with a reason",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/enrollments/{id}/start-review": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentDetail"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Start reviewing a pending enrollment",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "responses": {
@@ -4576,6 +6441,382 @@
         "summary": "Liveness and database check",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/public/enrollment-options": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentOptions"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Options of the public enrollment form",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/public/enrollments": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "documentTypeIds": {
+                    "description": "One active enrollment document type id per file: the n-th id is the type of the n-th file",
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "documents": {
+                    "description": "PDF, JPEG, PNG or WEBP, at most 10 MB each and 30 MB in total",
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "snapshot": {
+                    "description": "The enrollment form, sent as one JSON text part of at most 64 KB",
+                    "properties": {
+                      "address": {
+                        "properties": {
+                          "city": {
+                            "maxLength": 80,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "complement": {
+                            "maxLength": 60,
+                            "type": "string"
+                          },
+                          "district": {
+                            "maxLength": 80,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "number": {
+                            "maxLength": 20,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "state": {
+                            "pattern": "^[A-Za-z]{2}$",
+                            "type": "string"
+                          },
+                          "street": {
+                            "maxLength": 120,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "zip": {
+                            "maxLength": 30,
+                            "pattern": "^[\\d\\s().+-]+$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "zip",
+                          "street",
+                          "number",
+                          "district",
+                          "city",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "athlete": {
+                        "properties": {
+                          "birthDate": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": "string"
+                          },
+                          "cpf": {
+                            "maxLength": 30,
+                            "pattern": "^[\\d\\s().+-]+$",
+                            "type": "string"
+                          },
+                          "email": {
+                            "maxLength": 254,
+                            "type": "string"
+                          },
+                          "fullName": {
+                            "maxLength": 120,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "phone": {
+                            "maxLength": 30,
+                            "pattern": "^[\\d\\s().+-]+$",
+                            "type": "string"
+                          },
+                          "rg": {
+                            "maxLength": 20,
+                            "type": "string"
+                          },
+                          "sex": {
+                            "enum": [
+                              "female",
+                              "male"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fullName",
+                          "cpf",
+                          "birthDate",
+                          "sex",
+                          "phone"
+                        ],
+                        "type": "object"
+                      },
+                      "dataConsent": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      },
+                      "emergencyContact": {
+                        "properties": {
+                          "name": {
+                            "maxLength": 120,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "phone": {
+                            "maxLength": 30,
+                            "pattern": "^[\\d\\s().+-]+$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "phone"
+                        ],
+                        "type": "object"
+                      },
+                      "guardians": {
+                        "items": {
+                          "properties": {
+                            "cpf": {
+                              "maxLength": 30,
+                              "pattern": "^[\\d\\s().+-]+$",
+                              "type": "string"
+                            },
+                            "email": {
+                              "maxLength": 254,
+                              "type": "string"
+                            },
+                            "fullName": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "phone": {
+                              "maxLength": 30,
+                              "pattern": "^[\\d\\s().+-]+$",
+                              "type": "string"
+                            },
+                            "relationship": {
+                              "enum": [
+                                "mother",
+                                "father",
+                                "grandparent",
+                                "uncle_aunt",
+                                "sibling",
+                                "legal_guardian",
+                                "other"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fullName",
+                            "cpf",
+                            "relationship",
+                            "phone"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 3,
+                        "type": "array"
+                      },
+                      "health": {
+                        "properties": {
+                          "allergies": {
+                            "maxLength": 2000,
+                            "type": "string"
+                          },
+                          "bloodType": {
+                            "enum": [
+                              "A+",
+                              "A-",
+                              "B+",
+                              "B-",
+                              "AB+",
+                              "AB-",
+                              "O+",
+                              "O-"
+                            ],
+                            "type": "string"
+                          },
+                          "medicalNotes": {
+                            "maxLength": 2000,
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "imageConsent": {
+                        "type": "boolean"
+                      },
+                      "modalityIds": {
+                        "default": [],
+                        "items": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "type": "array"
+                      },
+                      "school": {
+                        "properties": {
+                          "grade": {
+                            "maxLength": 40,
+                            "type": "string"
+                          },
+                          "name": {
+                            "maxLength": 120,
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "sizes": {
+                        "properties": {
+                          "shirt": {
+                            "maxLength": 10,
+                            "type": "string"
+                          },
+                          "shoe": {
+                            "maximum": 60,
+                            "minimum": 15,
+                            "type": "integer"
+                          },
+                          "shorts": {
+                            "maxLength": 10,
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "socioeconomic": {
+                        "properties": {
+                          "familyIncomeRange": {
+                            "maxLength": 100,
+                            "type": "string"
+                          },
+                          "householdSize": {
+                            "maximum": 30,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "schoolType": {
+                            "maxLength": 40,
+                            "type": "string"
+                          },
+                          "socialProgram": {
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "athlete",
+                      "address",
+                      "emergencyContact",
+                      "imageConsent",
+                      "dataConsent"
+                    ],
+                    "type": "object"
+                  },
+                  "website": {
+                    "description": "Honeypot: a field people never see. It must be absent or empty",
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "snapshot"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentProtocol"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Submit the public enrollment form, with its documents",
+        "tags": [
+          "enrollments"
         ]
       }
     },

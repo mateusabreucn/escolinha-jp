@@ -236,6 +236,238 @@ export type CurrentUserWithContextsInput = {
     roles: Array<'admin' | 'management' | 'coach'>;
 };
 
+export type EnrollmentDetail = {
+    files: Array<EnrollmentFile>;
+    formData: EnrollmentFormData;
+    id: string;
+    possibleDuplicate: boolean;
+    protocol: string;
+    rejectionReason: string | null;
+    reviewedAt: string | null;
+    reviewedBy: string | null;
+    status: 'pending' | 'in_review' | 'approved' | 'rejected';
+    submittedAt: string;
+};
+
+export type EnrollmentDetailInput = {
+    files: Array<EnrollmentFileInput>;
+    formData: EnrollmentFormDataInput;
+    id: string;
+    possibleDuplicate: boolean;
+    protocol: string;
+    rejectionReason: string | null;
+    reviewedAt: string | null;
+    reviewedBy: string | null;
+    status: 'pending' | 'in_review' | 'approved' | 'rejected';
+    submittedAt: string;
+};
+
+export type EnrollmentFile = {
+    documentTypeId: string;
+    documentTypeName: string;
+    id: string;
+    mimeType: string;
+    originalName: string;
+    sizeBytes: number;
+};
+
+export type EnrollmentFileInput = {
+    documentTypeId: string;
+    documentTypeName: string;
+    id: string;
+    mimeType: string;
+    originalName: string;
+    sizeBytes: number;
+};
+
+export type EnrollmentFormData = {
+    address: {
+        city: string;
+        complement?: string;
+        district: string;
+        number: string;
+        state: string;
+        street: string;
+        zip: string;
+    };
+    athlete: {
+        birthDate: string;
+        cpf: string;
+        email?: string;
+        fullName: string;
+        phone: string;
+        rg?: string;
+        sex: 'female' | 'male';
+    };
+    dataConsent: boolean;
+    emergencyContact: {
+        name: string;
+        phone: string;
+    };
+    guardians: Array<{
+        cpf: string;
+        email?: string;
+        fullName: string;
+        phone: string;
+        relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+    }>;
+    health: {
+        allergies?: string;
+        bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+        medicalNotes?: string;
+    };
+    imageConsent: boolean;
+    modalityIds: Array<string>;
+    school: {
+        grade?: string;
+        name?: string;
+    };
+    sizes: {
+        shirt?: string;
+        shoe?: number;
+        shorts?: string;
+    };
+    socioeconomic: {
+        familyIncomeRange?: string;
+        householdSize?: number;
+        schoolType?: string;
+        socialProgram?: boolean;
+    };
+};
+
+export type EnrollmentFormDataInput = {
+    address: {
+        city: string;
+        complement?: string;
+        district: string;
+        number: string;
+        state: string;
+        street: string;
+        zip: string;
+    };
+    athlete: {
+        birthDate: string;
+        cpf: string;
+        email?: string;
+        fullName: string;
+        phone: string;
+        rg?: string;
+        sex: 'female' | 'male';
+    };
+    dataConsent: boolean;
+    emergencyContact: {
+        name: string;
+        phone: string;
+    };
+    guardians: Array<{
+        cpf: string;
+        email?: string;
+        fullName: string;
+        phone: string;
+        relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+    }>;
+    health: {
+        allergies?: string;
+        bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+        medicalNotes?: string;
+    };
+    imageConsent: boolean;
+    modalityIds: Array<string>;
+    school: {
+        grade?: string;
+        name?: string;
+    };
+    sizes: {
+        shirt?: string;
+        shoe?: number;
+        shorts?: string;
+    };
+    socioeconomic: {
+        familyIncomeRange?: string;
+        householdSize?: number;
+        schoolType?: string;
+        socialProgram?: boolean;
+    };
+};
+
+export type EnrollmentList = {
+    enrollments: Array<EnrollmentSummary>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type EnrollmentListInput = {
+    enrollments: Array<EnrollmentSummaryInput>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type EnrollmentOptions = {
+    documentTypes: Array<{
+        id: string;
+        minorsOnly: boolean;
+        name: string;
+    }>;
+    modalities: Array<{
+        children: Array<{
+            id: string;
+            name: string;
+        }>;
+        id: string;
+        name: string;
+    }>;
+};
+
+export type EnrollmentOptionsInput = {
+    documentTypes: Array<{
+        id: string;
+        minorsOnly: boolean;
+        name: string;
+    }>;
+    modalities: Array<{
+        children: Array<{
+            id: string;
+            name: string;
+        }>;
+        id: string;
+        name: string;
+    }>;
+};
+
+export type EnrollmentProtocol = {
+    /**
+     * INS-<year>-<NNNN>
+     */
+    protocol: string;
+};
+
+export type EnrollmentProtocolInput = {
+    /**
+     * INS-<year>-<NNNN>
+     */
+    protocol: string;
+};
+
+export type EnrollmentSummary = {
+    athleteName: string;
+    id: string;
+    possibleDuplicate: boolean;
+    protocol: string;
+    status: 'pending' | 'in_review' | 'approved' | 'rejected';
+    submittedAt: string;
+};
+
+export type EnrollmentSummaryInput = {
+    athleteName: string;
+    id: string;
+    possibleDuplicate: boolean;
+    protocol: string;
+    status: 'pending' | 'in_review' | 'approved' | 'rejected';
+    submittedAt: string;
+};
+
 export type ErrorResponse = {
     error: {
         /**
@@ -1850,6 +2082,307 @@ export type PostApiCatalogsTechnicalLevelsByIdReactivateResponses = {
 
 export type PostApiCatalogsTechnicalLevelsByIdReactivateResponse = PostApiCatalogsTechnicalLevelsByIdReactivateResponses[keyof PostApiCatalogsTechnicalLevelsByIdReactivateResponses];
 
+export type GetApiEnrollmentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+        status?: 'pending' | 'in_review' | 'approved' | 'rejected';
+        search?: string;
+    };
+    url: '/api/enrollments';
+};
+
+export type GetApiEnrollmentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiEnrollmentsError = GetApiEnrollmentsErrors[keyof GetApiEnrollmentsErrors];
+
+export type GetApiEnrollmentsResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentList;
+};
+
+export type GetApiEnrollmentsResponse = GetApiEnrollmentsResponses[keyof GetApiEnrollmentsResponses];
+
+export type GetApiEnrollmentsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}';
+};
+
+export type GetApiEnrollmentsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEnrollmentsByIdError = GetApiEnrollmentsByIdErrors[keyof GetApiEnrollmentsByIdErrors];
+
+export type GetApiEnrollmentsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentDetail;
+};
+
+export type GetApiEnrollmentsByIdResponse = GetApiEnrollmentsByIdResponses[keyof GetApiEnrollmentsByIdResponses];
+
+export type PatchApiEnrollmentsByIdData = {
+    body: {
+        address: {
+            city: string;
+            complement?: string;
+            district: string;
+            number: string;
+            state: string;
+            street: string;
+            zip: string;
+        };
+        athlete: {
+            birthDate: string;
+            cpf: string;
+            email?: string;
+            fullName: string;
+            phone: string;
+            rg?: string;
+            sex: 'female' | 'male';
+        };
+        dataConsent: true;
+        emergencyContact: {
+            name: string;
+            phone: string;
+        };
+        guardians?: Array<{
+            cpf: string;
+            email?: string;
+            fullName: string;
+            phone: string;
+            relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+        }>;
+        health?: {
+            allergies?: string;
+            bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+            medicalNotes?: string;
+        };
+        imageConsent: boolean;
+        modalityIds?: Array<string>;
+        school?: {
+            grade?: string;
+            name?: string;
+        };
+        sizes?: {
+            shirt?: string;
+            shoe?: number;
+            shorts?: string;
+        };
+        socioeconomic?: {
+            familyIncomeRange?: string;
+            householdSize?: number;
+            schoolType?: string;
+            socialProgram?: boolean;
+        };
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}';
+};
+
+export type PatchApiEnrollmentsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiEnrollmentsByIdError = PatchApiEnrollmentsByIdErrors[keyof PatchApiEnrollmentsByIdErrors];
+
+export type PatchApiEnrollmentsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentDetail;
+};
+
+export type PatchApiEnrollmentsByIdResponse = PatchApiEnrollmentsByIdResponses[keyof PatchApiEnrollmentsByIdResponses];
+
+export type GetApiEnrollmentsByIdFilesByFileIdData = {
+    body?: never;
+    path: {
+        id: string;
+        fileId: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}/files/{fileId}';
+};
+
+export type GetApiEnrollmentsByIdFilesByFileIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEnrollmentsByIdFilesByFileIdError = GetApiEnrollmentsByIdFilesByFileIdErrors[keyof GetApiEnrollmentsByIdFilesByFileIdErrors];
+
+export type GetApiEnrollmentsByIdFilesByFileIdResponses = {
+    /**
+     * The file, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiEnrollmentsByIdFilesByFileIdResponse = GetApiEnrollmentsByIdFilesByFileIdResponses[keyof GetApiEnrollmentsByIdFilesByFileIdResponses];
+
+export type PostApiEnrollmentsByIdRejectData = {
+    body: {
+        reason: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}/reject';
+};
+
+export type PostApiEnrollmentsByIdRejectErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEnrollmentsByIdRejectError = PostApiEnrollmentsByIdRejectErrors[keyof PostApiEnrollmentsByIdRejectErrors];
+
+export type PostApiEnrollmentsByIdRejectResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentDetail;
+};
+
+export type PostApiEnrollmentsByIdRejectResponse = PostApiEnrollmentsByIdRejectResponses[keyof PostApiEnrollmentsByIdRejectResponses];
+
+export type PostApiEnrollmentsByIdStartReviewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}/start-review';
+};
+
+export type PostApiEnrollmentsByIdStartReviewErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEnrollmentsByIdStartReviewError = PostApiEnrollmentsByIdStartReviewErrors[keyof PostApiEnrollmentsByIdStartReviewErrors];
+
+export type PostApiEnrollmentsByIdStartReviewResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentDetail;
+};
+
+export type PostApiEnrollmentsByIdStartReviewResponse = PostApiEnrollmentsByIdStartReviewResponses[keyof PostApiEnrollmentsByIdStartReviewResponses];
+
 export type GetApiHealthData = {
     body?: never;
     path?: never;
@@ -1884,6 +2417,125 @@ export type GetApiHealthResponses = {
 };
 
 export type GetApiHealthResponse = GetApiHealthResponses[keyof GetApiHealthResponses];
+
+export type GetApiPublicEnrollmentOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/public/enrollment-options';
+};
+
+export type GetApiPublicEnrollmentOptionsResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentOptions;
+};
+
+export type GetApiPublicEnrollmentOptionsResponse = GetApiPublicEnrollmentOptionsResponses[keyof GetApiPublicEnrollmentOptionsResponses];
+
+export type PostApiPublicEnrollmentsData = {
+    body: {
+        /**
+         * One active enrollment document type id per file: the n-th id is the type of the n-th file
+         */
+        documentTypeIds?: Array<string>;
+        /**
+         * PDF, JPEG, PNG or WEBP, at most 10 MB each and 30 MB in total
+         */
+        documents?: Array<Blob | File>;
+        /**
+         * The enrollment form, sent as one JSON text part of at most 64 KB
+         */
+        snapshot: {
+            address: {
+                city: string;
+                complement?: string;
+                district: string;
+                number: string;
+                state: string;
+                street: string;
+                zip: string;
+            };
+            athlete: {
+                birthDate: string;
+                cpf: string;
+                email?: string;
+                fullName: string;
+                phone: string;
+                rg?: string;
+                sex: 'female' | 'male';
+            };
+            dataConsent: true;
+            emergencyContact: {
+                name: string;
+                phone: string;
+            };
+            guardians?: Array<{
+                cpf: string;
+                email?: string;
+                fullName: string;
+                phone: string;
+                relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+            }>;
+            health?: {
+                allergies?: string;
+                bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+                medicalNotes?: string;
+            };
+            imageConsent: boolean;
+            modalityIds?: Array<string>;
+            school?: {
+                grade?: string;
+                name?: string;
+            };
+            sizes?: {
+                shirt?: string;
+                shoe?: number;
+                shorts?: string;
+            };
+            socioeconomic?: {
+                familyIncomeRange?: string;
+                householdSize?: number;
+                schoolType?: string;
+                socialProgram?: boolean;
+            };
+        };
+        /**
+         * Honeypot: a field people never see. It must be absent or empty
+         */
+        website?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/public/enrollments';
+};
+
+export type PostApiPublicEnrollmentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiPublicEnrollmentsError = PostApiPublicEnrollmentsErrors[keyof PostApiPublicEnrollmentsErrors];
+
+export type PostApiPublicEnrollmentsResponses = {
+    /**
+     * Default Response
+     */
+    201: EnrollmentProtocol;
+};
+
+export type PostApiPublicEnrollmentsResponse = PostApiPublicEnrollmentsResponses[keyof PostApiPublicEnrollmentsResponses];
 
 export type GetApiUsersData = {
     body?: never;
