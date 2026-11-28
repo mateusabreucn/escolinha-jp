@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEnrollmentFormSchema, enrollmentFormSchema } from './form.js';
 
 const MODALITY_ID = '3f2b8c1e-5a47-4b7e-9d2a-1c6e8f0a4b11';
@@ -233,5 +233,46 @@ describe('enrollmentFormSchema', () => {
         athlete: { ...adult.athlete, birthDate: tomorrow },
       }).success,
     ).toBe(false);
+  });
+
+  it('refuses a huge CPF, phone or CEP input early, even when the digits inside are valid', () => {
+    const padding = ' '.repeat(40);
+    const cpfForm = adultForm();
+    cpfForm.athlete.cpf = `${cpfForm.athlete.cpf}${padding}`;
+    expect(schema.safeParse(cpfForm).success).toBe(false);
+
+    const phoneForm = adultForm();
+    phoneForm.athlete.phone = `${padding}${phoneForm.athlete.phone}`;
+    expect(schema.safeParse(phoneForm).success).toBe(false);
+
+    const zipForm = adultForm();
+    zipForm.address.zip = `${zipForm.address.zip}${padding}`;
+    expect(schema.safeParse(zipForm).success).toBe(false);
+  });
+
+  it('still accepts a punctuated CPF, phone and CEP within the limit', () => {
+    expect(schema.safeParse(minorForm()).success).toBe(true);
+  });
+
+  describe('the exported schema and the clock', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('reads the clock at each parse, not when the module loaded', () => {
+      const form = adultForm();
+      form.athlete.birthDate = '2010-06-15';
+      form.guardians = [];
+
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2028-06-14T15:00:00Z')); // day before the 18th birthday
+      expect(enrollmentFormSchema.safeParse(form).success).toBe(false);
+
+      vi.setSystemTime(new Date('2028-06-15T15:00:00Z')); // the 18th birthday
+      expect(enrollmentFormSchema.safeParse(form).success).toBe(true);
+
+      vi.setSystemTime(new Date('2028-06-14T15:00:00Z'));
+      expect(enrollmentFormSchema.safeParse(form).success).toBe(false);
+    });
   });
 });

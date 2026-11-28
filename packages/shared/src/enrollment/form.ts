@@ -10,7 +10,7 @@ export const MAX_ENROLLMENT_MODALITIES = 20;
 
 export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
-const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-CA', {
+const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Sao_Paulo',
   year: 'numeric',
   month: '2-digit',
@@ -19,7 +19,10 @@ const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-CA', {
 
 /** The calendar day (`YYYY-MM-DD`) in Rio Verde at `now`, so a late-evening submission counts for its local day. */
 function localDay(now: Date): string {
-  return SAO_PAULO_DAY.format(now);
+  const parts = Object.fromEntries(
+    SAO_PAULO_DAY.formatToParts(now).map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 // Postgres text cannot store the null character; reject it before it reaches the database.
@@ -51,6 +54,7 @@ const optionalEmail = z
 /** Digits and the usual separators only; stored as digits. */
 const punctuatedDigits = z
   .string()
+  .max(30)
   .regex(/^[\d\s().+-]+$/, 'must contain only digits and separators')
   .transform((value) => value.replace(/\D/g, ''));
 
