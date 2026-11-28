@@ -16,6 +16,16 @@ import type { FileKind } from './files.rules.js';
 
 const MB = 1024 * 1024;
 
+/** The one CSP a stored file is served with (Mateus, 2026-11-28), replacing the API's default. */
+const FILE_CSP =
+  "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'";
+
+/** Exactly one Content-Security-Policy header (two would both be enforced), with this value. */
+function expectOnlyTheFileCsp(header: string | string[] | number | undefined): void {
+  expect(Array.isArray(header)).toBe(false);
+  expect(header).toBe(FILE_CSP);
+}
+
 /**
  * Files has no route of its own (M4-D4): these test-only routes stand in for the modules that will
  * call `storeUpload` and `sendFile` after their own permission check.
@@ -273,6 +283,7 @@ describe('files service with the local driver', () => {
       );
       expect(response.headers['x-content-type-options']).toBe('nosniff');
       expect(response.headers['cache-control']).toBe('private, no-store');
+      expectOnlyTheFileCsp(response.headers['content-security-policy']);
       expect(response.headers['content-length']).toBe(String(content.length));
       expect(response.rawPayload).toEqual(content);
     });
@@ -290,6 +301,7 @@ describe('files service with the local driver', () => {
       );
       expect(response.headers['x-content-type-options']).toBe('nosniff');
       expect(response.headers['cache-control']).toBe('private, no-store');
+      expectOnlyTheFileCsp(response.headers['content-security-policy']);
       expect(response.rawPayload).toEqual(content);
     });
 
