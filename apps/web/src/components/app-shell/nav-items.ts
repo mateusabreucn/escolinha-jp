@@ -1,5 +1,5 @@
 import { can, type Actor } from '@escolinha/shared';
-import { House, ScrollText, Users, type LucideIcon } from 'lucide-react';
+import { House, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -17,6 +17,12 @@ export const navItems: NavItem[] = [
     to: '/auditoria',
     icon: ScrollText,
     visible: (actor) => can(actor, 'audit-logs.read'),
+  },
+  {
+    label: 'Configurações',
+    to: '/configuracoes',
+    icon: Settings,
+    visible: (actor) => can(actor, 'catalogs.manage'),
   },
 ];
 

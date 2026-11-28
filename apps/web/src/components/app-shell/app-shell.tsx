@@ -34,7 +34,9 @@ function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; it
                 (isActive
                   ? 'bg-accent text-accent-foreground'
                   : 'hover:bg-muted hover:text-foreground'),
-              orientation === 'bottom' && 'relative flex-1 justify-center rounded-none',
+              // Icon above the label so four or five items fit in 360 px.
+              orientation === 'bottom' &&
+                'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-xs',
               // Active state on mobile: weight and a yellow bar, never colour alone.
               orientation === 'bottom' &&
                 isActive &&

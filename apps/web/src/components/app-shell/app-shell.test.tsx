@@ -105,6 +105,20 @@ describe('AppShell', () => {
       );
     });
 
+    it('shows "Configurações" to an admin, linking to /configuracoes in both navigations', async () => {
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Configurações' });
+      expect(links).toHaveLength(2);
+      expect(links[0]).toHaveAttribute('href', '/configuracoes');
+    });
+
+    it('hides "Configurações" from a coach', async () => {
+      mockSession(coachUser);
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Configurações' })).not.toBeInTheDocument();
+    });
+
     it('hides the admin items from a coach but keeps "Início"', async () => {
       mockSession(coachUser);
       renderShell();
