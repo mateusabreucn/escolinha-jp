@@ -35,9 +35,21 @@ describe('can', () => {
     expect(revoke(admin, 'sessions.revoke', null)).toBe(false);
   });
 
-  it('registers every M3 module exactly once', () => {
+  it('registers every M3 and M4 module exactly once', () => {
     const modules = Object.values(registry).map((policy) => policy.module);
-    expect(modules.sort()).toEqual(['audit-logs', 'roles', 'sessions', 'users']);
+    expect(modules.sort()).toEqual([
+      'athleteHealth',
+      'athleteSocioeconomic',
+      'athletes',
+      'audit-logs',
+      'catalogs',
+      'documents',
+      'enrollments',
+      'guardians',
+      'roles',
+      'sessions',
+      'users',
+    ]);
   });
 });
 
@@ -85,4 +97,14 @@ export function typeChecks(actor: Actor): void {
   can(actor, 'roles.grant');
   // @ts-expect-error not a stored role
   can(actor, 'roles.grant', { role: 'athlete' });
+  can(actor, 'catalogs.read');
+  can(actor, 'athletes.list');
+  can(actor, 'athleteHealth.read', { athleteId: 'athlete-1' });
+  can(actor, 'documents.review');
+  // @ts-expect-error athlete-scoped rules need the loaded athlete
+  can(actor, 'athletes.read');
+  // @ts-expect-error tiers need the loaded athlete too
+  can(actor, 'athleteSocioeconomic.read');
+  // @ts-expect-error the athlete is identified by `athleteId`
+  can(actor, 'athleteHealth.update', { id: 'athlete-1' });
 }
