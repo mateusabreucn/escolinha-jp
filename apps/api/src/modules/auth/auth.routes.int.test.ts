@@ -306,6 +306,8 @@ describe('GET /api/auth/me and the session hook', () => {
       email: user.email,
       roles: ['admin'],
       derived: { athleteIds: [], guardianOfAthleteIds: [] },
+      derivedRoles: [],
+      actingFor: [],
     });
   });
 

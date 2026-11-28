@@ -7,6 +7,7 @@ import { requireSession, sessionOf } from './auth.plugin.js';
 import {
   acceptInviteBodySchema,
   currentUserSchema,
+  currentUserWithContextsSchema,
   forgotPasswordBodySchema,
   loginBodySchema,
   noContentSchema,
@@ -105,8 +106,8 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, 
       onRequest: requireSession,
       schema: {
         tags: ['auth'],
-        summary: 'Current user',
-        response: { 200: currentUserSchema, 401: errorResponseSchema },
+        summary: 'Current user, derived roles and whose area they may open',
+        response: { 200: currentUserWithContextsSchema, 401: errorResponseSchema },
       },
     },
     async (request, reply) => {

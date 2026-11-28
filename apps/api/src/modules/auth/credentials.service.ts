@@ -18,6 +18,7 @@ import {
 } from './auth.repository.js';
 import {
   createSession,
+  loadDerived,
   revokeUserSessions,
   type CreatedSession,
   type CurrentUser,
@@ -93,7 +94,7 @@ export async function acceptInvite(
     const roles = await findStoredRoles(tx, userId);
     return {
       session,
-      user: { ...profile, roles, derived: { athleteIds: [], guardianOfAthleteIds: [] } },
+      user: { ...profile, roles, derived: await loadDerived(tx, profile.personId) },
     };
   });
 }

@@ -1,8 +1,10 @@
 import { isIP } from 'node:net';
-import { can, type Actor } from '@escolinha/shared';
+import { can, derivedRolesOf, type Actor, type DerivedRole } from '@escolinha/shared';
 import type { Db } from '../../db/client.js';
 import { notFound, rateLimited, unauthorized } from '../../http/errors.js';
 import {
+  findAthleteNames,
+  findDerivedLinks,
   findLoginCandidate,
   findSessionByTokenHash,
   findSessionOwner,
@@ -99,12 +101,25 @@ export async function resolveSession(
       userId: found.userId,
       personId: found.personId,
       roles,
-      // Athletes and guardians arrive in M4; until then nobody holds a derived role.
-      derived: { athleteIds: [], guardianOfAthleteIds: [] },
+      derived: await loadDerived(db, found.personId),
     },
     sessionId: found.sessionId,
     refreshedExpiresAt: refresh?.expiresAt ?? null,
   };
+}
+
+/**
+ * The athletes the person acts for, read fresh on every request (M4-D6): nothing is cached and
+ * no "current context" is kept server-side, so a new or removed link counts on the next request.
+ */
+export async function loadDerived(db: DbExecutor, personId: string): Promise<Actor['derived']> {
+  const links = await findDerivedLinks(db, personId);
+  const athleteIds = new Set<string>();
+  const guardianOfAthleteIds = new Set<string>();
+  for (const link of links) {
+    (link.relation === 'self' ? athleteIds : guardianOfAthleteIds).add(link.athleteId);
+  }
+  return { athleteIds: [...athleteIds], guardianOfAthleteIds: [...guardianOfAthleteIds] };
 }
 
 export interface CurrentUser {
@@ -116,10 +131,67 @@ export interface CurrentUser {
   derived: Actor['derived'];
 }
 
-export async function getCurrentUser(db: DbExecutor, actor: Actor): Promise<CurrentUser> {
+export interface ActingFor {
+  athleteId: string;
+  fullName: string;
+  relation: 'self' | 'guardian';
+}
+
+/** `GET /auth/me`: the current user plus whose area they may open (the context switcher). */
+export interface CurrentUserWithContexts extends CurrentUser {
+  derivedRoles: DerivedRole[];
+  actingFor: ActingFor[];
+}
+
+const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+
+/**
+ * One row per athlete the actor acts for, from the same `actor.derived` this request is checked
+ * with: their own record first, then linked athletes by name (pt-BR order). An athlete who is
+ * somehow also listed as their own guardian appears once, as `self`.
+ */
+export async function listActingFor(db: DbExecutor, actor: Actor): Promise<ActingFor[]> {
+  const { athleteIds, guardianOfAthleteIds } = actor.derived;
+  const names = new Map(
+    (await findAthleteNames(db, [...new Set([...athleteIds, ...guardianOfAthleteIds])])).map(
+      (row) => [row.athleteId, row.fullName],
+    ),
+  );
+  const rows = (ids: readonly string[], relation: ActingFor['relation']): ActingFor[] =>
+    ids.flatMap((athleteId) => {
+      const fullName = names.get(athleteId);
+      return fullName === undefined ? [] : [{ athleteId, fullName, relation }];
+    });
+  const sorted = (list: ActingFor[]) =>
+    list.sort(
+      (a, b) => byName.compare(a.fullName, b.fullName) || (a.athleteId < b.athleteId ? -1 : 1),
+    );
+
+  const self = new Set(athleteIds);
+  return [
+    ...sorted(rows(athleteIds, 'self')),
+    ...sorted(
+      rows(
+        guardianOfAthleteIds.filter((id) => !self.has(id)),
+        'guardian',
+      ),
+    ),
+  ];
+}
+
+export async function getCurrentUser(
+  db: DbExecutor,
+  actor: Actor,
+): Promise<CurrentUserWithContexts> {
   const profile = await findUserProfile(db, actor.userId);
   if (!profile) throw unauthorized();
-  return { ...profile, roles: actor.roles, derived: actor.derived };
+  return {
+    ...profile,
+    roles: actor.roles,
+    derived: actor.derived,
+    derivedRoles: derivedRolesOf(actor.derived),
+    actingFor: await listActingFor(db, actor),
+  };
 }
 
 export interface LoginInput {
@@ -168,7 +240,7 @@ export async function login(
     const user: CurrentUser = {
       ...profile,
       roles,
-      derived: { athleteIds: [], guardianOfAthleteIds: [] },
+      derived: await loadDerived(tx, profile.personId),
     };
     return { session, user };
   });
