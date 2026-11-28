@@ -1,6 +1,57 @@
 {
   "components": {
     "schemas": {
+      "ActingFor": {
+        "additionalProperties": false,
+        "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "self",
+              "guardian"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "athleteId",
+          "fullName",
+          "relation"
+        ],
+        "type": "object"
+      },
+      "ActingForInput": {
+        "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "self",
+              "guardian"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "athleteId",
+          "fullName",
+          "relation"
+        ],
+        "type": "object"
+      },
       "AuditEntry": {
         "additionalProperties": false,
         "properties": {
@@ -381,6 +432,174 @@
           "email",
           "roles",
           "derived"
+        ],
+        "type": "object"
+      },
+      "CurrentUserWithContexts": {
+        "additionalProperties": false,
+        "properties": {
+          "actingFor": {
+            "items": {
+              "$ref": "#/components/schemas/ActingFor"
+            },
+            "type": "array"
+          },
+          "derived": {
+            "additionalProperties": false,
+            "properties": {
+              "athleteIds": {
+                "items": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "guardianOfAthleteIds": {
+                "items": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "athleteIds",
+              "guardianOfAthleteIds"
+            ],
+            "type": "object"
+          },
+          "derivedRoles": {
+            "items": {
+              "enum": [
+                "athlete",
+                "guardian"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "admin",
+                "management",
+                "coach"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "fullName",
+          "email",
+          "roles",
+          "derived",
+          "derivedRoles",
+          "actingFor"
+        ],
+        "type": "object"
+      },
+      "CurrentUserWithContextsInput": {
+        "properties": {
+          "actingFor": {
+            "items": {
+              "$ref": "#/components/schemas/ActingForInput"
+            },
+            "type": "array"
+          },
+          "derived": {
+            "properties": {
+              "athleteIds": {
+                "items": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "guardianOfAthleteIds": {
+                "items": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "athleteIds",
+              "guardianOfAthleteIds"
+            ],
+            "type": "object"
+          },
+          "derivedRoles": {
+            "items": {
+              "enum": [
+                "athlete",
+                "guardian"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "personId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "admin",
+                "management",
+                "coach"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "fullName",
+          "email",
+          "roles",
+          "derived",
+          "derivedRoles",
+          "actingFor"
         ],
         "type": "object"
       },
@@ -1056,7 +1275,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CurrentUser"
+                  "$ref": "#/components/schemas/CurrentUserWithContexts"
                 }
               }
             },
@@ -1073,7 +1292,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Current user",
+        "summary": "Current user, derived roles and whose area they may open",
         "tags": [
           "auth"
         ]

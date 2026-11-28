@@ -188,7 +188,7 @@ export const postApiAuthLogoutMutation = (options?: Partial<Options<PostApiAuthL
 export const getApiAuthMeQueryKey = (options?: Options<GetApiAuthMeData>) => createQueryKey('getApiAuthMe', options);
 
 /**
- * Current user
+ * Current user, derived roles and whose area they may open
  */
 export const getApiAuthMeOptions = (options?: Options<GetApiAuthMeData>) => queryOptions<GetApiAuthMeResponse, GetApiAuthMeError, GetApiAuthMeResponse, ReturnType<typeof getApiAuthMeQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
