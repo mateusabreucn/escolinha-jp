@@ -33,6 +33,10 @@ How files work (decisions M4-D4 and M4-D5), so the steps make sense:
   `2026-11-13-m1-foundation.md`, task 1, step 3).
 - The M4 pull requests you want on staging are merged into `dev`, and CI on `dev` is green.
 
+> **Warning:** once DEV-122 is in `dev`, the next promotion to staging only brings the API up if
+> steps 1 to 3 of this guide are already done. Without the storage variables the deploy stops at
+> the migrate step and staging stays on the previous version until you finish them.
+
 ## 1. Check the bucket is private (browser)
 
 Cloudflare → **R2 Object Storage** → `escolinha-staging-files` → **Settings**.
@@ -183,10 +187,14 @@ running in the meantime.
 
 The panel shows "Algo deu errado. Tente novamente em instantes." and the API log has a line
 `request failed` with `Storage put failed (<reason>)`. It never contains the keys. See it on the
-**VPS**:
+**VPS**.
+`compose.yml` needs `IMAGE_TAG` to know which image it is talking about. The deploy writes the tag
+it deployed (the commit sha) to `/opt/escolinha/staging/.deployed`, so reading it from there makes
+compose target the image that is running now.
 
 ```bash
-sudo docker compose -f /opt/escolinha/staging/compose.yml logs --tail 50 api | grep 'Storage'
+TAG=$(sudo cat /opt/escolinha/staging/.deployed)
+sudo IMAGE_TAG="$TAG" docker compose -f /opt/escolinha/staging/compose.yml logs --tail 50 api | grep 'Storage'
 ```
 
 | Reason                                 | Meaning and what to do                                                                 |
@@ -196,10 +204,12 @@ sudo docker compose -f /opt/escolinha/staging/compose.yml logs --tail 50 api | g
 | `AccessDenied`                         | The token is not scoped to `R2_FILES_BUCKET`. Check the token's bucket (step 2.3).     |
 | `NoSuchBucket`                         | `R2_FILES_BUCKET` has a typo, or the bucket is in another account.                     |
 
-After changing the `.env`, restart the API so it reads the new values:
+After changing the `.env`, restart the API so it reads the new values (same `IMAGE_TAG` reason as
+above):
 
 ```bash
-sudo docker compose -f /opt/escolinha/staging/compose.yml up -d --force-recreate api
+TAG=$(sudo cat /opt/escolinha/staging/.deployed)
+sudo IMAGE_TAG="$TAG" docker compose -f /opt/escolinha/staging/compose.yml up -d --force-recreate api
 ```
 
 ## Afterwards
