@@ -1,0 +1,126 @@
+import type { fileKindEnum } from '../../db/schema/enums.js';
+
+export type FileKind = (typeof fileKindEnum.enumValues)[number];
+
+/** MIME types the API ever stores, as `file-type` reports them from the content. */
+export type AllowedType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp';
+
+export interface KindRule {
+  maxBytes: number;
+  /** Detected from the content (`file-type`), never from the client's name or declared type. */
+  allowedTypes: readonly AllowedType[];
+}
+
+const MB = 1024 * 1024;
+
+const DOCUMENT: KindRule = {
+  maxBytes: 10 * MB,
+  allowedTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+};
+const PHOTO: KindRule = {
+  maxBytes: 5 * MB,
+  allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+};
+
+/** The largest limit of any kind: the multipart parser's own cap sits just above it. */
+export const MAX_UPLOAD_BYTES = Math.max(DOCUMENT.maxBytes, PHOTO.maxBytes);
+
+/** Size limit and type allowlist per kind (M4-D5). */
+export function ruleFor(kind: FileKind): KindRule {
+  switch (kind) {
+    case 'enrollment_document':
+    case 'athlete_document':
+      return DOCUMENT;
+    case 'athlete_photo':
+      return PHOTO;
+    case 'site_image':
+      // Site images go to the public bucket (M9); their rules are decided there.
+      throw new Error('storeUpload has no rule for site_image uploads yet');
+  }
+}
+
+const TYPE_LABELS: Record<AllowedType, string> = {
+  'application/pdf': 'PDF',
+  'image/jpeg': 'JPEG',
+  'image/png': 'PNG',
+  'image/webp': 'WEBP',
+};
+
+const EXTENSIONS: Record<AllowedType, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+export function isAllowedType(rule: KindRule, mime: string | undefined): mime is AllowedType {
+  return mime !== undefined && (rule.allowedTypes as readonly string[]).includes(mime);
+}
+
+/** pt-BR, for the 400 `file_too_large` body. */
+export function tooLargeMessage(rule: KindRule): string {
+  return `O arquivo passa do limite de ${rule.maxBytes / MB} MB.`;
+}
+
+/** pt-BR, for the 400 `file_type_not_allowed` body: "PDF, JPEG, PNG ou WEBP". */
+export function typeNotAllowedMessage(rule: KindRule): string {
+  const labels = rule.allowedTypes.map((type) => TYPE_LABELS[type]);
+  const list =
+    labels.length > 1 ? `${labels.slice(0, -1).join(', ')} ou ${labels.at(-1)}` : labels.join('');
+  return `Tipo de arquivo não permitido. Envie um arquivo ${list}.`;
+}
+
+const NAME_MAX_LENGTH = 200;
+const FALLBACK_NAME = 'arquivo';
+/** C0 and C1 control characters and DEL (NUL cannot even be stored in Postgres text). */
+function isControl(char: string): boolean {
+  const code = char.charCodeAt(0);
+  return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+}
+
+function replaceControls(value: string, replacement: string): string {
+  return Array.from(value, (char) => (isControl(char) ? replacement : char)).join('');
+}
+
+/**
+ * The client's file name as kept in `files.original_name`, for display only: the last path
+ * segment, without control characters, trimmed, at most 200 characters. Never used as a key.
+ */
+export function storedName(name: string): string {
+  const base = name.split(/[/\\]/).at(-1) ?? '';
+  const clean = replaceControls(base, '').trim().slice(0, NAME_MAX_LENGTH);
+  return clean === '' || clean === '.' || clean === '..' ? FALLBACK_NAME : clean;
+}
+
+/** Characters RFC 5987 lets through unencoded in `filename*` (attr-char). */
+const ATTR_CHAR = /[A-Za-z0-9!#$&+\-.^_`|~]/;
+
+function encodeRfc5987(value: string): string {
+  return Array.from(new TextEncoder().encode(value), (byte) => {
+    const char = String.fromCharCode(byte);
+    return byte < 0x80 && ATTR_CHAR.test(char)
+      ? char
+      : `%${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+  }).join('');
+}
+
+/**
+ * `Content-Disposition` for a stored file. Always `inline`: the panel opens files in a new tab and
+ * the browser's viewer offers the download (Mateus, 2026-11-28). Safe because only PDF, JPEG, PNG
+ * and WEBP detected from the content are ever stored, and `sendFile` adds `nosniff`.
+ *
+ * The name is the stored one with the extension of the detected type (a PNG uploaded as
+ * `foto.pdf` is named `foto.png`). Characters that could end the quoted string or split the
+ * header become `_`; `filename` is an ASCII fallback and `filename*` carries the UTF-8 name.
+ */
+export function contentDisposition(name: string, mime: string): string {
+  const extension = Object.hasOwn(EXTENSIONS, mime) ? EXTENSIONS[mime as AllowedType] : 'bin';
+  const safe = replaceControls(name, '_').replace(/["\\;:/]/g, '_');
+  const base = safe.replace(/\.[^.]*$/, '').trim() || FALLBACK_NAME;
+  const full = `${base}.${extension}`;
+  const ascii = full
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7e]/g, '_');
+  return `inline; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(full)}`;
+}

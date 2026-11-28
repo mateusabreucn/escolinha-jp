@@ -20,6 +20,9 @@ const config = (trustedProxyCidr: string | null): AppConfig => ({
   emailAllowlist: [],
   bootstrapAdminEmail: null,
   bootstrapAdminName: 'Administrador',
+  storageDriver: 'local',
+  localStorageDir: '.data/test-files',
+  r2: null,
 });
 
 describe('client IP behind the proxy', () => {

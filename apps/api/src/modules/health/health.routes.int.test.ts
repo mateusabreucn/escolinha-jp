@@ -23,6 +23,9 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   emailAllowlist: [],
   bootstrapAdminEmail: null,
   bootstrapAdminName: 'Administrador',
+  storageDriver: 'local',
+  localStorageDir: '.data/test-files',
+  r2: null,
 });
 
 describe('GET /api/health', () => {

@@ -8,6 +8,13 @@ const emailResend = {
   RESEND_API_KEY: 're_test_key',
   EMAIL_FROM: 'Escolinha JP <nao-responda@example.org>',
 };
+const storageR2 = {
+  STORAGE_DRIVER: 'r2',
+  R2_ENDPOINT: 'https://0123456789abcdef.r2.cloudflarestorage.com',
+  R2_ACCESS_KEY_ID: 'r2_test_access_key_id',
+  R2_SECRET_ACCESS_KEY: 'r2_test_secret_access_key',
+  R2_FILES_BUCKET: 'escolinha-staging-files',
+};
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
@@ -75,6 +82,7 @@ describe('loadConfig', () => {
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
       const missing = {
         ...emailResend,
+        ...storageR2,
         DATABASE_URL: databaseUrl,
         APP_ENV: appEnv,
         APP_URL: appUrl,
@@ -111,6 +119,7 @@ describe('loadConfig', () => {
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
       const missing = {
         ...emailResend,
+        ...storageR2,
         DATABASE_URL: databaseUrl,
         APP_ENV: appEnv,
         TRUSTED_PROXY_CIDR: cidr,
@@ -124,6 +133,7 @@ describe('loadConfig', () => {
     const base = { DATABASE_URL: databaseUrl };
     const deployed = (appEnv: string) => ({
       ...base,
+      ...storageR2,
       APP_ENV: appEnv,
       APP_URL: appUrl,
       TRUSTED_PROXY_CIDR: '172.18.0.0/16',
@@ -213,6 +223,99 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('file storage (M4-D5)', () => {
+    const base = { DATABASE_URL: databaseUrl };
+    const deployed = (appEnv: string) => ({
+      ...base,
+      ...emailResend,
+      APP_ENV: appEnv,
+      APP_URL: appUrl,
+      TRUSTED_PROXY_CIDR: '172.18.0.0/16',
+    });
+
+    it('defaults to the local driver in .data/files with no R2 settings', () => {
+      expect(loadConfig(base)).toMatchObject({
+        storageDriver: 'local',
+        localStorageDir: '.data/files',
+        r2: null,
+      });
+    });
+
+    it('reads LOCAL_STORAGE_DIR', () => {
+      const config = loadConfig({ ...base, LOCAL_STORAGE_DIR: '/tmp/escolinha-files' });
+      expect(config.localStorageDir).toBe('/tmp/escolinha-files');
+    });
+
+    it('rejects an unknown driver', () => {
+      expect(() => loadConfig({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/STORAGE_DRIVER/);
+    });
+
+    it.each(['staging', 'production'])('refuses STORAGE_DRIVER=local in %s', (appEnv) => {
+      expect(() => loadConfig(deployed(appEnv))).toThrow(
+        new RegExp(`STORAGE_DRIVER: must be r2 when APP_ENV is ${appEnv}`),
+      );
+      expect(() => loadConfig({ ...deployed(appEnv), STORAGE_DRIVER: 'local' })).toThrow(
+        /STORAGE_DRIVER/,
+      );
+      expect(loadConfig({ ...deployed(appEnv), ...storageR2 }).storageDriver).toBe('r2');
+    });
+
+    it('requires every R2 variable with the r2 driver, naming all four at once', () => {
+      const attempt = () => loadConfig({ ...base, STORAGE_DRIVER: 'r2' });
+      for (const name of [
+        'R2_ENDPOINT',
+        'R2_ACCESS_KEY_ID',
+        'R2_SECRET_ACCESS_KEY',
+        'R2_FILES_BUCKET',
+      ]) {
+        expect(attempt).toThrow(new RegExp(`${name}: required when STORAGE_DRIVER is r2`));
+      }
+    });
+
+    it('reads the R2 settings', () => {
+      expect(loadConfig({ ...base, ...storageR2 }).r2).toEqual({
+        endpoint: 'https://0123456789abcdef.r2.cloudflarestorage.com',
+        accessKeyId: 'r2_test_access_key_id',
+        secretAccessKey: 'r2_test_secret_access_key',
+        bucket: 'escolinha-staging-files',
+      });
+    });
+
+    it.each([
+      '0123456789abcdef.r2.cloudflarestorage.com',
+      'http://0123456789abcdef.r2.cloudflarestorage.com',
+      'https://user:pass@0123456789abcdef.r2.cloudflarestorage.com',
+      'https://0123456789abcdef.r2.cloudflarestorage.com/escolinha-staging-files',
+    ])('rejects the endpoint %s', (value) => {
+      expect(() => loadConfig({ ...base, ...storageR2, R2_ENDPOINT: value })).toThrow(
+        /R2_ENDPOINT/,
+      );
+    });
+
+    it.each(['Escolinha_Files', 'a', 'bucket/with/slash'])(
+      'rejects the bucket name %s',
+      (value) => {
+        expect(() => loadConfig({ ...base, ...storageR2, R2_FILES_BUCKET: value })).toThrow(
+          /R2_FILES_BUCKET/,
+        );
+      },
+    );
+
+    it('never puts an R2 secret in an error message', () => {
+      const attempt = () =>
+        loadConfig({
+          ...base,
+          APP_ENV: 'staging',
+          STORAGE_DRIVER: 'r2',
+          R2_ACCESS_KEY_ID: 'r2_key_id_secret',
+          R2_SECRET_ACCESS_KEY: 'r2_access_secret',
+          R2_ENDPOINT: 'https://user:endpoint_secret@x.r2.cloudflarestorage.com/path',
+        });
+      expect(attempt).toThrow(ConfigError);
+      expect(attempt).not.toThrow(/r2_key_id_secret|r2_access_secret|endpoint_secret/);
+    });
+  });
+
   describe('one error for every problem (DEV-113)', () => {
     const message = (env: NodeJS.ProcessEnv): string => {
       try {
@@ -231,7 +334,8 @@ describe('loadConfig', () => {
       expect(text).toMatch(/TRUSTED_PROXY_CIDR: required when APP_ENV is staging/);
       expect(text).toMatch(/APP_URL: required when APP_ENV is staging/);
       expect(text).toMatch(/EMAIL_DRIVER: must be resend when APP_ENV is staging/);
-      expect(bulletCount(text)).toBe(3);
+      expect(text).toMatch(/STORAGE_DRIVER: must be r2 when APP_ENV is staging/);
+      expect(bulletCount(text)).toBe(4);
     });
 
     it('reports every missing deployed and resend variable in production', () => {
@@ -243,7 +347,8 @@ describe('loadConfig', () => {
       for (const name of ['TRUSTED_PROXY_CIDR', 'APP_URL', 'RESEND_API_KEY', 'EMAIL_FROM']) {
         expect(text).toContain(`${name}: required`);
       }
-      expect(bulletCount(text)).toBe(4);
+      expect(text).toMatch(/STORAGE_DRIVER: must be r2 when APP_ENV is production/);
+      expect(bulletCount(text)).toBe(5);
     });
 
     it('reports basic validation problems together with the deployed and email rules', () => {
@@ -254,10 +359,11 @@ describe('loadConfig', () => {
         'TRUSTED_PROXY_CIDR',
         'APP_URL',
         'EMAIL_DRIVER',
+        'STORAGE_DRIVER',
       ]) {
         expect(text).toContain(name);
       }
-      expect(bulletCount(text)).toBe(5);
+      expect(bulletCount(text)).toBe(6);
     });
 
     it('reports a set-but-invalid variable once, without calling it missing', () => {
@@ -265,6 +371,7 @@ describe('loadConfig', () => {
         DATABASE_URL: databaseUrl,
         APP_ENV: 'staging',
         ...emailResend,
+        ...storageR2,
         TRUSTED_PROXY_CIDR: 'not-a-cidr',
       });
       expect(text.match(/TRUSTED_PROXY_CIDR/g)).toHaveLength(1);
@@ -290,13 +397,18 @@ describe('loadConfig', () => {
         APP_URL: 'https://user:url_secret@app.example.org/path',
         BOOTSTRAP_ADMIN_EMAIL: 'email_secret',
         PORT: 'port_secret',
+        STORAGE_DRIVER: 'storage_secret',
+        R2_ENDPOINT: 'endpoint_secret',
+        R2_ACCESS_KEY_ID: 'keyid_secret',
+        R2_SECRET_ACCESS_KEY: '',
+        R2_FILES_BUCKET: 'Bucket_Secret',
       };
       const text = message(secrets);
       for (const value of Object.values(secrets)) {
         if (value !== 'staging' && value !== '') expect(text).not.toContain(value);
       }
       expect(text).not.toMatch(
-        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret/,
+        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret|storage_secret|endpoint_secret|keyid_secret|Bucket_Secret/,
       );
     });
   });
