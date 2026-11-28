@@ -133,7 +133,14 @@ export const patchApiCatalogsCategoriesById = <ThrowOnError extends boolean = fa
 /**
  * Deactivate a category
  */
-export const postApiCatalogsCategoriesByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsCategoriesByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdDeactivateErrors, ThrowOnError>({ url: '/api/catalogs/categories/{id}/deactivate', ...options });
+export const postApiCatalogsCategoriesByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsCategoriesByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdDeactivateErrors, ThrowOnError>({
+    url: '/api/catalogs/categories/{id}/deactivate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Reactivate a category

@@ -103,22 +103,17 @@ export interface AgeRange {
   ageMax: number | null;
 }
 
-/**
- * Active athletes whose category changes when a category's range goes from `before` to `after`:
- * the ones inside exactly one of the two ranges. The age in the year is the reference year minus
- * the birth year (CBAt, M4-D14), so each range turns into a window of birth years.
- */
-export async function countAthletesChangingCategory(
-  tx: DbTransaction,
-  referenceYear: number,
-  before: AgeRange,
-  after: AgeRange,
-): Promise<number> {
+/** SQL: the athlete's birth year puts their age in `referenceYear` inside the range (CBAt). */
+function birthYearInRange(referenceYear: number, { ageMin, ageMax }: AgeRange): SQL {
   const birthYear = sql`extract(year from ${people.birthDate})::int`;
-  const inRange = ({ ageMin, ageMax }: AgeRange) => sql`(
+  return sql`(
     (${ageMin}::int is null or ${birthYear} <= ${referenceYear}::int - ${ageMin}::int)
     and (${ageMax}::int is null or ${birthYear} >= ${referenceYear}::int - ${ageMax}::int)
   )`;
+}
+
+/** Active athletes (with a birth date) matching `condition`, which reads `people.birth_date`. */
+async function countActiveAthletes(tx: DbTransaction, condition: SQL): Promise<number> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(athletes)
@@ -128,10 +123,36 @@ export async function countAthletesChangingCategory(
         eq(athletes.status, 'active'),
         isNull(people.deletedAt),
         sql`${people.birthDate} is not null`,
-        sql`${inRange(before)} <> ${inRange(after)}`,
+        condition,
       ),
     );
   return row?.n ?? 0;
+}
+
+/**
+ * Active athletes whose category changes when a category's range goes from `before` to `after`:
+ * the ones inside exactly one of the two ranges. The age in the year is the reference year minus
+ * the birth year (CBAt, M4-D14), so each range turns into a window of birth years.
+ */
+export function countAthletesChangingCategory(
+  tx: DbTransaction,
+  referenceYear: number,
+  before: AgeRange,
+  after: AgeRange,
+): Promise<number> {
+  return countActiveAthletes(
+    tx,
+    sql`${birthYearInRange(referenceYear, before)} <> ${birthYearInRange(referenceYear, after)}`,
+  );
+}
+
+/** Active athletes currently inside the range, same counting as a range change. */
+export function countAthletesInRange(
+  tx: DbTransaction,
+  referenceYear: number,
+  range: AgeRange,
+): Promise<number> {
+  return countActiveAthletes(tx, birthYearInRange(referenceYear, range));
 }
 
 export async function hasChildModalities(tx: DbTransaction, modalityId: string): Promise<boolean> {

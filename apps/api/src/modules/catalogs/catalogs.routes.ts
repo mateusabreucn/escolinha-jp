@@ -10,6 +10,7 @@ import {
   categorySchema,
   confirmationRequiredSchema,
   createCategoryBodySchema,
+  deactivateCategoryBodySchema,
   createDisciplineBodySchema,
   createDocumentTypeBodySchema,
   createLocationBodySchema,
@@ -50,8 +51,10 @@ interface CatalogRoutes<Item extends z.ZodType, Create extends z.ZodType, Patch 
   create: Create;
   patch: Patch;
   service: CatalogService<z.output<Item>, z.output<Create>, z.output<Patch>>;
-  /** What PATCH answers with 409, when it can (only categories). */
+  /** What PATCH and deactivate answer with 409, when they can (only categories). */
   patchConflict?: z.ZodType;
+  /** The optional body of deactivate (only categories: `confirm`). */
+  deactivate?: z.ZodType;
 }
 
 const errors = {
@@ -151,27 +154,55 @@ function registerCatalog<Item extends z.ZodType, Create extends z.ZodType, Patch
     },
   );
 
-  for (const action of ['deactivate', 'reactivate'] as const) {
-    app.post(
-      `${base}/:id/${action}`,
-      {
-        onRequest: requireSession,
-        schema: {
-          tags,
-          summary: `${action === 'deactivate' ? 'Deactivate' : 'Reactivate'} a ${label}`,
-          params: catalogIdParamsSchema,
-          response: { 200: item, ...errors },
+  app.post(
+    `${base}/:id/deactivate`,
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: `Deactivate a ${label}`,
+        params: catalogIdParamsSchema,
+        ...(def.deactivate ? { body: def.deactivate } : {}),
+        response: {
+          200: item,
+          ...errors,
+          ...(def.patchConflict ? { 409: def.patchConflict } : {}),
         },
       },
-      async (request, reply) => {
-        const { actor } = sessionOf(request);
-        const row = await service[action](db, actor, (request.params as Params).id, {
-          ip: request.ip,
-        });
-        return reply.code(200).send(row);
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const body = request.body as { confirm?: boolean } | undefined;
+      const row = await service.deactivate(
+        db,
+        actor,
+        (request.params as Params).id,
+        { ip: request.ip },
+        body?.confirm === true,
+      );
+      return reply.code(200).send(row);
+    },
+  );
+
+  app.post(
+    `${base}/:id/reactivate`,
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: `Reactivate a ${label}`,
+        params: catalogIdParamsSchema,
+        response: { 200: item, ...errors },
       },
-    );
-  }
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const row = await service.reactivate(db, actor, (request.params as Params).id, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(row);
+    },
+  );
 }
 
 /**
@@ -194,6 +225,7 @@ export const catalogsRoutes: FastifyPluginAsyncZod<CatalogsRoutesOptions> = (app
     patch: updateCategoryBodySchema,
     service: categoriesService,
     patchConflict: confirmationRequiredSchema,
+    deactivate: deactivateCategoryBodySchema,
   });
   registerCatalog(app, db, {
     path: 'technical-levels',

@@ -48,6 +48,9 @@ export const updateCategoryBodySchema = z.object({
   confirm: z.boolean().optional(),
 });
 
+/** Deactivating a category asks for confirmation when active athletes are in it. */
+export const deactivateCategoryBodySchema = z.object({ confirm: z.boolean().optional() }).nullish();
+
 /** The shared error body plus the number of active athletes whose category would change. */
 export const confirmationRequiredSchema = z
   .object({

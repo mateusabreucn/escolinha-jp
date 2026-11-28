@@ -3,9 +3,6 @@ import type { Db } from '../../db/client.js';
 import { categories, documentTypes, modalities, technicalLevels } from '../../db/schema/index.js';
 import type { DbTransaction } from '../auth/auth.repository.js';
 
-/** Appended to the seeded document types: the foundation has not confirmed the list (M4-D17). */
-const TO_CONFIRM = '(a confirmar com a fundação)';
-
 // CBAt categories (M4 spec 4.4): the age in the year is the reference year minus the birth year.
 const DEFAULT_CATEGORIES = [
   { name: 'Iniciação', ageMin: null, ageMax: 11 },
@@ -24,32 +21,36 @@ const DEFAULT_MODALITIES = [
   { name: 'Campo', children: ['Saltos', 'Arremessos'] },
 ] as const;
 
-/** `code` is the stable key: an edited name or rule never makes the seed insert a second copy. */
+/**
+ * Placeholders: the foundation has not confirmed this list yet (M4-D17, "a confirmar com a
+ * fundação"). `document_types` has no notes column and the names reach families in the public
+ * form, so the note lives here only; management edits the rows in "Configurações".
+ * `code` is the stable key: an edited name or rule never makes the seed insert a second copy. */
 const DEFAULT_DOCUMENT_TYPES = [
   {
     code: 'athlete_identity',
-    name: `Documento de identidade do atleta ${TO_CONFIRM}`,
+    name: `Documento de identidade do atleta`,
     requirement: 'enrollment',
     minorsOnly: false,
     validityMonths: null,
   },
   {
     code: 'proof_of_residence',
-    name: `Comprovante de residência ${TO_CONFIRM}`,
+    name: `Comprovante de residência`,
     requirement: 'enrollment',
     minorsOnly: false,
     validityMonths: null,
   },
   {
     code: 'guardian_identity',
-    name: `Documento do responsável ${TO_CONFIRM}`,
+    name: `Documento do responsável`,
     requirement: 'enrollment',
     minorsOnly: true,
     validityMonths: null,
   },
   {
     code: 'medical_certificate',
-    name: `Atestado médico ${TO_CONFIRM}`,
+    name: `Atestado médico`,
     requirement: 'competition',
     minorsOnly: false,
     validityMonths: 12,

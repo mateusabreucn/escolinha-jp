@@ -212,7 +212,8 @@ describe('seed: catalog defaults (M4 spec 4.4)', () => {
     expect(seeded.modalities).toHaveLength(8);
     expect(seeded.documentTypes).toHaveLength(4);
     for (const type of seeded.documentTypes) {
-      expect(type.name).toContain('a confirmar com a fundação');
+      // The public form shows these names to families: no placeholder note in them.
+      expect(type.name.toLowerCase()).not.toContain('a confirmar');
       expect(type.code).toEqual(expect.any(String));
     }
     const medical = seeded.documentTypes.find((t) => t.name.startsWith('Atestado médico'));

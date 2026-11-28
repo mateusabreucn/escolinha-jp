@@ -640,6 +640,70 @@ describe('catalogs: categories rules', () => {
       expect(JSON.stringify(update?.changes)).not.toContain('confirm');
     });
 
+    describe('deactivation', () => {
+      const deactivateUrl = (id: string) => `${PATH}/${id}/deactivate`;
+
+      it('answers 409 confirmation_required with the count of active athletes in the category', async () => {
+        const { who, id } = await sub14();
+        await athleteBornAge(12);
+        await athleteBornAge(13);
+        await athleteBornAge(13, 'inactive');
+        await athleteBornAge(20);
+        const auditBefore = await auditOf(id);
+
+        const response = await call('POST', deactivateUrl(id), who);
+
+        expect(response.statusCode).toBe(409);
+        expect(response.json<Body>().error).toMatchObject({
+          code: 'confirmation_required',
+          affectedAthletes: 2,
+        });
+        const [row] = await db().select().from(categories).where(eq(categories.id, id));
+        expect(row?.active).toBe(true);
+        expect(await auditOf(id)).toHaveLength(auditBefore.length);
+      });
+
+      it('deactivates with confirm: true and audits it', async () => {
+        const { who, id } = await sub14();
+        await athleteBornAge(12);
+
+        const response = await call('POST', deactivateUrl(id), who, { confirm: true });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json<Body>()).toMatchObject({ id, active: false });
+        const entries = await auditOf(id);
+        expect(entries.map((e) => e.action)).toContain('catalog.deactivate');
+        const entry = entries.find((e) => e.action === 'catalog.deactivate');
+        expect(JSON.stringify(entry?.changes)).not.toContain('confirm');
+      });
+
+      it('deactivates directly when no active athlete is in the category', async () => {
+        const { who, id } = await sub14();
+        await athleteBornAge(20);
+        await athleteBornAge(12, 'inactive');
+
+        const response = await call('POST', deactivateUrl(id), who);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json<Body>().active).toBe(false);
+      });
+
+      it('rejects a non-boolean confirm with 400', async () => {
+        const { who, id } = await sub14();
+        const response = await call('POST', deactivateUrl(id), who, { confirm: 'yes' });
+        expect(response.statusCode).toBe(400);
+      });
+
+      it('still refuses a coach with 403 before any count', async () => {
+        const { id } = await sub14();
+        await athleteBornAge(12);
+        const response = await call('POST', deactivateUrl(id), await caller(['coach']), {
+          confirm: true,
+        });
+        expect(response.statusCode).toBe(403);
+      });
+    });
+
     it('needs no confirmation when no athlete would change, or for a name or position edit', async () => {
       const { who, id } = await sub14();
       await athleteBornAge(20);

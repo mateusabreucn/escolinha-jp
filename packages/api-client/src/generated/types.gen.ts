@@ -804,7 +804,9 @@ export type PatchApiCatalogsCategoriesByIdResponses = {
 export type PatchApiCatalogsCategoriesByIdResponse = PatchApiCatalogsCategoriesByIdResponses[keyof PatchApiCatalogsCategoriesByIdResponses];
 
 export type PostApiCatalogsCategoriesByIdDeactivateData = {
-    body?: never;
+    body: {
+        confirm?: boolean;
+    } | null;
     path: {
         id: string;
     };
@@ -829,6 +831,10 @@ export type PostApiCatalogsCategoriesByIdDeactivateErrors = {
      * Default Response
      */
     404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ConfirmationRequiredResponse;
 };
 
 export type PostApiCatalogsCategoriesByIdDeactivateError = PostApiCatalogsCategoriesByIdDeactivateErrors[keyof PostApiCatalogsCategoriesByIdDeactivateErrors];

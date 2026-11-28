@@ -22,6 +22,7 @@ import type { DbTransaction } from '../auth/auth.repository.js';
 import {
   activeCategories,
   countAthletesChangingCategory,
+  countAthletesInRange,
   findModality,
   findRow,
   hasChildModalities,
@@ -112,6 +113,8 @@ export interface CatalogDef<T extends CatalogTable, Create, Patch> {
     current: T['$inferSelect'],
     input: Patch,
   ): Promise<Partial<T['$inferInsert']>>;
+  /** Called before an active row is deactivated; `confirm` is the caller's `confirm: true`. */
+  beforeDeactivate?(tx: DbTransaction, row: T['$inferSelect'], confirm: boolean): Promise<void>;
   /** Called before an inactive row is reactivated. */
   beforeReactivate?(tx: DbTransaction, row: T['$inferSelect']): Promise<void>;
 }
@@ -125,7 +128,7 @@ export interface CatalogService<Row, Create, Patch> {
   list(db: Db, actor: Actor, includeInactive: boolean): Promise<Row[]>;
   create(db: Db, actor: Actor, input: Create, meta: RequestMeta): Promise<Row>;
   update(db: Db, actor: Actor, id: string, input: Patch, meta: RequestMeta): Promise<Row>;
-  deactivate(db: Db, actor: Actor, id: string, meta: RequestMeta): Promise<Row>;
+  deactivate(db: Db, actor: Actor, id: string, meta: RequestMeta, confirm?: boolean): Promise<Row>;
   reactivate(db: Db, actor: Actor, id: string, meta: RequestMeta): Promise<Row>;
 }
 
@@ -167,12 +170,14 @@ export function catalogService<T extends CatalogTable, Create, Patch>(
     id: string,
     active: boolean,
     meta: RequestMeta,
+    confirm = false,
   ): Promise<Row> {
     if (!can(actor, 'catalogs.manage')) throw forbidden();
     return db.transaction(async (tx) => {
       const row = await lockedRow(tx, id);
       if (row.active === active) return row;
       if (active) await def.beforeReactivate?.(tx, row);
+      else await def.beforeDeactivate?.(tx, row, confirm);
       const updated = await updateRow(tx, def.table, id, { active });
       await recordAudit(
         tx,
@@ -214,7 +219,7 @@ export function catalogService<T extends CatalogTable, Create, Patch>(
       });
     },
 
-    deactivate: (db, actor, id, meta) => setActive(db, actor, id, false, meta),
+    deactivate: (db, actor, id, meta, confirm) => setActive(db, actor, id, false, meta, confirm),
     reactivate: (db, actor, id, meta) => setActive(db, actor, id, true, meta),
   };
 }
@@ -282,6 +287,12 @@ const categoriesDef: CatalogDef<typeof categories, CreateCategory, UpdateCategor
       ...(input.position === undefined ? {} : { position: input.position }),
       ...(rangeChanged ? range : {}),
     };
+  },
+  /** Deactivating takes the category away from the athletes in it: ask first (like a range edit). */
+  async beforeDeactivate(tx, row, confirm) {
+    if (confirm) return;
+    const affected = await countAthletesInRange(tx, referenceYear(), row);
+    if (affected > 0) throw new ConfirmationRequired(affected);
   },
   async beforeReactivate(tx, row) {
     await assertRangeIsFree(tx, row, row.id);
