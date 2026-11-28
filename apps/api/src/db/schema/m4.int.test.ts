@@ -234,6 +234,18 @@ describe('M4 schema', () => {
     expect(message).toContain('23505');
   });
 
+  it('indexes athlete_guardians by guardian_person_id for the derived-roles lookup', async () => {
+    const rows = await run(
+      sql`select indexname, indexdef from pg_indexes
+          where tablename = 'athlete_guardians'
+            and indexname = 'athlete_guardians_guardian_person_id_idx'`,
+    );
+    expect(rows).toHaveLength(1);
+    const definition = String(rows[0]!.indexdef);
+    expect(definition).toContain('(guardian_person_id)');
+    expect(definition).not.toContain('UNIQUE');
+  });
+
   it('rejects two open rows for the same athlete and modality, allows a closed one', async () => {
     const athlete = await newAthlete();
     const modality = await newModality();

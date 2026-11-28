@@ -1,5 +1,5 @@
 {
-  "id": "c8519c0f-5b34-447e-bd5e-58326ccd321f",
+  "id": "7cdb234a-6d76-4bd1-8114-886e785b9fa9",
   "prevId": "d583f75c-1231-42b0-9a22-b76ca3bf3f2e",
   "version": "7",
   "dialect": "postgresql",
@@ -43,6 +43,21 @@
         }
       },
       "indexes": {
+        "athlete_guardians_guardian_person_id_idx": {
+          "name": "athlete_guardians_guardian_person_id_idx",
+          "columns": [
+            {
+              "expression": "guardian_person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "athlete_guardians_primary_unique": {
           "name": "athlete_guardians_primary_unique",
           "columns": [

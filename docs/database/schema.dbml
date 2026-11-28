@@ -21,6 +21,7 @@
 // - NEW sequences `athlete_registration_seq` and `enrollment_protocol_seq` (M4-D13).
 // - Partial unique indexes: one primary guardian per athlete; one open `athlete_modalities` row per athlete and modality.
 // - `athlete_documents` is unique on (athlete_id, document_type_id, version).
+// - Plain index `athlete_guardians_guardian_person_id_idx` on `athlete_guardians(guardian_person_id)`, for the per-request derived-roles lookup (M4-D6).
 // - `athlete_documents.event_participation_id` is a plain uuid with no foreign key until `event_participations` exists (M7).
 // - No foreign key cascades (ON DELETE NO ACTION everywhere). The 6-files-per-enrollment limit is an API rule, not a database one.
 //
@@ -449,6 +450,7 @@ Table athlete_guardians {
   created_at timestamptz [not null]
   indexes {
     (athlete_id, guardian_person_id) [pk]
+    guardian_person_id [name: 'athlete_guardians_guardian_person_id_idx', note: 'which athletes is this person a guardian of (derived roles, M4-D6); the pk starts with athlete_id']
   }
   Note: 'Several guardians per athlete, all with full access. At most one primary per athlete (partial unique index).'
 }

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -118,6 +119,8 @@ export const athleteGuardians = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.athleteId, table.guardianPersonId] }),
+    /** The primary key starts with athlete_id; this serves "which athletes is this person a guardian of". */
+    index('athlete_guardians_guardian_person_id_idx').on(table.guardianPersonId),
     uniqueIndex('athlete_guardians_primary_unique')
       .on(table.athleteId)
       .where(sql`${table.isPrimary}`),

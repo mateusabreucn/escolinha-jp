@@ -200,6 +200,7 @@ ALTER TABLE "enrollment_files" ADD CONSTRAINT "enrollment_files_document_type_id
 ALTER TABLE "enrollments" ADD CONSTRAINT "enrollments_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "enrollments" ADD CONSTRAINT "enrollments_athlete_id_athletes_id_fk" FOREIGN KEY ("athlete_id") REFERENCES "public"."athletes"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "files" ADD CONSTRAINT "files_uploaded_by_users_id_fk" FOREIGN KEY ("uploaded_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "athlete_guardians_guardian_person_id_idx" ON "athlete_guardians" USING btree ("guardian_person_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "athlete_guardians_primary_unique" ON "athlete_guardians" USING btree ("athlete_id") WHERE "athlete_guardians"."is_primary";--> statement-breakpoint
 CREATE UNIQUE INDEX "athlete_modalities_open_unique" ON "athlete_modalities" USING btree ("athlete_id","modality_id") WHERE "athlete_modalities"."ended_at" is null;--> statement-breakpoint
 ALTER TABLE "people" ADD CONSTRAINT "people_photo_file_id_files_id_fk" FOREIGN KEY ("photo_file_id") REFERENCES "public"."files"("id") ON DELETE no action ON UPDATE no action;
