@@ -24,6 +24,16 @@ import { filesPlugin } from './modules/files/files.plugin.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 
+/**
+ * The longest a client may take to send a whole request (Node's `requestTimeout`; Fastify's
+ * default is 0, no limit). It bounds how long a client that stops sending mid-upload holds one of
+ * the few public enrollment slots (MAX_CONCURRENT_SUBMISSIONS): three such clients would otherwise
+ * block enrollment until a restart. Three minutes, because a legitimate 30 MB upload on a slow
+ * mobile network can take more than one. It only limits receiving the request: once the request
+ * has arrived whole, the response (a streamed file download included) takes as long as it needs.
+ */
+export const REQUEST_TIMEOUT_MS = 180_000;
+
 export interface AppDeps {
   config: AppConfig;
   db: Db;
@@ -33,6 +43,10 @@ export interface AppDeps {
   logStream?: NodeJS.WritableStream;
   /** Tests only: a fixed clock for the enrollment protocol year and the form's date rules. */
   now?: () => Date;
+  /** Tests only: a shorter request timeout than REQUEST_TIMEOUT_MS. */
+  requestTimeoutMs?: number;
+  /** Tests only: how often Node looks for expired requests (its default is 30 s). */
+  connectionsCheckingIntervalMs?: number;
 }
 
 /** Builds the Fastify app without listening, so tests can use `inject`. */
@@ -42,6 +56,8 @@ export async function buildApp({
   email,
   logStream,
   now = () => new Date(),
+  requestTimeoutMs = REQUEST_TIMEOUT_MS,
+  connectionsCheckingIntervalMs,
 }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
@@ -62,6 +78,15 @@ export async function buildApp({
           },
     // Only the proxy range may set X-Forwarded-For; any other peer keeps its socket IP.
     trustProxy: config.trustedProxyCidr ?? false,
+    // Also given to Node's createServer: on Node 24 a requestTimeout set on the server after it
+    // was created (which is all Fastify's own option does) never expires a request.
+    requestTimeout: requestTimeoutMs,
+    http: {
+      requestTimeout: requestTimeoutMs,
+      ...(connectionsCheckingIntervalMs === undefined
+        ? {}
+        : { connectionsCheckingInterval: connectionsCheckingIntervalMs }),
+    },
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
