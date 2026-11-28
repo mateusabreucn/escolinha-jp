@@ -1,7 +1,15 @@
 import type { StoredRole } from '@escolinha/shared';
-import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import { authSessions, people, userRoles, users, userTokens } from '../../db/schema/index.js';
+import {
+  athleteGuardians,
+  athletes,
+  authSessions,
+  people,
+  userRoles,
+  users,
+  userTokens,
+} from '../../db/schema/index.js';
 
 export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
 /** A connection or an open transaction: services pass whichever they hold. */
@@ -68,6 +76,48 @@ export async function findStoredRoles(db: DbExecutor, userId: string): Promise<S
     .where(eq(userRoles.userId, userId))
     .orderBy(asc(userRoles.role));
   return rows.map((row) => row.role);
+}
+
+export interface DerivedLink {
+  athleteId: string;
+  relation: 'self' | 'guardian';
+}
+
+/**
+ * The athletes a person acts for, loaded on every request (M4-D6): their own athlete record
+ * (`athletes.person_id`, unique) and every athlete they are a guardian of
+ * (`athlete_guardians.guardian_person_id`, served by `athlete_guardians_guardian_person_id_idx`).
+ * Active and inactive athletes alike: the policies decide what each one allows. One round trip.
+ */
+export async function findDerivedLinks(db: DbExecutor, personId: string): Promise<DerivedLink[]> {
+  const own = db
+    .select({
+      athleteId: athletes.id,
+      relation: sql<DerivedLink['relation']>`'self'`.as('relation'),
+    })
+    .from(athletes)
+    .where(eq(athletes.personId, personId));
+  const guarded = db
+    .select({
+      athleteId: athleteGuardians.athleteId,
+      relation: sql<DerivedLink['relation']>`'guardian'`.as('relation'),
+    })
+    .from(athleteGuardians)
+    .where(eq(athleteGuardians.guardianPersonId, personId));
+  return own.unionAll(guarded);
+}
+
+/** Each athlete's full name, from their person. Unknown ids are left out. */
+export async function findAthleteNames(
+  db: DbExecutor,
+  athleteIds: readonly string[],
+): Promise<{ athleteId: string; fullName: string }[]> {
+  if (athleteIds.length === 0) return [];
+  return db
+    .select({ athleteId: athletes.id, fullName: people.fullName })
+    .from(athletes)
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(inArray(athletes.id, [...athleteIds]));
 }
 
 export async function findUserProfile(db: DbExecutor, userId: string) {

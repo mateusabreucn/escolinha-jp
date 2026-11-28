@@ -1,4 +1,4 @@
-import { STORED_ROLES } from '@escolinha/shared';
+import { DERIVED_ROLES, STORED_ROLES } from '@escolinha/shared';
 import { z } from 'zod';
 
 /** Compared lower-case and trimmed: `users.email` is stored lower-case. */
@@ -23,6 +23,27 @@ export const currentUserSchema = z
     }),
   })
   .meta({ id: 'CurrentUser' });
+
+/** One athlete whose area the user may open: their own (`self`) or a linked one (`guardian`). */
+export const actingForSchema = z
+  .object({
+    athleteId: z.uuid(),
+    fullName: z.string(),
+    relation: z.enum(['self', 'guardian']),
+  })
+  .meta({ id: 'ActingFor' });
+
+/**
+ * `GET /auth/me`: the current user plus their derived roles and whose area they may open, for
+ * the context switcher (M4-D6). Sorted: `self` first, then by name. The API keeps no "current
+ * context": every athlete route checks the athlete id it is given.
+ */
+export const currentUserWithContextsSchema = currentUserSchema
+  .extend({
+    derivedRoles: z.array(z.enum(DERIVED_ROLES)),
+    actingFor: z.array(actingForSchema),
+  })
+  .meta({ id: 'CurrentUserWithContexts' });
 
 export const ownSessionSchema = z.object({
   id: z.uuid(),

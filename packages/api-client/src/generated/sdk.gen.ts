@@ -58,7 +58,7 @@ export const postApiAuthLogin = <ThrowOnError extends boolean = false>(options: 
 export const postApiAuthLogout = <ThrowOnError extends boolean = false>(options?: Options<PostApiAuthLogoutData, ThrowOnError>): RequestResult<PostApiAuthLogoutResponses, PostApiAuthLogoutErrors, ThrowOnError> => (options?.client ?? client).post<PostApiAuthLogoutResponses, PostApiAuthLogoutErrors, ThrowOnError>({ url: '/api/auth/logout', ...options });
 
 /**
- * Current user
+ * Current user, derived roles and whose area they may open
  */
 export const getApiAuthMe = <ThrowOnError extends boolean = false>(options?: Options<GetApiAuthMeData, ThrowOnError>): RequestResult<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError> => (options?.client ?? client).get<GetApiAuthMeResponses, GetApiAuthMeErrors, ThrowOnError>({ url: '/api/auth/me', ...options });
 

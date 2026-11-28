@@ -4,6 +4,18 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type ActingFor = {
+    athleteId: string;
+    fullName: string;
+    relation: 'self' | 'guardian';
+};
+
+export type ActingForInput = {
+    athleteId: string;
+    fullName: string;
+    relation: 'self' | 'guardian';
+};
+
 export type AuditEntry = {
     action: string;
     actor: {
@@ -75,6 +87,34 @@ export type CurrentUserInput = {
         athleteIds: Array<string>;
         guardianOfAthleteIds: Array<string>;
     };
+    email: string;
+    fullName: string;
+    id: string;
+    personId: string;
+    roles: Array<'admin' | 'management' | 'coach'>;
+};
+
+export type CurrentUserWithContexts = {
+    actingFor: Array<ActingFor>;
+    derived: {
+        athleteIds: Array<string>;
+        guardianOfAthleteIds: Array<string>;
+    };
+    derivedRoles: Array<'athlete' | 'guardian'>;
+    email: string;
+    fullName: string;
+    id: string;
+    personId: string;
+    roles: Array<'admin' | 'management' | 'coach'>;
+};
+
+export type CurrentUserWithContextsInput = {
+    actingFor: Array<ActingForInput>;
+    derived: {
+        athleteIds: Array<string>;
+        guardianOfAthleteIds: Array<string>;
+    };
+    derivedRoles: Array<'athlete' | 'guardian'>;
     email: string;
     fullName: string;
     id: string;
@@ -349,7 +389,7 @@ export type GetApiAuthMeResponses = {
     /**
      * Default Response
      */
-    200: CurrentUser;
+    200: CurrentUserWithContexts;
 };
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
