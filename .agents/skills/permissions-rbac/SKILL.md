@@ -33,13 +33,7 @@ hidden button is never a permission check.
 - **Derived roles**, never assigned by hand: `athlete` (the user's person has an athlete record)
   and `guardian` (the person has guardian links).
 
-| Role       | Can                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------- |
-| Admin      | Everything, including users, roles, system settings and the audit report                                   |
-| Management | Enrollments, athletes, documents, events, inventory, feed, site content, settings, socioeconomic data      |
-| Coach      | Groups, trainings, roll call, feedback replies, feed posts, competition results                            |
-| Athlete    | Own data, own trainings and feedback, events (RSVP), documents, justifications, feed (like, comment, vote) |
-| Guardian   | Same as the athlete, for each linked athlete                                                               |
+What each role can do: system spec §3.2; M4's action matrix: M4 spec §4.2.
 
 One person has one login. A mother who is also an athlete switches context ("Minha área / Área da
 Maria"); the server still checks every request against the athlete it targets.
@@ -86,42 +80,67 @@ const isOwn = (actor: Actor, owner: SessionOwner) =>
 export const sessionsPolicy = definePolicy('sessions', { list: isOwn, revoke: isOwn });
 ```
 
-Registered in `registry.ts` with one line:
-
-```ts
-export { sessionsPolicy } from './policies/sessions.js';
-```
-
-The service loads the resource first, then asks (`DELETE /auth/sessions/:id`; repository and
-error helper names are illustrative):
-
-```ts
-const session = await sessionsRepository.findById(tx, sessionId);
-if (!session || !can(actor, 'sessions.revoke', { userId: session.userId })) {
-  throw notFound(); // another user's session must not be confirmed to exist (M3 §5)
-}
-```
+Registered in `registry.ts` with one line (`export { sessionsPolicy } from
+'./policies/sessions.js';`). The service loads the session row first, then calls
+`can(actor, 'sessions.revoke', { userId: session.userId })`; denied or unknown answers 404.
 
 A rule with no resource (`users.list: isAdmin`) is called as `can(actor, 'users.list')`. In the
 panel the same call hides the "Usuários" menu item.
 
-The matrix test (`policies/sessions.test.ts`) has one row per role × action, plus the own versus
-another user's case:
+## Derived roles: how `actor.derived` is filled
+
+The auth plugin loads them on **every request** (M4-D6) from `athletes.person_id` and
+`athlete_guardians.guardian_person_id`, active and inactive athletes alike. Nothing is cached and
+the API keeps no "current context": every athlete route checks the athlete id it is given.
+`GET /auth/me` adds `derivedRoles` and `actingFor` (`{ athleteId, fullName, relation }`, self
+first, then by name) for the context switcher. Rules read `actor.derived`, never those lists.
+
+## Worked example: a relationship rule (athletes)
+
+Athlete-scoped rules take an `AthleteRef` (`{ athleteId }` of the **loaded** athlete) and reuse
+`permissions/athlete-access.ts`, so every module applies the same rule:
 
 ```ts
-it.each(rows)('$role → $action on $owner sessions: $allowed', (row) => {
-  expect(can(actorWith(row.roles), row.action, { userId: row.ownerId })).toBe(row.allowed);
+export const staffOrFamilyOfAthlete: Rule<AthleteRef> = (actor, resource) => {
+  const athleteId = athleteIdOf(resource); // null for a missing or empty id: deny, admin included
+  if (athleteId === null) return false;
+  return isStaff(actor) || isSelf(actor, athleteId) || isLinkedGuardian(actor, athleteId);
+};
+
+export const athletesPolicy = definePolicy('athletes', {
+  list: isStaff, // the whole list: no resource
+  read: staffOrFamilyOfAthlete,
+  updateLocked: staffOnAthlete, // staff only, still on a loaded athlete
 });
+
+// The service: another family's athlete answers 404, not 403.
+const athlete = await athletesRepository.findById(tx, athleteId);
+if (!athlete || !can(actor, 'athletes.read', { athleteId: athlete.id })) throw notFound();
 ```
+
+Roles add up: a coach who is also a linked guardian has the guardian's rights on that child and
+nothing more. Coaches get no athlete access from their role in M4 (M4-D7); M5 adds a group rule.
+
+Matrix tests use `permissions/testing/matrix-actors.ts`: one actor per role, including another
+athlete and a guardian of another athlete, each against `athlete-1`, expanded by
+`matrixRows({ 'athletes.read': STAFF_AND_FAMILY, ... })` into one row per role × action.
+
+## The tier rule: one action per tier
+
+Health and socioeconomic data are **separate policies and actions** (`athleteHealth.*`,
+`athleteSocioeconomic.*`), each with its own route and response schema (M4-D15). `athletes.read`
+never implies a tier, and the profile response holds no tier field. Socioeconomic is **never**
+for coaches; health gains a coach rule for their groups in M5. A new tier gets its own policy.
 
 ## Adding a module's policy
 
 1. Create `policies/<module>.ts` exporting `<module>Policy = definePolicy('<module>', { ... })`.
-   The module name is the resource in the URL (`users`, `audit-logs`) and contains no dot.
+   The module name is the resource (`users`, `audit-logs`, `athleteHealth`) and contains no
+   dot; the file name is its kebab-case form (`policies/athlete-health.ts`).
 2. Add its export line to `registry.ts`.
-3. Write `policies/<module>.test.ts` first: every role (admin, management, coach, no role, and
-   the derived roles once they exist) × every action, plus each relationship rule's wrong-owner
-   case.
+3. Write `policies/<module>.test.ts` first: every role (admin, management, coach, athlete self,
+   guardian of, no role) × every action, plus each relationship rule's wrong-owner case (another
+   athlete, guardian of another athlete).
 
 ## Locked fields
 
