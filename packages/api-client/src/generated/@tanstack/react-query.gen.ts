@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.js';
-import { deleteApiAuthSessions, deleteApiAuthSessionsById, getApiAuditLogs, getApiAuditLogsExport, getApiAuthMe, getApiAuthSessions, getApiHealth, getApiUsers, type Options, patchApiUsersById, postApiAuthInviteAccept, postApiAuthLogin, postApiAuthLogout, postApiAuthPasswordForgot, postApiAuthPasswordReset, postApiUsers, postApiUsersByIdDeactivate, postApiUsersByIdInvite, postApiUsersByIdReactivate, putApiUsersByIdRoles } from '../sdk.gen.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdError, DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsData, DeleteApiAuthSessionsError, DeleteApiAuthSessionsResponse, GetApiAuditLogsData, GetApiAuditLogsError, GetApiAuditLogsExportData, GetApiAuditLogsExportError, GetApiAuditLogsExportResponse, GetApiAuditLogsResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiAuthSessionsData, GetApiAuthSessionsError, GetApiAuthSessionsResponse, GetApiHealthData, GetApiHealthError, GetApiHealthResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, PatchApiUsersByIdData, PatchApiUsersByIdError, PatchApiUsersByIdResponse, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptError, PostApiAuthInviteAcceptResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthLogoutData, PostApiAuthLogoutError, PostApiAuthLogoutResponse, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotError, PostApiAuthPasswordForgotResponse, PostApiAuthPasswordResetData, PostApiAuthPasswordResetError, PostApiAuthPasswordResetResponse, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateError, PostApiUsersByIdDeactivateResponse, PostApiUsersByIdInviteData, PostApiUsersByIdInviteError, PostApiUsersByIdInviteResponse, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateError, PostApiUsersByIdReactivateResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiUsersByIdRolesData, PutApiUsersByIdRolesError, PutApiUsersByIdRolesResponse } from '../types.gen.js';
+import { deleteApiAuthSessions, deleteApiAuthSessionsById, getApiAuditLogs, getApiAuditLogsExport, getApiAuthMe, getApiAuthSessions, getApiCatalogsCategories, getApiCatalogsDisciplines, getApiCatalogsDocumentTypes, getApiCatalogsLocations, getApiCatalogsModalities, getApiCatalogsTechnicalLevels, getApiHealth, getApiUsers, type Options, patchApiCatalogsCategoriesById, patchApiCatalogsDisciplinesById, patchApiCatalogsDocumentTypesById, patchApiCatalogsLocationsById, patchApiCatalogsModalitiesById, patchApiCatalogsTechnicalLevelsById, patchApiUsersById, postApiAuthInviteAccept, postApiAuthLogin, postApiAuthLogout, postApiAuthPasswordForgot, postApiAuthPasswordReset, postApiCatalogsCategories, postApiCatalogsCategoriesByIdDeactivate, postApiCatalogsCategoriesByIdReactivate, postApiCatalogsDisciplines, postApiCatalogsDisciplinesByIdDeactivate, postApiCatalogsDisciplinesByIdReactivate, postApiCatalogsDocumentTypes, postApiCatalogsDocumentTypesByIdDeactivate, postApiCatalogsDocumentTypesByIdReactivate, postApiCatalogsLocations, postApiCatalogsLocationsByIdDeactivate, postApiCatalogsLocationsByIdReactivate, postApiCatalogsModalities, postApiCatalogsModalitiesByIdDeactivate, postApiCatalogsModalitiesByIdReactivate, postApiCatalogsTechnicalLevels, postApiCatalogsTechnicalLevelsByIdDeactivate, postApiCatalogsTechnicalLevelsByIdReactivate, postApiUsers, postApiUsersByIdDeactivate, postApiUsersByIdInvite, postApiUsersByIdReactivate, putApiUsersByIdRoles } from '../sdk.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdError, DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsData, DeleteApiAuthSessionsError, DeleteApiAuthSessionsResponse, GetApiAuditLogsData, GetApiAuditLogsError, GetApiAuditLogsExportData, GetApiAuditLogsExportError, GetApiAuditLogsExportResponse, GetApiAuditLogsResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiAuthSessionsData, GetApiAuthSessionsError, GetApiAuthSessionsResponse, GetApiCatalogsCategoriesData, GetApiCatalogsCategoriesError, GetApiCatalogsCategoriesResponse, GetApiCatalogsDisciplinesData, GetApiCatalogsDisciplinesError, GetApiCatalogsDisciplinesResponse, GetApiCatalogsDocumentTypesData, GetApiCatalogsDocumentTypesError, GetApiCatalogsDocumentTypesResponse, GetApiCatalogsLocationsData, GetApiCatalogsLocationsError, GetApiCatalogsLocationsResponse, GetApiCatalogsModalitiesData, GetApiCatalogsModalitiesError, GetApiCatalogsModalitiesResponse, GetApiCatalogsTechnicalLevelsData, GetApiCatalogsTechnicalLevelsError, GetApiCatalogsTechnicalLevelsResponse, GetApiHealthData, GetApiHealthError, GetApiHealthResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, PatchApiCatalogsCategoriesByIdData, PatchApiCatalogsCategoriesByIdError, PatchApiCatalogsCategoriesByIdResponse, PatchApiCatalogsDisciplinesByIdData, PatchApiCatalogsDisciplinesByIdError, PatchApiCatalogsDisciplinesByIdResponse, PatchApiCatalogsDocumentTypesByIdData, PatchApiCatalogsDocumentTypesByIdError, PatchApiCatalogsDocumentTypesByIdResponse, PatchApiCatalogsLocationsByIdData, PatchApiCatalogsLocationsByIdError, PatchApiCatalogsLocationsByIdResponse, PatchApiCatalogsModalitiesByIdData, PatchApiCatalogsModalitiesByIdError, PatchApiCatalogsModalitiesByIdResponse, PatchApiCatalogsTechnicalLevelsByIdData, PatchApiCatalogsTechnicalLevelsByIdError, PatchApiCatalogsTechnicalLevelsByIdResponse, PatchApiUsersByIdData, PatchApiUsersByIdError, PatchApiUsersByIdResponse, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptError, PostApiAuthInviteAcceptResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthLogoutData, PostApiAuthLogoutError, PostApiAuthLogoutResponse, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotError, PostApiAuthPasswordForgotResponse, PostApiAuthPasswordResetData, PostApiAuthPasswordResetError, PostApiAuthPasswordResetResponse, PostApiCatalogsCategoriesByIdDeactivateData, PostApiCatalogsCategoriesByIdDeactivateError, PostApiCatalogsCategoriesByIdDeactivateResponse, PostApiCatalogsCategoriesByIdReactivateData, PostApiCatalogsCategoriesByIdReactivateError, PostApiCatalogsCategoriesByIdReactivateResponse, PostApiCatalogsCategoriesData, PostApiCatalogsCategoriesError, PostApiCatalogsCategoriesResponse, PostApiCatalogsDisciplinesByIdDeactivateData, PostApiCatalogsDisciplinesByIdDeactivateError, PostApiCatalogsDisciplinesByIdDeactivateResponse, PostApiCatalogsDisciplinesByIdReactivateData, PostApiCatalogsDisciplinesByIdReactivateError, PostApiCatalogsDisciplinesByIdReactivateResponse, PostApiCatalogsDisciplinesData, PostApiCatalogsDisciplinesError, PostApiCatalogsDisciplinesResponse, PostApiCatalogsDocumentTypesByIdDeactivateData, PostApiCatalogsDocumentTypesByIdDeactivateError, PostApiCatalogsDocumentTypesByIdDeactivateResponse, PostApiCatalogsDocumentTypesByIdReactivateData, PostApiCatalogsDocumentTypesByIdReactivateError, PostApiCatalogsDocumentTypesByIdReactivateResponse, PostApiCatalogsDocumentTypesData, PostApiCatalogsDocumentTypesError, PostApiCatalogsDocumentTypesResponse, PostApiCatalogsLocationsByIdDeactivateData, PostApiCatalogsLocationsByIdDeactivateError, PostApiCatalogsLocationsByIdDeactivateResponse, PostApiCatalogsLocationsByIdReactivateData, PostApiCatalogsLocationsByIdReactivateError, PostApiCatalogsLocationsByIdReactivateResponse, PostApiCatalogsLocationsData, PostApiCatalogsLocationsError, PostApiCatalogsLocationsResponse, PostApiCatalogsModalitiesByIdDeactivateData, PostApiCatalogsModalitiesByIdDeactivateError, PostApiCatalogsModalitiesByIdDeactivateResponse, PostApiCatalogsModalitiesByIdReactivateData, PostApiCatalogsModalitiesByIdReactivateError, PostApiCatalogsModalitiesByIdReactivateResponse, PostApiCatalogsModalitiesData, PostApiCatalogsModalitiesError, PostApiCatalogsModalitiesResponse, PostApiCatalogsTechnicalLevelsByIdDeactivateData, PostApiCatalogsTechnicalLevelsByIdDeactivateError, PostApiCatalogsTechnicalLevelsByIdDeactivateResponse, PostApiCatalogsTechnicalLevelsByIdReactivateData, PostApiCatalogsTechnicalLevelsByIdReactivateError, PostApiCatalogsTechnicalLevelsByIdReactivateResponse, PostApiCatalogsTechnicalLevelsData, PostApiCatalogsTechnicalLevelsError, PostApiCatalogsTechnicalLevelsResponse, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateError, PostApiUsersByIdDeactivateResponse, PostApiUsersByIdInviteData, PostApiUsersByIdInviteError, PostApiUsersByIdInviteResponse, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateError, PostApiUsersByIdReactivateResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiUsersByIdRolesData, PutApiUsersByIdRolesError, PutApiUsersByIdRolesResponse } from '../types.gen.js';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -279,6 +279,522 @@ export const deleteApiAuthSessionsByIdMutation = (options?: Partial<Options<Dele
     const mutationOptions: UseMutationOptions<DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsByIdError, Options<DeleteApiAuthSessionsByIdData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await deleteApiAuthSessionsById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiCatalogsCategoriesQueryKey = (options?: Options<GetApiCatalogsCategoriesData>) => createQueryKey('getApiCatalogsCategories', options);
+
+/**
+ * List category rows
+ */
+export const getApiCatalogsCategoriesOptions = (options?: Options<GetApiCatalogsCategoriesData>) => queryOptions<GetApiCatalogsCategoriesResponse, GetApiCatalogsCategoriesError, GetApiCatalogsCategoriesResponse, ReturnType<typeof getApiCatalogsCategoriesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiCatalogsCategories({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiCatalogsCategoriesQueryKey(options)
+});
+
+/**
+ * Create a category
+ */
+export const postApiCatalogsCategoriesMutation = (options?: Partial<Options<PostApiCatalogsCategoriesData>>): UseMutationOptions<PostApiCatalogsCategoriesResponse, PostApiCatalogsCategoriesError, Options<PostApiCatalogsCategoriesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsCategoriesResponse, PostApiCatalogsCategoriesError, Options<PostApiCatalogsCategoriesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsCategories({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit a category
+ */
+export const patchApiCatalogsCategoriesByIdMutation = (options?: Partial<Options<PatchApiCatalogsCategoriesByIdData>>): UseMutationOptions<PatchApiCatalogsCategoriesByIdResponse, PatchApiCatalogsCategoriesByIdError, Options<PatchApiCatalogsCategoriesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiCatalogsCategoriesByIdResponse, PatchApiCatalogsCategoriesByIdError, Options<PatchApiCatalogsCategoriesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiCatalogsCategoriesById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate a category
+ */
+export const postApiCatalogsCategoriesByIdDeactivateMutation = (options?: Partial<Options<PostApiCatalogsCategoriesByIdDeactivateData>>): UseMutationOptions<PostApiCatalogsCategoriesByIdDeactivateResponse, PostApiCatalogsCategoriesByIdDeactivateError, Options<PostApiCatalogsCategoriesByIdDeactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsCategoriesByIdDeactivateResponse, PostApiCatalogsCategoriesByIdDeactivateError, Options<PostApiCatalogsCategoriesByIdDeactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsCategoriesByIdDeactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reactivate a category
+ */
+export const postApiCatalogsCategoriesByIdReactivateMutation = (options?: Partial<Options<PostApiCatalogsCategoriesByIdReactivateData>>): UseMutationOptions<PostApiCatalogsCategoriesByIdReactivateResponse, PostApiCatalogsCategoriesByIdReactivateError, Options<PostApiCatalogsCategoriesByIdReactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsCategoriesByIdReactivateResponse, PostApiCatalogsCategoriesByIdReactivateError, Options<PostApiCatalogsCategoriesByIdReactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsCategoriesByIdReactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiCatalogsDisciplinesQueryKey = (options?: Options<GetApiCatalogsDisciplinesData>) => createQueryKey('getApiCatalogsDisciplines', options);
+
+/**
+ * List discipline rows
+ */
+export const getApiCatalogsDisciplinesOptions = (options?: Options<GetApiCatalogsDisciplinesData>) => queryOptions<GetApiCatalogsDisciplinesResponse, GetApiCatalogsDisciplinesError, GetApiCatalogsDisciplinesResponse, ReturnType<typeof getApiCatalogsDisciplinesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiCatalogsDisciplines({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiCatalogsDisciplinesQueryKey(options)
+});
+
+/**
+ * Create a discipline
+ */
+export const postApiCatalogsDisciplinesMutation = (options?: Partial<Options<PostApiCatalogsDisciplinesData>>): UseMutationOptions<PostApiCatalogsDisciplinesResponse, PostApiCatalogsDisciplinesError, Options<PostApiCatalogsDisciplinesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsDisciplinesResponse, PostApiCatalogsDisciplinesError, Options<PostApiCatalogsDisciplinesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsDisciplines({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit a discipline
+ */
+export const patchApiCatalogsDisciplinesByIdMutation = (options?: Partial<Options<PatchApiCatalogsDisciplinesByIdData>>): UseMutationOptions<PatchApiCatalogsDisciplinesByIdResponse, PatchApiCatalogsDisciplinesByIdError, Options<PatchApiCatalogsDisciplinesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiCatalogsDisciplinesByIdResponse, PatchApiCatalogsDisciplinesByIdError, Options<PatchApiCatalogsDisciplinesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiCatalogsDisciplinesById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate a discipline
+ */
+export const postApiCatalogsDisciplinesByIdDeactivateMutation = (options?: Partial<Options<PostApiCatalogsDisciplinesByIdDeactivateData>>): UseMutationOptions<PostApiCatalogsDisciplinesByIdDeactivateResponse, PostApiCatalogsDisciplinesByIdDeactivateError, Options<PostApiCatalogsDisciplinesByIdDeactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsDisciplinesByIdDeactivateResponse, PostApiCatalogsDisciplinesByIdDeactivateError, Options<PostApiCatalogsDisciplinesByIdDeactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsDisciplinesByIdDeactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reactivate a discipline
+ */
+export const postApiCatalogsDisciplinesByIdReactivateMutation = (options?: Partial<Options<PostApiCatalogsDisciplinesByIdReactivateData>>): UseMutationOptions<PostApiCatalogsDisciplinesByIdReactivateResponse, PostApiCatalogsDisciplinesByIdReactivateError, Options<PostApiCatalogsDisciplinesByIdReactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsDisciplinesByIdReactivateResponse, PostApiCatalogsDisciplinesByIdReactivateError, Options<PostApiCatalogsDisciplinesByIdReactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsDisciplinesByIdReactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiCatalogsDocumentTypesQueryKey = (options?: Options<GetApiCatalogsDocumentTypesData>) => createQueryKey('getApiCatalogsDocumentTypes', options);
+
+/**
+ * List document type rows
+ */
+export const getApiCatalogsDocumentTypesOptions = (options?: Options<GetApiCatalogsDocumentTypesData>) => queryOptions<GetApiCatalogsDocumentTypesResponse, GetApiCatalogsDocumentTypesError, GetApiCatalogsDocumentTypesResponse, ReturnType<typeof getApiCatalogsDocumentTypesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiCatalogsDocumentTypes({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiCatalogsDocumentTypesQueryKey(options)
+});
+
+/**
+ * Create a document type
+ */
+export const postApiCatalogsDocumentTypesMutation = (options?: Partial<Options<PostApiCatalogsDocumentTypesData>>): UseMutationOptions<PostApiCatalogsDocumentTypesResponse, PostApiCatalogsDocumentTypesError, Options<PostApiCatalogsDocumentTypesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsDocumentTypesResponse, PostApiCatalogsDocumentTypesError, Options<PostApiCatalogsDocumentTypesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsDocumentTypes({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit a document type
+ */
+export const patchApiCatalogsDocumentTypesByIdMutation = (options?: Partial<Options<PatchApiCatalogsDocumentTypesByIdData>>): UseMutationOptions<PatchApiCatalogsDocumentTypesByIdResponse, PatchApiCatalogsDocumentTypesByIdError, Options<PatchApiCatalogsDocumentTypesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiCatalogsDocumentTypesByIdResponse, PatchApiCatalogsDocumentTypesByIdError, Options<PatchApiCatalogsDocumentTypesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiCatalogsDocumentTypesById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate a document type
+ */
+export const postApiCatalogsDocumentTypesByIdDeactivateMutation = (options?: Partial<Options<PostApiCatalogsDocumentTypesByIdDeactivateData>>): UseMutationOptions<PostApiCatalogsDocumentTypesByIdDeactivateResponse, PostApiCatalogsDocumentTypesByIdDeactivateError, Options<PostApiCatalogsDocumentTypesByIdDeactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsDocumentTypesByIdDeactivateResponse, PostApiCatalogsDocumentTypesByIdDeactivateError, Options<PostApiCatalogsDocumentTypesByIdDeactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsDocumentTypesByIdDeactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reactivate a document type
+ */
+export const postApiCatalogsDocumentTypesByIdReactivateMutation = (options?: Partial<Options<PostApiCatalogsDocumentTypesByIdReactivateData>>): UseMutationOptions<PostApiCatalogsDocumentTypesByIdReactivateResponse, PostApiCatalogsDocumentTypesByIdReactivateError, Options<PostApiCatalogsDocumentTypesByIdReactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsDocumentTypesByIdReactivateResponse, PostApiCatalogsDocumentTypesByIdReactivateError, Options<PostApiCatalogsDocumentTypesByIdReactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsDocumentTypesByIdReactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiCatalogsLocationsQueryKey = (options?: Options<GetApiCatalogsLocationsData>) => createQueryKey('getApiCatalogsLocations', options);
+
+/**
+ * List location rows
+ */
+export const getApiCatalogsLocationsOptions = (options?: Options<GetApiCatalogsLocationsData>) => queryOptions<GetApiCatalogsLocationsResponse, GetApiCatalogsLocationsError, GetApiCatalogsLocationsResponse, ReturnType<typeof getApiCatalogsLocationsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiCatalogsLocations({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiCatalogsLocationsQueryKey(options)
+});
+
+/**
+ * Create a location
+ */
+export const postApiCatalogsLocationsMutation = (options?: Partial<Options<PostApiCatalogsLocationsData>>): UseMutationOptions<PostApiCatalogsLocationsResponse, PostApiCatalogsLocationsError, Options<PostApiCatalogsLocationsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsLocationsResponse, PostApiCatalogsLocationsError, Options<PostApiCatalogsLocationsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsLocations({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit a location
+ */
+export const patchApiCatalogsLocationsByIdMutation = (options?: Partial<Options<PatchApiCatalogsLocationsByIdData>>): UseMutationOptions<PatchApiCatalogsLocationsByIdResponse, PatchApiCatalogsLocationsByIdError, Options<PatchApiCatalogsLocationsByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiCatalogsLocationsByIdResponse, PatchApiCatalogsLocationsByIdError, Options<PatchApiCatalogsLocationsByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiCatalogsLocationsById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate a location
+ */
+export const postApiCatalogsLocationsByIdDeactivateMutation = (options?: Partial<Options<PostApiCatalogsLocationsByIdDeactivateData>>): UseMutationOptions<PostApiCatalogsLocationsByIdDeactivateResponse, PostApiCatalogsLocationsByIdDeactivateError, Options<PostApiCatalogsLocationsByIdDeactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsLocationsByIdDeactivateResponse, PostApiCatalogsLocationsByIdDeactivateError, Options<PostApiCatalogsLocationsByIdDeactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsLocationsByIdDeactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reactivate a location
+ */
+export const postApiCatalogsLocationsByIdReactivateMutation = (options?: Partial<Options<PostApiCatalogsLocationsByIdReactivateData>>): UseMutationOptions<PostApiCatalogsLocationsByIdReactivateResponse, PostApiCatalogsLocationsByIdReactivateError, Options<PostApiCatalogsLocationsByIdReactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsLocationsByIdReactivateResponse, PostApiCatalogsLocationsByIdReactivateError, Options<PostApiCatalogsLocationsByIdReactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsLocationsByIdReactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiCatalogsModalitiesQueryKey = (options?: Options<GetApiCatalogsModalitiesData>) => createQueryKey('getApiCatalogsModalities', options);
+
+/**
+ * List modality rows
+ */
+export const getApiCatalogsModalitiesOptions = (options?: Options<GetApiCatalogsModalitiesData>) => queryOptions<GetApiCatalogsModalitiesResponse, GetApiCatalogsModalitiesError, GetApiCatalogsModalitiesResponse, ReturnType<typeof getApiCatalogsModalitiesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiCatalogsModalities({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiCatalogsModalitiesQueryKey(options)
+});
+
+/**
+ * Create a modality
+ */
+export const postApiCatalogsModalitiesMutation = (options?: Partial<Options<PostApiCatalogsModalitiesData>>): UseMutationOptions<PostApiCatalogsModalitiesResponse, PostApiCatalogsModalitiesError, Options<PostApiCatalogsModalitiesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsModalitiesResponse, PostApiCatalogsModalitiesError, Options<PostApiCatalogsModalitiesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsModalities({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit a modality
+ */
+export const patchApiCatalogsModalitiesByIdMutation = (options?: Partial<Options<PatchApiCatalogsModalitiesByIdData>>): UseMutationOptions<PatchApiCatalogsModalitiesByIdResponse, PatchApiCatalogsModalitiesByIdError, Options<PatchApiCatalogsModalitiesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiCatalogsModalitiesByIdResponse, PatchApiCatalogsModalitiesByIdError, Options<PatchApiCatalogsModalitiesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiCatalogsModalitiesById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate a modality
+ */
+export const postApiCatalogsModalitiesByIdDeactivateMutation = (options?: Partial<Options<PostApiCatalogsModalitiesByIdDeactivateData>>): UseMutationOptions<PostApiCatalogsModalitiesByIdDeactivateResponse, PostApiCatalogsModalitiesByIdDeactivateError, Options<PostApiCatalogsModalitiesByIdDeactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsModalitiesByIdDeactivateResponse, PostApiCatalogsModalitiesByIdDeactivateError, Options<PostApiCatalogsModalitiesByIdDeactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsModalitiesByIdDeactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reactivate a modality
+ */
+export const postApiCatalogsModalitiesByIdReactivateMutation = (options?: Partial<Options<PostApiCatalogsModalitiesByIdReactivateData>>): UseMutationOptions<PostApiCatalogsModalitiesByIdReactivateResponse, PostApiCatalogsModalitiesByIdReactivateError, Options<PostApiCatalogsModalitiesByIdReactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsModalitiesByIdReactivateResponse, PostApiCatalogsModalitiesByIdReactivateError, Options<PostApiCatalogsModalitiesByIdReactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsModalitiesByIdReactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiCatalogsTechnicalLevelsQueryKey = (options?: Options<GetApiCatalogsTechnicalLevelsData>) => createQueryKey('getApiCatalogsTechnicalLevels', options);
+
+/**
+ * List technical level rows
+ */
+export const getApiCatalogsTechnicalLevelsOptions = (options?: Options<GetApiCatalogsTechnicalLevelsData>) => queryOptions<GetApiCatalogsTechnicalLevelsResponse, GetApiCatalogsTechnicalLevelsError, GetApiCatalogsTechnicalLevelsResponse, ReturnType<typeof getApiCatalogsTechnicalLevelsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiCatalogsTechnicalLevels({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiCatalogsTechnicalLevelsQueryKey(options)
+});
+
+/**
+ * Create a technical level
+ */
+export const postApiCatalogsTechnicalLevelsMutation = (options?: Partial<Options<PostApiCatalogsTechnicalLevelsData>>): UseMutationOptions<PostApiCatalogsTechnicalLevelsResponse, PostApiCatalogsTechnicalLevelsError, Options<PostApiCatalogsTechnicalLevelsData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsTechnicalLevelsResponse, PostApiCatalogsTechnicalLevelsError, Options<PostApiCatalogsTechnicalLevelsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsTechnicalLevels({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit a technical level
+ */
+export const patchApiCatalogsTechnicalLevelsByIdMutation = (options?: Partial<Options<PatchApiCatalogsTechnicalLevelsByIdData>>): UseMutationOptions<PatchApiCatalogsTechnicalLevelsByIdResponse, PatchApiCatalogsTechnicalLevelsByIdError, Options<PatchApiCatalogsTechnicalLevelsByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiCatalogsTechnicalLevelsByIdResponse, PatchApiCatalogsTechnicalLevelsByIdError, Options<PatchApiCatalogsTechnicalLevelsByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiCatalogsTechnicalLevelsById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate a technical level
+ */
+export const postApiCatalogsTechnicalLevelsByIdDeactivateMutation = (options?: Partial<Options<PostApiCatalogsTechnicalLevelsByIdDeactivateData>>): UseMutationOptions<PostApiCatalogsTechnicalLevelsByIdDeactivateResponse, PostApiCatalogsTechnicalLevelsByIdDeactivateError, Options<PostApiCatalogsTechnicalLevelsByIdDeactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsTechnicalLevelsByIdDeactivateResponse, PostApiCatalogsTechnicalLevelsByIdDeactivateError, Options<PostApiCatalogsTechnicalLevelsByIdDeactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsTechnicalLevelsByIdDeactivate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reactivate a technical level
+ */
+export const postApiCatalogsTechnicalLevelsByIdReactivateMutation = (options?: Partial<Options<PostApiCatalogsTechnicalLevelsByIdReactivateData>>): UseMutationOptions<PostApiCatalogsTechnicalLevelsByIdReactivateResponse, PostApiCatalogsTechnicalLevelsByIdReactivateError, Options<PostApiCatalogsTechnicalLevelsByIdReactivateData>> => {
+    const mutationOptions: UseMutationOptions<PostApiCatalogsTechnicalLevelsByIdReactivateResponse, PostApiCatalogsTechnicalLevelsByIdReactivateError, Options<PostApiCatalogsTechnicalLevelsByIdReactivateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiCatalogsTechnicalLevelsByIdReactivate({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

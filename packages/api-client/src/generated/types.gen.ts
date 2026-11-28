@@ -70,6 +70,120 @@ export type AuditListInput = {
     nextCursor: string | null;
 };
 
+export type CatalogCategory = {
+    active: boolean;
+    ageMax: number | null;
+    ageMin: number | null;
+    id: string;
+    name: string;
+    position: number;
+};
+
+export type CatalogCategoryInput = {
+    active: boolean;
+    ageMax: number | null;
+    ageMin: number | null;
+    id: string;
+    name: string;
+    position: number;
+};
+
+export type CatalogDiscipline = {
+    active: boolean;
+    better: 'lower' | 'higher';
+    id: string;
+    measurement: 'time' | 'distance' | 'height' | 'points';
+    modalityId: string;
+    name: string;
+};
+
+export type CatalogDisciplineInput = {
+    active: boolean;
+    better: 'lower' | 'higher';
+    id: string;
+    measurement: 'time' | 'distance' | 'height' | 'points';
+    modalityId: string;
+    name: string;
+};
+
+export type CatalogDocumentType = {
+    active: boolean;
+    code: string | null;
+    id: string;
+    minorsOnly: boolean;
+    name: string;
+    requirement: 'enrollment' | 'competition' | 'optional';
+    validityMonths: number | null;
+};
+
+export type CatalogDocumentTypeInput = {
+    active: boolean;
+    code: string | null;
+    id: string;
+    minorsOnly: boolean;
+    name: string;
+    requirement: 'enrollment' | 'competition' | 'optional';
+    validityMonths: number | null;
+};
+
+export type CatalogLocation = {
+    active: boolean;
+    address: string | null;
+    id: string;
+    name: string;
+};
+
+export type CatalogLocationInput = {
+    active: boolean;
+    address: string | null;
+    id: string;
+    name: string;
+};
+
+export type CatalogModality = {
+    active: boolean;
+    id: string;
+    name: string;
+    parentId: string | null;
+};
+
+export type CatalogModalityInput = {
+    active: boolean;
+    id: string;
+    name: string;
+    parentId: string | null;
+};
+
+export type CatalogTechnicalLevel = {
+    active: boolean;
+    id: string;
+    name: string;
+    position: number;
+};
+
+export type CatalogTechnicalLevelInput = {
+    active: boolean;
+    id: string;
+    name: string;
+    position: number;
+};
+
+export type ConfirmationRequiredResponse = {
+    error: {
+        affectedAthletes: number;
+        code: string;
+        message: string;
+    };
+};
+
+export type ConfirmationRequiredResponseInput = {
+    error: {
+        affectedAthletes: number;
+        code: string;
+        message: string;
+    };
+};
+
 export type CurrentUser = {
     derived: {
         athleteIds: Array<string>;
@@ -566,6 +680,1175 @@ export type DeleteApiAuthSessionsByIdResponses = {
 };
 
 export type DeleteApiAuthSessionsByIdResponse = DeleteApiAuthSessionsByIdResponses[keyof DeleteApiAuthSessionsByIdResponses];
+
+export type GetApiCatalogsCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/categories';
+};
+
+export type GetApiCatalogsCategoriesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsCategoriesError = GetApiCatalogsCategoriesErrors[keyof GetApiCatalogsCategoriesErrors];
+
+export type GetApiCatalogsCategoriesResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogCategory>;
+};
+
+export type GetApiCatalogsCategoriesResponse = GetApiCatalogsCategoriesResponses[keyof GetApiCatalogsCategoriesResponses];
+
+export type PostApiCatalogsCategoriesData = {
+    body: {
+        ageMax?: number | null;
+        ageMin?: number | null;
+        name: string;
+        position?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/categories';
+};
+
+export type PostApiCatalogsCategoriesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiCatalogsCategoriesError = PostApiCatalogsCategoriesErrors[keyof PostApiCatalogsCategoriesErrors];
+
+export type PostApiCatalogsCategoriesResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogCategory;
+};
+
+export type PostApiCatalogsCategoriesResponse = PostApiCatalogsCategoriesResponses[keyof PostApiCatalogsCategoriesResponses];
+
+export type PatchApiCatalogsCategoriesByIdData = {
+    body: {
+        ageMax?: number | null;
+        ageMin?: number | null;
+        confirm?: boolean;
+        name?: string;
+        position?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/categories/{id}';
+};
+
+export type PatchApiCatalogsCategoriesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ConfirmationRequiredResponse;
+};
+
+export type PatchApiCatalogsCategoriesByIdError = PatchApiCatalogsCategoriesByIdErrors[keyof PatchApiCatalogsCategoriesByIdErrors];
+
+export type PatchApiCatalogsCategoriesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogCategory;
+};
+
+export type PatchApiCatalogsCategoriesByIdResponse = PatchApiCatalogsCategoriesByIdResponses[keyof PatchApiCatalogsCategoriesByIdResponses];
+
+export type PostApiCatalogsCategoriesByIdDeactivateData = {
+    body: {
+        confirm?: boolean;
+    } | null;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/categories/{id}/deactivate';
+};
+
+export type PostApiCatalogsCategoriesByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ConfirmationRequiredResponse;
+};
+
+export type PostApiCatalogsCategoriesByIdDeactivateError = PostApiCatalogsCategoriesByIdDeactivateErrors[keyof PostApiCatalogsCategoriesByIdDeactivateErrors];
+
+export type PostApiCatalogsCategoriesByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogCategory;
+};
+
+export type PostApiCatalogsCategoriesByIdDeactivateResponse = PostApiCatalogsCategoriesByIdDeactivateResponses[keyof PostApiCatalogsCategoriesByIdDeactivateResponses];
+
+export type PostApiCatalogsCategoriesByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/categories/{id}/reactivate';
+};
+
+export type PostApiCatalogsCategoriesByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsCategoriesByIdReactivateError = PostApiCatalogsCategoriesByIdReactivateErrors[keyof PostApiCatalogsCategoriesByIdReactivateErrors];
+
+export type PostApiCatalogsCategoriesByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogCategory;
+};
+
+export type PostApiCatalogsCategoriesByIdReactivateResponse = PostApiCatalogsCategoriesByIdReactivateResponses[keyof PostApiCatalogsCategoriesByIdReactivateResponses];
+
+export type GetApiCatalogsDisciplinesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/disciplines';
+};
+
+export type GetApiCatalogsDisciplinesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsDisciplinesError = GetApiCatalogsDisciplinesErrors[keyof GetApiCatalogsDisciplinesErrors];
+
+export type GetApiCatalogsDisciplinesResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogDiscipline>;
+};
+
+export type GetApiCatalogsDisciplinesResponse = GetApiCatalogsDisciplinesResponses[keyof GetApiCatalogsDisciplinesResponses];
+
+export type PostApiCatalogsDisciplinesData = {
+    body: {
+        better: 'lower' | 'higher';
+        measurement: 'time' | 'distance' | 'height' | 'points';
+        modalityId: string;
+        name: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/disciplines';
+};
+
+export type PostApiCatalogsDisciplinesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiCatalogsDisciplinesError = PostApiCatalogsDisciplinesErrors[keyof PostApiCatalogsDisciplinesErrors];
+
+export type PostApiCatalogsDisciplinesResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogDiscipline;
+};
+
+export type PostApiCatalogsDisciplinesResponse = PostApiCatalogsDisciplinesResponses[keyof PostApiCatalogsDisciplinesResponses];
+
+export type PatchApiCatalogsDisciplinesByIdData = {
+    body: {
+        better?: 'lower' | 'higher';
+        measurement?: 'time' | 'distance' | 'height' | 'points';
+        modalityId?: string;
+        name?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/disciplines/{id}';
+};
+
+export type PatchApiCatalogsDisciplinesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiCatalogsDisciplinesByIdError = PatchApiCatalogsDisciplinesByIdErrors[keyof PatchApiCatalogsDisciplinesByIdErrors];
+
+export type PatchApiCatalogsDisciplinesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogDiscipline;
+};
+
+export type PatchApiCatalogsDisciplinesByIdResponse = PatchApiCatalogsDisciplinesByIdResponses[keyof PatchApiCatalogsDisciplinesByIdResponses];
+
+export type PostApiCatalogsDisciplinesByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/disciplines/{id}/deactivate';
+};
+
+export type PostApiCatalogsDisciplinesByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsDisciplinesByIdDeactivateError = PostApiCatalogsDisciplinesByIdDeactivateErrors[keyof PostApiCatalogsDisciplinesByIdDeactivateErrors];
+
+export type PostApiCatalogsDisciplinesByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogDiscipline;
+};
+
+export type PostApiCatalogsDisciplinesByIdDeactivateResponse = PostApiCatalogsDisciplinesByIdDeactivateResponses[keyof PostApiCatalogsDisciplinesByIdDeactivateResponses];
+
+export type PostApiCatalogsDisciplinesByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/disciplines/{id}/reactivate';
+};
+
+export type PostApiCatalogsDisciplinesByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsDisciplinesByIdReactivateError = PostApiCatalogsDisciplinesByIdReactivateErrors[keyof PostApiCatalogsDisciplinesByIdReactivateErrors];
+
+export type PostApiCatalogsDisciplinesByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogDiscipline;
+};
+
+export type PostApiCatalogsDisciplinesByIdReactivateResponse = PostApiCatalogsDisciplinesByIdReactivateResponses[keyof PostApiCatalogsDisciplinesByIdReactivateResponses];
+
+export type GetApiCatalogsDocumentTypesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/document-types';
+};
+
+export type GetApiCatalogsDocumentTypesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsDocumentTypesError = GetApiCatalogsDocumentTypesErrors[keyof GetApiCatalogsDocumentTypesErrors];
+
+export type GetApiCatalogsDocumentTypesResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogDocumentType>;
+};
+
+export type GetApiCatalogsDocumentTypesResponse = GetApiCatalogsDocumentTypesResponses[keyof GetApiCatalogsDocumentTypesResponses];
+
+export type PostApiCatalogsDocumentTypesData = {
+    body: {
+        minorsOnly?: boolean;
+        name: string;
+        requirement: 'enrollment' | 'competition' | 'optional';
+        validityMonths?: number | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/document-types';
+};
+
+export type PostApiCatalogsDocumentTypesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiCatalogsDocumentTypesError = PostApiCatalogsDocumentTypesErrors[keyof PostApiCatalogsDocumentTypesErrors];
+
+export type PostApiCatalogsDocumentTypesResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogDocumentType;
+};
+
+export type PostApiCatalogsDocumentTypesResponse = PostApiCatalogsDocumentTypesResponses[keyof PostApiCatalogsDocumentTypesResponses];
+
+export type PatchApiCatalogsDocumentTypesByIdData = {
+    body: {
+        minorsOnly?: boolean;
+        name?: string;
+        requirement?: 'enrollment' | 'competition' | 'optional';
+        validityMonths?: number | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/document-types/{id}';
+};
+
+export type PatchApiCatalogsDocumentTypesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiCatalogsDocumentTypesByIdError = PatchApiCatalogsDocumentTypesByIdErrors[keyof PatchApiCatalogsDocumentTypesByIdErrors];
+
+export type PatchApiCatalogsDocumentTypesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogDocumentType;
+};
+
+export type PatchApiCatalogsDocumentTypesByIdResponse = PatchApiCatalogsDocumentTypesByIdResponses[keyof PatchApiCatalogsDocumentTypesByIdResponses];
+
+export type PostApiCatalogsDocumentTypesByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/document-types/{id}/deactivate';
+};
+
+export type PostApiCatalogsDocumentTypesByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsDocumentTypesByIdDeactivateError = PostApiCatalogsDocumentTypesByIdDeactivateErrors[keyof PostApiCatalogsDocumentTypesByIdDeactivateErrors];
+
+export type PostApiCatalogsDocumentTypesByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogDocumentType;
+};
+
+export type PostApiCatalogsDocumentTypesByIdDeactivateResponse = PostApiCatalogsDocumentTypesByIdDeactivateResponses[keyof PostApiCatalogsDocumentTypesByIdDeactivateResponses];
+
+export type PostApiCatalogsDocumentTypesByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/document-types/{id}/reactivate';
+};
+
+export type PostApiCatalogsDocumentTypesByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsDocumentTypesByIdReactivateError = PostApiCatalogsDocumentTypesByIdReactivateErrors[keyof PostApiCatalogsDocumentTypesByIdReactivateErrors];
+
+export type PostApiCatalogsDocumentTypesByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogDocumentType;
+};
+
+export type PostApiCatalogsDocumentTypesByIdReactivateResponse = PostApiCatalogsDocumentTypesByIdReactivateResponses[keyof PostApiCatalogsDocumentTypesByIdReactivateResponses];
+
+export type GetApiCatalogsLocationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/locations';
+};
+
+export type GetApiCatalogsLocationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsLocationsError = GetApiCatalogsLocationsErrors[keyof GetApiCatalogsLocationsErrors];
+
+export type GetApiCatalogsLocationsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogLocation>;
+};
+
+export type GetApiCatalogsLocationsResponse = GetApiCatalogsLocationsResponses[keyof GetApiCatalogsLocationsResponses];
+
+export type PostApiCatalogsLocationsData = {
+    body: {
+        address?: string | null;
+        name: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/locations';
+};
+
+export type PostApiCatalogsLocationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiCatalogsLocationsError = PostApiCatalogsLocationsErrors[keyof PostApiCatalogsLocationsErrors];
+
+export type PostApiCatalogsLocationsResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogLocation;
+};
+
+export type PostApiCatalogsLocationsResponse = PostApiCatalogsLocationsResponses[keyof PostApiCatalogsLocationsResponses];
+
+export type PatchApiCatalogsLocationsByIdData = {
+    body: {
+        address?: string | null;
+        name?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/locations/{id}';
+};
+
+export type PatchApiCatalogsLocationsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiCatalogsLocationsByIdError = PatchApiCatalogsLocationsByIdErrors[keyof PatchApiCatalogsLocationsByIdErrors];
+
+export type PatchApiCatalogsLocationsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogLocation;
+};
+
+export type PatchApiCatalogsLocationsByIdResponse = PatchApiCatalogsLocationsByIdResponses[keyof PatchApiCatalogsLocationsByIdResponses];
+
+export type PostApiCatalogsLocationsByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/locations/{id}/deactivate';
+};
+
+export type PostApiCatalogsLocationsByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsLocationsByIdDeactivateError = PostApiCatalogsLocationsByIdDeactivateErrors[keyof PostApiCatalogsLocationsByIdDeactivateErrors];
+
+export type PostApiCatalogsLocationsByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogLocation;
+};
+
+export type PostApiCatalogsLocationsByIdDeactivateResponse = PostApiCatalogsLocationsByIdDeactivateResponses[keyof PostApiCatalogsLocationsByIdDeactivateResponses];
+
+export type PostApiCatalogsLocationsByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/locations/{id}/reactivate';
+};
+
+export type PostApiCatalogsLocationsByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsLocationsByIdReactivateError = PostApiCatalogsLocationsByIdReactivateErrors[keyof PostApiCatalogsLocationsByIdReactivateErrors];
+
+export type PostApiCatalogsLocationsByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogLocation;
+};
+
+export type PostApiCatalogsLocationsByIdReactivateResponse = PostApiCatalogsLocationsByIdReactivateResponses[keyof PostApiCatalogsLocationsByIdReactivateResponses];
+
+export type GetApiCatalogsModalitiesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/modalities';
+};
+
+export type GetApiCatalogsModalitiesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsModalitiesError = GetApiCatalogsModalitiesErrors[keyof GetApiCatalogsModalitiesErrors];
+
+export type GetApiCatalogsModalitiesResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogModality>;
+};
+
+export type GetApiCatalogsModalitiesResponse = GetApiCatalogsModalitiesResponses[keyof GetApiCatalogsModalitiesResponses];
+
+export type PostApiCatalogsModalitiesData = {
+    body: {
+        name: string;
+        parentId?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/modalities';
+};
+
+export type PostApiCatalogsModalitiesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiCatalogsModalitiesError = PostApiCatalogsModalitiesErrors[keyof PostApiCatalogsModalitiesErrors];
+
+export type PostApiCatalogsModalitiesResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogModality;
+};
+
+export type PostApiCatalogsModalitiesResponse = PostApiCatalogsModalitiesResponses[keyof PostApiCatalogsModalitiesResponses];
+
+export type PatchApiCatalogsModalitiesByIdData = {
+    body: {
+        name?: string;
+        parentId?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/modalities/{id}';
+};
+
+export type PatchApiCatalogsModalitiesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiCatalogsModalitiesByIdError = PatchApiCatalogsModalitiesByIdErrors[keyof PatchApiCatalogsModalitiesByIdErrors];
+
+export type PatchApiCatalogsModalitiesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogModality;
+};
+
+export type PatchApiCatalogsModalitiesByIdResponse = PatchApiCatalogsModalitiesByIdResponses[keyof PatchApiCatalogsModalitiesByIdResponses];
+
+export type PostApiCatalogsModalitiesByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/modalities/{id}/deactivate';
+};
+
+export type PostApiCatalogsModalitiesByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsModalitiesByIdDeactivateError = PostApiCatalogsModalitiesByIdDeactivateErrors[keyof PostApiCatalogsModalitiesByIdDeactivateErrors];
+
+export type PostApiCatalogsModalitiesByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogModality;
+};
+
+export type PostApiCatalogsModalitiesByIdDeactivateResponse = PostApiCatalogsModalitiesByIdDeactivateResponses[keyof PostApiCatalogsModalitiesByIdDeactivateResponses];
+
+export type PostApiCatalogsModalitiesByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/modalities/{id}/reactivate';
+};
+
+export type PostApiCatalogsModalitiesByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsModalitiesByIdReactivateError = PostApiCatalogsModalitiesByIdReactivateErrors[keyof PostApiCatalogsModalitiesByIdReactivateErrors];
+
+export type PostApiCatalogsModalitiesByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogModality;
+};
+
+export type PostApiCatalogsModalitiesByIdReactivateResponse = PostApiCatalogsModalitiesByIdReactivateResponses[keyof PostApiCatalogsModalitiesByIdReactivateResponses];
+
+export type GetApiCatalogsTechnicalLevelsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/technical-levels';
+};
+
+export type GetApiCatalogsTechnicalLevelsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsTechnicalLevelsError = GetApiCatalogsTechnicalLevelsErrors[keyof GetApiCatalogsTechnicalLevelsErrors];
+
+export type GetApiCatalogsTechnicalLevelsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogTechnicalLevel>;
+};
+
+export type GetApiCatalogsTechnicalLevelsResponse = GetApiCatalogsTechnicalLevelsResponses[keyof GetApiCatalogsTechnicalLevelsResponses];
+
+export type PostApiCatalogsTechnicalLevelsData = {
+    body: {
+        name: string;
+        position?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/technical-levels';
+};
+
+export type PostApiCatalogsTechnicalLevelsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiCatalogsTechnicalLevelsError = PostApiCatalogsTechnicalLevelsErrors[keyof PostApiCatalogsTechnicalLevelsErrors];
+
+export type PostApiCatalogsTechnicalLevelsResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogTechnicalLevel;
+};
+
+export type PostApiCatalogsTechnicalLevelsResponse = PostApiCatalogsTechnicalLevelsResponses[keyof PostApiCatalogsTechnicalLevelsResponses];
+
+export type PatchApiCatalogsTechnicalLevelsByIdData = {
+    body: {
+        name?: string;
+        position?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/technical-levels/{id}';
+};
+
+export type PatchApiCatalogsTechnicalLevelsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiCatalogsTechnicalLevelsByIdError = PatchApiCatalogsTechnicalLevelsByIdErrors[keyof PatchApiCatalogsTechnicalLevelsByIdErrors];
+
+export type PatchApiCatalogsTechnicalLevelsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogTechnicalLevel;
+};
+
+export type PatchApiCatalogsTechnicalLevelsByIdResponse = PatchApiCatalogsTechnicalLevelsByIdResponses[keyof PatchApiCatalogsTechnicalLevelsByIdResponses];
+
+export type PostApiCatalogsTechnicalLevelsByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/technical-levels/{id}/deactivate';
+};
+
+export type PostApiCatalogsTechnicalLevelsByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsTechnicalLevelsByIdDeactivateError = PostApiCatalogsTechnicalLevelsByIdDeactivateErrors[keyof PostApiCatalogsTechnicalLevelsByIdDeactivateErrors];
+
+export type PostApiCatalogsTechnicalLevelsByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogTechnicalLevel;
+};
+
+export type PostApiCatalogsTechnicalLevelsByIdDeactivateResponse = PostApiCatalogsTechnicalLevelsByIdDeactivateResponses[keyof PostApiCatalogsTechnicalLevelsByIdDeactivateResponses];
+
+export type PostApiCatalogsTechnicalLevelsByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/technical-levels/{id}/reactivate';
+};
+
+export type PostApiCatalogsTechnicalLevelsByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsTechnicalLevelsByIdReactivateError = PostApiCatalogsTechnicalLevelsByIdReactivateErrors[keyof PostApiCatalogsTechnicalLevelsByIdReactivateErrors];
+
+export type PostApiCatalogsTechnicalLevelsByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogTechnicalLevel;
+};
+
+export type PostApiCatalogsTechnicalLevelsByIdReactivateResponse = PostApiCatalogsTechnicalLevelsByIdReactivateResponses[keyof PostApiCatalogsTechnicalLevelsByIdReactivateResponses];
 
 export type GetApiHealthData = {
     body?: never;

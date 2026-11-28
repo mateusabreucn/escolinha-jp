@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuditLogsData, GetApiAuditLogsErrors, GetApiAuditLogsExportData, GetApiAuditLogsExportErrors, GetApiAuditLogsExportResponses, GetApiAuditLogsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, PatchApiUsersByIdData, PatchApiUsersByIdErrors, PatchApiUsersByIdResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateErrors, PostApiUsersByIdDeactivateResponses, PostApiUsersByIdInviteData, PostApiUsersByIdInviteErrors, PostApiUsersByIdInviteResponses, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateErrors, PostApiUsersByIdReactivateResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiUsersByIdRolesData, PutApiUsersByIdRolesErrors, PutApiUsersByIdRolesResponses } from './types.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdErrors, DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsData, DeleteApiAuthSessionsErrors, DeleteApiAuthSessionsResponses, GetApiAuditLogsData, GetApiAuditLogsErrors, GetApiAuditLogsExportData, GetApiAuditLogsExportErrors, GetApiAuditLogsExportResponses, GetApiAuditLogsResponses, GetApiAuthMeData, GetApiAuthMeErrors, GetApiAuthMeResponses, GetApiAuthSessionsData, GetApiAuthSessionsErrors, GetApiAuthSessionsResponses, GetApiCatalogsCategoriesData, GetApiCatalogsCategoriesErrors, GetApiCatalogsCategoriesResponses, GetApiCatalogsDisciplinesData, GetApiCatalogsDisciplinesErrors, GetApiCatalogsDisciplinesResponses, GetApiCatalogsDocumentTypesData, GetApiCatalogsDocumentTypesErrors, GetApiCatalogsDocumentTypesResponses, GetApiCatalogsLocationsData, GetApiCatalogsLocationsErrors, GetApiCatalogsLocationsResponses, GetApiCatalogsModalitiesData, GetApiCatalogsModalitiesErrors, GetApiCatalogsModalitiesResponses, GetApiCatalogsTechnicalLevelsData, GetApiCatalogsTechnicalLevelsErrors, GetApiCatalogsTechnicalLevelsResponses, GetApiHealthData, GetApiHealthErrors, GetApiHealthResponses, GetApiUsersData, GetApiUsersErrors, GetApiUsersResponses, PatchApiCatalogsCategoriesByIdData, PatchApiCatalogsCategoriesByIdErrors, PatchApiCatalogsCategoriesByIdResponses, PatchApiCatalogsDisciplinesByIdData, PatchApiCatalogsDisciplinesByIdErrors, PatchApiCatalogsDisciplinesByIdResponses, PatchApiCatalogsDocumentTypesByIdData, PatchApiCatalogsDocumentTypesByIdErrors, PatchApiCatalogsDocumentTypesByIdResponses, PatchApiCatalogsLocationsByIdData, PatchApiCatalogsLocationsByIdErrors, PatchApiCatalogsLocationsByIdResponses, PatchApiCatalogsModalitiesByIdData, PatchApiCatalogsModalitiesByIdErrors, PatchApiCatalogsModalitiesByIdResponses, PatchApiCatalogsTechnicalLevelsByIdData, PatchApiCatalogsTechnicalLevelsByIdErrors, PatchApiCatalogsTechnicalLevelsByIdResponses, PatchApiUsersByIdData, PatchApiUsersByIdErrors, PatchApiUsersByIdResponses, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptErrors, PostApiAuthInviteAcceptResponses, PostApiAuthLoginData, PostApiAuthLoginErrors, PostApiAuthLoginResponses, PostApiAuthLogoutData, PostApiAuthLogoutErrors, PostApiAuthLogoutResponses, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotErrors, PostApiAuthPasswordForgotResponses, PostApiAuthPasswordResetData, PostApiAuthPasswordResetErrors, PostApiAuthPasswordResetResponses, PostApiCatalogsCategoriesByIdDeactivateData, PostApiCatalogsCategoriesByIdDeactivateErrors, PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdReactivateData, PostApiCatalogsCategoriesByIdReactivateErrors, PostApiCatalogsCategoriesByIdReactivateResponses, PostApiCatalogsCategoriesData, PostApiCatalogsCategoriesErrors, PostApiCatalogsCategoriesResponses, PostApiCatalogsDisciplinesByIdDeactivateData, PostApiCatalogsDisciplinesByIdDeactivateErrors, PostApiCatalogsDisciplinesByIdDeactivateResponses, PostApiCatalogsDisciplinesByIdReactivateData, PostApiCatalogsDisciplinesByIdReactivateErrors, PostApiCatalogsDisciplinesByIdReactivateResponses, PostApiCatalogsDisciplinesData, PostApiCatalogsDisciplinesErrors, PostApiCatalogsDisciplinesResponses, PostApiCatalogsDocumentTypesByIdDeactivateData, PostApiCatalogsDocumentTypesByIdDeactivateErrors, PostApiCatalogsDocumentTypesByIdDeactivateResponses, PostApiCatalogsDocumentTypesByIdReactivateData, PostApiCatalogsDocumentTypesByIdReactivateErrors, PostApiCatalogsDocumentTypesByIdReactivateResponses, PostApiCatalogsDocumentTypesData, PostApiCatalogsDocumentTypesErrors, PostApiCatalogsDocumentTypesResponses, PostApiCatalogsLocationsByIdDeactivateData, PostApiCatalogsLocationsByIdDeactivateErrors, PostApiCatalogsLocationsByIdDeactivateResponses, PostApiCatalogsLocationsByIdReactivateData, PostApiCatalogsLocationsByIdReactivateErrors, PostApiCatalogsLocationsByIdReactivateResponses, PostApiCatalogsLocationsData, PostApiCatalogsLocationsErrors, PostApiCatalogsLocationsResponses, PostApiCatalogsModalitiesByIdDeactivateData, PostApiCatalogsModalitiesByIdDeactivateErrors, PostApiCatalogsModalitiesByIdDeactivateResponses, PostApiCatalogsModalitiesByIdReactivateData, PostApiCatalogsModalitiesByIdReactivateErrors, PostApiCatalogsModalitiesByIdReactivateResponses, PostApiCatalogsModalitiesData, PostApiCatalogsModalitiesErrors, PostApiCatalogsModalitiesResponses, PostApiCatalogsTechnicalLevelsByIdDeactivateData, PostApiCatalogsTechnicalLevelsByIdDeactivateErrors, PostApiCatalogsTechnicalLevelsByIdDeactivateResponses, PostApiCatalogsTechnicalLevelsByIdReactivateData, PostApiCatalogsTechnicalLevelsByIdReactivateErrors, PostApiCatalogsTechnicalLevelsByIdReactivateResponses, PostApiCatalogsTechnicalLevelsData, PostApiCatalogsTechnicalLevelsErrors, PostApiCatalogsTechnicalLevelsResponses, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateErrors, PostApiUsersByIdDeactivateResponses, PostApiUsersByIdInviteData, PostApiUsersByIdInviteErrors, PostApiUsersByIdInviteResponses, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateErrors, PostApiUsersByIdReactivateResponses, PostApiUsersData, PostApiUsersErrors, PostApiUsersResponses, PutApiUsersByIdRolesData, PutApiUsersByIdRolesErrors, PutApiUsersByIdRolesResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -100,6 +100,247 @@ export const getApiAuthSessions = <ThrowOnError extends boolean = false>(options
  * Revoke one own session
  */
 export const deleteApiAuthSessionsById = <ThrowOnError extends boolean = false>(options: Options<DeleteApiAuthSessionsByIdData, ThrowOnError>): RequestResult<DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsByIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiAuthSessionsByIdResponses, DeleteApiAuthSessionsByIdErrors, ThrowOnError>({ url: '/api/auth/sessions/{id}', ...options });
+
+/**
+ * List category rows
+ */
+export const getApiCatalogsCategories = <ThrowOnError extends boolean = false>(options?: Options<GetApiCatalogsCategoriesData, ThrowOnError>): RequestResult<GetApiCatalogsCategoriesResponses, GetApiCatalogsCategoriesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiCatalogsCategoriesResponses, GetApiCatalogsCategoriesErrors, ThrowOnError>({ url: '/api/catalogs/categories', ...options });
+
+/**
+ * Create a category
+ */
+export const postApiCatalogsCategories = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsCategoriesData, ThrowOnError>): RequestResult<PostApiCatalogsCategoriesResponses, PostApiCatalogsCategoriesErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsCategoriesResponses, PostApiCatalogsCategoriesErrors, ThrowOnError>({
+    url: '/api/catalogs/categories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit a category
+ */
+export const patchApiCatalogsCategoriesById = <ThrowOnError extends boolean = false>(options: Options<PatchApiCatalogsCategoriesByIdData, ThrowOnError>): RequestResult<PatchApiCatalogsCategoriesByIdResponses, PatchApiCatalogsCategoriesByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiCatalogsCategoriesByIdResponses, PatchApiCatalogsCategoriesByIdErrors, ThrowOnError>({
+    url: '/api/catalogs/categories/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a category
+ */
+export const postApiCatalogsCategoriesByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsCategoriesByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsCategoriesByIdDeactivateResponses, PostApiCatalogsCategoriesByIdDeactivateErrors, ThrowOnError>({
+    url: '/api/catalogs/categories/{id}/deactivate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reactivate a category
+ */
+export const postApiCatalogsCategoriesByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsCategoriesByIdReactivateData, ThrowOnError>): RequestResult<PostApiCatalogsCategoriesByIdReactivateResponses, PostApiCatalogsCategoriesByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsCategoriesByIdReactivateResponses, PostApiCatalogsCategoriesByIdReactivateErrors, ThrowOnError>({ url: '/api/catalogs/categories/{id}/reactivate', ...options });
+
+/**
+ * List discipline rows
+ */
+export const getApiCatalogsDisciplines = <ThrowOnError extends boolean = false>(options?: Options<GetApiCatalogsDisciplinesData, ThrowOnError>): RequestResult<GetApiCatalogsDisciplinesResponses, GetApiCatalogsDisciplinesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiCatalogsDisciplinesResponses, GetApiCatalogsDisciplinesErrors, ThrowOnError>({ url: '/api/catalogs/disciplines', ...options });
+
+/**
+ * Create a discipline
+ */
+export const postApiCatalogsDisciplines = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsDisciplinesData, ThrowOnError>): RequestResult<PostApiCatalogsDisciplinesResponses, PostApiCatalogsDisciplinesErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsDisciplinesResponses, PostApiCatalogsDisciplinesErrors, ThrowOnError>({
+    url: '/api/catalogs/disciplines',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit a discipline
+ */
+export const patchApiCatalogsDisciplinesById = <ThrowOnError extends boolean = false>(options: Options<PatchApiCatalogsDisciplinesByIdData, ThrowOnError>): RequestResult<PatchApiCatalogsDisciplinesByIdResponses, PatchApiCatalogsDisciplinesByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiCatalogsDisciplinesByIdResponses, PatchApiCatalogsDisciplinesByIdErrors, ThrowOnError>({
+    url: '/api/catalogs/disciplines/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a discipline
+ */
+export const postApiCatalogsDisciplinesByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsDisciplinesByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsDisciplinesByIdDeactivateResponses, PostApiCatalogsDisciplinesByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsDisciplinesByIdDeactivateResponses, PostApiCatalogsDisciplinesByIdDeactivateErrors, ThrowOnError>({ url: '/api/catalogs/disciplines/{id}/deactivate', ...options });
+
+/**
+ * Reactivate a discipline
+ */
+export const postApiCatalogsDisciplinesByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsDisciplinesByIdReactivateData, ThrowOnError>): RequestResult<PostApiCatalogsDisciplinesByIdReactivateResponses, PostApiCatalogsDisciplinesByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsDisciplinesByIdReactivateResponses, PostApiCatalogsDisciplinesByIdReactivateErrors, ThrowOnError>({ url: '/api/catalogs/disciplines/{id}/reactivate', ...options });
+
+/**
+ * List document type rows
+ */
+export const getApiCatalogsDocumentTypes = <ThrowOnError extends boolean = false>(options?: Options<GetApiCatalogsDocumentTypesData, ThrowOnError>): RequestResult<GetApiCatalogsDocumentTypesResponses, GetApiCatalogsDocumentTypesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiCatalogsDocumentTypesResponses, GetApiCatalogsDocumentTypesErrors, ThrowOnError>({ url: '/api/catalogs/document-types', ...options });
+
+/**
+ * Create a document type
+ */
+export const postApiCatalogsDocumentTypes = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsDocumentTypesData, ThrowOnError>): RequestResult<PostApiCatalogsDocumentTypesResponses, PostApiCatalogsDocumentTypesErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsDocumentTypesResponses, PostApiCatalogsDocumentTypesErrors, ThrowOnError>({
+    url: '/api/catalogs/document-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit a document type
+ */
+export const patchApiCatalogsDocumentTypesById = <ThrowOnError extends boolean = false>(options: Options<PatchApiCatalogsDocumentTypesByIdData, ThrowOnError>): RequestResult<PatchApiCatalogsDocumentTypesByIdResponses, PatchApiCatalogsDocumentTypesByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiCatalogsDocumentTypesByIdResponses, PatchApiCatalogsDocumentTypesByIdErrors, ThrowOnError>({
+    url: '/api/catalogs/document-types/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a document type
+ */
+export const postApiCatalogsDocumentTypesByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsDocumentTypesByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsDocumentTypesByIdDeactivateResponses, PostApiCatalogsDocumentTypesByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsDocumentTypesByIdDeactivateResponses, PostApiCatalogsDocumentTypesByIdDeactivateErrors, ThrowOnError>({ url: '/api/catalogs/document-types/{id}/deactivate', ...options });
+
+/**
+ * Reactivate a document type
+ */
+export const postApiCatalogsDocumentTypesByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsDocumentTypesByIdReactivateData, ThrowOnError>): RequestResult<PostApiCatalogsDocumentTypesByIdReactivateResponses, PostApiCatalogsDocumentTypesByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsDocumentTypesByIdReactivateResponses, PostApiCatalogsDocumentTypesByIdReactivateErrors, ThrowOnError>({ url: '/api/catalogs/document-types/{id}/reactivate', ...options });
+
+/**
+ * List location rows
+ */
+export const getApiCatalogsLocations = <ThrowOnError extends boolean = false>(options?: Options<GetApiCatalogsLocationsData, ThrowOnError>): RequestResult<GetApiCatalogsLocationsResponses, GetApiCatalogsLocationsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiCatalogsLocationsResponses, GetApiCatalogsLocationsErrors, ThrowOnError>({ url: '/api/catalogs/locations', ...options });
+
+/**
+ * Create a location
+ */
+export const postApiCatalogsLocations = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsLocationsData, ThrowOnError>): RequestResult<PostApiCatalogsLocationsResponses, PostApiCatalogsLocationsErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsLocationsResponses, PostApiCatalogsLocationsErrors, ThrowOnError>({
+    url: '/api/catalogs/locations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit a location
+ */
+export const patchApiCatalogsLocationsById = <ThrowOnError extends boolean = false>(options: Options<PatchApiCatalogsLocationsByIdData, ThrowOnError>): RequestResult<PatchApiCatalogsLocationsByIdResponses, PatchApiCatalogsLocationsByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiCatalogsLocationsByIdResponses, PatchApiCatalogsLocationsByIdErrors, ThrowOnError>({
+    url: '/api/catalogs/locations/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a location
+ */
+export const postApiCatalogsLocationsByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsLocationsByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsLocationsByIdDeactivateResponses, PostApiCatalogsLocationsByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsLocationsByIdDeactivateResponses, PostApiCatalogsLocationsByIdDeactivateErrors, ThrowOnError>({ url: '/api/catalogs/locations/{id}/deactivate', ...options });
+
+/**
+ * Reactivate a location
+ */
+export const postApiCatalogsLocationsByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsLocationsByIdReactivateData, ThrowOnError>): RequestResult<PostApiCatalogsLocationsByIdReactivateResponses, PostApiCatalogsLocationsByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsLocationsByIdReactivateResponses, PostApiCatalogsLocationsByIdReactivateErrors, ThrowOnError>({ url: '/api/catalogs/locations/{id}/reactivate', ...options });
+
+/**
+ * List modality rows
+ */
+export const getApiCatalogsModalities = <ThrowOnError extends boolean = false>(options?: Options<GetApiCatalogsModalitiesData, ThrowOnError>): RequestResult<GetApiCatalogsModalitiesResponses, GetApiCatalogsModalitiesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiCatalogsModalitiesResponses, GetApiCatalogsModalitiesErrors, ThrowOnError>({ url: '/api/catalogs/modalities', ...options });
+
+/**
+ * Create a modality
+ */
+export const postApiCatalogsModalities = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsModalitiesData, ThrowOnError>): RequestResult<PostApiCatalogsModalitiesResponses, PostApiCatalogsModalitiesErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsModalitiesResponses, PostApiCatalogsModalitiesErrors, ThrowOnError>({
+    url: '/api/catalogs/modalities',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit a modality
+ */
+export const patchApiCatalogsModalitiesById = <ThrowOnError extends boolean = false>(options: Options<PatchApiCatalogsModalitiesByIdData, ThrowOnError>): RequestResult<PatchApiCatalogsModalitiesByIdResponses, PatchApiCatalogsModalitiesByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiCatalogsModalitiesByIdResponses, PatchApiCatalogsModalitiesByIdErrors, ThrowOnError>({
+    url: '/api/catalogs/modalities/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a modality
+ */
+export const postApiCatalogsModalitiesByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsModalitiesByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsModalitiesByIdDeactivateResponses, PostApiCatalogsModalitiesByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsModalitiesByIdDeactivateResponses, PostApiCatalogsModalitiesByIdDeactivateErrors, ThrowOnError>({ url: '/api/catalogs/modalities/{id}/deactivate', ...options });
+
+/**
+ * Reactivate a modality
+ */
+export const postApiCatalogsModalitiesByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsModalitiesByIdReactivateData, ThrowOnError>): RequestResult<PostApiCatalogsModalitiesByIdReactivateResponses, PostApiCatalogsModalitiesByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsModalitiesByIdReactivateResponses, PostApiCatalogsModalitiesByIdReactivateErrors, ThrowOnError>({ url: '/api/catalogs/modalities/{id}/reactivate', ...options });
+
+/**
+ * List technical level rows
+ */
+export const getApiCatalogsTechnicalLevels = <ThrowOnError extends boolean = false>(options?: Options<GetApiCatalogsTechnicalLevelsData, ThrowOnError>): RequestResult<GetApiCatalogsTechnicalLevelsResponses, GetApiCatalogsTechnicalLevelsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiCatalogsTechnicalLevelsResponses, GetApiCatalogsTechnicalLevelsErrors, ThrowOnError>({ url: '/api/catalogs/technical-levels', ...options });
+
+/**
+ * Create a technical level
+ */
+export const postApiCatalogsTechnicalLevels = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsTechnicalLevelsData, ThrowOnError>): RequestResult<PostApiCatalogsTechnicalLevelsResponses, PostApiCatalogsTechnicalLevelsErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsTechnicalLevelsResponses, PostApiCatalogsTechnicalLevelsErrors, ThrowOnError>({
+    url: '/api/catalogs/technical-levels',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit a technical level
+ */
+export const patchApiCatalogsTechnicalLevelsById = <ThrowOnError extends boolean = false>(options: Options<PatchApiCatalogsTechnicalLevelsByIdData, ThrowOnError>): RequestResult<PatchApiCatalogsTechnicalLevelsByIdResponses, PatchApiCatalogsTechnicalLevelsByIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiCatalogsTechnicalLevelsByIdResponses, PatchApiCatalogsTechnicalLevelsByIdErrors, ThrowOnError>({
+    url: '/api/catalogs/technical-levels/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate a technical level
+ */
+export const postApiCatalogsTechnicalLevelsByIdDeactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsTechnicalLevelsByIdDeactivateData, ThrowOnError>): RequestResult<PostApiCatalogsTechnicalLevelsByIdDeactivateResponses, PostApiCatalogsTechnicalLevelsByIdDeactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsTechnicalLevelsByIdDeactivateResponses, PostApiCatalogsTechnicalLevelsByIdDeactivateErrors, ThrowOnError>({ url: '/api/catalogs/technical-levels/{id}/deactivate', ...options });
+
+/**
+ * Reactivate a technical level
+ */
+export const postApiCatalogsTechnicalLevelsByIdReactivate = <ThrowOnError extends boolean = false>(options: Options<PostApiCatalogsTechnicalLevelsByIdReactivateData, ThrowOnError>): RequestResult<PostApiCatalogsTechnicalLevelsByIdReactivateResponses, PostApiCatalogsTechnicalLevelsByIdReactivateErrors, ThrowOnError> => (options.client ?? client).post<PostApiCatalogsTechnicalLevelsByIdReactivateResponses, PostApiCatalogsTechnicalLevelsByIdReactivateErrors, ThrowOnError>({ url: '/api/catalogs/technical-levels/{id}/reactivate', ...options });
 
 /**
  * Liveness and database check
