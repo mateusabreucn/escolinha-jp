@@ -89,6 +89,7 @@ Made for M4 (tech lead's calls, reviewable by Mateus; the ones marked ★ need h
 | M4-D19  | Health fields (blood type, allergies, medical notes) and every socioeconomic field are `sensitiveFields` in every audit call, including edits of the enrollment snapshot (field paths only). |
 | M4-D20  | Requesting a document resubmission queues a `document_resubmission` email (pt-BR, document type name and a link to the panel; never the file or the reviewer's note) to the athlete's login and each linked guardian's login. |
 | M4-D21  | Enrollment files in the schema (DBML v0.6). `files` gets `kind` (`file_kind`: `enrollment_document`, `athlete_document`, `athlete_photo`, `site_image`; NOT NULL). A new table `enrollment_files` (`enrollment_id`, `file_id` unique, `document_type_id`, `created_at`) links each file uploaded with a public enrollment to its enrollment and document type. **Download permission is derived from the link tables** (`enrollment_files`, `athlete_documents`, `people.photo_file_id`), never from `kind`, which is only a consistency label. On approval each file becomes version 1 in `athlete_documents`, with `athlete_documents.enrollment_id` recording where it came from; the `enrollment_files` row stays. No foreign key cascades. The 6-files-per-enrollment limit lives in the API (DEV-124), not in the database. Answers the conflict between M4-D3 and DBML v0.5. |
+| M4-D22 | Amends M4-D9 (Mateus's decision, 2026-11-28). A person matched by CPF who has no login is invited only when the form's email equals their stored `contact_email` (compared trimmed and lower-cased). If it differs, or no contact email is stored, the login outcome is `email_unverified`: the approval goes ahead, no user and no invite are created for that person, and management invites them later through the guardian invite route (M4-12). It is not a blocking problem. People created from the form keep the M4-D9 behaviour. This stops a stranger's email from becoming the login of a person who already exists. |
 
 ## 4. Users, screens and permissions
 
@@ -170,7 +171,7 @@ range edits need `confirm: true` (409 `confirmation_required` with the affected 
 | `PATCH /enrollments/:id` | Management | Replace the snapshot (`pending`, `in_review`) |
 | `POST /enrollments/:id/start-review` | Management | `pending` → `in_review` |
 | `POST /enrollments/:id/reject` | Management | Reason required |
-| `GET /enrollments/:id/approval-preview` | Management | Matches, differences, login outcomes, blocking problems |
+| `GET /enrollments/:id/approval-preview` | Management | Matches, differences, login outcomes (incl. `email_unverified`, M4-D22), blocking problems |
 | `POST /enrollments/:id/approve` | Management | The approval transaction (M4-7) |
 
 **Athletes and guardians** (`athletes` module): `GET /athletes`; `GET` / `PATCH /athletes/:id`;
