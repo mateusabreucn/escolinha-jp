@@ -52,6 +52,578 @@
         ],
         "type": "object"
       },
+      "ApprovalPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "athlete": {
+            "additionalProperties": false,
+            "properties": {
+              "differences": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "formValue": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "storedValue": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "formValue",
+                    "storedValue"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "login": {
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "will_invite",
+                      "has_login",
+                      "no_email",
+                      "email_conflict"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "email"
+                ],
+                "type": "object"
+              },
+              "match": {
+                "enum": [
+                  "new",
+                  "existing"
+                ],
+                "type": "string"
+              },
+              "minor": {
+                "type": "boolean"
+              },
+              "personId": {
+                "format": "uuid",
+                "nullable": true,
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "fullName",
+              "match",
+              "personId",
+              "differences",
+              "login",
+              "minor"
+            ],
+            "type": "object"
+          },
+          "blockingProblems": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "enum": [
+                    "already_athlete",
+                    "minor_without_guardian",
+                    "email_conflict"
+                  ],
+                  "type": "string"
+                },
+                "guardianIndex": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "nullable": true,
+                  "type": "integer"
+                },
+                "message": {
+                  "description": "pt-BR message the panel can show as is",
+                  "type": "string"
+                },
+                "subject": {
+                  "enum": [
+                    "athlete",
+                    "guardian"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message",
+                "subject",
+                "guardianIndex"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "documentTypeId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "documentTypeName": {
+                  "type": "string"
+                },
+                "fileId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "version": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "fileId",
+                "documentTypeId",
+                "documentTypeName",
+                "version"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "enrollmentId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "guardians": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "differences": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "formValue": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "storedValue": {
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "formValue",
+                      "storedValue"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "isPrimary": {
+                  "type": "boolean"
+                },
+                "login": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "will_invite",
+                        "has_login",
+                        "no_email",
+                        "email_conflict"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "email"
+                  ],
+                  "type": "object"
+                },
+                "match": {
+                  "enum": [
+                    "new",
+                    "existing"
+                  ],
+                  "type": "string"
+                },
+                "personId": {
+                  "format": "uuid",
+                  "nullable": true,
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "relationship": {
+                  "enum": [
+                    "mother",
+                    "father",
+                    "grandparent",
+                    "uncle_aunt",
+                    "sibling",
+                    "legal_guardian",
+                    "other"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fullName",
+                "match",
+                "personId",
+                "differences",
+                "login",
+                "relationship",
+                "isPrimary"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "modalities": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "enrollmentId",
+          "athlete",
+          "guardians",
+          "modalities",
+          "documents",
+          "blockingProblems"
+        ],
+        "type": "object"
+      },
+      "ApprovalPreviewInput": {
+        "properties": {
+          "athlete": {
+            "properties": {
+              "differences": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "formValue": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "storedValue": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "formValue",
+                    "storedValue"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "fullName": {
+                "type": "string"
+              },
+              "login": {
+                "properties": {
+                  "email": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "will_invite",
+                      "has_login",
+                      "no_email",
+                      "email_conflict"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "email"
+                ],
+                "type": "object"
+              },
+              "match": {
+                "enum": [
+                  "new",
+                  "existing"
+                ],
+                "type": "string"
+              },
+              "minor": {
+                "type": "boolean"
+              },
+              "personId": {
+                "format": "uuid",
+                "nullable": true,
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "fullName",
+              "match",
+              "personId",
+              "differences",
+              "login",
+              "minor"
+            ],
+            "type": "object"
+          },
+          "blockingProblems": {
+            "items": {
+              "properties": {
+                "code": {
+                  "enum": [
+                    "already_athlete",
+                    "minor_without_guardian",
+                    "email_conflict"
+                  ],
+                  "type": "string"
+                },
+                "guardianIndex": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "nullable": true,
+                  "type": "integer"
+                },
+                "message": {
+                  "description": "pt-BR message the panel can show as is",
+                  "type": "string"
+                },
+                "subject": {
+                  "enum": [
+                    "athlete",
+                    "guardian"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message",
+                "subject",
+                "guardianIndex"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "properties": {
+                "documentTypeId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "documentTypeName": {
+                  "type": "string"
+                },
+                "fileId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "version": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "fileId",
+                "documentTypeId",
+                "documentTypeName",
+                "version"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "enrollmentId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "guardians": {
+            "items": {
+              "properties": {
+                "differences": {
+                  "items": {
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "formValue": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "storedValue": {
+                        "nullable": true,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "formValue",
+                      "storedValue"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "isPrimary": {
+                  "type": "boolean"
+                },
+                "login": {
+                  "properties": {
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "will_invite",
+                        "has_login",
+                        "no_email",
+                        "email_conflict"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "email"
+                  ],
+                  "type": "object"
+                },
+                "match": {
+                  "enum": [
+                    "new",
+                    "existing"
+                  ],
+                  "type": "string"
+                },
+                "personId": {
+                  "format": "uuid",
+                  "nullable": true,
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "relationship": {
+                  "enum": [
+                    "mother",
+                    "father",
+                    "grandparent",
+                    "uncle_aunt",
+                    "sibling",
+                    "legal_guardian",
+                    "other"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fullName",
+                "match",
+                "personId",
+                "differences",
+                "login",
+                "relationship",
+                "isPrimary"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "modalities": {
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "enrollmentId",
+          "athlete",
+          "guardians",
+          "modalities",
+          "documents",
+          "blockingProblems"
+        ],
+        "type": "object"
+      },
       "AuditEntry": {
         "additionalProperties": false,
         "properties": {
@@ -1092,6 +1664,53 @@
           "derived",
           "derivedRoles",
           "actingFor"
+        ],
+        "type": "object"
+      },
+      "EnrollmentApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "enrollment": {
+            "$ref": "#/components/schemas/EnrollmentDetail"
+          },
+          "registrationNumber": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "athleteId",
+          "registrationNumber",
+          "enrollment"
+        ],
+        "type": "object"
+      },
+      "EnrollmentApprovalInput": {
+        "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "enrollment": {
+            "$ref": "#/components/schemas/EnrollmentDetailInput"
+          },
+          "registrationNumber": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "athleteId",
+          "registrationNumber",
+          "enrollment"
         ],
         "type": "object"
       },
@@ -6002,6 +6621,170 @@
           }
         },
         "summary": "Replace the snapshot of an open enrollment",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/enrollments/{id}/approval-preview": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalPreview"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Preview what approving an open enrollment would create, link and invite",
+        "tags": [
+          "enrollments"
+        ]
+      }
+    },
+    "/api/enrollments/{id}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentApproval"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Approve an open enrollment: create the athlete, link guardians, invite logins",
         "tags": [
           "enrollments"
         ]
