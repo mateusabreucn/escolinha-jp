@@ -26,7 +26,7 @@ export type ApprovalPreview = {
         fullName: string;
         login: {
             email: string | null;
-            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict';
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
         };
         match: 'new' | 'existing';
         minor: boolean;
@@ -58,7 +58,7 @@ export type ApprovalPreview = {
         isPrimary: boolean;
         login: {
             email: string | null;
-            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict';
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
         };
         match: 'new' | 'existing';
         personId: string | null;
@@ -80,7 +80,7 @@ export type ApprovalPreviewInput = {
         fullName: string;
         login: {
             email: string | null;
-            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict';
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
         };
         match: 'new' | 'existing';
         minor: boolean;
@@ -112,7 +112,7 @@ export type ApprovalPreviewInput = {
         isPrimary: boolean;
         login: {
             email: string | null;
-            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict';
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
         };
         match: 'new' | 'existing';
         personId: string | null;

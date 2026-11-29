@@ -98,7 +98,8 @@
                       "will_invite",
                       "has_login",
                       "no_email",
-                      "email_conflict"
+                      "email_conflict",
+                      "email_unverified"
                     ],
                     "type": "string"
                   }
@@ -261,7 +262,8 @@
                         "will_invite",
                         "has_login",
                         "no_email",
-                        "email_conflict"
+                        "email_conflict",
+                        "email_unverified"
                       ],
                       "type": "string"
                     }
@@ -385,7 +387,8 @@
                       "will_invite",
                       "has_login",
                       "no_email",
-                      "email_conflict"
+                      "email_conflict",
+                      "email_unverified"
                     ],
                     "type": "string"
                   }
@@ -543,7 +546,8 @@
                         "will_invite",
                         "has_login",
                         "no_email",
-                        "email_conflict"
+                        "email_conflict",
+                        "email_unverified"
                       ],
                       "type": "string"
                     }
