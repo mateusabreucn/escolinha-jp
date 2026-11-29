@@ -1,0 +1,131 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { adminUser, mockSession } from '@/test/api-mocks';
+import { renderRoutes } from '@/test/render-routes';
+import { ID, mockCatalog, mockWrite, modality } from './test-helpers';
+
+const running = modality(ID.a, 'Corrida', null);
+const sprint = modality(ID.b, 'Velocidade', ID.a);
+const field = modality(ID.c, 'Campo', null);
+const hurdlesOld = modality(ID.d, 'Obstáculos', ID.a, false);
+
+function item(name: string) {
+  return screen.findByRole('listitem', { name });
+}
+
+describe('/configuracoes/modalidades', () => {
+  it('shows modalities as a two-level tree, children inside their parent', async () => {
+    mockSession(adminUser);
+    mockCatalog('modalities', () => [running, sprint, field, hurdlesOld]);
+    renderRoutes('/configuracoes/modalidades');
+    expect(await screen.findByRole('heading', { name: 'Modalidades' })).toBeVisible();
+    const parent = await item('Corrida');
+    expect(within(parent).getByRole('listitem', { name: 'Velocidade' })).toBeVisible();
+    expect(within(await item('Campo')).queryByRole('listitem')).not.toBeInTheDocument();
+    expect(within(parent).queryByRole('listitem', { name: 'Obstáculos' })).not.toBeInTheDocument();
+  });
+
+  it('shows inactive children under "Mostrar inativos"', async () => {
+    mockSession(adminUser);
+    mockCatalog('modalities', () => [running, sprint, hurdlesOld]);
+    renderRoutes('/configuracoes/modalidades');
+    await item('Corrida');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar inativos' }));
+    const child = await within(await item('Corrida')).findByRole('listitem', {
+      name: 'Obstáculos',
+    });
+    expect(within(child).getByText('Inativo')).toBeVisible();
+  });
+
+  it('shows the empty state', async () => {
+    mockSession(adminUser);
+    mockCatalog('modalities', () => []);
+    renderRoutes('/configuracoes/modalidades');
+    expect(await screen.findByText('Nenhuma modalidade cadastrada.')).toBeVisible();
+  });
+
+  it('creates a sub-modality under a chosen main modality', async () => {
+    mockSession(adminUser);
+    let rows = [running, field];
+    mockCatalog('modalities', () => rows);
+    const calls = mockWrite('post', 'modalities', (call) => {
+      const body = call.body as { name: string; parentId: string };
+      const created = modality(ID.e, body.name, body.parentId);
+      rows = [...rows, created];
+      return { status: 201, body: created };
+    });
+    renderRoutes('/configuracoes/modalidades');
+    await item('Corrida');
+    await userEvent.click(screen.getByRole('button', { name: 'Nova modalidade' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova modalidade' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Meio-fundo');
+    const parent = within(dialog).getByLabelText('Modalidade principal');
+    // Only active main modalities are offered, by name, and "none" means a main modality.
+    expect(
+      within(parent)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Nenhuma (é uma modalidade principal)', 'Campo', 'Corrida']);
+    await userEvent.selectOptions(parent, 'Corrida');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(await item('Corrida')).findByRole('listitem', { name: 'Meio-fundo' }),
+    ).toBeVisible();
+    expect(calls[0]?.body).toEqual({ name: 'Meio-fundo', parentId: ID.a });
+  });
+
+  it('creates a main modality when no parent is chosen', async () => {
+    mockSession(adminUser);
+    mockCatalog('modalities', () => [running]);
+    const calls = mockWrite('post', 'modalities', {
+      status: 201,
+      body: modality(ID.e, 'Marcha', null),
+    });
+    renderRoutes('/configuracoes/modalidades');
+    await item('Corrida');
+    await userEvent.click(screen.getByRole('button', { name: 'Nova modalidade' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova modalidade' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Marcha');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await screen.findByRole('listitem', { name: 'Corrida' });
+    expect(calls[0]?.body).toEqual({ name: 'Marcha', parentId: null });
+  });
+
+  it('shows the API message for invalid_parent', async () => {
+    mockSession(adminUser);
+    mockCatalog('modalities', () => [running, sprint]);
+    mockWrite('patch', `modalities/${ID.a}`, {
+      status: 400,
+      code: 'invalid_parent',
+      message: 'Escolha uma modalidade principal. Uma modalidade só pode ter dois níveis.',
+    });
+    renderRoutes('/configuracoes/modalidades');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Corrida' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar modalidade' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), ' longa');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(dialog).findByText(
+        'Escolha uma modalidade principal. Uma modalidade só pode ter dois níveis.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('deactivates a modality after confirmation', async () => {
+    mockSession(adminUser);
+    let rows = [field];
+    mockCatalog('modalities', () => rows);
+    const calls = mockWrite('post', `modalities/${ID.c}/deactivate`, () => {
+      const changed = { ...field, active: false };
+      rows = [changed];
+      return { status: 200, body: changed };
+    });
+    renderRoutes('/configuracoes/modalidades');
+    await userEvent.click(await screen.findByRole('button', { name: 'Desativar Campo' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Desativar Campo?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Desativar' }));
+    await screen.findByText('Nenhuma modalidade cadastrada.');
+    expect(calls).toHaveLength(1);
+  });
+});

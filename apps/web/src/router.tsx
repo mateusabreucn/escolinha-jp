@@ -8,6 +8,8 @@ import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { CatalogPage } from '@/features/settings/catalog-page';
+import { SettingsPage } from '@/features/settings/settings-page';
 import { UsersPage } from '@/features/users/users-page';
 import { HomePage } from '@/pages/home-page';
 
@@ -55,6 +57,8 @@ export const routes: RouteObject[] = [
       { path: '/usuarios', element: <UsersPage /> },
       { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },
+      { path: '/configuracoes', element: <SettingsPage /> },
+      { path: '/configuracoes/:catalog', element: <CatalogPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
