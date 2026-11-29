@@ -196,6 +196,45 @@ export async function insertPersonAndUser(
   return { userId: user.id, personId: person.id };
 }
 
+/** An invited login for a person who already exists (enrollment approval, M4-D9). */
+export async function insertUser(
+  tx: DbTransaction,
+  values: { personId: string; email: string },
+): Promise<string> {
+  const [user] = await tx
+    .insert(users)
+    .values({ personId: values.personId, email: values.email, status: 'invited' })
+    .returning({ id: users.id });
+  if (!user) throw new Error('users insert returned no row');
+  return user.id;
+}
+
+/** Login email of each of these people that has a login (deleted or not: one login per person). */
+export async function loginEmailsOfPeople(
+  db: DbExecutor,
+  personIds: string[],
+): Promise<Map<string, string>> {
+  if (personIds.length === 0) return new Map();
+  const rows = await db
+    .select({ personId: users.personId, email: users.email })
+    .from(users)
+    .where(inArray(users.personId, personIds));
+  return new Map(rows.map((row) => [row.personId, row.email]));
+}
+
+/** Owner (person id) of each of these emails that is already a login (emails are unique for good). */
+export async function loginOwnersOfEmails(
+  db: DbExecutor,
+  emails: string[],
+): Promise<Map<string, string>> {
+  if (emails.length === 0) return new Map();
+  const rows = await db
+    .select({ personId: users.personId, email: users.email })
+    .from(users)
+    .where(inArray(users.email, emails));
+  return new Map(rows.map((row) => [row.email, row.personId]));
+}
+
 export async function insertRoles(
   tx: DbTransaction,
   userId: string,

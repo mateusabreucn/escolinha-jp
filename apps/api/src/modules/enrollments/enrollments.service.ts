@@ -5,32 +5,54 @@ import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
-import type { DbTransaction } from '../auth/auth.repository.js';
+import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import { isAllowedType, ruleFor, typeNotAllowedMessage } from '../files/files.rules.js';
+import { invitePersonLogin, isUniqueViolation, loginFacts } from '../users/users.service.js';
+import {
+  blockingMessage,
+  planApproval,
+  type ApprovalPlan,
+  type PersonPlan,
+} from './enrollments.approval.js';
 import { sensitivePaths, snapshotPaths } from './enrollments.audit.js';
 import {
   activeEnrollmentDocumentTypes,
   activeEnrollmentTypeIds,
   activeModalities,
+  activeModalitiesByIds,
   findEnrollment,
+  insertAthlete,
+  insertAthleteDocument,
+  insertAthleteModalities,
   insertEnrollment,
+  insertGuardianLink,
+  insertPerson,
+  insertSocioeconomic,
   isEnrollmentFile,
   linkEnrollmentFile,
   listEnrollmentFiles,
   listEnrollments as listEnrollmentRows,
+  lockApprovals,
   lockEnrollment,
   nextProtocolNumber,
+  nextRegistrationNumber,
   OPEN_STATUSES,
+  peopleByCpfs,
   updateEnrollment,
+  type EnrollmentFileRow,
   type EnrollmentRow,
   type EnrollmentStatus,
 } from './enrollments.repository.js';
-import type {
-  enrollmentDetailSchema,
-  enrollmentListQuerySchema,
-  enrollmentListSchema,
-  enrollmentOptionsSchema,
+import {
+  enrollmentFormDataSchema,
+  type approvalPreviewSchema,
+  type enrollmentApprovalSchema,
+  type enrollmentDetailSchema,
+  type enrollmentListQuerySchema,
+  type enrollmentListSchema,
+  type enrollmentOptionsSchema,
+  type StoredEnrollmentForm,
 } from './enrollments.schemas.js';
 
 /** What the routes pass about the request: the client IP for the row and the audit entry. */
@@ -74,6 +96,19 @@ const SAO_PAULO_YEAR = new Intl.DateTimeFormat('en-US', {
 /** The year in Rio Verde at `now`: a submission on 31 December at 22:00 belongs to that year. */
 export function localYear(now: Date): number {
   return Number(SAO_PAULO_YEAR.format(now));
+}
+
+// en-CA formats a date as YYYY-MM-DD.
+const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The calendar day (`YYYY-MM-DD`) in Rio Verde at `now`: the approval day of M4-D10. */
+export function localDay(now: Date): string {
+  return SAO_PAULO_DAY.format(now);
 }
 
 // Public form
@@ -337,4 +372,318 @@ export function rejectEnrollment(
       sensitiveFields: [],
     });
   });
+}
+
+// Approval (M4-7: M4-D3, D8, D9, D10)
+
+/** Health and socioeconomic fields of `athlete.create`: names only in the audit (M4-D19). */
+const ATHLETE_SENSITIVE_FIELDS = [
+  'bloodType',
+  'allergies',
+  'medicalNotes',
+  'familyIncomeRange',
+  'householdSize',
+  'schoolType',
+  'socialProgram',
+];
+
+/** A unique index refused a row another request created meanwhile (a login from `POST /users`). */
+const approvalConflict = () =>
+  new HttpError(
+    409,
+    'approval_conflict',
+    'Os dados mudaram durante a aprovação. Abra a prévia de novo e tente outra vez.',
+  );
+
+/** The stored snapshot, read back with the queue's schema; a row that fails it is a server bug. */
+function storedForm(row: EnrollmentRow): StoredEnrollmentForm {
+  return enrollmentFormDataSchema.parse(row.formData);
+}
+
+/** Loads what the plan needs (people by CPF, their logins, the form's emails) and plans. */
+async function loadPlan(
+  db: DbExecutor,
+  form: StoredEnrollmentForm,
+  today: string,
+): Promise<ApprovalPlan> {
+  const cpfs = [form.athlete.cpf, ...form.guardians.map((guardian) => guardian.cpf)];
+  const stored = await peopleByCpfs(db, cpfs);
+  const emails = [form.athlete.email, ...form.guardians.map((guardian) => guardian.email)].filter(
+    (email): email is string => email !== undefined,
+  );
+  const logins = await loginFacts(
+    db,
+    stored.map((person) => person.id),
+    emails,
+  );
+  return planApproval(
+    form,
+    {
+      peopleByCpf: new Map(stored.map((person) => [person.cpf ?? '', person])),
+      loginEmailByPerson: logins.emailByPerson,
+      loginPersonByEmail: logins.personByEmail,
+    },
+    today,
+  );
+}
+
+/**
+ * The enrollment's files as the versions they become in the athlete's folder. The athlete is new,
+ * so the first file of a type is version 1; a second file of the same type is version 2, in the
+ * order the queue lists them.
+ */
+function documentVersions(files: EnrollmentFileRow[]) {
+  const versions = new Map<string, number>();
+  return files.map((file) => {
+    const version = (versions.get(file.documentTypeId) ?? 0) + 1;
+    versions.set(file.documentTypeId, version);
+    return {
+      fileId: file.id,
+      documentTypeId: file.documentTypeId,
+      documentTypeName: file.documentTypeName,
+      version,
+    };
+  });
+}
+
+function personPreview(plan: PersonPlan) {
+  return {
+    fullName: plan.fullName,
+    match: plan.existing ? ('existing' as const) : ('new' as const),
+    personId: plan.existing?.id ?? null,
+    differences: plan.differences,
+    login: plan.login,
+  };
+}
+
+async function openEnrollment(db: DbExecutor, id: string): Promise<EnrollmentRow> {
+  const row = await findEnrollment(db, id);
+  if (!row) throw enrollmentNotFound();
+  if (!OPEN_STATUSES.includes(row.status)) throw alreadyDecided();
+  return row;
+}
+
+/**
+ * `GET /enrollments/:id/approval-preview`: for the athlete and each guardian, the existing person
+ * a CPF matches (and how the form differs from it) or a new one, the login outcome, and every
+ * problem that blocks the approval. Writes nothing. Staff only, so it may say which CPFs are known.
+ */
+export async function approvalPreview(
+  deps: Pick<EnrollmentsDeps, 'db' | 'now'>,
+  actor: Actor,
+  id: string,
+): Promise<z.input<typeof approvalPreviewSchema>> {
+  if (!can(actor, 'enrollments.review')) throw forbidden();
+  const row = await openEnrollment(deps.db, id);
+  const form = storedForm(row);
+  const plan = await loadPlan(deps.db, form, localDay(deps.now()));
+  return {
+    enrollmentId: row.id,
+    athlete: { ...personPreview(plan.athlete), minor: plan.athlete.minor },
+    guardians: plan.guardians.map((guardian) => ({
+      ...personPreview(guardian),
+      relationship: guardian.relationship,
+      isPrimary: guardian.isPrimary,
+    })),
+    modalities: await activeModalitiesByIds(deps.db, form.modalityIds),
+    documents: documentVersions(await listEnrollmentFiles(deps.db, row.id)),
+    blockingProblems: plan.blockingProblems,
+  };
+}
+
+/** The matched person's id, or a new person from the form, audited as `person.create`. */
+async function personFor(
+  tx: DbTransaction,
+  plan: PersonPlan,
+  actor: Actor,
+  meta: RequestMeta,
+): Promise<string> {
+  if (plan.existing) return plan.existing.id;
+  const personId = await insertPerson(tx, plan.newPerson);
+  await recordAudit(tx, {
+    actor,
+    action: 'person.create',
+    entity: 'person',
+    entityId: personId,
+    after: { fullName: plan.fullName },
+    ip: meta.ip,
+  });
+  return personId;
+}
+
+/**
+ * `POST /enrollments/:id/approve`, in one transaction: approvals are serialized and the
+ * enrollment row locked, so a second approval of the same enrollment waits and then answers 409
+ * `invalid_status`. The plan is made again inside the transaction; any blocking problem answers
+ * 409 with its code before anything is written. Then: people matched or created (an existing
+ * person is never overwritten), the athlete with the next registration number, modalities started
+ * today, the socioeconomic row, guardian links (the first one primary), invites (M4-D9), the
+ * enrollment's files as the athlete's documents (M4-D3) and the enrollment `approved`, each step
+ * audited in the same transaction.
+ */
+export async function approveEnrollment(
+  deps: Pick<EnrollmentsDeps, 'db' | 'now'>,
+  actor: Actor,
+  id: string,
+  meta: RequestMeta,
+): Promise<z.input<typeof enrollmentApprovalSchema>> {
+  if (!can(actor, 'enrollments.review')) throw forbidden();
+  const now = deps.now();
+  const today = localDay(now);
+
+  let approved: { athleteId: string; registrationNumber: number };
+  try {
+    approved = await deps.db.transaction(async (tx) => {
+      await lockApprovals(tx);
+      const row = await lockEnrollment(tx, id);
+      if (!row) throw enrollmentNotFound();
+      if (!OPEN_STATUSES.includes(row.status)) throw alreadyDecided();
+      const form = storedForm(row);
+      const plan = await loadPlan(tx, form, today);
+      const [blocking] = plan.blockingProblems;
+      if (blocking) throw new HttpError(409, blocking.code, blockingMessage(blocking.code));
+
+      const athletePersonId = await personFor(tx, plan.athlete, actor, meta);
+      const registrationNumber = await nextRegistrationNumber(tx);
+      const { school, health, emergencyContact, sizes, socioeconomic } = form;
+      const athleteId = await insertAthlete(tx, {
+        personId: athletePersonId,
+        registrationNumber,
+        schoolName: school.name ?? null,
+        schoolGrade: school.grade ?? null,
+        bloodType: health.bloodType ?? null,
+        allergies: health.allergies ?? null,
+        medicalNotes: health.medicalNotes ?? null,
+        emergencyContactName: emergencyContact.name,
+        emergencyContactPhone: emergencyContact.phone,
+        shirtSize: sizes.shirt ?? null,
+        shortsSize: sizes.shorts ?? null,
+        shoeSize: sizes.shoe ?? null,
+        imageConsent: form.imageConsent,
+        imageConsentAt: form.imageConsent ? now : null,
+        status: 'active',
+        enrolledAt: today,
+      });
+      const modalityIds = (await activeModalitiesByIds(tx, form.modalityIds)).map(
+        (modality) => modality.id,
+      );
+      await insertAthleteModalities(tx, athleteId, modalityIds, today);
+      const socioeconomicValues = {
+        familyIncomeRange: socioeconomic.familyIncomeRange ?? null,
+        householdSize: socioeconomic.householdSize ?? null,
+        schoolType: socioeconomic.schoolType ?? null,
+        socialProgram: socioeconomic.socialProgram ?? null,
+      };
+      await insertSocioeconomic(tx, { athleteId, ...socioeconomicValues });
+      await recordAudit(tx, {
+        actor,
+        action: 'athlete.create',
+        entity: 'athlete',
+        entityId: athleteId,
+        after: {
+          personId: athletePersonId,
+          registrationNumber,
+          enrollmentId: row.id,
+          status: 'active',
+          enrolledAt: today,
+          schoolName: school.name ?? null,
+          schoolGrade: school.grade ?? null,
+          bloodType: health.bloodType ?? null,
+          allergies: health.allergies ?? null,
+          medicalNotes: health.medicalNotes ?? null,
+          shirtSize: sizes.shirt ?? null,
+          shortsSize: sizes.shorts ?? null,
+          shoeSize: sizes.shoe ?? null,
+          imageConsent: form.imageConsent,
+          modalityIds,
+          ...socioeconomicValues,
+        },
+        ip: meta.ip,
+        sensitiveFields: ATHLETE_SENSITIVE_FIELDS,
+      });
+
+      const invites: { personId: string; plan: PersonPlan }[] = [
+        { personId: athletePersonId, plan: plan.athlete },
+      ];
+      for (const guardian of plan.guardians) {
+        const guardianPersonId = await personFor(tx, guardian, actor, meta);
+        await insertGuardianLink(tx, {
+          athleteId,
+          guardianPersonId,
+          relationship: guardian.relationship,
+          isPrimary: guardian.isPrimary,
+        });
+        await recordAudit(tx, {
+          actor,
+          action: 'guardian.link',
+          entity: 'athlete',
+          entityId: athleteId,
+          after: {
+            guardianPersonId,
+            relationship: guardian.relationship,
+            isPrimary: guardian.isPrimary,
+          },
+          ip: meta.ip,
+        });
+        invites.push({ personId: guardianPersonId, plan: guardian });
+      }
+
+      for (const { personId, plan: person } of invites) {
+        if (person.login.outcome !== 'will_invite' || person.login.email === null) continue;
+        await invitePersonLogin(
+          tx,
+          { personId, email: person.login.email, fullName: person.fullName },
+          actor,
+          meta,
+        );
+      }
+
+      for (const document of documentVersions(await listEnrollmentFiles(tx, row.id))) {
+        const documentId = await insertAthleteDocument(tx, {
+          athleteId,
+          enrollmentId: row.id,
+          documentTypeId: document.documentTypeId,
+          fileId: document.fileId,
+          version: document.version,
+          status: 'pending',
+          uploadedBy: null,
+        });
+        await recordAudit(tx, {
+          actor,
+          action: 'document.upload',
+          entity: 'athlete_document',
+          entityId: documentId,
+          after: {
+            athleteId,
+            documentTypeId: document.documentTypeId,
+            fileId: document.fileId,
+            version: document.version,
+            enrollmentId: row.id,
+          },
+          ip: meta.ip,
+        });
+      }
+
+      await updateEnrollment(tx, row.id, {
+        status: 'approved',
+        athleteId,
+        reviewedBy: actor.userId,
+        reviewedAt: now,
+      });
+      await recordAudit(tx, {
+        actor,
+        action: 'enrollment.approve',
+        entity: ENTITY,
+        entityId: row.id,
+        before: { status: row.status, athleteId: null },
+        after: { status: 'approved', athleteId },
+        ip: meta.ip,
+      });
+      return { athleteId, registrationNumber };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw approvalConflict();
+    throw error;
+  }
+  return { ...approved, enrollment: await detailOf(deps.db, id) };
 }

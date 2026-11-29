@@ -14,14 +14,22 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
+  athleteDocuments,
+  athleteGuardians,
+  athleteModalities,
+  athleteRegistrationSeq,
+  athletes,
+  athleteSocioeconomic,
   documentTypes,
   enrollmentFiles,
   enrollmentProtocolSeq,
   enrollments,
   files,
   modalities,
+  people,
 } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
+import type { NewPersonValues, StoredPerson } from './enrollments.approval.js';
 
 export type EnrollmentRow = typeof enrollments.$inferSelect;
 export type EnrollmentStatus = EnrollmentRow['status'];
@@ -245,6 +253,122 @@ export async function isEnrollmentFile(
     .where(and(eq(enrollmentFiles.enrollmentId, enrollmentId), eq(enrollmentFiles.fileId, fileId)))
     .limit(1);
   return row !== undefined;
+}
+
+// Approval (M4-7)
+
+/**
+ * Serializes approvals for the rest of the transaction. Two approvals that share a new guardian
+ * (or email) then run one after the other, and the second sees the people and logins the first
+ * created instead of failing on the unique indexes.
+ */
+export async function lockApprovals(tx: DbTransaction): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('escolinha.enrollments.approve'))`);
+}
+
+/** Stored people with these CPFs (one human per CPF), and whether each is already an athlete. */
+export async function peopleByCpfs(db: DbExecutor, cpfs: string[]): Promise<StoredPerson[]> {
+  if (cpfs.length === 0) return [];
+  return db
+    .select({
+      id: people.id,
+      fullName: people.fullName,
+      cpf: people.cpf,
+      rg: people.rg,
+      birthDate: people.birthDate,
+      sex: people.sex,
+      phone: people.phone,
+      contactEmail: people.contactEmail,
+      addressZip: people.addressZip,
+      addressStreet: people.addressStreet,
+      addressNumber: people.addressNumber,
+      addressComplement: people.addressComplement,
+      addressDistrict: people.addressDistrict,
+      addressCity: people.addressCity,
+      addressState: people.addressState,
+      // Static SQL: Drizzle drops the table name from columns in a one-table select, which would
+      // turn `${people.id}` into the subquery's own `id`.
+      isAthlete: sql<boolean>`exists (select 1 from athletes where athletes.person_id = people.id)`,
+    })
+    .from(people)
+    .where(inArray(people.cpf, cpfs));
+}
+
+/** The given modality ids that exist and are active (their parent too), by name. */
+export async function activeModalitiesByIds(
+  db: DbExecutor,
+  ids: string[],
+): Promise<{ id: string; name: string }[]> {
+  if (ids.length === 0) return [];
+  const wanted = new Set(ids);
+  const rows = await activeModalities(db);
+  return rows.filter((row) => wanted.has(row.id)).map(({ id, name }) => ({ id, name }));
+}
+
+export async function insertPerson(tx: DbTransaction, values: NewPersonValues): Promise<string> {
+  const [row] = await tx
+    .insert(people)
+    .values({ ...values, sex: values.sex as (typeof people.$inferInsert)['sex'] })
+    .returning({ id: people.id });
+  if (!row) throw new Error('people insert returned nothing');
+  return row.id;
+}
+
+/** The next registration number (M4-D13). */
+export async function nextRegistrationNumber(tx: DbTransaction): Promise<number> {
+  const result = await tx.execute<{ n: string }>(
+    sql`select nextval(${athleteRegistrationSeq.seqName}::regclass) as n`,
+  );
+  const value = Number(result[0]?.n);
+  if (!Number.isInteger(value)) throw new Error('athlete_registration_seq returned nothing');
+  return value;
+}
+
+export async function insertAthlete(
+  tx: DbTransaction,
+  values: typeof athletes.$inferInsert,
+): Promise<string> {
+  const [row] = await tx.insert(athletes).values(values).returning({ id: athletes.id });
+  if (!row) throw new Error('athletes insert returned nothing');
+  return row.id;
+}
+
+export async function insertAthleteModalities(
+  tx: DbTransaction,
+  athleteId: string,
+  modalityIds: string[],
+  startedAt: string,
+): Promise<void> {
+  if (modalityIds.length === 0) return;
+  await tx
+    .insert(athleteModalities)
+    .values(modalityIds.map((modalityId) => ({ athleteId, modalityId, startedAt })));
+}
+
+export async function insertSocioeconomic(
+  tx: DbTransaction,
+  values: typeof athleteSocioeconomic.$inferInsert,
+): Promise<void> {
+  await tx.insert(athleteSocioeconomic).values(values);
+}
+
+export async function insertGuardianLink(
+  tx: DbTransaction,
+  values: typeof athleteGuardians.$inferInsert,
+): Promise<void> {
+  await tx.insert(athleteGuardians).values(values);
+}
+
+export async function insertAthleteDocument(
+  tx: DbTransaction,
+  values: typeof athleteDocuments.$inferInsert,
+): Promise<string> {
+  const [row] = await tx
+    .insert(athleteDocuments)
+    .values(values)
+    .returning({ id: athleteDocuments.id });
+  if (!row) throw new Error('athlete_documents insert returned nothing');
+  return row.id;
 }
 
 /** The given ids that are active enrollment document types. */

@@ -180,3 +180,91 @@ export const rejectEnrollmentBodySchema = z.object({
 
 /** A stored file, streamed with its detected type (PDF, JPEG, PNG or WEBP). */
 export const enrollmentFileContentSchema = z.file().describe('The file, served inline');
+
+/** The stored snapshot as the approval reads it. */
+export type StoredEnrollmentForm = z.output<typeof enrollmentFormDataSchema>;
+
+// Approval (M4-D8, D9, D10)
+
+/** What happens to a person's login on approval (M4-D9). */
+export const LOGIN_OUTCOMES = ['will_invite', 'has_login', 'no_email', 'email_conflict'] as const;
+export type LoginOutcome = (typeof LOGIN_OUTCOMES)[number];
+
+/** What stops an approval; the approve route answers 409 with the first one's code. */
+export const BLOCKING_PROBLEMS = [
+  'already_athlete',
+  'minor_without_guardian',
+  'email_conflict',
+] as const;
+export type BlockingProblemCode = (typeof BLOCKING_PROBLEMS)[number];
+
+const personPreviewShape = {
+  fullName: z.string(),
+  /** `existing`: a person with this CPF is already stored and is linked, never overwritten. */
+  match: z.enum(['new', 'existing']),
+  /** The stored person's id when `match` is `existing`. */
+  personId: z.uuid().nullable(),
+  /** Fields the form fills with a value other than the stored person's (`existing` only). */
+  differences: z.array(
+    z.object({
+      /** The `people` field in camelCase: `fullName`, `phone`, `contactEmail`, `addressZip`… */
+      field: z.string(),
+      formValue: z.string().nullable(),
+      storedValue: z.string().nullable(),
+    }),
+  ),
+  login: z.object({
+    outcome: z.enum(LOGIN_OUTCOMES),
+    /** The email to invite, the existing login's email, or the conflicting one; null for `no_email`. */
+    email: z.string().nullable(),
+  }),
+};
+
+export const approvalPreviewSchema = z
+  .object({
+    enrollmentId: z.uuid(),
+    athlete: z.object({
+      ...personPreviewShape,
+      /** Under 18 on the approval day (M4-D10). */
+      minor: z.boolean(),
+    }),
+    guardians: z.array(
+      z.object({
+        ...personPreviewShape,
+        relationship: z.enum(GUARDIAN_RELATIONSHIPS),
+        /** The first guardian in the form becomes the primary guardian. */
+        isPrimary: z.boolean(),
+      }),
+    ),
+    /** Active modalities the athlete starts on the approval day; unknown or inactive ones are left out. */
+    modalities: z.array(z.object({ id: z.uuid(), name: z.string() })),
+    /** The enrollment's files, as the versions they become in the athlete's folder (M4-D3). */
+    documents: z.array(
+      z.object({
+        fileId: z.uuid(),
+        documentTypeId: z.uuid(),
+        documentTypeName: z.string(),
+        version: z.number().int(),
+      }),
+    ),
+    /** Empty when the enrollment can be approved. */
+    blockingProblems: z.array(
+      z.object({
+        code: z.enum(BLOCKING_PROBLEMS),
+        message: z.string().describe('pt-BR message the panel can show as is'),
+        subject: z.enum(['athlete', 'guardian']),
+        /** Position of the guardian in the form, for a guardian's problem. */
+        guardianIndex: z.number().int().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'ApprovalPreview' });
+
+export const enrollmentApprovalSchema = z
+  .object({
+    athleteId: z.uuid(),
+    /** Shown as `#001` (`formatRegistration`). */
+    registrationNumber: z.number().int(),
+    enrollment: enrollmentDetailSchema,
+  })
+  .meta({ id: 'EnrollmentApproval' });
