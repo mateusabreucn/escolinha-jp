@@ -2,7 +2,7 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import swagger from '@fastify/swagger';
 import scalar from '@scalar/fastify-api-reference';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import {
   jsonSchemaTransform,
   jsonSchemaTransformObject,
@@ -19,9 +19,20 @@ import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
+import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
 import { filesPlugin } from './modules/files/files.plugin.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
+
+/**
+ * The longest a client may take to send a whole request (Node's `requestTimeout`; Fastify's
+ * default is 0, no limit). It bounds how long a client that stops sending mid-upload holds one of
+ * the few public enrollment slots (MAX_CONCURRENT_SUBMISSIONS): three such clients would otherwise
+ * block enrollment until a restart. Three minutes, because a legitimate 30 MB upload on a slow
+ * mobile network can take more than one. It only limits receiving the request: once the request
+ * has arrived whole, the response (a streamed file download included) takes as long as it needs.
+ */
+export const REQUEST_TIMEOUT_MS = 180_000;
 
 export interface AppDeps {
   config: AppConfig;
@@ -30,6 +41,12 @@ export interface AppDeps {
   email?: { driver?: EmailDriver; intervalMs?: number };
   /** Tests only: where the logger writes, so a test can check what reaches the log. */
   logStream?: NodeJS.WritableStream;
+  /** Tests only: a fixed clock for the enrollment protocol year and the form's date rules. */
+  now?: () => Date;
+  /** Tests only: a shorter request timeout than REQUEST_TIMEOUT_MS. */
+  requestTimeoutMs?: number;
+  /** Tests only: how often Node looks for expired requests (its default is 30 s). */
+  connectionsCheckingIntervalMs?: number;
 }
 
 /** Builds the Fastify app without listening, so tests can use `inject`. */
@@ -38,14 +55,38 @@ export async function buildApp({
   db,
   email,
   logStream,
+  now = () => new Date(),
+  requestTimeoutMs = REQUEST_TIMEOUT_MS,
+  connectionsCheckingIntervalMs,
 }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
       config.logLevel === 'fatal'
         ? false
-        : { level: config.logLevel, ...(logStream ? { stream: logStream } : {}) },
+        : {
+            level: config.logLevel,
+            ...(logStream ? { stream: logStream } : {}),
+            // Fastify's request line without the query string: searches carry CPFs and emails.
+            serializers: {
+              req: (request: FastifyRequest) => ({
+                method: request.method,
+                url: request.url.split('?')[0],
+                host: request.host,
+                remoteAddress: request.ip,
+              }),
+            },
+          },
     // Only the proxy range may set X-Forwarded-For; any other peer keeps its socket IP.
     trustProxy: config.trustedProxyCidr ?? false,
+    // Also given to Node's createServer: on Node 24 a requestTimeout set on the server after it
+    // was created (which is all Fastify's own option does) never expires a request.
+    requestTimeout: requestTimeoutMs,
+    http: {
+      requestTimeout: requestTimeoutMs,
+      ...(connectionsCheckingIntervalMs === undefined
+        ? {}
+        : { connectionsCheckingInterval: connectionsCheckingIntervalMs }),
+    },
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -90,5 +131,6 @@ export async function buildApp({
   await app.register(usersRoutes, { prefix: '/api', db });
   await app.register(auditRoutes, { prefix: '/api', db });
   await app.register(catalogsRoutes, { prefix: '/api', db });
+  await app.register(enrollmentsRoutes, { prefix: '/api', db, now });
   return app;
 }

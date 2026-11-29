@@ -50,3 +50,41 @@ export function multipartFile(
     headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
   };
 }
+
+/** A text field or a file in a multipart/form-data body. */
+export type FormPart =
+  | { name: string; value: string; contentType?: string }
+  | { name: string; filename: string; content: Buffer; contentType?: string };
+
+/** A multipart/form-data body with several parts, in order, as a browser's FormData sends it. */
+export function multipartForm(parts: FormPart[]): MultipartRequest {
+  const boundary = `----escolinha${randomBytes(8).toString('hex')}`;
+  const chunks: Buffer[] = [];
+  for (const part of parts) {
+    if ('filename' in part) {
+      chunks.push(
+        Buffer.from(
+          `--${boundary}\r\n` +
+            `Content-Disposition: form-data; name="${part.name}"; filename="${part.filename}"\r\n` +
+            `Content-Type: ${part.contentType ?? 'application/octet-stream'}\r\n\r\n`,
+        ),
+        part.content,
+        Buffer.from('\r\n'),
+      );
+    } else {
+      chunks.push(
+        Buffer.from(
+          `--${boundary}\r\n` +
+            `Content-Disposition: form-data; name="${part.name}"\r\n` +
+            (part.contentType ? `Content-Type: ${part.contentType}\r\n` : '') +
+            `\r\n${part.value}\r\n`,
+        ),
+      );
+    }
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
+  return {
+    payload: Buffer.concat(chunks),
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+  };
+}
