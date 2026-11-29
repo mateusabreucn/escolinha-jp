@@ -147,4 +147,39 @@ describe('planApproval', () => {
       { field: 'contactEmail', formValue: 'carla@example.org', storedValue: null },
     ]);
   });
+
+  describe('a matched person without a login (M4-D22)', () => {
+    const matched = (contactEmail: string | null) => {
+      const facts = noFacts();
+      facts.peopleByCpf.set('52998224725', person({ contactEmail }));
+      return planApproval(form(), facts, TODAY).guardians[0]!.login;
+    };
+
+    it('is email_unverified, not blocking, when the stored email differs or is missing', () => {
+      expect(matched('other@example.org')).toEqual({
+        outcome: 'email_unverified',
+        email: 'carla@example.org',
+      });
+      expect(matched(null).outcome).toBe('email_unverified');
+      const facts = noFacts();
+      facts.peopleByCpf.set('52998224725', person({ contactEmail: null }));
+      expect(planApproval(form(), facts, TODAY).blockingProblems).toEqual([]);
+    });
+
+    it('is will_invite when the stored email matches once trimmed and lower-cased', () => {
+      expect(matched('  Carla@Example.ORG ')).toEqual({
+        outcome: 'will_invite',
+        email: 'carla@example.org',
+      });
+    });
+
+    it('is email_unverified, not a conflict, when the differing form email is another login', () => {
+      const facts = noFacts();
+      facts.peopleByCpf.set('52998224725', person({ contactEmail: null }));
+      facts.loginPersonByEmail.set('carla@example.org', 'someone-else');
+      const plan = planApproval(form(), facts, TODAY);
+      expect(plan.guardians[0]!.login.outcome).toBe('email_unverified');
+      expect(plan.blockingProblems).toEqual([]);
+    });
+  });
 });

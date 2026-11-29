@@ -836,6 +836,82 @@ describe('POST /api/enrollments/:id/approve', () => {
   });
 });
 
+describe('a matched person without a login (M4-D22)', () => {
+  /** A stored person with this CPF and contact email, and no login. */
+  async function storedGuardian(contactEmail: string | null) {
+    const cpf = nextCpf();
+    const [person] = await db()
+      .insert(people)
+      .values({ fullName: 'Carla Souza', cpf, contactEmail })
+      .returning();
+    return { cpf, person: person! };
+  }
+
+  async function userInvitesFor(email: string) {
+    const entries = await db().select().from(auditLogs).where(eq(auditLogs.action, 'user.invite'));
+    return entries.filter((entry) => JSON.stringify(entry.changes).includes(email));
+  }
+
+  it('previews email_unverified when the form email differs from the stored one, or none is stored', async () => {
+    const management = await caller(['management']);
+    for (const stored of [uniqueEmail('guardada'), null]) {
+      const { cpf, person } = await storedGuardian(stored);
+      const form = minorForm({ guardianCpf: cpf });
+      const row = await enrollment(form);
+
+      const body = (await preview(row.id, management)).json<PreviewBody>();
+
+      expect(body.guardians[0]).toMatchObject({
+        match: 'existing',
+        personId: person.id,
+        login: { outcome: 'email_unverified', email: form.guardians[0]!.email },
+      });
+      expect(body.blockingProblems).toEqual([]);
+    }
+  });
+
+  it('approves without creating a login, an invite or a user.invite entry for that person', async () => {
+    const management = await caller(['management']);
+    const { cpf, person } = await storedGuardian(uniqueEmail('guardada'));
+    const form = minorForm({ guardianCpf: cpf });
+    const typed = form.guardians[0]!.email as string;
+    const row = await enrollment(form);
+
+    const response = await approve(row.id, management);
+
+    expect(response.statusCode).toBe(200);
+    expect(await db().select().from(users).where(eq(users.personId, person.id))).toEqual([]);
+    expect(await outboxTo(typed)).toEqual([]);
+    expect(await userInvitesFor(typed)).toEqual([]);
+    const [link] = await db()
+      .select()
+      .from(athleteGuardians)
+      .where(eq(athleteGuardians.athleteId, response.json<ApprovalBody>().athleteId));
+    expect(link).toMatchObject({ guardianPersonId: person.id, isPrimary: true });
+  });
+
+  it('still invites when the form email equals the stored one apart from case and spaces', async () => {
+    const management = await caller(['management']);
+    const email = uniqueEmail('igual');
+    const { cpf, person } = await storedGuardian(`  ${email.toUpperCase()} `);
+    const form = minorForm({ guardianCpf: cpf });
+    form.guardians[0]!.email = email;
+    const row = await enrollment(form);
+
+    expect((await preview(row.id, management)).json<PreviewBody>().guardians[0]!.login).toEqual({
+      outcome: 'will_invite',
+      email,
+    });
+    const response = await approve(row.id, management);
+
+    expect(response.statusCode).toBe(200);
+    const [login] = await db().select().from(users).where(eq(users.personId, person.id));
+    expect(login).toMatchObject({ email, status: 'invited' });
+    expect(await outboxTo(email)).toHaveLength(1);
+    expect(await userInvitesFor(email)).toHaveLength(1);
+  });
+});
+
 describe('access to the approval routes', () => {
   it('answers 401 without a session and changes nothing', async () => {
     const row = await enrollment(minorForm());

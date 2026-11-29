@@ -186,8 +186,18 @@ export type StoredEnrollmentForm = z.output<typeof enrollmentFormDataSchema>;
 
 // Approval (M4-D8, D9, D10)
 
-/** What happens to a person's login on approval (M4-D9). */
-export const LOGIN_OUTCOMES = ['will_invite', 'has_login', 'no_email', 'email_conflict'] as const;
+/**
+ * What happens to a person's login on approval (M4-D9). `email_unverified` (M4-D22): a matched
+ * person with no login whose stored contact email is missing or differs from the form's gets no
+ * login now; management invites them later from the athlete's guardians.
+ */
+export const LOGIN_OUTCOMES = [
+  'will_invite',
+  'has_login',
+  'no_email',
+  'email_conflict',
+  'email_unverified',
+] as const;
 export type LoginOutcome = (typeof LOGIN_OUTCOMES)[number];
 
 /** What stops an approval; the approve route answers 409 with the first one's code. */
@@ -215,7 +225,10 @@ const personPreviewShape = {
   ),
   login: z.object({
     outcome: z.enum(LOGIN_OUTCOMES),
-    /** The email to invite, the existing login's email, or the conflicting one; null for `no_email`. */
+    /**
+     * The email to invite, the existing login's email, or the form's email (`email_conflict`,
+     * `email_unverified`); null for `no_email`.
+     */
     email: z.string().nullable(),
   }),
 };

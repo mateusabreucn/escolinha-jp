@@ -167,11 +167,18 @@ export function blockingMessage(code: BlockingProblemCode): string {
   return MESSAGES[code];
 }
 
+/** A stored email as the form stores one (trimmed, lower-case), or null. */
+function normalizedEmail(email: string | null): string | null {
+  return email === null ? null : email.trim().toLowerCase();
+}
+
 /**
- * Plans the approval on `today` (`YYYY-MM-DD`, the local day). Login outcomes (M4-D9): a matched
- * person who has a login keeps it (`has_login`); otherwise no email in the form is `no_email`; an
- * email that is already another person's login, or that two people in this form would both be
- * invited with, is `email_conflict`; anything else is `will_invite`.
+ * Plans the approval on `today` (`YYYY-MM-DD`, the local day). Login outcomes (M4-D9, amended by
+ * M4-D22): a matched person who has a login keeps it (`has_login`); otherwise no email in the form
+ * is `no_email`; a matched person whose stored contact email is missing or differs from the form's
+ * is `email_unverified` (not invited, not blocking: a stranger's email never becomes an existing
+ * person's login); an email that is already another person's login, or that two people in this
+ * form would both be invited with, is `email_conflict`; anything else is `will_invite`.
  */
 export function planApproval(
   form: StoredEnrollmentForm,
@@ -184,7 +191,9 @@ export function planApproval(
     let outcome: LoginOutcome;
     if (login !== undefined) outcome = 'has_login';
     else if (email === undefined) outcome = 'no_email';
-    else if (facts.loginPersonByEmail.has(email)) outcome = 'email_conflict';
+    else if (existing && normalizedEmail(existing.contactEmail) !== email) {
+      outcome = 'email_unverified';
+    } else if (facts.loginPersonByEmail.has(email)) outcome = 'email_conflict';
     else outcome = 'will_invite';
     return {
       fullName: values.fullName,
