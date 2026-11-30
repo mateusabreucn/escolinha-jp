@@ -1,4 +1,8 @@
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import {
+  validatorCompiler as zodValidator,
+  type FastifyPluginAsyncZod,
+} from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
@@ -10,23 +14,36 @@ import {
   athleteIdParamsSchema,
   athleteListQuerySchema,
   athleteListSchema,
+  athleteHealthSchema,
   athleteModalityParamsSchema,
+  athletePhotoContentSchema,
   athleteProfileSchema,
+  athleteSocioeconomicSchema,
   createUpdateAthleteBodySchema,
+  putAthleteHealthBodySchema,
+  putAthletePhotoBodySchema,
+  putAthleteSocioeconomicBodySchema,
   setLevelBodySchema,
   setStatusBodySchema,
 } from './athletes.schemas.js';
 import {
   addAthleteModality,
   athleteHistory,
+  athletePhotoFileId,
   endAthleteModalityToday,
   getAthlete,
+  getAthleteHealth,
+  getAthleteSocioeconomic,
   listAthletes,
+  putAthleteHealth,
+  putAthletePhoto,
+  putAthleteSocioeconomic,
   setAthleteLevel,
   setAthleteStatus,
   updateAthleteProfile,
   type AthletesDeps,
 } from './athletes.service.js';
+import { readPhoto } from './athletes.upload.js';
 
 export interface AthletesRoutesOptions {
   db: Db;
@@ -44,14 +61,16 @@ const athleteErrors = {
 
 /**
  * The athlete profile (M4 spec §5, M4-D14 to D16): the list, personal and sport data, locked
- * fields, level, modalities, status and history. Every route needs a session; the service checks
+ * fields, level, modalities, status and history; and the sensitive tiers, each on its own route
+ * (M4-D15): health, socioeconomic data and the photo. Every route needs a session; the service checks
  * `can()` on the loaded athlete. Non-GET requests also pass the Origin check (M3-D4).
  */
 export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app, { db, now }) => {
-  const deps: AthletesDeps = { db, now };
+  const deps: AthletesDeps = { db, now, files: app.files };
   const updateBodySchema = createUpdateAthleteBodySchema(() => localDay(now()));
 
-  // Minors' personal data: never stored by a browser or proxy cache.
+  // Minors' personal, health and socioeconomic data: never stored by a browser or proxy cache.
+  // The photo keeps the `private, no-store` that sendFile sets.
   app.addHook('onSend', (_request, reply, payload, done) => {
     if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     done(null, payload);
@@ -212,6 +231,131 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
         ip: request.ip,
       });
       return reply.code(200).send(profile);
+    },
+  );
+
+  app.get(
+    '/athletes/:id/health',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Get an athlete's health data (blood type, allergies, notes, emergency contact)",
+        params: athleteIdParamsSchema,
+        response: { 200: athleteHealthSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await getAthleteHealth(deps, actor, request.params.id));
+    },
+  );
+
+  app.put(
+    '/athletes/:id/health',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Replace an athlete's health data",
+        params: athleteIdParamsSchema,
+        body: putAthleteHealthBodySchema,
+        response: { 200: athleteHealthSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const health = await putAthleteHealth(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(health);
+    },
+  );
+
+  app.get(
+    '/athletes/:id/socioeconomic',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Get an athlete's socioeconomic data (never coaches)",
+        params: athleteIdParamsSchema,
+        response: { 200: athleteSocioeconomicSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await getAthleteSocioeconomic(deps, actor, request.params.id));
+    },
+  );
+
+  app.put(
+    '/athletes/:id/socioeconomic',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Replace an athlete's socioeconomic data",
+        params: athleteIdParamsSchema,
+        body: putAthleteSocioeconomicBodySchema,
+        response: { 200: athleteSocioeconomicSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const data = await putAthleteSocioeconomic(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(data);
+    },
+  );
+
+  app.put(
+    '/athletes/:id/photo',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Set an athlete's photo (the previous file is kept)",
+        consumes: ['multipart/form-data'],
+        params: athleteIdParamsSchema,
+        body: putAthletePhotoBodySchema,
+        // 400 codes: invalid_photo, file_too_large, file_type_not_allowed.
+        response: { 204: z.undefined().describe('No content'), ...athleteErrors },
+      },
+      // The handler reads the one file part itself, after the permission check; the body schema
+      // only documents it. The params (the only other part) are still validated.
+      validatorCompiler: ({ httpPart, method, url }) =>
+        httpPart === 'body'
+          ? (data: unknown) => ({ value: data })
+          : zodValidator({ schema: athleteIdParamsSchema, httpPart, method, url }),
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await putAthletePhoto(deps, actor, request.params.id, () => readPhoto(request), {
+        ip: request.ip,
+      });
+      return reply.code(204).send();
+    },
+  );
+
+  app.get(
+    '/athletes/:id/photo',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Download an athlete's photo",
+        params: athleteIdParamsSchema,
+        produces: ['image/jpeg', 'image/png', 'image/webp'],
+        // 404 codes: not_found (the athlete), photo_not_found.
+        response: { 200: athletePhotoContentSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const fileId = await athletePhotoFileId(deps, actor, request.params.id);
+      return app.files.sendFile(reply, fileId);
     },
   );
 

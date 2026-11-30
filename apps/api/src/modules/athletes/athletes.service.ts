@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { can, categoryFor, isMinorOn, type Actor } from '@escolinha/shared';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
@@ -6,6 +7,7 @@ import { listSubjectHistory } from '../audit/audit.report.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import { localDay, localYear } from '../enrollments/enrollments.service.js';
+import type { FilesApi } from '../files/files.plugin.js';
 import { isUniqueViolation } from '../users/users.service.js';
 import {
   activeCategories,
@@ -13,28 +15,39 @@ import {
   endAthleteModality,
   findAthlete,
   findModality,
+  findSocioeconomic,
   findTechnicalLevel,
   hasOpenModality,
   insertAthleteModality,
   insertLevelHistory,
   listAthletes as listAthleteRows,
   lockAthlete,
+  setPersonPhoto,
   updateAthlete,
   updatePerson,
+  upsertSocioeconomic,
   type AthleteChanges,
   type AthleteRecord,
   type AthleteStatus,
   type CategoryRow,
+  type SocioeconomicValues,
 } from './athletes.repository.js';
 import {
   ATHLETE_FIELDS,
+  HEALTH_FIELDS,
+  HEALTH_SENSITIVE_FIELDS,
   LOCKED_FIELDS,
   PERSON_FIELDS,
+  SOCIOECONOMIC_FIELDS,
+  type athleteHealthSchema,
   type athleteHistoryQuerySchema,
   type athleteHistorySchema,
   type athleteListQuerySchema,
   type athleteListSchema,
   type athleteProfileSchema,
+  type athleteSocioeconomicSchema,
+  type PutAthleteHealthBody,
+  type PutAthleteSocioeconomicBody,
   type UpdateAthleteBody,
 } from './athletes.schemas.js';
 
@@ -48,12 +61,15 @@ export interface AthletesDeps {
   db: Db;
   /** The clock for the category's reference year and the dates written (today in Rio Verde). */
   now: () => Date;
+  /** Checked uploads (M4-D5): the photo is stored through it, after this module's `can()`. */
+  files: Pick<FilesApi, 'storeUpload'>;
 }
 
 type AthleteProfile = z.input<typeof athleteProfileSchema>;
 type LockedField = (typeof LOCKED_FIELDS)[number];
 
 const athleteNotFound = () => notFound('not_found', 'Atleta não encontrado.');
+const photoNotFound = () => notFound('photo_not_found', 'Este atleta ainda não tem foto.');
 
 const LOCKED_MESSAGES: Record<LockedField, string> = {
   cpf: 'O CPF só pode ser alterado pela gestão.',
@@ -95,22 +111,46 @@ function categoryOf(
   return category ? { id: category.id, name: category.name } : null;
 }
 
+/** The actions that decide whether the caller may know the athlete exists at all. */
+type SeeAction = 'athletes.read' | 'athleteHealth.read' | 'athleteSocioeconomic.read';
+
+/** Every athlete-scoped action a route of this module checks. */
+type AthleteAction =
+  | SeeAction
+  | 'athletes.update'
+  | 'athletes.updatePhoto'
+  | 'athletes.manageSport'
+  | 'athletes.readHistory'
+  | 'athleteHealth.update'
+  | 'athleteSocioeconomic.update';
+
 /**
- * Loads the athlete for an athlete-scoped action. Someone who may not even read it gets 404, as
- * for a missing athlete, so existence never leaks (M4 spec §4.2). Someone who may read it but not
- * do `action` gets 403.
+ * The check on a loaded athlete. Someone who may not `see` it gets 404, as for a missing athlete,
+ * so existence never leaks (M4 spec §4.2). Someone who may see it but not do `action` gets 403.
+ * A sensitive tier passes its own read action as `see` (M4-D15): who may read the tier, not who
+ * may read the profile, decides between 404 and 403 on its routes.
  */
+function checked(
+  actor: Actor,
+  record: AthleteRecord | undefined,
+  action: AthleteAction,
+  see: SeeAction,
+): AthleteRecord {
+  const resource = { athleteId: record?.athlete.id ?? '' };
+  if (!record || !can(actor, see, resource)) throw athleteNotFound();
+  if (!can(actor, action, resource)) throw forbidden();
+  return record;
+}
+
+/** Loads the athlete for an athlete-scoped action and checks it (see `checked`). */
 async function authorized(
   db: DbExecutor,
   actor: Actor,
   id: string,
-  action: 'athletes.read' | 'athletes.update' | 'athletes.manageSport' | 'athletes.readHistory',
+  action: AthleteAction,
+  see: SeeAction = 'athletes.read',
 ): Promise<AthleteRecord> {
-  const record = await findAthlete(db, id);
-  const resource = { athleteId: record?.athlete.id ?? '' };
-  if (!record || !can(actor, 'athletes.read', resource)) throw athleteNotFound();
-  if (!can(actor, action, resource)) throw forbidden();
-  return record;
+  return checked(actor, await findAthlete(db, id), action, see);
 }
 
 /** As `authorized`, inside a transaction, with the athlete and person rows locked. */
@@ -118,13 +158,10 @@ async function authorizedForUpdate(
   tx: DbTransaction,
   actor: Actor,
   id: string,
-  action: 'athletes.update' | 'athletes.manageSport',
+  action: AthleteAction,
+  see: SeeAction = 'athletes.read',
 ): Promise<AthleteRecord> {
-  const record = await lockAthlete(tx, id);
-  const resource = { athleteId: record?.athlete.id ?? '' };
-  if (!record || !can(actor, 'athletes.read', resource)) throw athleteNotFound();
-  if (!can(actor, action, resource)) throw forbidden();
-  return record;
+  return checked(actor, await lockAthlete(tx, id), action, see);
 }
 
 async function profileOf(deps: AthletesDeps, id: string): Promise<AthleteProfile> {
@@ -453,6 +490,200 @@ export async function setAthleteStatus(
     });
   });
   return profileOf(deps, id);
+}
+
+// Health tier (M4-D15, M4-D19)
+
+type AthleteHealth = z.input<typeof athleteHealthSchema>;
+
+function healthOf(athlete: AthleteRecord['athlete']): AthleteHealth {
+  return {
+    // Only ever written through BLOOD_TYPES (the enrollment form and this tier's PUT).
+    bloodType: athlete.bloodType as AthleteHealth['bloodType'],
+    allergies: athlete.allergies,
+    medicalNotes: athlete.medicalNotes,
+    emergencyContactName: athlete.emergencyContactName,
+    emergencyContactPhone: athlete.emergencyContactPhone,
+  };
+}
+
+/** `GET /athletes/:id/health`: the `athleteHealth.read` policy; 404 to anyone else. */
+export async function getAthleteHealth(
+  deps: AthletesDeps,
+  actor: Actor,
+  id: string,
+): Promise<AthleteHealth> {
+  const { athlete } = await authorized(
+    deps.db,
+    actor,
+    id,
+    'athleteHealth.read',
+    'athleteHealth.read',
+  );
+  return healthOf(athlete);
+}
+
+/**
+ * `PUT /athletes/:id/health`: replaces the tier. Audited as `athlete.health_update` in the same
+ * transaction, only when a value changed; blood type, allergies and medical notes by name only
+ * (M4-D19).
+ */
+export async function putAthleteHealth(
+  deps: AthletesDeps,
+  actor: Actor,
+  id: string,
+  body: PutAthleteHealthBody,
+  meta: RequestMeta,
+): Promise<AthleteHealth> {
+  return deps.db.transaction(async (tx) => {
+    const { athlete } = await authorizedForUpdate(
+      tx,
+      actor,
+      id,
+      'athleteHealth.update',
+      'athleteHealth.read',
+    );
+    const change = changedFields(athlete, body, HEALTH_FIELDS);
+    if (!change.changed) return healthOf(athlete);
+    await updateAthlete(tx, athlete.id, change.values);
+    await recordAudit(tx, {
+      actor,
+      action: 'athlete.health_update',
+      entity: ENTITY,
+      entityId: athlete.id,
+      before: change.before,
+      after: change.after,
+      ip: meta.ip,
+      sensitiveFields: HEALTH_SENSITIVE_FIELDS,
+    });
+    return healthOf({ ...athlete, ...change.values });
+  });
+}
+
+// Socioeconomic tier (M4-D15, M4-D17, M4-D19)
+
+type AthleteSocioeconomic = z.input<typeof athleteSocioeconomicSchema>;
+
+/** An athlete with no socioeconomic row yet has every field empty. */
+const NO_SOCIOECONOMIC: SocioeconomicValues = {
+  familyIncomeRange: null,
+  householdSize: null,
+  schoolType: null,
+  socialProgram: null,
+};
+
+/** `GET /athletes/:id/socioeconomic`: the `athleteSocioeconomic.read` policy; never coaches. */
+export async function getAthleteSocioeconomic(
+  deps: AthletesDeps,
+  actor: Actor,
+  id: string,
+): Promise<AthleteSocioeconomic> {
+  const { athlete } = await authorized(
+    deps.db,
+    actor,
+    id,
+    'athleteSocioeconomic.read',
+    'athleteSocioeconomic.read',
+  );
+  return (await findSocioeconomic(deps.db, athlete.id)) ?? NO_SOCIOECONOMIC;
+}
+
+/**
+ * `PUT /athletes/:id/socioeconomic`: replaces the four fields, creating the row if needed; `extra`
+ * is untouched (M4-D17). Audited as `athlete.socioeconomic_update`, every field by name only
+ * (M4-D19), only when a value changed.
+ */
+export async function putAthleteSocioeconomic(
+  deps: AthletesDeps,
+  actor: Actor,
+  id: string,
+  body: PutAthleteSocioeconomicBody,
+  meta: RequestMeta,
+): Promise<AthleteSocioeconomic> {
+  return deps.db.transaction(async (tx) => {
+    // The athlete row lock also serialises writers of its socioeconomic row.
+    const { athlete } = await authorizedForUpdate(
+      tx,
+      actor,
+      id,
+      'athleteSocioeconomic.update',
+      'athleteSocioeconomic.read',
+    );
+    const current = (await findSocioeconomic(tx, athlete.id)) ?? NO_SOCIOECONOMIC;
+    const change = changedFields(current, body, SOCIOECONOMIC_FIELDS);
+    if (!change.changed) return current;
+    const next = { ...current, ...change.values };
+    await upsertSocioeconomic(tx, athlete.id, next);
+    await recordAudit(tx, {
+      actor,
+      action: 'athlete.socioeconomic_update',
+      entity: ENTITY,
+      entityId: athlete.id,
+      before: change.before,
+      after: change.after,
+      ip: meta.ip,
+      sensitiveFields: SOCIOECONOMIC_FIELDS,
+    });
+    return next;
+  });
+}
+
+// Photo (M4-D4, M4-D5)
+
+/** A photo read from the request into memory, within the photo limit; its type not yet checked. */
+export interface PhotoUpload {
+  filename: string;
+  bytes: Buffer;
+}
+
+/**
+ * `PUT /athletes/:id/photo`. The permission is checked before `readPhoto` reads a byte of the
+ * body. The photo is then stored through the files module (type from the content, 5 MB, M4-D5)
+ * and linked as `people.photo_file_id`, audited as `athlete.photo_update`, in one transaction.
+ * The previous file is kept: nothing is deleted in M4.
+ */
+export async function putAthletePhoto(
+  deps: AthletesDeps,
+  actor: Actor,
+  id: string,
+  readPhoto: () => Promise<PhotoUpload>,
+  meta: RequestMeta,
+): Promise<void> {
+  await authorized(deps.db, actor, id, 'athletes.updatePhoto');
+  // Read before the transaction: a slow upload never holds a connection or a row lock.
+  const photo = await readPhoto();
+  await deps.db.transaction(async (tx) => {
+    const { athlete, person } = await authorizedForUpdate(tx, actor, id, 'athletes.updatePhoto');
+    const stored = await deps.files.storeUpload(
+      tx,
+      { file: Readable.from(photo.bytes), filename: photo.filename },
+      { kind: 'athlete_photo', uploadedBy: actor.userId },
+    );
+    await setPersonPhoto(tx, person.id, stored.id);
+    await recordAudit(tx, {
+      actor,
+      action: 'athlete.photo_update',
+      entity: ENTITY,
+      entityId: athlete.id,
+      before: { photoFileId: person.photoFileId },
+      after: { photoFileId: stored.id },
+      ip: meta.ip,
+    });
+  });
+}
+
+/**
+ * `GET /athletes/:id/photo`: the photo's file id, after the profile check (`athletes.read`; 404
+ * to anyone else), or 404 `photo_not_found`. The route streams it (M4-D4).
+ */
+export async function athletePhotoFileId(
+  deps: AthletesDeps,
+  actor: Actor,
+  id: string,
+): Promise<string> {
+  const { person } = await authorized(deps.db, actor, id, 'athletes.read');
+  if (person.photoFileId === null) throw photoNotFound();
+  return person.photoFileId;
 }
 
 // History
