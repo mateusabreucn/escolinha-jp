@@ -177,8 +177,10 @@ export const ATHLETE_FIELDS = [
 export const LOCKED_FIELDS = ['cpf', 'birthDate'] as const;
 
 /**
- * `PATCH /athletes/:id`, with `today` the calendar day in Rio Verde (`YYYY-MM-DD`): only the fields sent change. `cpf` and `birthDate` are locked: a caller
- * who is not management or admin must leave them out, or the request answers 403 `locked_field`.
+ * `PATCH /athletes/:id`, with `today` the calendar day in Rio Verde (`YYYY-MM-DD`): only the
+ * fields sent change. `cpf` and `birthDate` are locked: a caller who is not management or admin
+ * must leave them out, or the request answers 403 `locked_field`. So must a guardian with
+ * `contactEmail`, and a minor athlete with `imageConsent: true` about themself (M4-D23).
  * Health, socioeconomic data, the photo, level, modalities and status have their own routes.
  */
 export const createUpdateAthleteBodySchema = (today: () => string) =>

@@ -691,6 +691,170 @@ describe('PATCH /athletes/:id', () => {
     expect(await athleteState(athlete)).toEqual(before);
   });
 
+  // M4-D23: M4-D22 trusts the stored contact email for invites, so a guardian never changes it.
+  const CONTACT_EMAIL_LOCKED = {
+    error: {
+      code: 'locked_field',
+      message: 'O e-mail de contato só pode ser alterado pelo próprio atleta ou pela gestão.',
+    },
+  };
+
+  it('refuses the contact email from a guardian with 403 locked_field, saving nothing', async () => {
+    const athlete = await createAthlete({ birthDate: '2000-01-01' });
+    const guardian = await guardianOf(athlete);
+    const before = await athleteState(athlete);
+    const response = await patch(athlete.id, guardian, {
+      phone: '64991234567',
+      contactEmail: 'responsavel@example.org',
+    });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(CONTACT_EMAIL_LOCKED);
+    expect(await athleteState(athlete)).toEqual(before);
+  });
+
+  it('refuses the stored contact email from a guardian too, even unchanged', async () => {
+    const athlete = await createAthlete();
+    const guardian = await guardianOf(athlete);
+    const before = await athleteState(athlete);
+    const response = await patch(athlete.id, guardian, { contactEmail: 'atleta@example.org' });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(CONTACT_EMAIL_LOCKED);
+    expect(await athleteState(athlete)).toEqual(before);
+  });
+
+  it('refuses a cleared contact email from a guardian', async () => {
+    const athlete = await createAthlete();
+    const guardian = await guardianOf(athlete);
+    const before = await athleteState(athlete);
+    const response = await patch(athlete.id, guardian, { contactEmail: null });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(CONTACT_EMAIL_LOCKED);
+    expect(await athleteState(athlete)).toEqual(before);
+  });
+
+  it('lets an adult athlete change their own contact email, audited as person.update', async () => {
+    const { athlete, self } = await selfAthlete({ birthDate: '2000-01-01' });
+    const response = await patch(athlete.id, self, { contactEmail: 'Novo@Example.org' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ProfileBody>().contactEmail).toBe('novo@example.org');
+    const [entry] = await auditsFor('person', athlete.personId, 'person.update');
+    expect(entry!.actorUserId).toBe(self.userId);
+    expect(entry!.changes).toEqual({
+      contactEmail: { before: 'atleta@example.org', after: 'novo@example.org' },
+    });
+  });
+
+  it('lets a minor athlete change their own contact email', async () => {
+    const { athlete, self } = await selfAthlete();
+    const response = await patch(athlete.id, self, { contactEmail: 'minha@example.org' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ProfileBody>().contactEmail).toBe('minha@example.org');
+  });
+
+  it.each([
+    ['management', ['management'] as StoredRole[]],
+    ['admin', ['admin'] as StoredRole[]],
+  ])('lets %s change the contact email, audited as person.update', async (_label, roles) => {
+    const athlete = await createAthlete();
+    const staff = await caller(roles);
+    const response = await patch(athlete.id, staff, { contactEmail: 'gestao@example.org' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ProfileBody>().contactEmail).toBe('gestao@example.org');
+    const [entry] = await auditsFor('person', athlete.personId, 'person.update');
+    expect(entry!.actorUserId).toBe(staff.userId);
+    expect(entry!.changes).toEqual({
+      contactEmail: { before: 'atleta@example.org', after: 'gestao@example.org' },
+    });
+  });
+
+  // M4-D23: a minor's image consent comes from a guardian or management (LGPD art. 14).
+  const IMAGE_CONSENT_LOCKED = {
+    error: {
+      code: 'locked_field',
+      message:
+        'A autorização de uso de imagem de atleta menor de idade só pode ser dada por um responsável ou pela gestão.',
+    },
+  };
+
+  /** Withdraws the consent in the database, so a later `true` is a real change. */
+  async function withdrawConsent(athlete: TestAthlete) {
+    await db()
+      .update(athletes)
+      .set({ imageConsent: false, imageConsentAt: null })
+      .where(eq(athletes.id, athlete.id));
+  }
+
+  it('refuses image consent from a minor athlete about themself, saving nothing', async () => {
+    const { athlete, self } = await selfAthlete();
+    await withdrawConsent(athlete);
+    const before = await athleteState(athlete);
+    const response = await patch(athlete.id, self, { imageConsent: true, shoeSize: 38 });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(IMAGE_CONSENT_LOCKED);
+    expect(await athleteState(athlete)).toEqual(before);
+  });
+
+  it('refuses image consent from a minor athlete even when it is already given', async () => {
+    const { athlete, self } = await selfAthlete();
+    const before = await athleteState(athlete);
+    const response = await patch(athlete.id, self, { imageConsent: true });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(IMAGE_CONSENT_LOCKED);
+    expect(await athleteState(athlete)).toEqual(before);
+  });
+
+  it('refuses image consent from an athlete who turns 18 tomorrow', async () => {
+    const { athlete, self } = await selfAthlete({ birthDate: '2008-11-26' });
+    await withdrawConsent(athlete);
+    const response = await patch(athlete.id, self, { imageConsent: true });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(IMAGE_CONSENT_LOCKED);
+  });
+
+  it('lets a minor athlete withdraw their own image consent, audited as athlete.update', async () => {
+    const { athlete, self } = await selfAthlete();
+    const response = await patch(athlete.id, self, { imageConsent: false });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ProfileBody>().imageConsent).toBe(false);
+    const [row] = await db().select().from(athletes).where(eq(athletes.id, athlete.id));
+    expect(row!.imageConsentAt).toBeNull();
+    const [entry] = await auditsFor('athlete', athlete.id, 'athlete.update');
+    expect(entry!.actorUserId).toBe(self.userId);
+    expect(entry!.changes).toEqual({ imageConsent: { before: true, after: false } });
+  });
+
+  it('lets an athlete who turned 18 today give their own image consent', async () => {
+    const { athlete, self } = await selfAthlete({ birthDate: '2008-11-25' });
+    await withdrawConsent(athlete);
+    const response = await patch(athlete.id, self, { imageConsent: true });
+    expect(response.statusCode).toBe(200);
+    const [row] = await db().select().from(athletes).where(eq(athletes.id, athlete.id));
+    expect(row!.imageConsent).toBe(true);
+    expect(row!.imageConsentAt).toEqual(ENROLLMENT_TEST_NOW);
+  });
+
+  it("lets a guardian give a minor's image consent, recording its time and audit", async () => {
+    const athlete = await createAthlete();
+    await withdrawConsent(athlete);
+    const guardian = await guardianOf(athlete);
+    const response = await patch(athlete.id, guardian, { imageConsent: true });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ProfileBody>().imageConsent).toBe(true);
+    const [row] = await db().select().from(athletes).where(eq(athletes.id, athlete.id));
+    expect(row!.imageConsentAt).toEqual(ENROLLMENT_TEST_NOW);
+    const [entry] = await auditsFor('athlete', athlete.id, 'athlete.update');
+    expect(entry!.actorUserId).toBe(guardian.userId);
+    expect(entry!.changes).toEqual({ imageConsent: { before: false, after: true } });
+  });
+
+  it("lets a guardian withdraw a minor's image consent", async () => {
+    const athlete = await createAthlete();
+    const guardian = await guardianOf(athlete);
+    const response = await patch(athlete.id, guardian, { imageConsent: false });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<ProfileBody>().imageConsent).toBe(false);
+  });
+
   it('lets management change the CPF, audited with both values', async () => {
     const athlete = await createAthlete();
     const management = await caller(['management']);
