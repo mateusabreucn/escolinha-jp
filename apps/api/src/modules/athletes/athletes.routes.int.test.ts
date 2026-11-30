@@ -650,6 +650,20 @@ describe('PATCH /athletes/:id', () => {
     expect(await auditsFor('person', athlete.personId, 'person.update')).toEqual([]);
   });
 
+  it('writes no audit entry when the sent values equal the stored ones', async () => {
+    const athlete = await createAthlete();
+    const guardian = await guardianOf(athlete);
+    const samePhone = await patch(athlete.id, guardian, { phone: '64988881111' });
+    expect(samePhone.statusCode).toBe(200);
+    expect(await auditsFor('person', athlete.personId, 'person.update')).toEqual([]);
+
+    const { athlete: own, self } = await selfAthlete();
+    const sameSchool = await patch(own.id, self, { schoolName: 'Escola Estadual', shoeSize: 36 });
+    expect(sameSchool.statusCode).toBe(200);
+    expect(await auditsFor('athlete', own.id, 'athlete.update')).toEqual([]);
+    expect(await auditsFor('person', own.personId, 'person.update')).toEqual([]);
+  });
+
   it('records the image consent time when consent is given again', async () => {
     const athlete = await createAthlete();
     const management = await caller(['management']);
@@ -809,6 +823,17 @@ describe('PATCH /athletes/:id', () => {
     const response = await patch(athlete.id, self, { imageConsent: true });
     expect(response.statusCode).toBe(403);
     expect(response.json<unknown>()).toEqual(IMAGE_CONSENT_LOCKED);
+  });
+
+  it('counts an athlete with no stored birth date as a minor: no image consent about themself', async () => {
+    const { athlete, self } = await selfAthlete();
+    await db().update(people).set({ birthDate: null }).where(eq(people.id, athlete.personId));
+    await withdrawConsent(athlete);
+    const before = await athleteState(athlete);
+    const response = await patch(athlete.id, self, { imageConsent: true, shoeSize: 38 });
+    expect(response.statusCode).toBe(403);
+    expect(response.json<unknown>()).toEqual(IMAGE_CONSENT_LOCKED);
+    expect(await athleteState(athlete)).toEqual(before);
   });
 
   it('lets a minor athlete withdraw their own image consent, audited as athlete.update', async () => {
