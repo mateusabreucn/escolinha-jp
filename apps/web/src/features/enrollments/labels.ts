@@ -1,6 +1,6 @@
 import type { ApprovalPreview, EnrollmentSummary } from '@escolinha/api-client';
 import { sexLabels } from '@escolinha/shared';
-import { maskCep, maskPhone } from '@/features/enrollment-form/masks';
+import { maskCep, maskPhone } from '@/lib/masks';
 
 export type EnrollmentStatus = EnrollmentSummary['status'];
 export type LoginOutcome = ApprovalPreview['athlete']['login']['outcome'];

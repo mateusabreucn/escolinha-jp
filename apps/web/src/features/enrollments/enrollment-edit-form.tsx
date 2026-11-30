@@ -20,7 +20,7 @@ import {
 import { ConsentsSection } from '@/features/enrollment-form/consents-section';
 import { STEPS, type FormValues, type StepId } from '@/features/enrollment-form/form-values';
 import { GuardiansSection } from '@/features/enrollment-form/guardians-section';
-import { maskCep, maskCpf, maskPhone } from '@/features/enrollment-form/masks';
+import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
 import { isMinorToday } from '@/features/enrollment-form/minor';
 import { ModalitiesSection } from '@/features/enrollment-form/modalities-section';
 import { enrollmentResolver } from '@/features/enrollment-form/resolver';

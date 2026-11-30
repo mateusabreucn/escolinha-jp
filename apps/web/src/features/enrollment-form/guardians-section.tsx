@@ -8,7 +8,7 @@ import { useFieldArray, useFormContext } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextField, useFieldError, type Option } from './fields';
 import { blankGuardian, type FormValues } from './form-values';
-import { maskCpf, maskPhone } from './masks';
+import { maskCpf, maskPhone } from '@/lib/masks';
 
 const relationshipOptions: Option[] = GUARDIAN_RELATIONSHIPS.map((value) => ({
   value,
