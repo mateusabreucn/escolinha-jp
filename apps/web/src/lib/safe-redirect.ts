@@ -1,5 +1,5 @@
 /** Pages anyone can open. Never a return target, and never redirected away from on a 401. */
-const PUBLIC_PATHS = ['/entrar', '/esqueci-a-senha', '/convite', '/redefinir-senha'];
+const PUBLIC_PATHS = ['/entrar', '/esqueci-a-senha', '/convite', '/redefinir-senha', '/inscricao'];
 
 /** Case and trailing slashes do not make another page: `/ENTRAR/` is the login page too. */
 function normalizePathname(pathname: string): string {

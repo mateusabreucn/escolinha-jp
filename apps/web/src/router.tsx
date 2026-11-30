@@ -8,6 +8,7 @@ import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { SettingsPage } from '@/features/settings/settings-page';
 import { UsersPage } from '@/features/users/users-page';
@@ -37,6 +38,8 @@ function NotFoundPage() {
 }
 
 export const routes: RouteObject[] = [
+  // Public and outside both layouts: no login, no app shell, and nothing clears the query cache.
+  { path: '/inscricao', element: <EnrollmentFormPage /> },
   {
     element: <PublicLayout />,
     children: [

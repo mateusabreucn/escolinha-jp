@@ -95,6 +95,13 @@ Use one term per concept, everywhere.
 | technical level            | Nível técnico                        |                                            |
 | modality / discipline      | Modalidade / Prova                   |                                            |
 | document                   | Documento                            | "Pasta digital" for the athlete's folder   |
+| document type              | Tipo de documento                    | Catalog of documents the foundation asks   |
+| location                   | Local                                | Where a training or event happens          |
+| protocol                   | Protocolo                            | `INS-2026-0043`, shown after an enrollment |
+| guardian relationship      | Parentesco                           | Mãe, Pai, Responsável legal…               |
+| emergency contact          | Contato de emergência                |                                            |
+| consent                    | Consentimento                        | "Uso de imagem" and "Tratamento dos dados" |
+| review (last form step)    | Revisão                              | With "Alterar" back to each step           |
 | socioeconomic data         | Dados socioeconômicos                |                                            |
 | feed / post                | Mural / Publicação                   | _(provisional)_                            |
 | poll                       | Enquete                              |                                            |

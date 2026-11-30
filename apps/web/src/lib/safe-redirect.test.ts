@@ -21,6 +21,8 @@ describe('safeInternalPath', () => {
     ['an empty string', ''],
     ['the login page itself', '/entrar'],
     ['a public page', '/esqueci-a-senha'],
+    ['the public enrollment form', '/inscricao'],
+    ['the public enrollment form in upper case with a slash', '/Inscricao/'],
     ['a token page', '/convite#token=abc'],
     ['the login page with a trailing slash', '/entrar/'],
     ['the login page in upper case', '/ENTRAR'],
