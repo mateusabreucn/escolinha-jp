@@ -147,6 +147,12 @@ for coaches; health gains a coach rule for their groups in M5. A new tier gets i
 Once registered, `cpf` and `birth_date` are editable only by admin and management. `birth_date`
 drives the competition category, which is computed, never stored.
 
+M4-D23, also 403 `locked_field`: `contactEmail` is locked for guardians
+(`athletes.updateContactEmail`), and `imageConsent: true` from a minor about themself is refused
+(`athletes.grantImageConsent`; the resource carries `minor`, computed from stored data). Sending a
+locked field at all counts, so the panel leaves it out of the body when `can()` says no and never
+sends the stored value.
+
 ## Sensitive data tiers
 
 | Data                                          | Who sees                                                                                    | Who edits                                                         |
