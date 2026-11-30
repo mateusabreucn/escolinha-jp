@@ -226,7 +226,7 @@ describe('POST /api/public/enrollments', () => {
     expect(row.submittedIp).toBe(ip);
     expect(row.submittedAt.toISOString()).toBe(ENROLLMENT_TEST_NOW.toISOString());
     expect(row.reviewedBy).toBeNull();
-    // Stored as the schema's output: digits only, trimmed, upper-case state.
+    // Stored as the schema's output: digits only, trimmed.
     const stored = row.formData as ReturnType<typeof adultForm>;
     expect(stored.athlete.cpf).toBe(form.athlete.cpf.replace(/\D/g, ''));
     expect(stored.address.state).toBe('GO');
@@ -278,6 +278,16 @@ describe('POST /api/public/enrollments', () => {
   it('refuses an invalid snapshot with 400 and stores nothing', async () => {
     const form = adultForm();
     form.athlete.cpf = '111.111.111-11';
+    await expectNothingStored(async () => {
+      const response = await submit({ snapshot: form });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual(VALIDATION);
+    });
+  });
+
+  it('refuses a state that is not a Brazilian UF with 400 and stores nothing', async () => {
+    const form = adultForm();
+    form.address.state = 'XX';
     await expectNothingStored(async () => {
       const response = await submit({ snapshot: form });
       expect(response.statusCode).toBe(400);

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, or, sql, type SQL } from 'drizzle-orm';
 import { auditLogs, people, users } from '../../db/schema/index.js';
 import type { DbExecutor } from '../auth/auth.repository.js';
 
@@ -10,6 +10,8 @@ export interface AuditFilter {
   from?: Date | undefined;
   /** Exclusive upper bound. */
   before?: Date | undefined;
+  /** Entries about any of these entities (an athlete's history: the athlete and its person). */
+  subjects?: readonly { entity: string; entityId: string }[] | undefined;
 }
 
 /** An `audit_logs` row with the actor's name; `changes` is exactly what is stored. */
@@ -40,6 +42,15 @@ export async function listAuditRecords(
   if (filter.action) conditions.push(eq(auditLogs.action, filter.action));
   if (filter.from) conditions.push(gte(auditLogs.createdAt, filter.from));
   if (filter.before) conditions.push(lt(auditLogs.createdAt, filter.before));
+  if (filter.subjects) {
+    const subject = or(
+      ...filter.subjects.map(({ entity, entityId }) =>
+        and(eq(auditLogs.entity, entity), eq(auditLogs.entityId, entityId)),
+      ),
+    );
+    // No subject matches nothing, never everything.
+    conditions.push(subject ?? sql`false`);
+  }
   if (page.afterId !== undefined) conditions.push(lt(auditLogs.id, page.afterId));
 
   return db

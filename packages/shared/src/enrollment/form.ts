@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { brazilianStateSchema } from '../address/states.js';
 import { isMinorOn } from '../athletes/age.js';
 import { GUARDIAN_RELATIONSHIPS, SEXES } from '../athletes/labels.js';
 import { isValidCpf } from '../cpf.js';
@@ -112,11 +113,11 @@ export function createEnrollmentFormSchema(now: () => Date) {
         complement: optionalText(60),
         district: text(80),
         city: text(80),
+        // Input stays a string, so a form can start empty; the output is a UF.
         state: z
           .string()
-          .trim()
-          .regex(/^[A-Za-z]{2}$/, 'expected a two-letter state')
-          .transform((value) => value.toUpperCase()),
+          .describe('One of the 27 Brazilian UFs, upper case (BRAZILIAN_STATES)')
+          .pipe(brazilianStateSchema),
       }),
       school: z.object({ name: optionalText(120), grade: optionalText(40) }).default({}),
       health: z
