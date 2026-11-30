@@ -834,6 +834,56 @@ export type ErrorResponseInput = {
     };
 };
 
+export type Guardian = {
+    contactEmail: string | null;
+    fullName: string;
+    isPrimary: boolean;
+    loginStatus: 'none' | 'invited' | 'active' | 'inactive';
+    personId: string;
+    phone: string | null;
+    relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+};
+
+export type GuardianInput = {
+    contactEmail: string | null;
+    fullName: string;
+    isPrimary: boolean;
+    loginStatus: 'none' | 'invited' | 'active' | 'inactive';
+    personId: string;
+    phone: string | null;
+    relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+};
+
+export type GuardianLinkResult = {
+    guardian: Guardian;
+    match: 'new' | 'existing';
+};
+
+export type GuardianLinkResultInput = {
+    guardian: GuardianInput;
+    match: 'new' | 'existing';
+};
+
+export type GuardianList = {
+    guardians: Array<Guardian>;
+};
+
+export type GuardianListInput = {
+    guardians: Array<GuardianInput>;
+};
+
+export type LoginInviteResult = {
+    email: string;
+    loginStatus: 'invited';
+    resent: boolean;
+};
+
+export type LoginInviteResultInput = {
+    email: string;
+    loginStatus: 'invited';
+    resent: boolean;
+};
+
 export type UserList = {
     page: number;
     pageSize: number;
@@ -1019,6 +1069,230 @@ export type PatchApiAthletesByIdResponses = {
 
 export type PatchApiAthletesByIdResponse = PatchApiAthletesByIdResponses[keyof PatchApiAthletesByIdResponses];
 
+export type GetApiAthletesByIdGuardiansData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/guardians';
+};
+
+export type GetApiAthletesByIdGuardiansErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdGuardiansError = GetApiAthletesByIdGuardiansErrors[keyof GetApiAthletesByIdGuardiansErrors];
+
+export type GetApiAthletesByIdGuardiansResponses = {
+    /**
+     * Default Response
+     */
+    200: GuardianList;
+};
+
+export type GetApiAthletesByIdGuardiansResponse = GetApiAthletesByIdGuardiansResponses[keyof GetApiAthletesByIdGuardiansResponses];
+
+export type PostApiAthletesByIdGuardiansData = {
+    body: {
+        contactEmail?: string;
+        cpf: string;
+        fullName: string;
+        isPrimary?: boolean;
+        phone?: string;
+        relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/guardians';
+};
+
+export type PostApiAthletesByIdGuardiansErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAthletesByIdGuardiansError = PostApiAthletesByIdGuardiansErrors[keyof PostApiAthletesByIdGuardiansErrors];
+
+export type PostApiAthletesByIdGuardiansResponses = {
+    /**
+     * Default Response
+     */
+    201: GuardianLinkResult;
+};
+
+export type PostApiAthletesByIdGuardiansResponse = PostApiAthletesByIdGuardiansResponses[keyof PostApiAthletesByIdGuardiansResponses];
+
+export type DeleteApiAthletesByIdGuardiansByPersonIdData = {
+    body?: never;
+    path: {
+        id: string;
+        personId: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/guardians/{personId}';
+};
+
+export type DeleteApiAthletesByIdGuardiansByPersonIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiAthletesByIdGuardiansByPersonIdError = DeleteApiAthletesByIdGuardiansByPersonIdErrors[keyof DeleteApiAthletesByIdGuardiansByPersonIdErrors];
+
+export type DeleteApiAthletesByIdGuardiansByPersonIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAthletesByIdGuardiansByPersonIdResponse = DeleteApiAthletesByIdGuardiansByPersonIdResponses[keyof DeleteApiAthletesByIdGuardiansByPersonIdResponses];
+
+export type PatchApiAthletesByIdGuardiansByPersonIdData = {
+    body: {
+        isPrimary?: boolean;
+        relationship?: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+    };
+    path: {
+        id: string;
+        personId: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/guardians/{personId}';
+};
+
+export type PatchApiAthletesByIdGuardiansByPersonIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiAthletesByIdGuardiansByPersonIdError = PatchApiAthletesByIdGuardiansByPersonIdErrors[keyof PatchApiAthletesByIdGuardiansByPersonIdErrors];
+
+export type PatchApiAthletesByIdGuardiansByPersonIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Guardian;
+};
+
+export type PatchApiAthletesByIdGuardiansByPersonIdResponse = PatchApiAthletesByIdGuardiansByPersonIdResponses[keyof PatchApiAthletesByIdGuardiansByPersonIdResponses];
+
+export type PostApiAthletesByIdGuardiansByPersonIdInviteData = {
+    body?: never;
+    path: {
+        id: string;
+        personId: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/guardians/{personId}/invite';
+};
+
+export type PostApiAthletesByIdGuardiansByPersonIdInviteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAthletesByIdGuardiansByPersonIdInviteError = PostApiAthletesByIdGuardiansByPersonIdInviteErrors[keyof PostApiAthletesByIdGuardiansByPersonIdInviteErrors];
+
+export type PostApiAthletesByIdGuardiansByPersonIdInviteResponses = {
+    /**
+     * Default Response
+     */
+    200: LoginInviteResult;
+};
+
+export type PostApiAthletesByIdGuardiansByPersonIdInviteResponse = PostApiAthletesByIdGuardiansByPersonIdInviteResponses[keyof PostApiAthletesByIdGuardiansByPersonIdInviteResponses];
+
 export type GetApiAthletesByIdHealthData = {
     body?: never;
     path: {
@@ -1144,6 +1418,49 @@ export type GetApiAthletesByIdHistoryResponses = {
 };
 
 export type GetApiAthletesByIdHistoryResponse = GetApiAthletesByIdHistoryResponses[keyof GetApiAthletesByIdHistoryResponses];
+
+export type PostApiAthletesByIdInviteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/invite';
+};
+
+export type PostApiAthletesByIdInviteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAthletesByIdInviteError = PostApiAthletesByIdInviteErrors[keyof PostApiAthletesByIdInviteErrors];
+
+export type PostApiAthletesByIdInviteResponses = {
+    /**
+     * Default Response
+     */
+    200: LoginInviteResult;
+};
+
+export type PostApiAthletesByIdInviteResponse = PostApiAthletesByIdInviteResponses[keyof PostApiAthletesByIdInviteResponses];
 
 export type PutApiAthletesByIdLevelData = {
     body: {
