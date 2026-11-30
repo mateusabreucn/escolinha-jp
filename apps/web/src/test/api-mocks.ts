@@ -31,6 +31,29 @@ export function mockSession(user: CurrentUser) {
   server.use(http.get('*/api/auth/me', () => HttpResponse.json(user)));
 }
 
+/**
+ * `GET /api/auth/me` answers 401 until `start()` is called (what a successful login does with the
+ * session cookie), then answers with `user`. `meCalls()` counts the requests.
+ */
+export function mockSessionStartedByLogin(user: CurrentUser) {
+  let active = false;
+  let calls = 0;
+  server.use(
+    http.get('*/api/auth/me', () => {
+      calls += 1;
+      return active
+        ? HttpResponse.json(user)
+        : HttpResponse.json(errorBody('unauthorized', 'Entre para continuar.'), { status: 401 });
+    }),
+  );
+  return {
+    start: () => {
+      active = true;
+    },
+    meCalls: () => calls,
+  };
+}
+
 /** `GET /api/auth/me` answers 401, as the API does without a session cookie. */
 export function mockNoSession() {
   server.use(

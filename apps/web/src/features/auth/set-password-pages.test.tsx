@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adminUser, errorBody } from '@/test/api-mocks';
+import { derivedUser, pedro } from '@/features/my-area/test-fixtures';
+import { adminUser, errorBody, mockSession, mockSessionStartedByLogin } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -158,6 +159,7 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
 
   it('posts the token and the password', async () => {
     let body: unknown;
+    mockSession(adminUser);
     server.use(
       http.post(api, async ({ request }) => {
         body = await request.json();
@@ -261,9 +263,33 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
 });
 
 describe('after setting the password', () => {
-  it('invite: logs the user in and lands on the home page', async () => {
+  it('invite: refetches /auth/me so actingFor is there right away', async () => {
+    const session = mockSessionStartedByLogin(derivedUser([pedro]));
     server.use(
-      http.post('*/api/auth/invite/accept', () => HttpResponse.json(adminUser)),
+      http.post('*/api/auth/invite/accept', () => {
+        session.start();
+        return HttpResponse.json(adminUser);
+      }),
+      http.get('*/api/athletes/:id', () =>
+        HttpResponse.json({ error: { code: 'not_found', message: 'x' } }, { status: 404 }),
+      ),
+    );
+    const { router } = openLink('/convite#token=tok123');
+    await fill('Segredo#123');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar senha e entrar' }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/minha-area/${pedro.athleteId}`),
+    );
+    expect(await screen.findByRole('combobox', { name: 'Área' })).toHaveValue(pedro.athleteId);
+  });
+
+  it('invite: logs the user in and lands on the home page', async () => {
+    const session = mockSessionStartedByLogin(adminUser);
+    server.use(
+      http.post('*/api/auth/invite/accept', () => {
+        session.start();
+        return HttpResponse.json(adminUser);
+      }),
       http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
     );
     const { router } = openLink('/convite#token=tok123');

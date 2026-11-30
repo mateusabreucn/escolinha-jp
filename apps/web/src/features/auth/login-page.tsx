@@ -53,8 +53,10 @@ export function LoginPage() {
   const returnPath = safeInternalPath(searchParams.get('voltar')) ?? '/';
   const login = useMutation({
     ...postApiAuthLoginMutation(),
-    onSuccess: (user: CurrentUser) => {
-      queryClient.setQueryData(getApiAuthMeQueryKey(), user);
+    // The login answers with the short M3 shape, without `actingFor`: refetch `/auth/me` for the
+    // full one before leaving, so the context switcher is there on the first screen.
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: getApiAuthMeQueryKey(), refetchType: 'all' });
       void navigate(returnPath, { replace: true });
     },
   });
