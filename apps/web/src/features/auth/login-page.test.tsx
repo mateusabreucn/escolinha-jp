@@ -51,7 +51,10 @@ describe('LoginPage', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/minha-area/${pedro.athleteId}`),
     );
-    expect(await screen.findByRole('combobox', { name: 'Área' })).toHaveValue(pedro.athleteId);
+    // The select can appear before its value is set on a slow machine: wait for the value.
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Área' })).toHaveValue(pedro.athleteId),
+    );
   });
 
   it('shows the original shield above the heading at its 1:1 ratio', async () => {
