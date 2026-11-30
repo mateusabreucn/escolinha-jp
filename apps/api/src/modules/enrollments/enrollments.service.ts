@@ -229,6 +229,7 @@ function toDetail(
     reviewedBy: row.reviewedBy,
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
     rejectionReason: row.rejectionReason,
+    athleteId: row.athleteId,
     files,
   };
 }

@@ -107,6 +107,7 @@ Use one term per concept, everywhere.
 | poll                       | Enquete                              |                                            |
 | inventory / uniform loan   | Estoque / Empréstimo de uniforme     |                                            |
 | settings                   | Configurações                        |                                            |
+| status (of a record)       | Situação                             | Users, enrollments, athletes: "Situação"   |
 | audit report               | Relatório de auditoria               |                                            |
 | log in / log out           | Entrar / Sair                        |                                            |
 | password                   | Senha                                | "Esqueci minha senha"                      |

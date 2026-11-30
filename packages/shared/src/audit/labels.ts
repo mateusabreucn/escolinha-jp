@@ -1,4 +1,4 @@
-/** pt-BR labels for the actions `recordAudit` writes in M3, in the order the filter lists them. */
+/** pt-BR labels for the actions `recordAudit` writes in M3 and M4, in the order the filter lists them. */
 const ACTION_LABELS: Record<string, string> = {
   'user.invite': 'Convite enviado',
   'user.update': 'E-mail de login corrigido',
@@ -7,6 +7,32 @@ const ACTION_LABELS: Record<string, string> = {
   'role.grant': 'Papel concedido',
   'role.revoke': 'Papel removido',
   'person.update': 'Pessoa atualizada',
+  // M4 (spec M4-D18)
+  'enrollment.submit': 'Inscrição enviada',
+  'enrollment.update': 'Inscrição editada',
+  'enrollment.start_review': 'Análise da inscrição iniciada',
+  'enrollment.approve': 'Inscrição aprovada',
+  'enrollment.reject': 'Inscrição recusada',
+  'athlete.create': 'Atleta cadastrado',
+  'athlete.update': 'Dados do atleta atualizados',
+  'athlete.level_change': 'Nível alterado',
+  'athlete.modality_add': 'Modalidade adicionada',
+  'athlete.modality_end': 'Modalidade encerrada',
+  'athlete.status_change': 'Situação do atleta alterada',
+  'athlete.health_update': 'Dados de saúde atualizados',
+  'athlete.socioeconomic_update': 'Dados socioeconômicos atualizados',
+  'athlete.photo_update': 'Foto atualizada',
+  'person.create': 'Pessoa cadastrada',
+  'guardian.link': 'Responsável vinculado',
+  'guardian.update': 'Responsável atualizado',
+  'guardian.unlink': 'Responsável desvinculado',
+  'document.upload': 'Documento enviado',
+  'document.approve': 'Documento aprovado',
+  'document.request_resubmission': 'Reenvio de documento solicitado',
+  'catalog.create': 'Item do catálogo criado',
+  'catalog.update': 'Item do catálogo atualizado',
+  'catalog.deactivate': 'Item do catálogo desativado',
+  'catalog.reactivate': 'Item do catálogo reativado',
 };
 
 const ENTITY_LABELS: Record<string, string> = {

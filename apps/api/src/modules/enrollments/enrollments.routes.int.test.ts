@@ -28,6 +28,7 @@ import {
   documentTypes,
   enrollmentFiles,
   enrollments,
+  modalities,
   people,
 } from '../../db/schema/index.js';
 import { createSession } from '../auth/auth.service.js';
@@ -183,6 +184,7 @@ interface ListBody {
     status: string;
     athleteName: string;
     possibleDuplicate: boolean;
+    modalityIds: string[];
     [field: string]: unknown;
   }[];
   page: number;
@@ -225,6 +227,7 @@ describe('GET /api/enrollments (the queue)', () => {
     expect(Object.keys(row).sort()).toEqual([
       'athleteName',
       'id',
+      'modalityIds',
       'possibleDuplicate',
       'protocol',
       'status',
@@ -233,6 +236,22 @@ describe('GET /api/enrollments (the queue)', () => {
     for (const tracked of [TRACKED_ALLERGY, TRACKED_NOTES, TRACKED_INCOME]) {
       expect(response.body).not.toContain(tracked);
     }
+  });
+
+  it("carries each row's modality ids from the snapshot, in the order submitted", async () => {
+    const management = await caller(['management']);
+    const catalog = await db().select({ id: modalities.id }).from(modalities).limit(2);
+    const ids = catalog.map((modality) => modality.id);
+    await submitted(adultForm({ fullName: 'Com Modalidades', modalityIds: ids }));
+    await submitted(adultForm({ fullName: 'Sem Modalidades Listadas' }));
+
+    const response = await call('GET', '/api/enrollments?search=Modalidades', management);
+
+    const rows = response.json<ListBody>().enrollments;
+    expect(rows.find((row) => row.athleteName === 'Com Modalidades')?.modalityIds).toEqual(ids);
+    expect(rows.find((row) => row.athleteName === 'Sem Modalidades Listadas')?.modalityIds).toEqual(
+      [],
+    );
   });
 
   it('filters by status and searches by name, CPF (typed with punctuation) and protocol', async () => {
@@ -336,6 +355,34 @@ describe('GET /api/enrollments/:id', () => {
       },
     ]);
     expect(body).not.toHaveProperty('submittedIp');
+  });
+
+  it('has athleteId null while the enrollment is not approved', async () => {
+    const management = await caller(['management']);
+    const row = await submitted();
+
+    const response = await call('GET', `/api/enrollments/${row.id}`, management);
+
+    expect(response.json<{ athleteId: string | null }>().athleteId).toBeNull();
+  });
+
+  it("has the created athlete's id once approved, read back from the enrollment row", async () => {
+    const management = await caller(['management']);
+    const row = await submitted(adultForm({ fullName: 'Aprovado Com Perfil' }));
+    expect(
+      (await call('POST', `/api/enrollments/${row.id}/start-review`, management)).statusCode,
+    ).toBe(200);
+    const approval = await call('POST', `/api/enrollments/${row.id}/approve`, management);
+    expect(approval.statusCode).toBe(200);
+    const { athleteId } = approval.json<{ athleteId: string }>();
+
+    const response = await call('GET', `/api/enrollments/${row.id}`, management);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ athleteId: string | null }>().athleteId).toBe(athleteId);
+    expect(approval.json<{ enrollment: { athleteId: string | null } }>().enrollment.athleteId).toBe(
+      athleteId,
+    );
   });
 
   it('tells browsers and proxies not to store the snapshot (Cache-Control: no-store)', async () => {

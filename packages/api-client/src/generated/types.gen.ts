@@ -543,6 +543,7 @@ export type EnrollmentApprovalInput = {
 };
 
 export type EnrollmentDetail = {
+    athleteId: string | null;
     files: Array<EnrollmentFile>;
     formData: EnrollmentFormData;
     id: string;
@@ -556,6 +557,7 @@ export type EnrollmentDetail = {
 };
 
 export type EnrollmentDetailInput = {
+    athleteId: string | null;
     files: Array<EnrollmentFileInput>;
     formData: EnrollmentFormDataInput;
     id: string;
@@ -759,6 +761,7 @@ export type EnrollmentProtocolInput = {
 export type EnrollmentSummary = {
     athleteName: string;
     id: string;
+    modalityIds: Array<string>;
     possibleDuplicate: boolean;
     protocol: string;
     status: 'pending' | 'in_review' | 'approved' | 'rejected';
@@ -768,6 +771,7 @@ export type EnrollmentSummary = {
 export type EnrollmentSummaryInput = {
     athleteName: string;
     id: string;
+    modalityIds: Array<string>;
     possibleDuplicate: boolean;
     protocol: string;
     status: 'pending' | 'in_review' | 'approved' | 'rejected';

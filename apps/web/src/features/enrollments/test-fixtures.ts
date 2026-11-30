@@ -38,6 +38,7 @@ export function summary(overrides: Partial<EnrollmentSummary> = {}): EnrollmentS
     id: 'enr-1',
     protocol: 'INS-2026-0001',
     athleteName: 'Maria Souza',
+    modalityIds: [],
     status: 'pending',
     possibleDuplicate: false,
     submittedAt: '2026-11-20T15:30:00.000Z',
@@ -53,6 +54,7 @@ export function detail(overrides: Partial<EnrollmentDetail> = {}): EnrollmentDet
     possibleDuplicate: false,
     submittedAt: '2026-11-20T15:30:00.000Z',
     rejectionReason: null,
+    athleteId: null,
     reviewedAt: null,
     reviewedBy: null,
     files: [

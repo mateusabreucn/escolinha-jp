@@ -107,6 +107,8 @@ export async function linkEnrollmentFile(
 /** SQL text of the athlete's CPF in the snapshot. */
 const athleteCpf = (formData: AnyColumn) => sql<string>`(${formData}->'athlete'->>'cpf')`;
 const athleteName = sql<string>`(${enrollments.formData}->'athlete'->>'fullName')`;
+/** The snapshot's modality ids, in the order the form sent them (`[]` for an old snapshot without them). */
+const modalityIds = sql<string[]>`coalesce(${enrollments.formData}->'modalityIds', '[]'::jsonb)`;
 
 /**
  * M4-D12: the athlete's CPF matches another open enrollment, or a person already registered.
@@ -144,6 +146,7 @@ export interface EnrollmentSummaryRow {
   status: EnrollmentStatus;
   submittedAt: Date;
   athleteName: string;
+  modalityIds: string[];
   possibleDuplicate: boolean;
 }
 
@@ -174,6 +177,7 @@ export async function listEnrollments(
       status: enrollments.status,
       submittedAt: enrollments.submittedAt,
       athleteName,
+      modalityIds,
       possibleDuplicate,
     })
     .from(enrollments)
