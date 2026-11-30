@@ -11,6 +11,17 @@ async function logIn(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
+/** Clicks a nav link; on the phone the items past the fourth sit behind "Mais". */
+async function openFromNav(page: Page, name: string) {
+  const more = page.getByRole('button', { name: 'Mais' });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole('dialog', { name: 'Mais opções' }).getByRole('link', { name }).click();
+    return;
+  }
+  await page.getByRole('link', { name }).click();
+}
+
 // One invited coach per run of this file, so the mobile and desktop projects never collide.
 test.describe.configure({ mode: 'serial' });
 test.describe('access: invite to first login', () => {
@@ -21,7 +32,7 @@ test.describe('access: invite to first login', () => {
     await logIn(page, adminEmail, adminPassword);
     await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Usuários' }).click();
+    await openFromNav(page, 'Usuários');
     await page.getByRole('button', { name: 'Novo usuário' }).click();
     const dialog = page.getByRole('dialog', { name: 'Convidar usuário' });
     await dialog.getByLabel('Nome completo').fill(coachName);
