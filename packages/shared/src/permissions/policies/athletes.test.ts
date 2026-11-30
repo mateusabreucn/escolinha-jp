@@ -33,6 +33,37 @@ describe('athletes policy', () => {
     expect(check(MATRIX_ACTORS[role], action, TARGET_ATHLETE)).toBe(allowed);
   });
 
+  // M4-D23: a guardian never changes the contact email M4-D22 trusts for invites.
+  it.each(matrixRows({ 'athletes.updateContactEmail': [...STAFF, 'athlete self'] }))(
+    '$role → $action on athlete-1: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, TARGET_ATHLETE)).toBe(allowed);
+    },
+  );
+
+  // M4-D23: a minor never grants their own image consent (LGPD art. 14); an adult does.
+  it.each(matrixRows({ 'athletes.grantImageConsent': [...STAFF, 'guardian of'] }))(
+    '$role → $action on a minor athlete-1: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, { ...TARGET_ATHLETE, minor: true })).toBe(allowed);
+    },
+  );
+
+  it.each(matrixRows({ 'athletes.grantImageConsent': STAFF_AND_FAMILY }))(
+    '$role → $action on an adult athlete-1: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, { ...TARGET_ATHLETE, minor: false })).toBe(allowed);
+    },
+  );
+
+  it('treats the athlete themself as a minor when the resource does not say adult', () => {
+    for (const resource of [TARGET_ATHLETE, { ...TARGET_ATHLETE, minor: 'no' }]) {
+      expect(check(MATRIX_ACTORS['athlete self'], 'athletes.grantImageConsent', resource)).toBe(
+        false,
+      );
+    }
+  });
+
   it('gives a coach who is also a linked guardian the guardian rights, and no more', () => {
     const actor: Actor = { ...MATRIX_ACTORS.coach, derived: MATRIX_ACTORS['guardian of'].derived };
     expect(can(actor, 'athletes.read', TARGET_ATHLETE)).toBe(true);
@@ -46,6 +77,8 @@ describe('athletes policy', () => {
     for (const resource of [undefined, null, {}, { athleteId: '' }, { athleteId: 42 }]) {
       expect(check(MATRIX_ACTORS.admin, 'athletes.read', resource)).toBe(false);
       expect(check(MATRIX_ACTORS['athlete self'], 'athletes.update', resource)).toBe(false);
+      expect(check(MATRIX_ACTORS.admin, 'athletes.updateContactEmail', resource)).toBe(false);
+      expect(check(MATRIX_ACTORS.admin, 'athletes.grantImageConsent', resource)).toBe(false);
     }
   });
 

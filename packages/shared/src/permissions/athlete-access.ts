@@ -10,7 +10,7 @@ export interface AthleteRef {
 }
 
 // The resource is typed, but a JavaScript caller can still pass nothing or garbage: deny then.
-const athleteIdOf = (resource: AthleteRef | null | undefined): string | null =>
+export const athleteIdOf = (resource: AthleteRef | null | undefined): string | null =>
   typeof resource?.athleteId === 'string' && resource.athleteId !== '' ? resource.athleteId : null;
 
 /** Admin and management: act on every athlete (M4 spec §4.2). */

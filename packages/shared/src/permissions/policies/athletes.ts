@@ -1,5 +1,38 @@
-import { isStaff, staffOnAthlete, staffOrFamilyOfAthlete } from '../athlete-access.js';
-import { definePolicy } from '../define-policy.js';
+import {
+  athleteIdOf,
+  isLinkedGuardian,
+  isSelf,
+  isStaff,
+  staffOnAthlete,
+  staffOrFamilyOfAthlete,
+  type AthleteRef,
+} from '../athlete-access.js';
+import { definePolicy, type Rule } from '../define-policy.js';
+
+/**
+ * The loaded athlete plus whether they are a minor today in Rio Verde (`isMinorOn`), computed by
+ * the caller from the stored birth date. Anything but `minor: false` counts as a minor.
+ */
+export interface AthleteAgeRef extends AthleteRef {
+  minor: boolean;
+}
+
+/** Staff or the athlete themself; never a guardian (M4-D23: M4-D22 trusts `contact_email`). */
+const staffOrSelf: Rule<AthleteRef> = (actor, resource) => {
+  const athleteId = athleteIdOf(resource);
+  if (athleteId === null) return false;
+  return isStaff(actor) || isSelf(actor, athleteId);
+};
+
+/**
+ * Staff and linked guardians always; the athlete themself only as an adult (M4-D23, LGPD art. 14).
+ */
+const mayGrantImageConsent: Rule<AthleteAgeRef> = (actor, resource) => {
+  const athleteId = athleteIdOf(resource);
+  if (athleteId === null) return false;
+  if (isStaff(actor) || isLinkedGuardian(actor, athleteId)) return true;
+  return isSelf(actor, athleteId) && resource.minor === false;
+};
 
 /**
  * The athlete profile: personal and sport data (M4 spec §4.2, M4-D16). Health and socioeconomic
@@ -9,6 +42,9 @@ import { definePolicy } from '../define-policy.js';
  * - `read`, `update`, `updatePhoto`: staff, the athlete themself and linked guardians. `update`
  *   covers personal data except CPF and birth date, contact, address, school and sizes.
  * - `updateLocked`: CPF and birth date, once registered. Staff only.
+ * - `updateContactEmail`: the contact email. Staff and the athlete themself (M4-D23).
+ * - `grantImageConsent`: setting image consent to yes. Staff, linked guardians, and the athlete
+ *   themself only when adult (M4-D23). Withdrawing consent only needs `update`.
  * - `manageSport`: level, modalities and status. Staff only.
  * - `readHistory`: level, modality and status history. Staff only.
  */
@@ -18,6 +54,8 @@ export const athletesPolicy = definePolicy('athletes', {
   update: staffOrFamilyOfAthlete,
   updatePhoto: staffOrFamilyOfAthlete,
   updateLocked: staffOnAthlete,
+  updateContactEmail: staffOrSelf,
+  grantImageConsent: mayGrantImageConsent,
   manageSport: staffOnAthlete,
   readHistory: staffOnAthlete,
 });
