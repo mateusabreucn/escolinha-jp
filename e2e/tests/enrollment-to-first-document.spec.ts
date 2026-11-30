@@ -45,15 +45,23 @@ async function signedIn(browser: Browser, session: Session | null) {
 }
 
 /**
- * Approves one document of the review queue. The queue lists the oldest first, 25 to a page, and a
- * reused database keeps other runs' documents in it, so a new document sits on the last page.
+ * Approves one document of the review queue. The queue is paged, 25 to a page, and a reused
+ * database (or the other project running at the same time) keeps other documents in it, so the item
+ * can be on any page: walk the pages until it shows up.
  */
 async function approveInQueue(page: Page, documentName: string) {
   await page.goto(`${panel}/documentos`);
-  const item = page.getByRole('listitem', { name: documentName });
+  const list = page.getByRole('list', { name: 'Documentos para análise' });
+  const item = list.getByRole('listitem', { name: documentName });
   const nextPage = page.getByRole('button', { name: 'Próxima' });
-  await expect(page.getByRole('list', { name: 'Documentos para análise' })).toBeVisible();
-  for (let current = 1; (await nextPage.isVisible()) && (await nextPage.isEnabled()); current++) {
+  await expect(list).toBeVisible();
+  for (let current = 1; ; current++) {
+    // The list is dimmed while the next page loads, so only a settled list is read.
+    await expect(list).not.toHaveClass(/opacity-60/);
+    if (await item.isVisible()) break;
+    if (!(await nextPage.isVisible()) || !(await nextPage.isEnabled())) {
+      throw new Error(`"${documentName}" is on none of the ${current} pages of the review queue.`);
+    }
     await nextPage.click();
     await expect(page.getByText(new RegExp(`^Página ${current + 1} de `))).toBeVisible();
   }

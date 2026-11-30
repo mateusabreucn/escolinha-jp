@@ -20,6 +20,7 @@ import {
 import { ConsentsSection } from './consents-section';
 import type { AttachedFile } from './documents';
 import { DocumentsSection } from './documents-section';
+import { FoundationContact } from './foundation-contact';
 import { GuardiansSection } from './guardians-section';
 import { defaultValues, STEPS, type FormValues, type StepId } from './form-values';
 import { isMinorToday } from './minor';
@@ -69,7 +70,7 @@ function EnrollmentLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function Success({ protocol }: { protocol: string }) {
+function Success({ protocol, onAnother }: { protocol: string; onAnother: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -85,6 +86,10 @@ function Success({ protocol }: { protocol: string }) {
         Nossa equipe vai analisar a inscrição e entrar em contato pelo telefone ou e-mail informado.
         Se precisar falar com a fundação antes disso, cite o número do protocolo.
       </p>
+      <FoundationContact />
+      <Button type="button" variant="outline" className="w-full sm:w-fit" onClick={onAnother}>
+        Inscrever outro atleta
+      </Button>
     </Card>
   );
 }
@@ -220,7 +225,20 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
     },
   });
 
-  if (protocol !== null) return <Success protocol={protocol} />;
+  if (protocol !== null) {
+    // The form was already emptied on success, so a sibling starts from step 1 with nothing typed.
+    return (
+      <Success
+        protocol={protocol}
+        onAnother={() => {
+          setProtocol(null);
+          setStepIndex(0);
+          setSendError(null);
+          setTooLarge(false);
+        }}
+      />
+    );
+  }
   if (!step) return null;
 
   const isReview = step.id === 'review';

@@ -21,7 +21,7 @@ export function AthleteProfilePage() {
           Atletas
         </Link>
       )}
-      {id !== undefined && <AthleteProfile athleteId={id} />}
+      {id !== undefined && <AthleteProfile key={id} athleteId={id} />}
     </div>
   );
 }

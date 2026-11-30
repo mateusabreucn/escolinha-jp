@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
+import { CopyEnrollmentLink } from './copy-enrollment-link';
 import { EnrollmentCard } from './enrollment-card';
 import { useModalityOptions } from './use-modality-options';
 import { ENROLLMENT_STATUSES, emptyLabels, tabLabels, type EnrollmentStatus } from './labels';
@@ -176,7 +177,10 @@ export function EnrollmentsPage() {
           Carregando…
         </p>
       ) : allowed ? (
-        <Queue />
+        <>
+          <CopyEnrollmentLink />
+          <Queue />
+        </>
       ) : (
         <p>{NO_ACCESS}</p>
       )}

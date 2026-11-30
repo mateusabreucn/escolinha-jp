@@ -32,7 +32,7 @@ export function MyAreaPage() {
   // The documents tab (M4-17, DEV-136) joins the profile tabs, so it shows here with no change.
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {athleteId !== undefined && <AthleteProfile athleteId={athleteId} />}
+      {athleteId !== undefined && <AthleteProfile key={athleteId} athleteId={athleteId} />}
     </div>
   );
 }
