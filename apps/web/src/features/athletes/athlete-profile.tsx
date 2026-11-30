@@ -8,6 +8,7 @@ import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { todayInBrazil } from '@/lib/format-day';
 import { cn } from '@/lib/utils';
 import { AthleteInvite } from './athlete-invite';
+import { DocumentsTab } from '@/features/documents/documents-tab';
 import { AthletePhoto } from './athlete-photo';
 import { GuardiansTab } from './guardians-tab';
 import { HealthTab } from './health-tab';
@@ -18,7 +19,8 @@ import { SocioeconomicTab } from './socioeconomic-tab';
 import { SportTab } from './sport-tab';
 import { StatusBadge } from './status-badge';
 
-type TabId = 'dados' | 'esporte' | 'saude' | 'socioeconomico' | 'responsaveis' | 'historico';
+type TabId =
+  'dados' | 'esporte' | 'saude' | 'socioeconomico' | 'responsaveis' | 'documentos' | 'historico';
 
 interface TabDefinition {
   id: TabId;
@@ -27,7 +29,7 @@ interface TabDefinition {
   visible: (actor: Actor, athleteId: string) => boolean;
 }
 
-/** Each tab shows only when its own `can()` allows it; documents are added here in M4-15. */
+/** Each tab shows only when its own `can()` allows it; the documents tab is the folder (M4-17). */
 const TABS: readonly TabDefinition[] = [
   {
     id: 'dados',
@@ -53,6 +55,11 @@ const TABS: readonly TabDefinition[] = [
     id: 'responsaveis',
     label: 'Responsáveis',
     visible: (actor, athleteId) => can(actor, 'guardians.read', { athleteId }),
+  },
+  {
+    id: 'documentos',
+    label: 'Documentos',
+    visible: (actor, athleteId) => can(actor, 'documents.read', { athleteId }),
   },
   {
     id: 'historico',
@@ -188,6 +195,12 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
               <GuardiansTab
                 athleteId={athleteId}
                 canManage={can(actor, 'guardians.manage', { athleteId })}
+              />
+            )}
+            {tab.id === 'documentos' && (
+              <DocumentsTab
+                athleteId={athleteId}
+                canUpload={can(actor, 'documents.upload', { athleteId })}
               />
             )}
             {tab.id === 'historico' && <HistoryTab athleteId={athleteId} />}

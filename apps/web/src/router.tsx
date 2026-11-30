@@ -10,6 +10,7 @@ import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { ReviewQueuePage } from '@/features/documents/review-queue-page';
 import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-page';
 import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
 import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
       { path: '/inscricoes/:id', element: <EnrollmentDetailPage /> },
       { path: '/atletas', element: <AthletesPage /> },
       { path: '/atletas/:id', element: <AthleteProfilePage /> },
+      { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
       { path: '/minha-area/:athleteId', element: <MyAreaPage /> },
       { path: '/usuarios', element: <UsersPage /> },

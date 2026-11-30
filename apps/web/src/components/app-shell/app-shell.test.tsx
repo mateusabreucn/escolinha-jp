@@ -93,8 +93,8 @@ describe('AppShell', () => {
   describe('navigation filtered by permission', () => {
     it('shows "Usuários" and "Auditoria" to an admin, in both navigations', async () => {
       renderShell();
-      expect(await screen.findAllByRole('link', { name: 'Usuários' })).toHaveLength(2);
       // Past five items the bottom bar keeps four and the rest sit behind "Mais".
+      expect(await screen.findAllByRole('link', { name: 'Usuários' })).toHaveLength(1);
       expect(screen.getAllByRole('link', { name: 'Auditoria' })).toHaveLength(1);
       expect(screen.getAllByRole('link', { name: 'Usuários' })[0]).toHaveAttribute(
         'href',
@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(6);
+      expect(within(side!).getAllByRole('link')).toHaveLength(7);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
