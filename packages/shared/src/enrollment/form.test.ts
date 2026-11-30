@@ -190,6 +190,17 @@ describe('enrollmentFormSchema', () => {
     expect(schema.safeParse(four).success).toBe(false);
   });
 
+  it('accepts only the 27 Brazilian states, in upper case', () => {
+    for (const state of ['XX', 'go', 'BR']) {
+      const form = adultForm();
+      form.address.state = state;
+      expect(schema.safeParse(form).success).toBe(false);
+    }
+    const form = adultForm();
+    form.address.state = 'DF';
+    expect(schema.parse(form).address.state).toBe('DF');
+  });
+
   it('refuses an unknown relationship, sex and a future birth date', () => {
     const relationship = minorForm();
     relationship.guardians = [{ ...guardian, relationship: 'mãe' }];

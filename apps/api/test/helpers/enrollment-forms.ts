@@ -55,7 +55,7 @@ export function adultForm(options: FormOptions = {}) {
       complement: 'Casa 2',
       district: 'Centro',
       city: 'Rio Verde',
-      state: 'go',
+      state: 'GO',
     },
     school: { name: 'Escola Estadual', grade: '3º ano' },
     health: { bloodType: 'O+', allergies: TRACKED_ALLERGY, medicalNotes: TRACKED_NOTES },

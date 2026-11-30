@@ -752,6 +752,8 @@ describe('PATCH /athletes/:id', () => {
     ['an unknown field', { bloodType: 'A+' }],
     ['a null full name', { fullName: null }],
     ['an invalid state', { addressState: 'Goiás' }],
+    ['a state that is not a Brazilian UF', { addressState: 'XX' }],
+    ['a lower-case state', { addressState: 'go' }],
   ])('answers 400 to %s', async (_label, body) => {
     const athlete = await createAthlete();
     const response = await patch(athlete.id, await caller(['management']), body);

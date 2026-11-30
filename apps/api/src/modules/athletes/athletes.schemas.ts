@@ -1,4 +1,4 @@
-import { ATHLETE_STATUSES, isValidCpf, SEXES } from '@escolinha/shared';
+import { ATHLETE_STATUSES, brazilianStateSchema, isValidCpf, SEXES } from '@escolinha/shared';
 import { z } from 'zod';
 import { noNul } from '../../http/schemas.js';
 import { auditChangeSchema, decodeCursor } from '../audit/audit.schemas.js';
@@ -206,11 +206,8 @@ export const createUpdateAthleteBodySchema = (today: () => string) =>
       addressComplement: clearableText(60),
       addressDistrict: text(80),
       addressCity: text(80),
-      addressState: z
-        .string()
-        .trim()
-        .regex(/^[A-Za-z]{2}$/, 'expected a two-letter state')
-        .transform((value) => value.toUpperCase()),
+      /** One of the 27 UFs, upper case (`BRAZILIAN_STATES`). */
+      addressState: brazilianStateSchema,
       schoolName: clearableText(120),
       schoolGrade: clearableText(40),
       shirtSize: clearableText(10),
