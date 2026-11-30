@@ -47,6 +47,8 @@ const mayGrantImageConsent: Rule<AthleteAgeRef> = (actor, resource) => {
  *   themself only when adult (M4-D23). Withdrawing consent only needs `update`.
  * - `manageSport`: level, modalities and status. Staff only.
  * - `readHistory`: level, modality and status history. Staff only.
+ * - `invite`: send the athlete their own login invite (M4-D24; the service refuses a minor).
+ *   Staff only.
  */
 export const athletesPolicy = definePolicy('athletes', {
   list: isStaff,
@@ -58,4 +60,5 @@ export const athletesPolicy = definePolicy('athletes', {
   grantImageConsent: mayGrantImageConsent,
   manageSport: staffOnAthlete,
   readHistory: staffOnAthlete,
+  invite: staffOnAthlete,
 });
