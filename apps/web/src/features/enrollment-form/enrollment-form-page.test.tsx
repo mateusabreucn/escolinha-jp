@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -823,6 +823,38 @@ describe('privacy and spam protection', () => {
     expect(localStorage).toHaveLength(0);
     expect(sessionStorage).toHaveLength(0);
     setItem.mockRestore();
+  });
+
+  it('opens an empty form in a new visit after a submission: no field, no file, step 1, nothing stored', async () => {
+    mockSubmit(() => submitted('INS-2026-0077'));
+    const user = open();
+    await goTo(user, 'Saúde', { birthDate: ADULT_BIRTH });
+    await FILL.Saúde?.(user, { birthDate: ADULT_BIRTH });
+    setField('Alergias (opcional)', 'Amendoim');
+    await clickButton(user, 'Avançar');
+    await goTo(user, 'Documentos', { birthDate: ADULT_BIRTH });
+    await user.upload(screen.getByLabelText('Certidão de nascimento'), pdf('certidao.pdf'));
+    await goTo(user, 'Revisão', { birthDate: ADULT_BIRTH });
+    await clickButton(user, 'Enviar inscrição');
+    expect(await screen.findByRole('heading', { name: 'Inscrição enviada' })).toBeInTheDocument();
+
+    // A new visit to /inscricao: the component tree is gone and the page is rendered again.
+    cleanup();
+    renderRoutes('/inscricao');
+    await expectStep('Atleta');
+    expect(screen.getByText(/^Etapa 1 de/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('');
+    expect(screen.getByLabelText('CPF')).toHaveValue('');
+    expect(screen.queryByText('Maria Souza')).not.toBeInTheDocument();
+
+    await goTo(user, 'Saúde', { birthDate: ADULT_BIRTH });
+    expect(screen.getByLabelText('Alergias (opcional)')).toHaveValue('');
+    await goTo(user, 'Documentos', { birthDate: ADULT_BIRTH });
+    expect(screen.queryByText('certidao.pdf')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remover arquivo/ })).not.toBeInTheDocument();
+
+    expect(localStorage).toHaveLength(0);
+    expect(sessionStorage).toHaveLength(0);
   });
 
   it('labels every field of the first step', async () => {
