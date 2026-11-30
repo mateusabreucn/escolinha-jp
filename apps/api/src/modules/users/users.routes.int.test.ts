@@ -34,7 +34,12 @@ const nextEmail = (label = 'pessoa') => `${label}-${emailCounter++}@example.org`
 beforeAll(async () => {
   database = await startTestDatabase();
   connection = createDb(database.url);
-  app = await buildApp({ config: testConfig(database.url), db: connection.db });
+  // The worker is off: it would flip queued rows to sent between two reads of the outbox.
+  app = await buildApp({
+    config: testConfig(database.url),
+    db: connection.db,
+    email: { worker: false },
+  });
 });
 
 afterAll(async () => {
