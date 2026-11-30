@@ -1341,6 +1341,10 @@ export type PutApiAthletesByIdPhotoErrors = {
      * Default Response
      */
     404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
 };
 
 export type PutApiAthletesByIdPhotoError = PutApiAthletesByIdPhotoErrors[keyof PutApiAthletesByIdPhotoErrors];
