@@ -6,6 +6,14 @@ import type { PhotoUpload } from './athletes.service.js';
 
 const PHOTO_RULE = ruleFor('athlete_photo');
 
+/**
+ * The most photos the API reads at the same time, across every user. Each upload holds up to
+ * 5 MB in memory here and again in the files module until it passes every check (about 20 MB at
+ * its peak), and the API container runs with `mem_limit: 512m`. Like the public form's cap
+ * (MAX_CONCURRENT_SUBMISSIONS), so one logged-in user's parallel uploads can't exhaust it.
+ */
+export const MAX_CONCURRENT_PHOTO_UPLOADS = 3;
+
 export const invalidPhoto = () =>
   new HttpError(400, 'invalid_photo', 'Envie uma foto em JPEG, PNG ou WEBP.');
 const photoTooLarge = () => new HttpError(400, 'file_too_large', tooLargeMessage(PHOTO_RULE));

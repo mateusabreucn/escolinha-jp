@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Writable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 import type { StoredRole } from '@escolinha/shared';
 import { and, asc, count, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -763,6 +763,109 @@ describe('PUT /athletes/:id/photo', () => {
       callers.self.userId,
       callers.management.userId,
     ]);
+  });
+});
+
+/** The global cap on photos read at the same time (see MAX_CONCURRENT_PHOTO_UPLOADS). */
+const PHOTO_CAPACITY = 3;
+
+/**
+ * A photo upload whose body stops in the middle of its file until the test releases it, as a slow
+ * phone upload would. `reading` resolves when the API starts reading the body, which it only does
+ * after the permission check and a free slot; it rejects if the API answers before reading.
+ */
+function stalledUpload(id: string, who: Caller, content = fixtures.png()) {
+  const { payload, headers } = multipartForm([
+    photoPart(Buffer.concat([content, Buffer.alloc(2000, 0)])),
+  ]);
+  const splitAt = payload.length - 500;
+  let markStarted: () => void = () => undefined;
+  const started = new Promise<void>((resolve) => (markStarted = resolve));
+  let first = true;
+  const stream = new Readable({
+    read() {
+      if (!first) return;
+      first = false;
+      this.push(payload.subarray(0, splitAt));
+      markStarted();
+    },
+  });
+  const response = app.inject({
+    method: 'PUT',
+    url: `/api/athletes/${id}/photo`,
+    remoteAddress: '10.129.0.1',
+    headers: { ...headers, origin: TEST_APP_URL, cookie: `${COOKIE}=${who.cookie}` },
+    payload: stream,
+  });
+  const answeredEarly = response.then((early) => {
+    throw new Error(`answered ${early.statusCode} before reading the body`);
+  });
+  return {
+    reading: Promise.race([started, answeredEarly]),
+    finish() {
+      stream.push(payload.subarray(splitAt));
+      stream.push(null);
+      return response;
+    },
+    abort() {
+      stream.destroy(new Error('the phone lost its connection'));
+      return response.then(
+        () => undefined,
+        () => undefined,
+      );
+    },
+  };
+}
+
+describe('PUT /athletes/:id/photo under concurrent uploads', () => {
+  const RATE_LIMITED = {
+    error: {
+      code: 'rate_limited',
+      message: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+    },
+  };
+
+  it(`reads at most ${PHOTO_CAPACITY} photos at once and answers 429 to the next`, async () => {
+    const { athlete, callers } = await family();
+    const stalled = Array.from({ length: PHOTO_CAPACITY }, () =>
+      stalledUpload(athlete.id, callers.guardian),
+    );
+    await Promise.all(stalled.map((upload) => upload.reading));
+    const before = await sensitiveState(athlete);
+
+    const extra = await upload(athlete.id, callers.management, [photoPart(fixtures.png())]);
+    expect(extra.statusCode).toBe(429);
+    expect(extra.json()).toEqual(RATE_LIMITED);
+    // The permission comes first: a caller who may not see the athlete still gets 404.
+    const denied = await upload(athlete.id, callers.otherGuardian, [photoPart(fixtures.png())]);
+    expect(denied.statusCode).toBe(404);
+    expect(await sensitiveState(athlete)).toEqual(before);
+
+    const finished = await Promise.all(stalled.map((upload) => upload.finish()));
+    expect(finished.map((response) => response.statusCode)).toEqual([204, 204, 204]);
+    expect((await upload(athlete.id, callers.self, [photoPart(fixtures.png())])).statusCode).toBe(
+      204,
+    );
+  });
+
+  it('frees the slot when a stalled upload is refused or aborted', async () => {
+    const { athlete, callers } = await family();
+    const refused = stalledUpload(athlete.id, callers.self, fixtures.pdf());
+    const aborted = stalledUpload(athlete.id, callers.self);
+    const kept = stalledUpload(athlete.id, callers.self);
+    await Promise.all([refused.reading, aborted.reading, kept.reading]);
+    expect((await upload(athlete.id, callers.admin, [photoPart(fixtures.png())])).statusCode).toBe(
+      429,
+    );
+
+    expect((await refused.finish()).statusCode).toBe(400);
+    await aborted.abort();
+    const afterFree = await Promise.all([
+      upload(athlete.id, callers.admin, [photoPart(fixtures.png())]),
+      upload(athlete.id, callers.admin, [photoPart(fixtures.png())]),
+    ]);
+    expect(afterFree.map((response) => response.statusCode)).toEqual([204, 204]);
+    expect((await kept.finish()).statusCode).toBe(204);
   });
 });
 

@@ -7,6 +7,7 @@ import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { localDay } from '../enrollments/enrollments.service.js';
+import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import {
   addModalityBodySchema,
   athleteHistoryQuerySchema,
@@ -43,7 +44,7 @@ import {
   updateAthleteProfile,
   type AthletesDeps,
 } from './athletes.service.js';
-import { readPhoto } from './athletes.upload.js';
+import { MAX_CONCURRENT_PHOTO_UPLOADS, readPhoto } from './athletes.upload.js';
 
 export interface AthletesRoutesOptions {
   db: Db;
@@ -66,7 +67,13 @@ const athleteErrors = {
  * `can()` on the loaded athlete. Non-GET requests also pass the Origin check (M3-D4).
  */
 export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app, { db, now }) => {
-  const deps: AthletesDeps = { db, now, files: app.files };
+  const deps: AthletesDeps = {
+    db,
+    now,
+    files: app.files,
+    // One counter per app: the memory it protects is this process's.
+    photoSlots: new SubmissionSlots(MAX_CONCURRENT_PHOTO_UPLOADS),
+  };
   const updateBodySchema = createUpdateAthleteBodySchema(() => localDay(now()));
 
   // Minors' personal, health and socioeconomic data: never stored by a browser or proxy cache.
@@ -320,8 +327,13 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
         consumes: ['multipart/form-data'],
         params: athleteIdParamsSchema,
         body: putAthletePhotoBodySchema,
-        // 400 codes: invalid_photo, file_too_large, file_type_not_allowed.
-        response: { 204: z.undefined().describe('No content'), ...athleteErrors },
+        // 400 codes: invalid_photo, file_too_large, file_type_not_allowed. 429: every upload
+        // slot is taken (MAX_CONCURRENT_PHOTO_UPLOADS).
+        response: {
+          204: z.undefined().describe('No content'),
+          ...athleteErrors,
+          429: errorResponseSchema,
+        },
       },
       // The handler reads the one file part itself, after the permission check; the body schema
       // only documents it. The params (the only other part) are still validated.
