@@ -560,6 +560,62 @@ export type CurrentUserWithContextsInput = {
     roles: Array<'admin' | 'management' | 'coach'>;
 };
 
+export type DocumentFolder = {
+    athleteId: string;
+    minor: boolean;
+    types: Array<DocumentFolderEntry>;
+};
+
+export type DocumentFolderEntry = {
+    current: DocumentVersion | null;
+    documentType: FolderDocumentType;
+    previousVersions: Array<DocumentVersion>;
+    status: 'missing' | 'pending' | 'approved' | 'expired' | 'resubmit_requested';
+};
+
+export type DocumentFolderEntryInput = {
+    current: DocumentVersionInput | null;
+    documentType: FolderDocumentTypeInput;
+    previousVersions: Array<DocumentVersionInput>;
+    status: 'missing' | 'pending' | 'approved' | 'expired' | 'resubmit_requested';
+};
+
+export type DocumentFolderInput = {
+    athleteId: string;
+    minor: boolean;
+    types: Array<DocumentFolderEntryInput>;
+};
+
+export type DocumentVersion = {
+    documentTypeId: string;
+    expiresAt: string | null;
+    fromEnrollment: boolean;
+    id: string;
+    mimeType: string;
+    originalName: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    version: number;
+};
+
+export type DocumentVersionInput = {
+    documentTypeId: string;
+    expiresAt: string | null;
+    fromEnrollment: boolean;
+    id: string;
+    mimeType: string;
+    originalName: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    version: number;
+};
+
 export type EnrollmentApproval = {
     athleteId: string;
     enrollment: EnrollmentDetail;
@@ -834,6 +890,22 @@ export type ErrorResponseInput = {
     };
 };
 
+export type FolderDocumentType = {
+    id: string;
+    minorsOnly: boolean;
+    name: string;
+    requirement: 'enrollment' | 'competition' | 'optional';
+    validityMonths: number | null;
+};
+
+export type FolderDocumentTypeInput = {
+    id: string;
+    minorsOnly: boolean;
+    name: string;
+    requirement: 'enrollment' | 'competition' | 'optional';
+    validityMonths: number | null;
+};
+
 export type Guardian = {
     contactEmail: string | null;
     fullName: string;
@@ -882,6 +954,68 @@ export type LoginInviteResultInput = {
     email: string;
     loginStatus: 'invited';
     resent: boolean;
+};
+
+export type ReviewQueue = {
+    documents: Array<ReviewQueueItem>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type ReviewQueueInput = {
+    documents: Array<ReviewQueueItemInput>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type ReviewQueueItem = {
+    athlete: {
+        fullName: string;
+        id: string;
+        registrationNumber: number;
+    };
+    documentType: {
+        id: string;
+        name: string;
+    };
+    documentTypeId: string;
+    expiresAt: string | null;
+    fromEnrollment: boolean;
+    id: string;
+    mimeType: string;
+    originalName: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    version: number;
+};
+
+export type ReviewQueueItemInput = {
+    athlete: {
+        fullName: string;
+        id: string;
+        registrationNumber: number;
+    };
+    documentType: {
+        id: string;
+        name: string;
+    };
+    documentTypeId: string;
+    expiresAt: string | null;
+    fromEnrollment: boolean;
+    id: string;
+    mimeType: string;
+    originalName: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    version: number;
 };
 
 export type UserList = {
@@ -1068,6 +1202,101 @@ export type PatchApiAthletesByIdResponses = {
 };
 
 export type PatchApiAthletesByIdResponse = PatchApiAthletesByIdResponses[keyof PatchApiAthletesByIdResponses];
+
+export type GetApiAthletesByIdDocumentsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/documents';
+};
+
+export type GetApiAthletesByIdDocumentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdDocumentsError = GetApiAthletesByIdDocumentsErrors[keyof GetApiAthletesByIdDocumentsErrors];
+
+export type GetApiAthletesByIdDocumentsResponses = {
+    /**
+     * Default Response
+     */
+    200: DocumentFolder;
+};
+
+export type GetApiAthletesByIdDocumentsResponse = GetApiAthletesByIdDocumentsResponses[keyof GetApiAthletesByIdDocumentsResponses];
+
+export type PostApiAthletesByIdDocumentsData = {
+    body: {
+        /**
+         * An active document type that applies to the athlete
+         */
+        documentTypeId: string;
+        /**
+         * PDF, JPEG, PNG or WEBP, at most 10 MB; the type is read from the content
+         */
+        file: Blob | File;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/documents';
+};
+
+export type PostApiAthletesByIdDocumentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAthletesByIdDocumentsError = PostApiAthletesByIdDocumentsErrors[keyof PostApiAthletesByIdDocumentsErrors];
+
+export type PostApiAthletesByIdDocumentsResponses = {
+    /**
+     * Default Response
+     */
+    201: DocumentVersion;
+};
+
+export type PostApiAthletesByIdDocumentsResponse = PostApiAthletesByIdDocumentsResponses[keyof PostApiAthletesByIdDocumentsResponses];
 
 export type GetApiAthletesByIdGuardiansData = {
     body?: never;
@@ -3350,6 +3579,169 @@ export type PostApiCatalogsTechnicalLevelsByIdReactivateResponses = {
 };
 
 export type PostApiCatalogsTechnicalLevelsByIdReactivateResponse = PostApiCatalogsTechnicalLevelsByIdReactivateResponses[keyof PostApiCatalogsTechnicalLevelsByIdReactivateResponses];
+
+export type GetApiDocumentsReviewQueueData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/documents/review-queue';
+};
+
+export type GetApiDocumentsReviewQueueErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiDocumentsReviewQueueError = GetApiDocumentsReviewQueueErrors[keyof GetApiDocumentsReviewQueueErrors];
+
+export type GetApiDocumentsReviewQueueResponses = {
+    /**
+     * Default Response
+     */
+    200: ReviewQueue;
+};
+
+export type GetApiDocumentsReviewQueueResponse = GetApiDocumentsReviewQueueResponses[keyof GetApiDocumentsReviewQueueResponses];
+
+export type PostApiDocumentsByIdApproveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/documents/{id}/approve';
+};
+
+export type PostApiDocumentsByIdApproveErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiDocumentsByIdApproveError = PostApiDocumentsByIdApproveErrors[keyof PostApiDocumentsByIdApproveErrors];
+
+export type PostApiDocumentsByIdApproveResponses = {
+    /**
+     * Default Response
+     */
+    200: DocumentVersion;
+};
+
+export type PostApiDocumentsByIdApproveResponse = PostApiDocumentsByIdApproveResponses[keyof PostApiDocumentsByIdApproveResponses];
+
+export type GetApiDocumentsByIdFileData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/documents/{id}/file';
+};
+
+export type GetApiDocumentsByIdFileErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiDocumentsByIdFileError = GetApiDocumentsByIdFileErrors[keyof GetApiDocumentsByIdFileErrors];
+
+export type GetApiDocumentsByIdFileResponses = {
+    /**
+     * The document, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiDocumentsByIdFileResponse = GetApiDocumentsByIdFileResponses[keyof GetApiDocumentsByIdFileResponses];
+
+export type PostApiDocumentsByIdRequestResubmissionData = {
+    body: {
+        note: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/documents/{id}/request-resubmission';
+};
+
+export type PostApiDocumentsByIdRequestResubmissionErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiDocumentsByIdRequestResubmissionError = PostApiDocumentsByIdRequestResubmissionErrors[keyof PostApiDocumentsByIdRequestResubmissionErrors];
+
+export type PostApiDocumentsByIdRequestResubmissionResponses = {
+    /**
+     * Default Response
+     */
+    200: DocumentVersion;
+};
+
+export type PostApiDocumentsByIdRequestResubmissionResponse = PostApiDocumentsByIdRequestResubmissionResponses[keyof PostApiDocumentsByIdRequestResubmissionResponses];
 
 export type GetApiEnrollmentsData = {
     body?: never;
