@@ -455,7 +455,7 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
       onRequest: requireSession,
       schema: {
         tags: ['athletes'],
-        summary: "Change a guardian's relationship or make them the primary guardian",
+        summary: "Change a guardian's relationship, primary flag, contact email or phone",
         params: athleteGuardianParamsSchema,
         body: updateGuardianBodySchema,
         // 404 codes: not_found (the athlete), guardian_not_found. 409: link_conflict.
