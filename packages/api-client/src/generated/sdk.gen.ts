@@ -81,7 +81,7 @@ export const postApiAthletesByIdGuardians = <ThrowOnError extends boolean = fals
 export const deleteApiAthletesByIdGuardiansByPersonId = <ThrowOnError extends boolean = false>(options: Options<DeleteApiAthletesByIdGuardiansByPersonIdData, ThrowOnError>): RequestResult<DeleteApiAthletesByIdGuardiansByPersonIdResponses, DeleteApiAthletesByIdGuardiansByPersonIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiAthletesByIdGuardiansByPersonIdResponses, DeleteApiAthletesByIdGuardiansByPersonIdErrors, ThrowOnError>({ url: '/api/athletes/{id}/guardians/{personId}', ...options });
 
 /**
- * Change a guardian's relationship or make them the primary guardian
+ * Change a guardian's relationship, primary flag, contact email or phone
  */
 export const patchApiAthletesByIdGuardiansByPersonId = <ThrowOnError extends boolean = false>(options: Options<PatchApiAthletesByIdGuardiansByPersonIdData, ThrowOnError>): RequestResult<PatchApiAthletesByIdGuardiansByPersonIdResponses, PatchApiAthletesByIdGuardiansByPersonIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchApiAthletesByIdGuardiansByPersonIdResponses, PatchApiAthletesByIdGuardiansByPersonIdErrors, ThrowOnError>({
     url: '/api/athletes/{id}/guardians/{personId}',

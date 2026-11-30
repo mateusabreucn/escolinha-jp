@@ -5848,8 +5848,18 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "contactEmail": {
+                    "maxLength": 254,
+                    "nullable": true,
+                    "type": "string"
+                  },
                   "isPrimary": {
                     "type": "boolean"
+                  },
+                  "phone": {
+                    "maxLength": 30,
+                    "pattern": "^[\\d\\s().+-]+$",
+                    "type": "string"
                   },
                   "relationship": {
                     "enum": [
@@ -5932,7 +5942,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Change a guardian's relationship or make them the primary guardian",
+        "summary": "Change a guardian's relationship, primary flag, contact email or phone",
         "tags": [
           "athletes"
         ]
