@@ -5,6 +5,8 @@ import type { Db } from '../../db/client.js';
 import { errorResponseSchema, rateLimited } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import {
+  approvalPreviewSchema,
+  enrollmentApprovalSchema,
   enrollmentDetailSchema,
   enrollmentFileContentSchema,
   enrollmentFileParamsSchema,
@@ -17,6 +19,8 @@ import {
   submitEnrollmentBodySchema,
 } from './enrollments.schemas.js';
 import {
+  approvalPreview,
+  approveEnrollment,
   authorizeEnrollmentFile,
   enrollmentOptions,
   getEnrollment,
@@ -237,6 +241,45 @@ export const enrollmentsRoutes: FastifyPluginAsyncZod<EnrollmentsRoutesOptions> 
         ip: request.ip,
       });
       return reply.code(200).send(detail);
+    },
+  );
+
+  app.get(
+    '/enrollments/:id/approval-preview',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['enrollments'],
+        summary: 'Preview what approving an open enrollment would create, link and invite',
+        params: enrollmentIdParamsSchema,
+        response: { 200: approvalPreviewSchema, ...enrollmentErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await approvalPreview(deps, actor, request.params.id));
+    },
+  );
+
+  app.post(
+    '/enrollments/:id/approve',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['enrollments'],
+        summary: 'Approve an open enrollment: create the athlete, link guardians, invite logins',
+        params: enrollmentIdParamsSchema,
+        // 409 codes: invalid_status, already_athlete, minor_without_guardian, email_conflict,
+        // approval_conflict.
+        response: { 200: enrollmentApprovalSchema, ...enrollmentErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const approval = await approveEnrollment(deps, actor, request.params.id, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(approval);
     },
   );
 };

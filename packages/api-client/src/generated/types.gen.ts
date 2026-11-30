@@ -16,6 +16,114 @@ export type ActingForInput = {
     relation: 'self' | 'guardian';
 };
 
+export type ApprovalPreview = {
+    athlete: {
+        differences: Array<{
+            field: string;
+            formValue: string | null;
+            storedValue: string | null;
+        }>;
+        fullName: string;
+        login: {
+            email: string | null;
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
+        };
+        match: 'new' | 'existing';
+        minor: boolean;
+        personId: string | null;
+    };
+    blockingProblems: Array<{
+        code: 'already_athlete' | 'minor_without_guardian' | 'email_conflict';
+        guardianIndex: number | null;
+        /**
+         * pt-BR message the panel can show as is
+         */
+        message: string;
+        subject: 'athlete' | 'guardian';
+    }>;
+    documents: Array<{
+        documentTypeId: string;
+        documentTypeName: string;
+        fileId: string;
+        version: number;
+    }>;
+    enrollmentId: string;
+    guardians: Array<{
+        differences: Array<{
+            field: string;
+            formValue: string | null;
+            storedValue: string | null;
+        }>;
+        fullName: string;
+        isPrimary: boolean;
+        login: {
+            email: string | null;
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
+        };
+        match: 'new' | 'existing';
+        personId: string | null;
+        relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+    }>;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+};
+
+export type ApprovalPreviewInput = {
+    athlete: {
+        differences: Array<{
+            field: string;
+            formValue: string | null;
+            storedValue: string | null;
+        }>;
+        fullName: string;
+        login: {
+            email: string | null;
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
+        };
+        match: 'new' | 'existing';
+        minor: boolean;
+        personId: string | null;
+    };
+    blockingProblems: Array<{
+        code: 'already_athlete' | 'minor_without_guardian' | 'email_conflict';
+        guardianIndex: number | null;
+        /**
+         * pt-BR message the panel can show as is
+         */
+        message: string;
+        subject: 'athlete' | 'guardian';
+    }>;
+    documents: Array<{
+        documentTypeId: string;
+        documentTypeName: string;
+        fileId: string;
+        version: number;
+    }>;
+    enrollmentId: string;
+    guardians: Array<{
+        differences: Array<{
+            field: string;
+            formValue: string | null;
+            storedValue: string | null;
+        }>;
+        fullName: string;
+        isPrimary: boolean;
+        login: {
+            email: string | null;
+            outcome: 'will_invite' | 'has_login' | 'no_email' | 'email_conflict' | 'email_unverified';
+        };
+        match: 'new' | 'existing';
+        personId: string | null;
+        relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+    }>;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+};
+
 export type AuditEntry = {
     action: string;
     actor: {
@@ -234,6 +342,18 @@ export type CurrentUserWithContextsInput = {
     id: string;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
+};
+
+export type EnrollmentApproval = {
+    athleteId: string;
+    enrollment: EnrollmentDetail;
+    registrationNumber: number;
+};
+
+export type EnrollmentApprovalInput = {
+    athleteId: string;
+    enrollment: EnrollmentDetailInput;
+    registrationNumber: number;
 };
 
 export type EnrollmentDetail = {
@@ -2254,6 +2374,92 @@ export type PatchApiEnrollmentsByIdResponses = {
 };
 
 export type PatchApiEnrollmentsByIdResponse = PatchApiEnrollmentsByIdResponses[keyof PatchApiEnrollmentsByIdResponses];
+
+export type GetApiEnrollmentsByIdApprovalPreviewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}/approval-preview';
+};
+
+export type GetApiEnrollmentsByIdApprovalPreviewErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type GetApiEnrollmentsByIdApprovalPreviewError = GetApiEnrollmentsByIdApprovalPreviewErrors[keyof GetApiEnrollmentsByIdApprovalPreviewErrors];
+
+export type GetApiEnrollmentsByIdApprovalPreviewResponses = {
+    /**
+     * Default Response
+     */
+    200: ApprovalPreview;
+};
+
+export type GetApiEnrollmentsByIdApprovalPreviewResponse = GetApiEnrollmentsByIdApprovalPreviewResponses[keyof GetApiEnrollmentsByIdApprovalPreviewResponses];
+
+export type PostApiEnrollmentsByIdApproveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/enrollments/{id}/approve';
+};
+
+export type PostApiEnrollmentsByIdApproveErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEnrollmentsByIdApproveError = PostApiEnrollmentsByIdApproveErrors[keyof PostApiEnrollmentsByIdApproveErrors];
+
+export type PostApiEnrollmentsByIdApproveResponses = {
+    /**
+     * Default Response
+     */
+    200: EnrollmentApproval;
+};
+
+export type PostApiEnrollmentsByIdApproveResponse = PostApiEnrollmentsByIdApproveResponses[keyof PostApiEnrollmentsByIdApproveResponses];
 
 export type GetApiEnrollmentsByIdFilesByFileIdData = {
     body?: never;

@@ -2,7 +2,7 @@ import { can, STORED_ROLES, type Actor, type StoredRole } from '@escolinha/share
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { recordAudit, type AuditActor } from '../audit/audit.service.js';
-import type { DbTransaction } from '../auth/auth.repository.js';
+import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import { revokeUserSessions } from '../auth/auth.service.js';
 import { createUserToken, expireUserTokens } from '../auth/user-tokens.service.js';
 import { queueEmail } from '../email/email.service.js';
@@ -13,8 +13,11 @@ import {
   emailInUse,
   insertPersonAndUser,
   insertRoles,
+  insertUser,
   isUniqueViolation,
   listUsers as listUserRecords,
+  loginEmailsOfPeople,
+  loginOwnersOfEmails,
   lockAdminChanges,
   lockUserRecord,
   updatePersonName,
@@ -149,6 +152,52 @@ async function createInvitedUser(
   }
   return userId;
 }
+
+/** What the enrollment approval needs to know about logins before it invites anyone (M4-D9). */
+export interface LoginFacts {
+  /** Login email of each given person who has a login. */
+  emailByPerson: Map<string, string>;
+  /** Owner (person id) of each given email that is already a login. */
+  personByEmail: Map<string, string>;
+}
+
+export async function loginFacts(
+  db: DbExecutor,
+  personIds: string[],
+  emails: string[],
+): Promise<LoginFacts> {
+  return {
+    emailByPerson: await loginEmailsOfPeople(db, personIds),
+    personByEmail: await loginOwnersOfEmails(db, emails),
+  };
+}
+
+/**
+ * An invited login (no stored roles: access is derived, M4-D9) for a person who already exists,
+ * with the invite email and `user.invite`, in the caller's transaction. The caller has checked
+ * its own permission and that neither the person nor the email has a login; a concurrent insert
+ * still fails on the unique indexes and rolls the caller back.
+ */
+export async function invitePersonLogin(
+  tx: DbTransaction,
+  input: { personId: string; email: string; fullName: string },
+  actor: AuditActor,
+  meta: RequestMeta,
+): Promise<string> {
+  const userId = await insertUser(tx, { personId: input.personId, email: input.email });
+  await sendInvite(tx, userId, input.email);
+  await recordAudit(tx, {
+    actor,
+    action: 'user.invite',
+    entity: 'user',
+    entityId: userId,
+    after: { email: input.email, fullName: input.fullName },
+    ip: meta.ip,
+  });
+  return userId;
+}
+
+export { isUniqueViolation };
 
 export interface ListUsersQuery {
   page: number;
