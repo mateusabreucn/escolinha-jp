@@ -38,8 +38,12 @@ export const REQUEST_TIMEOUT_MS = 180_000;
 export interface AppDeps {
   config: AppConfig;
   db: Db;
-  /** Tests only: a fake email driver and a faster poll. */
-  email?: { driver?: EmailDriver; intervalMs?: number };
+  /**
+   * Tests only: a fake email driver, a faster poll, or `worker: false` to leave the outbox worker
+   * off, so rows stay `queued` and a test can read the outbox without the worker changing it.
+   * Production never sets it.
+   */
+  email?: { driver?: EmailDriver; intervalMs?: number; worker?: boolean };
   /** Tests only: where the logger writes, so a test can check what reaches the log. */
   logStream?: NodeJS.WritableStream;
   /** Tests only: a fixed clock for the enrollment protocol year and the form's date rules. */
@@ -119,6 +123,7 @@ export async function buildApp({
     config,
     driver: email?.driver,
     intervalMs: email?.intervalMs,
+    startWorker: email?.worker,
   });
   await app.register(filesPlugin, { db, config });
 

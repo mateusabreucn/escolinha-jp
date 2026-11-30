@@ -13,6 +13,8 @@ export interface EmailPluginOptions {
   /** Tests inject a fake; otherwise the driver comes from the config. */
   driver?: EmailDriver | undefined;
   intervalMs?: number | undefined;
+  /** Tests only: false leaves the worker off. Defaults to true. */
+  startWorker?: boolean | undefined;
 }
 
 /**
@@ -20,11 +22,12 @@ export interface EmailPluginOptions {
  * for the send in flight) when it closes.
  */
 export const emailPlugin = fp<EmailPluginOptions>(
-  (app, { db, config, driver, intervalMs }, done) => {
+  (app, { db, config, driver, intervalMs, startWorker = true }, done) => {
     const resolved = driver ?? createEmailDriver(config, app.log);
     let worker: EmailWorker | undefined;
 
     app.addHook('onReady', () => {
+      if (!startWorker) return;
       worker = startEmailWorker({
         db,
         config,
