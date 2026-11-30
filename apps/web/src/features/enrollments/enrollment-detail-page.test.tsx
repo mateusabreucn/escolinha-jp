@@ -398,6 +398,11 @@ describe('Enrollment detail', () => {
       );
       expect(note).toBeInTheDocument();
       expect(note.closest('[role="alert"]')).toBeNull();
+      // Calm information, not an error: no danger colour, and the info icon instead of the warning.
+      const paragraph = note.closest('p');
+      expect(paragraph).not.toHaveClass('text-danger');
+      expect(paragraph?.querySelector('svg')).toHaveClass('lucide-info');
+      expect(paragraph?.querySelector('svg')).not.toHaveClass('lucide-triangle-alert');
       expect(within(dialog).queryByText('Antes de aprovar')).not.toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Confirmar aprovação' })).toBeEnabled();
     });

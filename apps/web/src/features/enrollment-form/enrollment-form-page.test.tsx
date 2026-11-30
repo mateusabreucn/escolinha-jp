@@ -159,6 +159,32 @@ async function goTo(user: UserEvent, target: string, flow: Flow) {
   }
 }
 
+/** Goes on with Avançar only, for steps already filled: their fillers would toggle the checkboxes. */
+async function advanceTo(user: UserEvent, target: string) {
+  for (;;) {
+    const heading = await screen.findByRole('heading', { level: 2 });
+    const current = heading.textContent ?? '';
+    if (current === target) return;
+    await clickButton(user, 'Avançar');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2 }).textContent).not.toBe(current);
+    });
+  }
+}
+
+/** Goes back, one step at a time, until `target` is the current step. */
+async function backTo(user: UserEvent, target: string) {
+  for (;;) {
+    const heading = await screen.findByRole('heading', { level: 2 });
+    const current = heading.textContent ?? '';
+    if (current === target) return;
+    await clickButton(user, 'Voltar');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2 }).textContent).not.toBe(current);
+    });
+  }
+}
+
 function open() {
   mockOptions();
   const user = userEvent.setup({ applyAccept: false });
@@ -410,6 +436,32 @@ describe('documents', () => {
     const user = open();
     await goTo(user, 'Documentos', { birthDate: MINOR_BIRTH, guardian: true });
     expect(screen.getByLabelText('Autorização dos responsáveis')).toBeInTheDocument();
+  });
+
+  it('does not send a file of a minors-only type once the athlete turns adult', async () => {
+    const received = mockSubmit();
+    const user = open();
+    await goTo(user, 'Documentos', { birthDate: MINOR_BIRTH, guardian: true });
+    await user.upload(
+      screen.getByLabelText('Autorização dos responsáveis'),
+      pdf('autorizacao.pdf'),
+    );
+    expect(await screen.findByText('autorizacao.pdf')).toBeInTheDocument();
+
+    await backTo(user, 'Atleta');
+    fireEvent.change(screen.getByLabelText('Data de nascimento'), {
+      target: { value: ADULT_BIRTH },
+    });
+    await advanceTo(user, 'Documentos');
+    expect(screen.queryByLabelText('Autorização dos responsáveis')).not.toBeInTheDocument();
+    expect(screen.queryByText('autorizacao.pdf')).not.toBeInTheDocument();
+
+    await advanceTo(user, 'Revisão');
+    await clickButton(user, 'Enviar inscrição');
+    expect(await screen.findByRole('heading', { name: 'Inscrição enviada' })).toBeInTheDocument();
+    expect(received).toHaveLength(1);
+    expect(received[0]!.documents).toEqual([]);
+    expect(received[0]!.documentTypeIds).toEqual([]);
   });
 
   it('shows the type and size limits next to each file picker, linked with aria-describedby', async () => {
