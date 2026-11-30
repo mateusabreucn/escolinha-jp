@@ -74,21 +74,40 @@ function toFilter(query: AuditFilterQuery): AuditFilter {
   };
 }
 
-/** `GET /audit-logs`: one page of entries, newest first. */
-export async function listAuditLogs(db: Db, actor: Actor, query: AuditListQuery) {
-  if (!can(actor, 'audit-logs.read')) throw forbidden();
+/** One page of `filter`, newest first, with the cursor of the next (older) page. */
+async function pageOf(
+  db: Db,
+  filter: AuditFilter,
+  query: { limit: number; cursor?: string | undefined },
+): Promise<{ entries: AuditEntryView[]; nextCursor: string | null }> {
   const afterId =
     query.cursor === undefined ? undefined : (decodeCursor(query.cursor) ?? undefined);
-  const records = await listAuditRecords(db, toFilter(query), {
-    limit: query.limit + 1,
-    afterId,
-  });
+  const records = await listAuditRecords(db, filter, { limit: query.limit + 1, afterId });
   const page = records.slice(0, query.limit);
   const last = page[page.length - 1];
   return {
     entries: page.map(toEntry),
     nextCursor: records.length > query.limit && last ? encodeCursor(last.id) : null,
   };
+}
+
+/** `GET /audit-logs`: one page of entries, newest first. */
+export async function listAuditLogs(db: Db, actor: Actor, query: AuditListQuery) {
+  if (!can(actor, 'audit-logs.read')) throw forbidden();
+  return pageOf(db, toFilter(query), query);
+}
+
+/**
+ * One page of the entries about `subjects`, newest first: the history tab of a profile. The
+ * caller checks permission first. Changes are viewed as in the report, so sensitive fields stay
+ * names only.
+ */
+export function listSubjectHistory(
+  db: Db,
+  subjects: NonNullable<AuditFilter['subjects']>,
+  query: { limit: number; cursor?: string | undefined },
+): Promise<{ entries: AuditEntryView[]; nextCursor: string | null }> {
+  return pageOf(db, { subjects }, query);
 }
 
 const clock = new Intl.DateTimeFormat('pt-BR', {

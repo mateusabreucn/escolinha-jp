@@ -1,0 +1,271 @@
+import { ATHLETE_STATUSES, isValidCpf, SEXES } from '@escolinha/shared';
+import { z } from 'zod';
+import { noNul } from '../../http/schemas.js';
+import { auditChangeSchema, decodeCursor } from '../audit/audit.schemas.js';
+
+export const athleteIdParamsSchema = z.object({ id: z.uuid() });
+export const athleteModalityParamsSchema = z.object({ id: z.uuid(), modalityId: z.uuid() });
+
+const refSchema = z.object({ id: z.uuid(), name: z.string() });
+
+// List
+
+export const athleteListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  /** Part of the name, the CPF (punctuation ignored) or the registration number (`#001` or `1`). */
+  search: noNul(z.string().trim().max(120)).optional(),
+  /** A current modality; a parent modality also matches its children. */
+  modalityId: z.uuid().optional(),
+  technicalLevelId: z.uuid().optional(),
+  /** The computed category (M4-D14) in the current year. */
+  categoryId: z.uuid().optional(),
+  status: z.enum(ATHLETE_STATUSES).optional(),
+});
+
+/** One row of the "Atletas" list. No CPF, contact, health or socioeconomic field. */
+export const athleteSummarySchema = z
+  .object({
+    id: z.uuid(),
+    /** Shown as `#001` (`formatRegistration`). */
+    registrationNumber: z.number().int(),
+    fullName: z.string(),
+    birthDate: z.iso.date().nullable(),
+    /** Computed from the birth year (M4-D14), never stored; null when no active category fits. */
+    category: refSchema.nullable(),
+    technicalLevel: refSchema.nullable(),
+    status: z.enum(ATHLETE_STATUSES),
+  })
+  .meta({ id: 'AthleteSummary' });
+
+export const athleteListSchema = z
+  .object({
+    athletes: z.array(athleteSummarySchema),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    /** Athletes matching the filters, across all pages. */
+    total: z.number().int(),
+  })
+  .meta({ id: 'AthleteList' });
+
+// Profile
+
+/**
+ * The profile tier: personal and sport data only (M4-D15). Health (blood type, allergies, medical
+ * notes) and socioeconomic data have their own routes; the photo too.
+ */
+export const athleteProfileSchema = z
+  .object({
+    id: z.uuid(),
+    registrationNumber: z.number().int(),
+    status: z.enum(ATHLETE_STATUSES),
+    enrolledAt: z.iso.date(),
+    /** Set when the athlete becomes `inactive`. */
+    leftAt: z.iso.date().nullable(),
+    fullName: z.string(),
+    /** Digits only. Locked: only management and admin change it. */
+    cpf: z.string().nullable(),
+    rg: z.string().nullable(),
+    /** Locked: only management and admin change it. */
+    birthDate: z.iso.date().nullable(),
+    sex: z.enum(SEXES).nullable(),
+    /** Digits only. */
+    phone: z.string().nullable(),
+    contactEmail: z.string().nullable(),
+    /** Digits only. */
+    addressZip: z.string().nullable(),
+    addressStreet: z.string().nullable(),
+    addressNumber: z.string().nullable(),
+    addressComplement: z.string().nullable(),
+    addressDistrict: z.string().nullable(),
+    addressCity: z.string().nullable(),
+    addressState: z.string().nullable(),
+    schoolName: z.string().nullable(),
+    schoolGrade: z.string().nullable(),
+    shirtSize: z.string().nullable(),
+    shortsSize: z.string().nullable(),
+    shoeSize: z.number().int().nullable(),
+    emergencyContactName: z.string().nullable(),
+    /** Digits only. */
+    emergencyContactPhone: z.string().nullable(),
+    imageConsent: z.boolean(),
+    category: refSchema.nullable(),
+    technicalLevel: refSchema.nullable(),
+    /** Current modalities only; ended ones are in the history. */
+    modalities: z.array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        /** The parent modality, or null for a top-level one. */
+        parentId: z.uuid().nullable(),
+        startedAt: z.iso.date(),
+      }),
+    ),
+  })
+  .meta({ id: 'AthleteProfile' });
+
+// Personal data update (M4-D16)
+
+const hasNoNul = (value: string) => !value.includes('\u0000');
+const NUL_MESSAGE = 'must not contain a null character';
+
+const text = (max: number) => z.string().trim().min(1).max(max).refine(hasNoNul, NUL_MESSAGE);
+
+/** Optional text: `null` or an empty string clears it. */
+const clearableText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine(hasNoNul, NUL_MESSAGE)
+    .transform((value) => (value === '' ? null : value))
+    .nullable();
+
+const punctuatedDigits = z
+  .string()
+  .max(30)
+  .regex(/^[\d\s().+-]+$/, 'must contain only digits and separators')
+  .transform((value) => value.replace(/\D/g, ''));
+
+const phone = punctuatedDigits.refine(
+  (digits) => digits.length === 10 || digits.length === 11,
+  'invalid phone',
+);
+
+const isoDay = (today: () => string) =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD')
+    .refine((value) => {
+      const parsed = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+    }, 'invalid date')
+    .refine((value) => value >= '1900-01-01', 'too far in the past')
+    .refine((value) => value <= today(), 'cannot be in the future');
+
+/** The fields of `PATCH /athletes/:id` that live on the person row. */
+export const PERSON_FIELDS = [
+  'fullName',
+  'cpf',
+  'rg',
+  'birthDate',
+  'sex',
+  'phone',
+  'contactEmail',
+  'addressZip',
+  'addressStreet',
+  'addressNumber',
+  'addressComplement',
+  'addressDistrict',
+  'addressCity',
+  'addressState',
+] as const;
+
+/** The fields of `PATCH /athletes/:id` that live on the athlete row. */
+export const ATHLETE_FIELDS = [
+  'schoolName',
+  'schoolGrade',
+  'shirtSize',
+  'shortsSize',
+  'shoeSize',
+  'emergencyContactName',
+  'emergencyContactPhone',
+  'imageConsent',
+] as const;
+
+/** Locked fields (system spec §3.3): only management and admin may send them. */
+export const LOCKED_FIELDS = ['cpf', 'birthDate'] as const;
+
+/**
+ * `PATCH /athletes/:id`, with `today` the calendar day in Rio Verde (`YYYY-MM-DD`): only the fields sent change. `cpf` and `birthDate` are locked: a caller
+ * who is not management or admin must leave them out, or the request answers 403 `locked_field`.
+ * Health, socioeconomic data, the photo, level, modalities and status have their own routes.
+ */
+export const createUpdateAthleteBodySchema = (today: () => string) =>
+  z
+    .strictObject({
+      fullName: text(120),
+      /** Digits, with or without punctuation. Management and admin only. */
+      cpf: punctuatedDigits.refine(isValidCpf, 'invalid CPF'),
+      rg: clearableText(20),
+      /** `YYYY-MM-DD`, not in the future. Management and admin only. */
+      birthDate: isoDay(today),
+      sex: z.enum(SEXES),
+      phone,
+      contactEmail: z
+        .string()
+        .trim()
+        .max(254)
+        .refine(hasNoNul, NUL_MESSAGE)
+        .transform((value) => (value === '' ? null : value.toLowerCase()))
+        .pipe(z.email().nullable())
+        .nullable(),
+      addressZip: punctuatedDigits.refine((digits) => digits.length === 8, 'invalid CEP'),
+      addressStreet: text(120),
+      addressNumber: text(20),
+      addressComplement: clearableText(60),
+      addressDistrict: text(80),
+      addressCity: text(80),
+      addressState: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, 'expected a two-letter state')
+        .transform((value) => value.toUpperCase()),
+      schoolName: clearableText(120),
+      schoolGrade: clearableText(40),
+      shirtSize: clearableText(10),
+      shortsSize: clearableText(10),
+      shoeSize: z.number().int().min(15).max(60).nullable(),
+      emergencyContactName: text(120),
+      emergencyContactPhone: phone,
+      imageConsent: z.boolean(),
+    })
+    .partial()
+    .refine((body) => Object.keys(body).length > 0, 'send at least one field');
+
+export type UpdateAthleteBody = z.output<ReturnType<typeof createUpdateAthleteBodySchema>>;
+
+// Sport data (management and admin)
+
+export const setLevelBodySchema = z.object({ technicalLevelId: z.uuid() });
+export const addModalityBodySchema = z.object({ modalityId: z.uuid() });
+export const setStatusBodySchema = z.object({
+  /** `inactive` sets `leftAt` to today; leaving `inactive` clears it. */
+  status: z.enum(ATHLETE_STATUSES),
+});
+
+// History
+
+export const athleteHistoryQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z
+    .string()
+    .max(24)
+    .refine((cursor) => decodeCursor(cursor) !== null, 'invalid cursor')
+    .optional(),
+});
+
+/**
+ * One audit entry about the athlete, their person or their guardian links. Sensitive fields are
+ * names only (`kind: redacted`). No client IP: that is for the admin audit report.
+ */
+export const athleteHistoryEntrySchema = z
+  .object({
+    id: z.number().int(),
+    createdAt: z.iso.datetime(),
+    action: z.string(),
+    /** `athlete` (the athlete row and guardian links) or `person`. */
+    entity: z.string(),
+    entityId: z.string().nullable(),
+    actor: z.object({ userId: z.uuid(), fullName: z.string() }).nullable(),
+    changes: z.array(auditChangeSchema),
+  })
+  .meta({ id: 'AthleteHistoryEntry' });
+
+export const athleteHistorySchema = z
+  .object({
+    entries: z.array(athleteHistoryEntrySchema),
+    /** Pass as `cursor` for the next (older) page; `null` on the last page. */
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: 'AthleteHistory' });
