@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 
 export const panel = 'http://localhost:4173';
@@ -8,6 +9,9 @@ const databaseUrl =
 // The first admin comes from the seed (BOOTSTRAP_ADMIN_EMAIL); global setup accepts its invite.
 export const adminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL ?? 'admin-e2e@example.org';
 export const adminPassword = 'Admin-Admin-1';
+
+/** The admin's session, saved by global setup so tests reuse it instead of logging in again. */
+export const adminStatePath = fileURLToPath(new URL('../.auth/admin.json', import.meta.url));
 
 /** The raw invite token sits in `email_outbox.payload` because the e2e API uses the `log` driver. */
 export async function inviteToken(email: string): Promise<string | null> {
@@ -21,4 +25,18 @@ export async function inviteToken(email: string): Promise<string | null> {
   } finally {
     await sql.end();
   }
+}
+
+/** A valid CPF (both check digits) from nine random digits, so every run registers new people. */
+export function randomCpf(): string {
+  const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  // Nine equal digits give an all-equal CPF, which the validator refuses.
+  if (digits.every((digit) => digit === digits[0])) digits[8] = ((digits[8] ?? 0) + 1) % 10;
+  for (const length of [9, 10]) {
+    const sum = digits
+      .slice(0, length)
+      .reduce((total, digit, index) => total + digit * (length + 1 - index), 0);
+    digits.push(((sum * 10) % 11) % 10);
+  }
+  return digits.join('');
 }

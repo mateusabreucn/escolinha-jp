@@ -44,6 +44,8 @@ test.describe('access: invite to first login', () => {
     await dialog.getByLabel('Treinador(a)').check();
     await dialog.getByRole('button', { name: 'Enviar convite' }).click();
     await expect(dialog).toBeHidden();
+    // On a reused database the list spans pages, so look the new user up instead of paging.
+    await page.getByLabel('Buscar por nome ou e-mail').fill(coachEmail);
     await expect(page.getByText(coachEmail)).toBeVisible();
   });
 
