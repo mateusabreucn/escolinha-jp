@@ -147,7 +147,7 @@ function renderDocumentResubmission(payload: unknown, appUrl: string): RenderedE
     recipientName,
     intro: `A equipe da Escolinha JP pediu o reenvio do documento "${documentTypeName}". Entre no Hub Institucional para ver o motivo e enviar uma nova versão.`,
     // The athlete's area in the panel; the folder there needs a login, like any other page.
-    link: `${appUrl}/minha-area/${athleteId}`,
+    link: `${appUrl}/minha-area/${athleteId}?aba=documentos`,
     button: 'Ver documentos',
     outro: 'Se você tiver dúvidas, fale com a equipe da Escolinha JP.',
   });

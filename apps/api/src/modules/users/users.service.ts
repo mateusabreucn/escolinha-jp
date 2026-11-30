@@ -235,7 +235,9 @@ export interface PersonInviteResult {
  * email typed now (M4-D22), in the caller's transaction. The caller has checked its permission
  * and locked the person's row, so two invites of one person run one after the other.
  *
- * - An invited login gets a fresh invite (older links end) and `user.invite`.
+ * - An invited login gets a fresh invite (older links end) and `user.invite`. When the stored
+ *   contact email differs from the login email, the login email is first changed to it
+ *   (`user.update`, M4-D27); an email that is another login's is 409 `email_conflict`.
  * - An active, inactive or deleted login: 409 `has_login`.
  * - No contact email: 409 `no_contact_email`.
  * - The email is already another person's login: 409 `email_conflict`.
@@ -251,16 +253,32 @@ export async function invitePersonByContactEmail(
   const login = await lockLoginOfPerson(tx, person.id);
   if (login) {
     if (login.deleted || login.status !== 'invited') throw hasLogin();
-    await sendInvite(tx, login.id, login.email);
+    // A typo in an invite not yet accepted (M4-D27): the contact email becomes the login email.
+    const contact = person.contactEmail?.trim().toLowerCase() ?? '';
+    const email = contact !== '' ? contact : login.email;
+    if (email !== login.email) {
+      if (await emailInUse(tx, email)) throw contactEmailConflict();
+      await updateUserEmail(tx, login.id, email);
+      await recordAudit(tx, {
+        actor,
+        action: 'user.update',
+        entity: 'user',
+        entityId: login.id,
+        before: { email: login.email },
+        after: { email },
+        ip: meta.ip,
+      });
+    }
+    await sendInvite(tx, login.id, email);
     await recordAudit(tx, {
       actor,
       action: 'user.invite',
       entity: 'user',
       entityId: login.id,
-      after: { email: login.email },
+      after: { email },
       ip: meta.ip,
     });
-    return { loginStatus: 'invited', email: login.email, resent: true };
+    return { loginStatus: 'invited', email, resent: true };
   }
   const email = person.contactEmail?.trim().toLowerCase() ?? '';
   if (email === '') throw noContactEmail();

@@ -9,12 +9,7 @@ import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import { isAllowedType, ruleFor, typeNotAllowedMessage } from '../files/files.rules.js';
 import { invitePersonLogin, isUniqueViolation, loginFacts } from '../users/users.service.js';
-import {
-  blockingMessage,
-  planApproval,
-  type ApprovalPlan,
-  type PersonPlan,
-} from './enrollments.approval.js';
+import { planApproval, type ApprovalPlan, type PersonPlan } from './enrollments.approval.js';
 import { sensitivePaths, snapshotPaths } from './enrollments.audit.js';
 import {
   activeEnrollmentDocumentTypes,
@@ -27,6 +22,7 @@ import {
   insertAthleteModalities,
   insertEnrollment,
   insertGuardianLink,
+  fillPersonFields,
   insertPerson,
   insertSocioeconomic,
   isEnrollmentFile,
@@ -43,6 +39,7 @@ import {
   type EnrollmentFileRow,
   type EnrollmentRow,
   type EnrollmentStatus,
+  type PersonFill,
 } from './enrollments.repository.js';
 import {
   enrollmentFormDataSchema,
@@ -492,14 +489,37 @@ export async function approvalPreview(
   };
 }
 
-/** The matched person's id, or a new person from the form, audited as `person.create`. */
+/**
+ * The matched person's id, or a new person from the form, audited as `person.create`. A matched
+ * person is not overwritten (M4-D8), except that a stored null birth date or sex is filled from
+ * the form (M4-D27), audited as `person.update`: without a birth date a person counts as a minor.
+ */
 async function personFor(
   tx: DbTransaction,
   plan: PersonPlan,
   actor: Actor,
   meta: RequestMeta,
 ): Promise<string> {
-  if (plan.existing) return plan.existing.id;
+  if (plan.existing) {
+    const { id, birthDate, sex } = plan.existing;
+    const { newPerson } = plan;
+    const fill: PersonFill = {};
+    if (birthDate === null && newPerson.birthDate !== null) fill.birthDate = newPerson.birthDate;
+    if (sex === null && newPerson.sex !== null) fill.sex = newPerson.sex as PersonFill['sex'];
+    if (Object.keys(fill).length > 0) {
+      await fillPersonFields(tx, id, fill);
+      await recordAudit(tx, {
+        actor,
+        action: 'person.update',
+        entity: 'person',
+        entityId: id,
+        before: Object.fromEntries(Object.keys(fill).map((field) => [field, null])),
+        after: fill,
+        ip: meta.ip,
+      });
+    }
+    return id;
+  }
   const personId = await insertPerson(tx, plan.newPerson);
   await recordAudit(tx, {
     actor,
@@ -542,7 +562,7 @@ export async function approveEnrollment(
       const form = storedForm(row);
       const plan = await loadPlan(tx, form, today);
       const [blocking] = plan.blockingProblems;
-      if (blocking) throw new HttpError(409, blocking.code, blockingMessage(blocking.code));
+      if (blocking) throw new HttpError(409, blocking.code, blocking.message);
 
       const athletePersonId = await personFor(tx, plan.athlete, actor, meta);
       const registrationNumber = await nextRegistrationNumber(tx);

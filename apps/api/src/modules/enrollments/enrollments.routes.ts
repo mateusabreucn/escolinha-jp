@@ -44,9 +44,9 @@ export interface EnrollmentsRoutesOptions {
   now: () => Date;
 }
 
-// M4-D2: 10 submissions per hour per IP, refused ones included. The memory of the uploads being
-// read is bounded separately, across all IPs, by MAX_CONCURRENT_SUBMISSIONS.
-const SUBMIT_PER_IP = { max: 10, timeWindow: 60 * 60_000 };
+// M4-D2, raised by M4-D27: 30 submissions per hour per IP, refused ones included. The memory of
+// the uploads being read is bounded separately, across all IPs, by MAX_CONCURRENT_SUBMISSIONS.
+const SUBMIT_PER_IP = { max: 30, timeWindow: 60 * 60_000 };
 
 /** Every refusal a queue route on one enrollment can answer; each route adds its own 2xx. */
 const enrollmentErrors = {

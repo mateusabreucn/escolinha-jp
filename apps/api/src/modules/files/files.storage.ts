@@ -85,6 +85,9 @@ export function createR2StorageDriver(config: R2Config): StorageDriver {
     forcePathStyle: true,
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     maxAttempts: 3,
+    // R2 refuses the checksums recent SDK versions add on their own (DEV-146).
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
   });
   return {
     bucket: config.bucket,
