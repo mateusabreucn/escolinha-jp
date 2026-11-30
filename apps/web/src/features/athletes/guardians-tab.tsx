@@ -16,6 +16,7 @@ import { Select } from '@/components/ui/select';
 import { messageForError } from '@/features/auth/api-error';
 import { maskPhone } from '@/lib/masks';
 import { AddGuardianDialog } from './add-guardian-dialog';
+import { EditGuardianContactDialog } from './edit-guardian-contact-dialog';
 import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR } from './labels';
 import { RemoveGuardianDialog } from './remove-guardian-dialog';
@@ -39,6 +40,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
   });
   const invalidate = useInvalidateAthletes();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Guardian | null>(null);
   const [removing, setRemoving] = useState<Guardian | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const edit = useMutation(patchApiAthletesByIdGuardiansByPersonIdMutation());
@@ -133,6 +135,10 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
               busy={busy}
               onMakePrimary={() => patch(guardian, { isPrimary: true })}
               onRelationship={(relationship) => patch(guardian, { relationship })}
+              onEditContact={() => {
+                startAction();
+                setEditing(guardian);
+              }}
               onRemove={() => {
                 startAction();
                 setRemoving(guardian);
@@ -153,6 +159,18 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
                 ? 'Esta pessoa já estava cadastrada: o vínculo foi criado com os dados que já existiam.'
                 : 'Responsável adicionado.',
             );
+            void invalidate();
+          }}
+        />
+      )}
+      {editing && (
+        <EditGuardianContactDialog
+          athleteId={athleteId}
+          guardian={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            setNotice('Contato atualizado.');
             void invalidate();
           }}
         />
@@ -179,6 +197,7 @@ function GuardianItem({
   busy,
   onMakePrimary,
   onRelationship,
+  onEditContact,
   onRemove,
   onInvite,
 }: {
@@ -187,6 +206,7 @@ function GuardianItem({
   busy: boolean;
   onMakePrimary: () => void;
   onRelationship: (relationship: GuardianRelationship) => void;
+  onEditContact: () => void;
   onRemove: () => void;
   onInvite: () => void;
 }) {
@@ -255,6 +275,9 @@ function GuardianItem({
               {guardian.loginStatus === 'invited' ? 'Reenviar convite' : 'Enviar convite'}
             </Button>
           )}
+          <Button type="button" variant="outline" disabled={busy} onClick={onEditContact}>
+            Editar contato
+          </Button>
           <Button type="button" variant="outline" disabled={busy} onClick={onRemove}>
             Remover
           </Button>
