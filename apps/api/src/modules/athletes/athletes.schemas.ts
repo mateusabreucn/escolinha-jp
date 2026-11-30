@@ -206,8 +206,11 @@ export const createUpdateAthleteBodySchema = (today: () => string) =>
       addressComplement: clearableText(60),
       addressDistrict: text(80),
       addressCity: text(80),
-      /** One of the 27 UFs, upper case (`BRAZILIAN_STATES`). */
-      addressState: brazilianStateSchema,
+      /** One of the 27 UFs, upper case (`BRAZILIAN_STATES`); typed as a string for forms. */
+      addressState: z
+        .string()
+        .describe('One of the 27 Brazilian UFs, upper case (BRAZILIAN_STATES)')
+        .pipe(brazilianStateSchema),
       schoolName: clearableText(120),
       schoolGrade: clearableText(40),
       shirtSize: clearableText(10),

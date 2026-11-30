@@ -113,7 +113,11 @@ export function createEnrollmentFormSchema(now: () => Date) {
         complement: optionalText(60),
         district: text(80),
         city: text(80),
-        state: brazilianStateSchema,
+        // Input stays a string, so a form can start empty; the output is a UF.
+        state: z
+          .string()
+          .describe('One of the 27 Brazilian UFs, upper case (BRAZILIAN_STATES)')
+          .pipe(brazilianStateSchema),
       }),
       school: z.object({ name: optionalText(120), grade: optionalText(40) }).default({}),
       health: z
