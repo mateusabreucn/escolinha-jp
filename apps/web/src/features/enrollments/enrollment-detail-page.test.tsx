@@ -375,6 +375,27 @@ describe('Enrollment detail', () => {
       expect(within(dialog).getByRole('button', { name: 'Confirmar aprovação' })).toBeEnabled();
     });
 
+    it('points the athlete’s email_unverified to the invite on the profile', async () => {
+      mockPreview(
+        preview({
+          athlete: {
+            ...preview().athlete,
+            match: 'existing',
+            login: { outcome: 'email_unverified', email: 'outro@example.com' },
+          },
+        }),
+      );
+      const { dialog } = await openPreview();
+
+      const athlete = await within(dialog).findByRole('group', { name: 'Atleta: Maria Souza' });
+      expect(
+        within(athlete).getByText(
+          'E-mail diferente do cadastro: não enviaremos convite. Depois da aprovação, use "Enviar convite" no perfil do atleta.',
+        ),
+      ).toBeInTheDocument();
+      expect(within(athlete).queryByText(/aba Responsáveis/)).not.toBeInTheDocument();
+    });
+
     it('explains email_unverified next to the person, without an error and without blocking', async () => {
       mockPreview(
         preview({
