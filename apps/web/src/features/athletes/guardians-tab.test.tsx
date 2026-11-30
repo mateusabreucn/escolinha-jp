@@ -117,6 +117,7 @@ describe('Responsáveis tab: reading', () => {
     expect(within(list).getByText('Carlos Souza')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Adicionar responsável' })).not.toBeInTheDocument();
     expect(within(list).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar contato' })).not.toBeInTheDocument();
     expect(within(list).queryByRole('combobox')).not.toBeInTheDocument();
   });
 });
@@ -263,6 +264,156 @@ describe('Responsáveis tab: editing', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Você não tem permissão para esta ação.',
     );
+  });
+});
+
+describe('Responsáveis tab: editing the contact', () => {
+  async function openDialog(user: ReturnType<typeof userEvent.setup>, name = 'Carlos Souza') {
+    const list = await openGuardians(user);
+    await user.click(within(card(list, name)).getByRole('button', { name: 'Editar contato' }));
+    return screen.findByRole('dialog', { name: 'Editar contato' });
+  }
+
+  it('is offered to management on every card', async () => {
+    const user = userEvent.setup();
+    renderRoutes(PATH);
+    const list = await openGuardians(user);
+    expect(within(list).getAllByRole('button', { name: 'Editar contato' })).toHaveLength(2);
+  });
+
+  it('opens filled with the stored email and phone, and explains the invite', async () => {
+    const user = userEvent.setup();
+    renderRoutes(PATH);
+    const dialog = await openDialog(user, 'Joana Souza');
+
+    expect(within(dialog).getByLabelText('E-mail')).toHaveValue('joana@example.com');
+    expect(within(dialog).getByLabelText('Telefone')).toHaveValue('(64) 98888-7777');
+    expect(dialog).toHaveTextContent('O convite para entrar no sistema vai para este e-mail.');
+    expect(dialog).toHaveTextContent('Não muda o e-mail de login de quem já tem acesso.');
+  });
+
+  it('sends only the changed email, lower-cased, and refreshes the list', async () => {
+    const user = userEvent.setup();
+    const bodies = mockWrite('patch', `*${BASE}/:personId`, () => {
+      mockGuardians([guardian(), { ...father, contactEmail: 'novo@example.com' }]);
+      return HttpResponse.json({ ...father, contactEmail: 'novo@example.com' });
+    });
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+
+    const email = within(dialog).getByLabelText('E-mail');
+    await user.clear(email);
+    await user.type(email, '  Novo@Example.com ');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ contactEmail: 'novo@example.com' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Contato atualizado.')).toBeVisible();
+    expect(await screen.findByText('novo@example.com')).toBeVisible();
+  });
+
+  it('sends only the changed phone, as digits', async () => {
+    const user = userEvent.setup();
+    const bodies = mockWrite('patch', `*${BASE}/:personId`, () => HttpResponse.json(father));
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+
+    await user.type(within(dialog).getByLabelText('Telefone'), '64977776666');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ phone: '64977776666' });
+  });
+
+  it('clears the email with null', async () => {
+    const user = userEvent.setup();
+    const bodies = mockWrite('patch', `*${BASE}/:personId`, () => HttpResponse.json(father));
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+
+    await user.clear(within(dialog).getByLabelText('E-mail'));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ contactEmail: null });
+  });
+
+  it('sends nothing when nothing changed', async () => {
+    const user = userEvent.setup();
+    const bodies = mockWrite('patch', `*${BASE}/:personId`);
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(await within(dialog).findByText('Nenhuma alteração para salvar.')).toBeVisible();
+    expect(bodies).toHaveLength(0);
+  });
+
+  it('blocks an invalid email before sending', async () => {
+    const user = userEvent.setup();
+    const bodies = mockWrite('patch', `*${BASE}/:personId`);
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+
+    const email = within(dialog).getByLabelText('E-mail');
+    await user.clear(email);
+    await user.type(email, 'sem-arroba');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(await within(dialog).findByText('Informe um e-mail válido.')).toBeVisible();
+    expect(bodies).toHaveLength(0);
+  });
+
+  it.each([
+    ['an incomplete', '6499'],
+    ['an emptied', ''],
+  ])('blocks %s phone, since the phone cannot be cleared', async (_what, typed) => {
+    const user = userEvent.setup();
+    mockGuardians([guardian(), father]);
+    const bodies = mockWrite('patch', `*${BASE}/:personId`);
+    renderRoutes(PATH);
+    const dialog = await openDialog(user, 'Joana Souza');
+
+    const phone = within(dialog).getByLabelText('Telefone');
+    await user.clear(phone);
+    if (typed) await user.type(phone, typed);
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(await within(dialog).findByText('Informe um telefone com DDD.')).toBeVisible();
+    expect(bodies).toHaveLength(0);
+  });
+
+  it.each([
+    [400, 'validation_failed', 'Dados inválidos. Confira os campos e tente de novo.'],
+    [403, 'forbidden', 'Você não tem permissão para esta ação.'],
+    [409, 'email_conflict', 'Este e-mail já é usado por outra pessoa.'],
+  ])('shows %s %s in pt-BR inside the dialog', async (status, code, message) => {
+    const user = userEvent.setup();
+    mockWrite('patch', `*${BASE}/:personId`, () =>
+      HttpResponse.json(errorBody(code, message), { status }),
+    );
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+
+    const email = within(dialog).getByLabelText('E-mail');
+    await user.clear(email);
+    await user.type(email, 'outro@example.com');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('cancelling sends nothing', async () => {
+    const user = userEvent.setup();
+    const bodies = mockWrite('patch', `*${BASE}/:personId`);
+    renderRoutes(PATH);
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
   });
 });
 
