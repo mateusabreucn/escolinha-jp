@@ -6,6 +6,7 @@ import { Link, NavLink, useNavigate } from 'react-router';
 import { Dialog } from '@/components/ui/dialog';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { cn } from '@/lib/utils';
 import { visibleNavItems, type NavItem } from './nav-items';
 
@@ -167,6 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           Sair
         </button>
       </header>
+      <ContextSwitcher />
       {logout.isError &&
         !logout.isPending &&
         readApiError(logout.error)?.code !== 'unauthorized' && (

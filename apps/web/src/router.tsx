@@ -14,6 +14,7 @@ import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-p
 import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
 import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
+import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
 import { UsersPage } from '@/features/users/users-page';
 import { HomePage } from '@/pages/home-page';
@@ -65,6 +66,8 @@ export const routes: RouteObject[] = [
       { path: '/inscricoes/:id', element: <EnrollmentDetailPage /> },
       { path: '/atletas', element: <AthletesPage /> },
       { path: '/atletas/:id', element: <AthleteProfilePage /> },
+      { path: '/minha-area', element: <MyAreaRedirect /> },
+      { path: '/minha-area/:athleteId', element: <MyAreaPage /> },
       { path: '/usuarios', element: <UsersPage /> },
       { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },

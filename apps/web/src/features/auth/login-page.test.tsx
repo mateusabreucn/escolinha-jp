@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adminUser, errorBody, mockNoSession } from '@/test/api-mocks';
+import { derivedUser, pedro } from '@/features/my-area/test-fixtures';
+import { adminUser, errorBody, mockNoSession, mockSessionStartedByLogin } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -12,11 +13,15 @@ async function fillAndSubmit(email = 'ana@example.com', password = 'Segredo#123'
   await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 }
 
+/** A successful login starts the session that `GET /auth/me` then reports. */
+let session: ReturnType<typeof mockSessionStartedByLogin> | undefined;
+
 function mockLogin(response: Response) {
   let body: unknown;
   server.use(
     http.post('*/api/auth/login', async ({ request }) => {
       body = await request.json();
+      if (response.ok) session?.start();
       return response.clone();
     }),
   );
@@ -27,7 +32,27 @@ const loginFailure = (status: number, code: string, message: string) =>
   Response.json(errorBody(code, message), { status });
 
 describe('LoginPage', () => {
-  beforeEach(() => mockNoSession());
+  beforeEach(() => {
+    mockNoSession();
+    session = mockSessionStartedByLogin(adminUser);
+  });
+
+  it('refetches /auth/me after login instead of copying the login response', async () => {
+    // The login answers with the M3 shape (no actingFor); /auth/me has the full one.
+    session = mockSessionStartedByLogin(derivedUser([pedro]));
+    server.use(
+      http.get('*/api/athletes/:id', () =>
+        HttpResponse.json({ error: { code: 'not_found', message: 'x' } }, { status: 404 }),
+      ),
+    );
+    mockLogin(Response.json(adminUser));
+    const { router } = renderRoutes('/entrar');
+    await fillAndSubmit();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/minha-area/${pedro.athleteId}`),
+    );
+    expect(await screen.findByRole('combobox', { name: 'Área' })).toHaveValue(pedro.athleteId);
+  });
 
   it('shows the original shield above the heading at its 1:1 ratio', async () => {
     renderRoutes('/entrar');

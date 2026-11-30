@@ -15,8 +15,12 @@ export function InvitePage() {
       intro="Bem-vindo(a) à Escolinha JP. Crie uma senha para acessar o painel."
       submitLabel="Criar senha e entrar"
       submit={async ({ token, password }) => {
-        const user = await accept.mutateAsync({ body: { token, password } });
-        queryClient.setQueryData(getApiAuthMeQueryKey(), user);
+        await accept.mutateAsync({ body: { token, password } });
+        // The answer is the short M3 shape, without `actingFor`: refetch `/auth/me` instead.
+        await queryClient.invalidateQueries({
+          queryKey: getApiAuthMeQueryKey(),
+          refetchType: 'all',
+        });
         await navigate('/', { replace: true });
       }}
     />
