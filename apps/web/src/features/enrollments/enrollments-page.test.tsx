@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
-import { managementUser, summary } from './test-fixtures';
+import { MODALITY, managementUser, mockModalities, summary } from './test-fixtures';
 
 function mockList(
   answer: (url: URL) => { enrollments: unknown[]; total?: number } = () => ({ enrollments: [] }),
@@ -27,7 +27,10 @@ function mockList(
   return urls;
 }
 
-beforeEach(() => mockSession(managementUser));
+beforeEach(() => {
+  mockSession(managementUser);
+  mockModalities();
+});
 
 describe('Enrollment queue', () => {
   it('lists the pending enrollments first, with protocol, date and a link to the detail', async () => {
@@ -43,6 +46,21 @@ describe('Enrollment queue', () => {
     );
     expect(screen.getByRole('tab', { name: 'Pendentes' })).toHaveAttribute('aria-selected', 'true');
     expect(urls[0]?.searchParams.get('status')).toBe('pending');
+  });
+
+  it('shows the modality names of each card, from the catalog', async () => {
+    mockList(() => ({
+      enrollments: [
+        summary({ modalityIds: [MODALITY.m100, MODALITY.jump] }),
+        summary({ id: 'enr-2', athleteName: 'Pedro Lima', modalityIds: [] }),
+      ],
+    }));
+    renderRoutes('/inscricoes');
+
+    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    expect(await within(card).findByText('100 m, Salto em distância')).toBeInTheDocument();
+    const other = screen.getByRole('listitem', { name: 'Pedro Lima' });
+    expect(within(other).getByText('Sem modalidade escolhida')).toBeInTheDocument();
   });
 
   it('queries the status of each tab', async () => {
