@@ -58,8 +58,7 @@ export function DocumentsSection({ documentTypes, attached, onChange }: Document
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
         Envie os documentos que já tiver. Nenhum é obrigatório e você pode entregar o resto depois.
-        Aceitamos PDF, JPEG, PNG ou WEBP, de até 10 MB cada, no máximo {MAX_ENROLLMENT_FILES}{' '}
-        arquivos e 30 MB no total.
+        Envie no máximo {MAX_ENROLLMENT_FILES} arquivos, com até 30 MB no total.
       </p>
       {documentTypes.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -76,10 +75,14 @@ export function DocumentsSection({ documentTypes, attached, onChange }: Document
               id={id}
               type="file"
               multiple
+              aria-describedby={`${id}-hint`}
               accept={ACCEPT_ATTRIBUTE}
               className="min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:border-border file:bg-muted file:px-3 file:text-sm file:font-medium"
               onChange={(event) => pick(type.id, event)}
             />
+            <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+              PDF, JPEG, PNG ou WEBP, até 10 MB
+            </p>
             {mine.length > 0 && (
               <ul className="flex flex-col gap-2">
                 {mine.map((item) => (

@@ -65,6 +65,13 @@ describe('translateErrors', () => {
     });
   });
 
+  it('asks to choose, not to fill in, when an empty select is the problem', () => {
+    const errors = { address: { state: { type: 'invalid_format', message: 'Invalid' } } };
+    expect(translateErrors(errors, { address: { state: '' } })).toEqual({
+      address: { state: { type: 'invalid_format', message: 'Escolha uma opção.' } },
+    });
+  });
+
   it('reads an empty field as required, whatever format rule it also breaks', () => {
     const errors = {
       athlete: {

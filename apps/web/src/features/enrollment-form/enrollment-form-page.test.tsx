@@ -112,7 +112,7 @@ const FILL: Record<string, (user: UserEvent, flow: Flow) => Promise<void>> = {
     setField('Número', '123');
     setField('Bairro', 'Centro');
     setField('Cidade', 'Rio Verde');
-    setField(/^Estado/, 'go');
+    fireEvent.change(screen.getByLabelText(/^Estado/), { target: { value: 'GO' } });
     return Promise.resolve();
   },
   Escola: () => Promise.resolve(),
@@ -261,6 +261,59 @@ describe('the public enrollment page', () => {
   });
 });
 
+describe('the state field', () => {
+  it('is a labelled select with the 27 UFs and an empty Selecione option first', async () => {
+    const user = open();
+    await goTo(user, 'Endereço', { birthDate: ADULT_BIRTH });
+    const select = screen.getByRole('combobox', { name: /^Estado/ });
+    const options = within(select).getAllByRole('option');
+    expect(options).toHaveLength(28);
+    expect(options[0]).toHaveValue('');
+    expect(options[0]).toHaveTextContent('Selecione');
+    expect(options.slice(1).map((option) => option.getAttribute('value'))).toEqual([
+      'AC',
+      'AL',
+      'AP',
+      'AM',
+      'BA',
+      'CE',
+      'DF',
+      'ES',
+      'GO',
+      'MA',
+      'MT',
+      'MS',
+      'MG',
+      'PA',
+      'PB',
+      'PR',
+      'PE',
+      'PI',
+      'RJ',
+      'RN',
+      'RS',
+      'RO',
+      'RR',
+      'SC',
+      'SP',
+      'SE',
+      'TO',
+    ]);
+    expect(within(select).getByRole('option', { name: 'GO — Goiás' })).toBeInTheDocument();
+  });
+
+  it('blocks the address step without a state, in pt-BR', async () => {
+    const user = open();
+    await goTo(user, 'Endereço', { birthDate: ADULT_BIRTH });
+    await FILL.Endereço?.(user, { birthDate: ADULT_BIRTH });
+    fireEvent.change(screen.getByLabelText(/^Estado/), { target: { value: '' } });
+    await clickButton(user, 'Avançar');
+    expect(await screen.findByText('Escolha uma opção.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Estado/)).toHaveAttribute('aria-invalid', 'true');
+    await expectStep('Endereço');
+  });
+});
+
 describe('guardians', () => {
   it('blocks a minor without a guardian', async () => {
     const user = open();
@@ -357,6 +410,17 @@ describe('documents', () => {
     const user = open();
     await goTo(user, 'Documentos', { birthDate: MINOR_BIRTH, guardian: true });
     expect(screen.getByLabelText('Autorização dos responsáveis')).toBeInTheDocument();
+  });
+
+  it('shows the type and size limits next to each file picker, linked with aria-describedby', async () => {
+    const user = open();
+    await goTo(user, 'Documentos', { birthDate: MINOR_BIRTH, guardian: true });
+    for (const name of ['Certidão de nascimento', 'Autorização dos responsáveis']) {
+      expect(screen.getByLabelText(name)).toHaveAccessibleDescription(
+        'PDF, JPEG, PNG ou WEBP, até 10 MB',
+      );
+    }
+    expect(screen.getByText(/no máximo 6 arquivos, com até 30 MB no total/)).toBeInTheDocument();
   });
 
   it('refuses a file of another type, in pt-BR', async () => {
@@ -596,6 +660,63 @@ describe('review and sending', () => {
     expect(alert).not.toHaveTextContent('stack trace');
     expect(screen.getByRole('button', { name: 'Enviar inscrição' })).toBeEnabled();
   });
+
+  it.each([
+    [
+      'an HTML body',
+      () =>
+        new HttpResponse('<h1>Request Entity Too Large</h1>', {
+          status: 413,
+          headers: { 'content-type': 'text/html' },
+        }),
+    ],
+    ['a plain text body', () => new HttpResponse('too big', { status: 413 })],
+    [
+      'a body in the server framework shape',
+      () =>
+        HttpResponse.json(
+          {
+            statusCode: 413,
+            code: 'FST_ERR_CTP_BODY_TOO_LARGE',
+            error: 'Payload Too Large',
+            message: 'Request body is too large',
+          },
+          { status: 413 },
+        ),
+    ],
+    ['an empty body', () => new HttpResponse(null, { status: 413 })],
+  ])(
+    'explains the file limits on a 413 with %s, and takes the family to the documents',
+    async (_name, answer) => {
+      mockSubmit(answer);
+      const user = open();
+      await goTo(user, 'Documentos', { birthDate: ADULT_BIRTH });
+      await user.upload(screen.getByLabelText('Certidão de nascimento'), pdf('certidao.pdf'));
+      await clickButton(user, 'Avançar');
+      await clickButton(user, 'Enviar inscrição');
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Os arquivos são grandes demais para o envio.');
+      expect(alert).toHaveTextContent('10 MB');
+      expect(alert).toHaveTextContent('30 MB');
+      expect(alert).toHaveTextContent('Remova ou troque um arquivo');
+      expect(screen.getByRole('button', { name: 'Enviar inscrição' })).toBeEnabled();
+
+      await clickButton(user, 'Ir para Documentos');
+      await expectStep('Documentos');
+      expect(screen.getByText('certidao.pdf')).toBeInTheDocument();
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await clickButton(user, 'Voltar');
+      await expectStep('Atleta');
+      expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria Souza');
+    },
+  );
 
   it('shows the API message for a rejected file', async () => {
     mockSubmit(() =>

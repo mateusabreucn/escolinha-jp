@@ -19,14 +19,6 @@ export function maskPhone(value: string): string {
   return `${area}${rest.slice(0, split)}-${rest.slice(split)}`;
 }
 
-/** The two-letter state, upper case (`go` becomes `GO`). */
-export function maskState(value: string): string {
-  return value
-    .replace(/[^A-Za-z]/g, '')
-    .toUpperCase()
-    .slice(0, 2);
-}
-
 /** `00000-000`. */
 export function maskCep(value: string): string {
   const digits = onlyDigits(value, 8);

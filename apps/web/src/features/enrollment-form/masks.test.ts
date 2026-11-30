@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskCep, maskCpf, maskPhone, maskState } from './masks';
-
-describe('maskState', () => {
-  it.each([
-    ['', ''],
-    ['g', 'G'],
-    ['go', 'GO'],
-    ['g1o', 'GO'],
-    ['goias', 'GO'],
-  ])('formats %j as %j', (input, expected) => {
-    expect(maskState(input)).toBe(expected);
-  });
-});
+import { maskCep, maskCpf, maskPhone } from './masks';
 
 describe('maskCpf', () => {
   it.each([

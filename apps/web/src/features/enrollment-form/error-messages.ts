@@ -28,6 +28,9 @@ const BY_FIELD: Record<string, string> = {
   birthDate: 'Data inválida.',
 };
 
+/** Fields that are a select: empty means "choose", not "fill in". */
+const SELECT_FIELDS = new Set(['state', 'sex', 'bloodType', 'relationship']);
+
 const NUMERIC_FIELDS = new Set(['shoe', 'householdSize']);
 
 const DATA_CONSENT = 'Para enviar a inscrição, aceite o uso dos dados.';
@@ -79,10 +82,11 @@ function translate(value: unknown, path: string, values: unknown): unknown {
     // A field left empty is "required", whatever format rule it also breaks.
     const empty =
       values !== undefined && isBlank(valueAt(values, path)) && value.type !== 'invalid_value';
+    const required = SELECT_FIELDS.has(path.split('.').at(-1) ?? '')
+      ? 'Escolha uma opção.'
+      : 'Preencha este campo.';
     const message =
-      empty && path !== 'dataConsent'
-        ? 'Preencha este campo.'
-        : messageFor(path, value.type, value.message);
+      empty && path !== 'dataConsent' ? required : messageFor(path, value.type, value.message);
     return { ...value, message };
   }
   return Object.fromEntries(

@@ -1,6 +1,6 @@
 import {
   getApiPublicEnrollmentOptionsOptions,
-  postApiPublicEnrollmentsMutation,
+  postApiPublicEnrollments,
   type EnrollmentOptions,
 } from '@escolinha/api-client';
 import type { EnrollmentForm } from '@escolinha/shared';
@@ -29,6 +29,19 @@ import { ReviewSection } from './review-section';
 
 const SEND_ERROR =
   'Não foi possível enviar a inscrição agora. Seus dados continuam aqui; tente novamente em instantes.';
+const TOO_LARGE_ERROR =
+  'Os arquivos são grandes demais para o envio. Cada arquivo pode ter até 10 MB e, juntos, até 30 MB. Remova ou troque um arquivo e envie de novo. O que você digitou continua aqui.';
+
+/** A submission the server refused: the HTTP status and whatever body came with it. */
+class SubmitFailure extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(`The enrollment was refused with status ${status}`);
+  }
+}
+
 /** The API's pt-BR messages worth showing as they are. Anything else gets `SEND_ERROR`. */
 const SHOWN_CODES = [
   'rate_limited',
@@ -130,6 +143,7 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
   const [attached, setAttached] = useState<AttachedFile[]>([]);
   const [protocol, setProtocol] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [tooLarge, setTooLarge] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -175,7 +189,16 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
   }, [stepId]);
 
   const submit = useMutation({
-    ...postApiPublicEnrollmentsMutation(),
+    // Called directly, not through the generated mutation, because that one throws only the parsed
+    // body: a 413 from the web server has no `{ error }` shape, and its status is what matters.
+    mutationFn: async (options: Parameters<typeof postApiPublicEnrollments>[0]) => {
+      const result = await postApiPublicEnrollments(options);
+      if (result.data !== undefined) return result.data;
+      throw new SubmitFailure(
+        result.response?.status ?? 0,
+        'error' in result ? result.error : undefined,
+      );
+    },
     onSuccess: (data) => {
       setProtocol(data.protocol);
       // Nothing about the family stays in memory once the protocol is on screen.
@@ -183,7 +206,18 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
       setAttached([]);
       setHoneypot('');
     },
-    onError: (error) => setSendError(messageForError(error, SHOWN_CODES, SEND_ERROR)),
+    onError: (error) => {
+      if (error instanceof SubmitFailure) {
+        const large = error.status === 413;
+        setTooLarge(large);
+        setSendError(
+          large ? TOO_LARGE_ERROR : messageForError(error.body, SHOWN_CODES, SEND_ERROR),
+        );
+        return;
+      }
+      setTooLarge(false);
+      setSendError(messageForError(error, SHOWN_CODES, SEND_ERROR));
+    },
   });
 
   if (protocol !== null) return <Success protocol={protocol} />;
@@ -191,7 +225,15 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
 
   const isReview = step.id === 'review';
 
+  function goToDocuments() {
+    setSendError(null);
+    setTooLarge(false);
+    setStepIndex(STEPS.findIndex((item) => item.id === 'documents'));
+  }
+
   async function advance() {
+    setSendError(null);
+    setTooLarge(false);
     if (step && step.fields.length > 0) {
       const valid = await form.trigger([...step.fields], { shouldFocus: true });
       if (!valid) return;
@@ -206,6 +248,7 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
 
   const send = form.handleSubmit((data) => {
     setSendError(null);
+    setTooLarge(false);
     submit.mutate({
       body: {
         snapshot: data,
@@ -264,9 +307,16 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
           </label>
         </div>
         {sendError && isReview && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {sendError}
-          </p>
+          <div className="flex flex-col items-start gap-2">
+            <p role="alert" className="text-sm font-medium text-danger">
+              {sendError}
+            </p>
+            {tooLarge && (
+              <Button type="button" variant="outline" onClick={goToDocuments}>
+                Ir para Documentos
+              </Button>
+            )}
+          </div>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           {stepIndex > 0 ? (

@@ -148,6 +148,8 @@ interface SelectFieldProps {
   label: string;
   options: readonly Option[];
   hint?: string;
+  /** The empty first option. */
+  placeholder?: string;
   /** Stored value to the option's value, and back: for fields that are not plain strings. */
   toOption?: (stored: unknown) => string;
   fromOption?: (option: string) => unknown;
@@ -158,6 +160,7 @@ export function SelectField({
   label,
   options,
   hint,
+  placeholder = 'Escolha',
   toOption = (stored) => (typeof stored === 'string' ? stored : ''),
   fromOption = (option) => (option === '' ? undefined : option),
 }: SelectFieldProps) {
@@ -178,7 +181,7 @@ export function SelectField({
               onChange={(event) => field.onChange(fromOption(event.target.value))}
               onBlur={field.onBlur}
             >
-              <option value="">Escolha</option>
+              <option value="">{placeholder}</option>
               {options.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
