@@ -137,9 +137,17 @@ const enrollmentSummaryShape = {
   possibleDuplicate: z.boolean(),
 };
 
-/** One queue row. No CPF, health or socioeconomic field: the detail route has the snapshot. */
+/**
+ * One queue row. No CPF, health or socioeconomic field: the detail route has the snapshot. The
+ * only addition to the name is the modality ids of the snapshot, which the panel resolves from
+ * the catalog.
+ */
 export const enrollmentSummarySchema = z
-  .object({ ...enrollmentSummaryShape, athleteName: z.string() })
+  .object({
+    ...enrollmentSummaryShape,
+    athleteName: z.string(),
+    modalityIds: z.array(z.string()),
+  })
   .meta({ id: 'EnrollmentSummary' });
 
 export const enrollmentListSchema = z
@@ -170,6 +178,8 @@ export const enrollmentDetailSchema = z
     reviewedBy: z.uuid().nullable(),
     reviewedAt: z.iso.datetime().nullable(),
     rejectionReason: z.string().nullable(),
+    /** The athlete created on approval; null until the enrollment is approved. */
+    athleteId: z.uuid().nullable(),
     files: z.array(enrollmentFileSchema),
   })
   .meta({ id: 'EnrollmentDetail' });

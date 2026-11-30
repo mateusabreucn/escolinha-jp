@@ -2646,6 +2646,12 @@
       "EnrollmentDetail": {
         "additionalProperties": false,
         "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "nullable": true,
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
           "files": {
             "items": {
               "$ref": "#/components/schemas/EnrollmentFile"
@@ -2707,12 +2713,19 @@
           "reviewedBy",
           "reviewedAt",
           "rejectionReason",
+          "athleteId",
           "files"
         ],
         "type": "object"
       },
       "EnrollmentDetailInput": {
         "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "nullable": true,
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
           "files": {
             "items": {
               "$ref": "#/components/schemas/EnrollmentFileInput"
@@ -2774,6 +2787,7 @@
           "reviewedBy",
           "reviewedAt",
           "rejectionReason",
+          "athleteId",
           "files"
         ],
         "type": "object"
@@ -3565,6 +3579,12 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
           },
+          "modalityIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "possibleDuplicate": {
             "type": "boolean"
           },
@@ -3592,7 +3612,8 @@
           "status",
           "submittedAt",
           "possibleDuplicate",
-          "athleteName"
+          "athleteName",
+          "modalityIds"
         ],
         "type": "object"
       },
@@ -3606,6 +3627,12 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
           },
+          "modalityIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "possibleDuplicate": {
             "type": "boolean"
           },
@@ -3633,7 +3660,8 @@
           "status",
           "submittedAt",
           "possibleDuplicate",
-          "athleteName"
+          "athleteName",
+          "modalityIds"
         ],
         "type": "object"
       },
