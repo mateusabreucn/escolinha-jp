@@ -3,6 +3,7 @@ import {
   athleteLevelHistory,
   athleteModalities,
   athletes,
+  athleteSocioeconomic,
   categories,
   modalities,
   people,
@@ -258,6 +259,9 @@ export type AthleteChanges = Partial<
     | 'shoeSize'
     | 'emergencyContactName'
     | 'emergencyContactPhone'
+    | 'bloodType'
+    | 'allergies'
+    | 'medicalNotes'
     | 'imageConsent'
     | 'imageConsentAt'
     | 'technicalLevelId'
@@ -326,4 +330,50 @@ export async function endAthleteModality(
     )
     .returning({ id: athleteModalities.id });
   return rows.length > 0;
+}
+
+/** The four socioeconomic fields of M4 (M4-D17); `extra` is never read or written here. */
+export interface SocioeconomicValues {
+  familyIncomeRange: string | null;
+  householdSize: number | null;
+  schoolType: string | null;
+  socialProgram: boolean | null;
+}
+
+/** The athlete's socioeconomic row, or undefined when there is none yet. */
+export async function findSocioeconomic(
+  db: DbExecutor,
+  athleteId: string,
+): Promise<SocioeconomicValues | undefined> {
+  const [row] = await db
+    .select({
+      familyIncomeRange: athleteSocioeconomic.familyIncomeRange,
+      householdSize: athleteSocioeconomic.householdSize,
+      schoolType: athleteSocioeconomic.schoolType,
+      socialProgram: athleteSocioeconomic.socialProgram,
+    })
+    .from(athleteSocioeconomic)
+    .where(eq(athleteSocioeconomic.athleteId, athleteId));
+  return row;
+}
+
+/** Writes the four fields, creating the row when the athlete has none; `extra` stays as it is. */
+export async function upsertSocioeconomic(
+  tx: DbTransaction,
+  athleteId: string,
+  values: SocioeconomicValues,
+): Promise<void> {
+  await tx
+    .insert(athleteSocioeconomic)
+    .values({ athleteId, ...values })
+    .onConflictDoUpdate({ target: athleteSocioeconomic.athleteId, set: values });
+}
+
+/** Points the person at a new photo. The previous file row and object stay (M4-D5). */
+export async function setPersonPhoto(
+  tx: DbTransaction,
+  personId: string,
+  photoFileId: string,
+): Promise<void> {
+  await tx.update(people).set({ photoFileId }).where(eq(people.id, personId));
 }

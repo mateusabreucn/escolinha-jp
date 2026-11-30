@@ -1,4 +1,10 @@
-import { ATHLETE_STATUSES, brazilianStateSchema, isValidCpf, SEXES } from '@escolinha/shared';
+import {
+  ATHLETE_STATUSES,
+  BLOOD_TYPES,
+  brazilianStateSchema,
+  isValidCpf,
+  SEXES,
+} from '@escolinha/shared';
 import { z } from 'zod';
 import { noNul } from '../../http/schemas.js';
 import { auditChangeSchema, decodeCursor } from '../audit/audit.schemas.js';
@@ -226,6 +232,92 @@ export const createUpdateAthleteBodySchema = (today: () => string) =>
     .refine((body) => Object.keys(body).length > 0, 'send at least one field');
 
 export type UpdateAthleteBody = z.output<ReturnType<typeof createUpdateAthleteBodySchema>>;
+
+// Health tier (M4-D15, M4-D19)
+
+/** Health fields: in the audit by name only (M4-D19). The emergency contact is not one of them. */
+export const HEALTH_SENSITIVE_FIELDS = ['bloodType', 'allergies', 'medicalNotes'] as const;
+
+/** Every field of the health tier, as stored on the athlete row. */
+export const HEALTH_FIELDS = [
+  ...HEALTH_SENSITIVE_FIELDS,
+  'emergencyContactName',
+  'emergencyContactPhone',
+] as const;
+
+/**
+ * The health tier: its own route and policy (`athleteHealth`), never part of the profile. The
+ * emergency contact also appears in the profile, as before; it is not a sensitive field.
+ */
+export const athleteHealthSchema = z
+  .object({
+    bloodType: z.enum(BLOOD_TYPES).nullable(),
+    allergies: z.string().nullable(),
+    medicalNotes: z.string().nullable(),
+    emergencyContactName: z.string().nullable(),
+    /** Digits only. */
+    emergencyContactPhone: z.string().nullable(),
+  })
+  .meta({ id: 'AthleteHealth' });
+
+/**
+ * `PUT /athletes/:id/health`: replaces the whole tier, so every field is sent. `null` or an empty
+ * string clears an optional one; the emergency contact is required, as in the enrollment form.
+ */
+export const putAthleteHealthBodySchema = z.strictObject({
+  bloodType: z.enum(BLOOD_TYPES).nullable(),
+  allergies: clearableText(2000),
+  medicalNotes: clearableText(2000),
+  emergencyContactName: text(120),
+  emergencyContactPhone: phone,
+});
+
+export type PutAthleteHealthBody = z.output<typeof putAthleteHealthBodySchema>;
+
+// Socioeconomic tier (M4-D15, M4-D17, M4-D19)
+
+/** The four socioeconomic fields (M4-D17); all sensitive (M4-D19). `extra` stays out in M4. */
+export const SOCIOECONOMIC_FIELDS = [
+  'familyIncomeRange',
+  'householdSize',
+  'schoolType',
+  'socialProgram',
+] as const;
+
+/** The socioeconomic tier: its own route and policy (`athleteSocioeconomic`). Never coaches. */
+export const athleteSocioeconomicSchema = z
+  .object({
+    familyIncomeRange: z.string().nullable(),
+    householdSize: z.number().int().nullable(),
+    schoolType: z.string().nullable(),
+    socialProgram: z.boolean().nullable(),
+  })
+  .meta({ id: 'AthleteSocioeconomic' });
+
+/**
+ * `PUT /athletes/:id/socioeconomic`: replaces the four fields, with the enrollment form's limits.
+ * Every field is sent; `null` (or an empty string) clears it. `extra` is not accepted.
+ */
+export const putAthleteSocioeconomicBodySchema = z.strictObject({
+  familyIncomeRange: clearableText(100),
+  householdSize: z.number().int().min(1).max(30).nullable(),
+  schoolType: clearableText(40),
+  socialProgram: z.boolean().nullable(),
+});
+
+export type PutAthleteSocioeconomicBody = z.output<typeof putAthleteSocioeconomicBodySchema>;
+
+// Photo (M4-D5)
+
+/**
+ * The multipart body of `PUT /athletes/:id/photo`, for the OpenAPI document only: the handler
+ * reads the one file part itself.
+ */
+export const putAthletePhotoBodySchema = z.object({
+  photo: z.file().describe('JPEG, PNG or WEBP, at most 5 MB; the type is read from the content'),
+});
+
+export const athletePhotoContentSchema = z.file().describe('The photo, served inline');
 
 // Sport data (management and admin)
 
