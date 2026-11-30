@@ -1,7 +1,7 @@
 import { BLOOD_TYPES, SEXES, sexLabels } from '@escolinha/shared';
 import { SelectField, TextField, type Option } from './fields';
-import { maskCep, maskCpf, maskPhone } from './masks';
-import { stateOptions } from './states';
+import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
+import { stateOptions } from '@/lib/states';
 
 /**
  * The form sections of M4 spec §4.1. Each one reads and writes the surrounding React Hook Form

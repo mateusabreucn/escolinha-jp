@@ -3,7 +3,7 @@ import {
   postApiEnrollmentsByIdStartReviewMutation,
   type EnrollmentDetail,
 } from '@escolinha/api-client';
-import { can, type Actor } from '@escolinha/shared';
+import { can, formatRegistration, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -28,11 +28,6 @@ const LOAD_ERROR = 'Não foi possível carregar a inscrição.';
 interface Approved {
   athleteId: string;
   registrationNumber: number;
-}
-
-/** `7` as `#007`, the registration number as the foundation writes it. */
-function registrationLabel(number: number): string {
-  return `#${String(number).padStart(3, '0')}`;
 }
 
 function Actions({
@@ -132,6 +127,8 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
 
   const data = enrollment.data;
   const athleteName = data.formData.athlete.fullName;
+  // Right after approving the answer carries the id; after a reload the enrollment keeps it.
+  const athleteId = approved?.athleteId ?? data.athleteId;
 
   const body: ReactNode = editing ? (
     <EnrollmentEditForm
@@ -177,13 +174,14 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
           <p className="break-words text-sm">{data.rejectionReason}</p>
         </Card>
       )}
-      {approved && (
+      {athleteId !== null && (
         <Card role="status" className="flex flex-col items-start gap-2 border-success">
           <p className="font-medium">
-            Inscrição aprovada. Matrícula {registrationLabel(approved.registrationNumber)}.
+            Inscrição aprovada.
+            {approved && ` Matrícula ${formatRegistration(approved.registrationNumber)}.`}
           </p>
           <Button asChild>
-            <Link to={`/atletas/${approved.athleteId}`}>Abrir perfil do atleta</Link>
+            <Link to={`/atletas/${athleteId}`}>Abrir perfil do atleta</Link>
           </Button>
         </Card>
       )}

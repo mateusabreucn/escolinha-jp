@@ -9,6 +9,7 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
 import { EnrollmentCard } from './enrollment-card';
+import { useModalityOptions } from './use-modality-options';
 import { ENROLLMENT_STATUSES, emptyLabels, tabLabels, type EnrollmentStatus } from './labels';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
@@ -28,6 +29,8 @@ function Queue() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const term = useDebounced(search.trim(), 300);
+  const catalog = useModalityOptions();
+  const names = new Map(catalog.rows.map((row) => [row.id, row.name]));
 
   const list = useQuery({
     ...getApiEnrollmentsOptions({
@@ -76,7 +79,15 @@ function Queue() {
           )}
         >
           {list.data.enrollments.map((enrollment) => (
-            <EnrollmentCard key={enrollment.id} enrollment={enrollment} />
+            <EnrollmentCard
+              key={enrollment.id}
+              enrollment={enrollment}
+              modalityNames={
+                catalog.query.isSuccess
+                  ? enrollment.modalityIds.flatMap((id) => names.get(id) ?? [])
+                  : null
+              }
+            />
           ))}
         </ul>
         {pages > 1 && (

@@ -26,7 +26,14 @@ export function StatusBadge({ status }: { status: EnrollmentStatus }) {
 }
 
 /** One enrollment of the queue as a card; the whole name is the link to the detail. */
-export function EnrollmentCard({ enrollment }: { enrollment: EnrollmentSummary }) {
+export function EnrollmentCard({
+  enrollment,
+  modalityNames,
+}: {
+  enrollment: EnrollmentSummary;
+  /** The names of `enrollment.modalityIds`, from the catalog; null while it is not loaded. */
+  modalityNames: string[] | null;
+}) {
   return (
     <li aria-label={enrollment.athleteName}>
       <Card className="flex flex-col gap-2">
@@ -48,6 +55,14 @@ export function EnrollmentCard({ enrollment }: { enrollment: EnrollmentSummary }
             </span>
           )}
         </div>
+        {enrollment.modalityIds.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Sem modalidade escolhida</p>
+        ) : (
+          modalityNames !== null &&
+          modalityNames.length > 0 && (
+            <p className="text-sm break-words">{modalityNames.join(', ')}</p>
+          )
+        )}
       </Card>
     </li>
   );

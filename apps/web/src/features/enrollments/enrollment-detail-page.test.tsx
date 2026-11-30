@@ -473,6 +473,24 @@ describe('Enrollment detail', () => {
       expect(within(dialog).getByRole('button', { name: 'Confirmar aprovação' })).toBeDisabled();
     });
 
+    it('keeps the link to the athlete profile after a reload, from the stored athlete id', async () => {
+      mockDetail(detail({ status: 'approved', athleteId: 'athlete-1' }));
+      renderDetail();
+
+      const link = await screen.findByRole('link', { name: 'Abrir perfil do atleta' });
+      expect(link).toHaveAttribute('href', '/atletas/athlete-1');
+    });
+
+    it('does not offer the profile link while the enrollment has no athlete', async () => {
+      mockDetail(detail({ status: 'rejected', athleteId: null }));
+      renderDetail();
+
+      await screen.findByRole('heading', { level: 1, name: /INS-2026-0001/ });
+      expect(
+        screen.queryByRole('link', { name: 'Abrir perfil do atleta' }),
+      ).not.toBeInTheDocument();
+    });
+
     it('approves and links to the new athlete profile', async () => {
       mockPreview();
       const approved = detail({ status: 'approved' });

@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { useIsWide } from './use-is-wide';
+import { useIsWide } from '@/lib/use-is-wide';
 
 export interface CatalogItem {
   id: string;
