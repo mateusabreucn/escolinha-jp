@@ -118,9 +118,13 @@ function categoryOf(
 
 /** The actions that decide whether the caller may know the athlete exists at all. */
 type SeeAction =
-  'athletes.read' | 'athleteHealth.read' | 'athleteSocioeconomic.read' | 'guardians.read';
+  | 'athletes.read'
+  | 'athleteHealth.read'
+  | 'athleteSocioeconomic.read'
+  | 'guardians.read'
+  | 'documents.read';
 
-/** Every athlete-scoped action a route of this module checks. */
+/** Every athlete-scoped action checked on a loaded athlete, here and in the documents module. */
 type AthleteAction =
   | SeeAction
   | 'athletes.update'
@@ -131,7 +135,8 @@ type AthleteAction =
   | 'athleteSocioeconomic.update'
   | 'athletes.invite'
   | 'guardians.manage'
-  | 'guardians.invite';
+  | 'guardians.invite'
+  | 'documents.upload';
 
 /**
  * The check on a loaded athlete. Someone who may not `see` it gets 404, as for a missing athlete,

@@ -16,6 +16,7 @@ import { registerOriginCheck } from './http/origin-check.js';
 import { athletesRoutes } from './modules/athletes/athletes.routes.js';
 import { auditRoutes } from './modules/audit/audit.routes.js';
 import { catalogsRoutes } from './modules/catalogs/catalogs.routes.js';
+import { documentsRoutes } from './modules/documents/documents.routes.js';
 import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
@@ -139,5 +140,6 @@ export async function buildApp({
   await app.register(catalogsRoutes, { prefix: '/api', db });
   await app.register(enrollmentsRoutes, { prefix: '/api', db, now });
   await app.register(athletesRoutes, { prefix: '/api', db, now });
+  await app.register(documentsRoutes, { prefix: '/api', db, now });
   return app;
 }
