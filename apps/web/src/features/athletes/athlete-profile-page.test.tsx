@@ -43,7 +43,15 @@ describe('Athlete profile', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Dados', 'Esporte', 'Saúde', 'Socioeconômico', 'Responsáveis', 'Histórico']);
+    ).toEqual([
+      'Dados',
+      'Esporte',
+      'Saúde',
+      'Socioeconômico',
+      'Responsáveis',
+      'Documentos',
+      'Histórico',
+    ]);
     expect(screen.getByRole('tab', { name: 'Dados' })).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -397,6 +405,7 @@ describe('Histórico tab', () => {
       'Saúde',
       'Socioeconômico',
       'Responsáveis',
+      'Documentos',
     ]);
   });
 
