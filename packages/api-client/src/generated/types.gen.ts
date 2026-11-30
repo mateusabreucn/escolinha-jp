@@ -922,7 +922,10 @@ export type PatchApiAthletesByIdData = {
         addressComplement?: string | null;
         addressDistrict?: string;
         addressNumber?: string;
-        addressState?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
+        /**
+         * One of the 27 Brazilian UFs, upper case (BRAZILIAN_STATES)
+         */
+        addressState?: string;
         addressStreet?: string;
         addressZip?: string;
         birthDate?: string;
@@ -2827,7 +2830,10 @@ export type PatchApiEnrollmentsByIdData = {
             complement?: string;
             district: string;
             number: string;
-            state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
+            /**
+             * One of the 27 Brazilian UFs, upper case (BRAZILIAN_STATES)
+             */
+            state: string;
             street: string;
             zip: string;
         };
@@ -3200,7 +3206,10 @@ export type PostApiPublicEnrollmentsData = {
                 complement?: string;
                 district: string;
                 number: string;
-                state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
+                /**
+                 * One of the 27 Brazilian UFs, upper case (BRAZILIAN_STATES)
+                 */
+                state: string;
                 street: string;
                 zip: string;
             };
