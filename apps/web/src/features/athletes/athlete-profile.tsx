@@ -1,18 +1,24 @@
 import { getApiAthletesByIdOptions } from '@escolinha/api-client';
-import { can, formatRegistration, type Actor } from '@escolinha/shared';
+import { can, formatRegistration, isMinorOn, type Actor } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { todayInBrazil } from '@/lib/format-day';
 import { cn } from '@/lib/utils';
+import { AthleteInvite } from './athlete-invite';
+import { AthletePhoto } from './athlete-photo';
+import { GuardiansTab } from './guardians-tab';
+import { HealthTab } from './health-tab';
 import { HistoryTab } from './history-tab';
 import { NOT_FOUND, NO_ACCESS } from './labels';
 import { PersonalDataTab } from './personal-data-tab';
+import { SocioeconomicTab } from './socioeconomic-tab';
 import { SportTab } from './sport-tab';
 import { StatusBadge } from './status-badge';
 
-type TabId = 'dados' | 'esporte' | 'historico';
+type TabId = 'dados' | 'esporte' | 'saude' | 'socioeconomico' | 'responsaveis' | 'historico';
 
 interface TabDefinition {
   id: TabId;
@@ -21,7 +27,7 @@ interface TabDefinition {
   visible: (actor: Actor, athleteId: string) => boolean;
 }
 
-/** Later tabs (health, socioeconomic, guardians, documents) are added here with their own `can()`. */
+/** Each tab shows only when its own `can()` allows it; documents are added here in M4-15. */
 const TABS: readonly TabDefinition[] = [
   {
     id: 'dados',
@@ -32,6 +38,21 @@ const TABS: readonly TabDefinition[] = [
     id: 'esporte',
     label: 'Esporte',
     visible: (actor, athleteId) => can(actor, 'athletes.read', { athleteId }),
+  },
+  {
+    id: 'saude',
+    label: 'Saúde',
+    visible: (actor, athleteId) => can(actor, 'athleteHealth.read', { athleteId }),
+  },
+  {
+    id: 'socioeconomico',
+    label: 'Socioeconômico',
+    visible: (actor, athleteId) => can(actor, 'athleteSocioeconomic.read', { athleteId }),
+  },
+  {
+    id: 'responsaveis',
+    label: 'Responsáveis',
+    visible: (actor, athleteId) => can(actor, 'guardians.read', { athleteId }),
   },
   {
     id: 'historico',
@@ -83,17 +104,33 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
   const tabs = TABS.filter((tab) => tab.visible(actor, athleteId));
   const current = tabs.find((tab) => tab.id === selected) ?? tabs[0];
   const canManage = can(actor, 'athletes.manageSport', { athleteId });
+  const canInvite =
+    can(actor, 'athletes.invite', { athleteId }) &&
+    profile.birthDate !== null &&
+    !isMinorOn(profile.birthDate, todayInBrazil());
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="break-words text-2xl font-semibold">{profile.fullName}</h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">
-            {formatRegistration(profile.registrationNumber)}
-          </span>
-          <StatusBadge status={profile.status} />
+      <header className="flex flex-col gap-3">
+        <div className="flex items-start gap-4">
+          {can(actor, 'athletes.read', { athleteId }) && (
+            <AthletePhoto
+              athleteId={athleteId}
+              name={profile.fullName}
+              canChange={can(actor, 'athletes.updatePhoto', { athleteId })}
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="break-words text-2xl font-semibold">{profile.fullName}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {formatRegistration(profile.registrationNumber)}
+              </span>
+              <StatusBadge status={profile.status} />
+            </div>
+          </div>
         </div>
+        {canInvite && <AthleteInvite athleteId={athleteId} />}
       </header>
       <div
         role="tablist"
@@ -135,6 +172,24 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
           >
             {tab.id === 'dados' && <PersonalDataTab profile={profile} actor={actor} />}
             {tab.id === 'esporte' && <SportTab profile={profile} canManage={canManage} />}
+            {tab.id === 'saude' && (
+              <HealthTab
+                athleteId={athleteId}
+                canEdit={can(actor, 'athleteHealth.update', { athleteId })}
+              />
+            )}
+            {tab.id === 'socioeconomico' && (
+              <SocioeconomicTab
+                athleteId={athleteId}
+                canEdit={can(actor, 'athleteSocioeconomic.update', { athleteId })}
+              />
+            )}
+            {tab.id === 'responsaveis' && (
+              <GuardiansTab
+                athleteId={athleteId}
+                canManage={can(actor, 'guardians.manage', { athleteId })}
+              />
+            )}
             {tab.id === 'historico' && <HistoryTab athleteId={athleteId} />}
           </div>
         );

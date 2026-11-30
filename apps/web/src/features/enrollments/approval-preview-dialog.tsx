@@ -25,7 +25,13 @@ const PREVIEW_ERROR = 'Não foi possível carregar a prévia da aprovação.';
 const PREVIEW_ERROR_CODES = ['invalid_status', 'not_found', 'forbidden'];
 
 /** The login line of one person: calm information, never an error, except a real conflict. */
-function LoginNote({ login }: { login: PersonPlan['login'] }) {
+function LoginNote({
+  login,
+  subject,
+}: {
+  login: PersonPlan['login'];
+  subject: 'athlete' | 'guardian';
+}) {
   const conflict = login.outcome === 'email_conflict';
   const Icon = conflict ? TriangleAlert : Info;
   return (
@@ -37,7 +43,7 @@ function LoginNote({ login }: { login: PersonPlan['login'] }) {
       }
     >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span>{loginOutcomeText(login.outcome, login.email)}</span>
+      <span>{loginOutcomeText(login.outcome, login.email, subject)}</span>
     </p>
   );
 }
@@ -90,7 +96,7 @@ function PersonCard({
       </div>
       {detail}
       <Differences person={person} />
-      <LoginNote login={person.login} />
+      <LoginNote login={person.login} subject={role === 'Atleta' ? 'athlete' : 'guardian'} />
     </div>
   );
 }

@@ -1,0 +1,106 @@
+import { client, putApiAthletesByIdPhotoMutation } from '@escolinha/api-client';
+import { useMutation } from '@tanstack/react-query';
+import { useState, type ChangeEvent } from 'react';
+import { messageForError } from '@/features/auth/api-error';
+import { ATHLETE_ERROR_CODES } from './labels';
+
+/** The API refuses a photo over 5 MB (M4-D5); the panel says so before the upload starts. */
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const TOO_LARGE = 'A foto passa de 5 MB. Escolha uma imagem menor.';
+const PHOTO_ERROR = 'Não foi possível enviar a foto. Tente novamente.';
+
+/** "Maria Souza" becomes "MS"; one name gives one letter. */
+function initialsOf(name: string): string {
+  const words = name.split(/\s+/).filter((word) => word !== '');
+  const first = words[0]?.[0] ?? '';
+  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '';
+  return `${first}${last}`.toLocaleUpperCase('pt-BR');
+}
+
+/**
+ * The athlete's photo in the profile header, or the initials when there is none (404
+ * `photo_not_found`). The image is the photo route itself, same origin and session cookie, because
+ * the CSP allows `img-src 'self'` only. `accept="image/*"` lets a phone offer its camera.
+ */
+export function AthletePhoto({
+  athleteId,
+  name,
+  canChange,
+}: {
+  athleteId: string;
+  name: string;
+  canChange: boolean;
+}) {
+  const [missing, setMissing] = useState(false);
+  const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const upload = useMutation(putApiAthletesByIdPhotoMutation());
+
+  const base = client.buildUrl({ url: '/api/athletes/{id}/photo', path: { id: athleteId } });
+  const src = version === 0 ? base : `${base}?v=${version}`;
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    // Cleared so choosing the same file again (after a refusal) still fires `change`.
+    input.value = '';
+    setNotice(null);
+    setProblem(null);
+    if (!file) return;
+    if (file.size > MAX_PHOTO_BYTES) {
+      setProblem(TOO_LARGE);
+      return;
+    }
+    upload.mutate(
+      { path: { id: athleteId }, body: { photo: file } },
+      {
+        onSuccess: () => {
+          setMissing(false);
+          setVersion(Date.now());
+          setNotice('Foto atualizada.');
+        },
+        onError: (error) => setProblem(messageForError(error, ATHLETE_ERROR_CODES, PHOTO_ERROR)),
+      },
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-2xl font-semibold text-muted-foreground">
+        {missing ? (
+          <span aria-hidden="true">{initialsOf(name)}</span>
+        ) : (
+          <img
+            src={src}
+            alt={`Foto de ${name}`}
+            className="size-full object-cover"
+            onError={() => setMissing(true)}
+          />
+        )}
+      </div>
+      {canChange && (
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={upload.isPending}
+            onChange={choose}
+          />
+          {upload.isPending ? 'Enviando…' : 'Alterar foto'}
+        </label>
+      )}
+      {problem && (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {problem}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm font-medium">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+}

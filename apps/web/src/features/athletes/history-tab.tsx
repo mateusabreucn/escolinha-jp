@@ -1,8 +1,9 @@
 import {
+  getApiAthletesByIdGuardiansOptions,
   getApiAthletesByIdHistoryInfiniteOptions,
   type AthleteHistoryEntry,
 } from '@escolinha/api-client';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { readApiError } from '@/features/auth/api-error';
@@ -15,10 +16,35 @@ function changedFields(entry: AthleteHistoryEntry): string[] {
   return [...new Set(names)];
 }
 
-function EntryItem({ entry }: { entry: AthleteHistoryEntry }) {
+const GUARDIAN_ENTITY = 'athlete_guardian';
+
+/**
+ * The guardian a guardian entry is about, when the list still knows them. Every edit carries
+ * `guardianPersonId` with the same value before and after: it says who, never what changed.
+ */
+function guardianPersonId(entry: AthleteHistoryEntry): string | null {
+  if (entry.entity !== GUARDIAN_ENTITY) return null;
+  for (const change of entry.changes) {
+    if (change.kind === 'changed' && change.field === 'guardianPersonId') {
+      const value = change.after ?? change.before;
+      if (typeof value === 'string') return value;
+    }
+  }
+  return null;
+}
+
+function EntryItem({
+  entry,
+  guardianNames,
+}: {
+  entry: AthleteHistoryEntry;
+  guardianNames: ReadonlyMap<string, string>;
+}) {
   const when = formatDateTime(entry.createdAt);
   const action = historyActionLabel(entry.action);
   const fields = changedFields(entry);
+  const personId = guardianPersonId(entry);
+  const guardianName = personId === null ? undefined : guardianNames.get(personId);
   return (
     <li aria-label={`${action}, ${when}`}>
       <Card className="flex flex-col gap-2">
@@ -32,6 +58,7 @@ function EntryItem({ entry }: { entry: AthleteHistoryEntry }) {
           <span className="text-muted-foreground">Por </span>
           <span className="font-medium">{entry.actor?.fullName ?? 'Sistema'}</span>
         </p>
+        {guardianName && <p className="text-sm">Responsável: {guardianName}</p>}
         {fields.length > 0 && (
           <p className="text-sm text-muted-foreground">Campos alterados: {fields.join(', ')}</p>
         )}
@@ -48,6 +75,19 @@ export function HistoryTab({ athleteId }: { athleteId: string }) {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     retry: false,
   });
+
+  const entries = history.data?.pages.flatMap((page) => page.entries) ?? [];
+  // The names come from the guardians list, fetched only when an entry is about a guardian. A
+  // guardian already unlinked is not in it: the entry then just leaves the name out.
+  const aboutGuardians = entries.some((entry) => entry.entity === GUARDIAN_ENTITY);
+  const guardians = useQuery({
+    ...getApiAthletesByIdGuardiansOptions({ path: { id: athleteId } }),
+    enabled: aboutGuardians,
+    retry: false,
+  });
+  const guardianNames = new Map(
+    (guardians.data?.guardians ?? []).map((guardian) => [guardian.personId, guardian.fullName]),
+  );
 
   if (history.isError) {
     return readApiError(history.error)?.code === 'forbidden' ? (
@@ -68,14 +108,13 @@ export function HistoryTab({ athleteId }: { athleteId: string }) {
       </p>
     );
   }
-  const entries = history.data.pages.flatMap((page) => page.entries);
   if (entries.length === 0) return <p className="text-muted-foreground">Nenhum registro ainda.</p>;
 
   return (
     <div className="flex flex-col gap-4">
       <ul aria-label="Histórico" className="flex flex-col gap-3">
         {entries.map((entry) => (
-          <EntryItem key={entry.id} entry={entry} />
+          <EntryItem key={entry.id} entry={entry} guardianNames={guardianNames} />
         ))}
       </ul>
       {history.hasNextPage && (

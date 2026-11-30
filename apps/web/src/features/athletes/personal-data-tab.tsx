@@ -405,7 +405,7 @@ function ImageConsent({
         control={control}
         name="imageConsent"
         render={({ field }) => (
-          <label className="flex min-h-11 items-center gap-3 text-base">
+          <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-base">
             <input
               type="checkbox"
               name={field.name}

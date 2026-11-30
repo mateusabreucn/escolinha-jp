@@ -12,6 +12,7 @@ import {
   guardianUser,
   managementUser,
   mockCatalogs,
+  mockGuardians,
   mockProfile,
   mockWrite,
   profile,
@@ -24,6 +25,7 @@ beforeEach(() => {
   mockSession(managementUser);
   mockCatalogs();
   mockProfile();
+  mockGuardians();
 });
 
 async function openTab(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -41,7 +43,7 @@ describe('Athlete profile', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Dados', 'Esporte', 'Histórico']);
+    ).toEqual(['Dados', 'Esporte', 'Saúde', 'Socioeconômico', 'Responsáveis', 'Histórico']);
     expect(screen.getByRole('tab', { name: 'Dados' })).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -81,6 +83,14 @@ describe('Athlete profile', () => {
 });
 
 describe('Dados tab', () => {
+  it('gives the image consent checkbox a touch target of at least 44 px (the whole row)', async () => {
+    renderRoutes(PATH);
+
+    const checkbox = await screen.findByLabelText('Autorizo o uso da imagem do atleta');
+    const row = checkbox.closest('label');
+    expect(row).toHaveClass('min-h-11', 'w-full');
+  });
+
   it('lets management edit CPF and birth date, and sends only what changed', async () => {
     const user = userEvent.setup();
     const bodies = mockWrite('patch', '*/api/athletes/:id');
@@ -381,7 +391,13 @@ describe('Histórico tab', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Maria Souza' });
     expect(screen.queryByRole('tab', { name: 'Histórico' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Dados', 'Esporte']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Dados',
+      'Esporte',
+      'Saúde',
+      'Socioeconômico',
+      'Responsáveis',
+    ]);
   });
 
   it('lists the entries with pt-BR labels, never the raw action codes', async () => {

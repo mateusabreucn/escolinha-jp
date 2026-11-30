@@ -1,0 +1,192 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { useNativeMultipart } from '@/test/native-multipart';
+import { server } from '@/test/msw-server';
+import { renderRoutes } from '@/test/render-routes';
+import {
+  ATHLETE_ID,
+  guardianUser,
+  managementUser,
+  mockCatalogs,
+  mockProfile,
+  trackRequests,
+} from './test-fixtures';
+
+useNativeMultipart();
+
+const PATH = `/atletas/${ATHLETE_ID}`;
+const PHOTO_PATH = `/api/athletes/${ATHLETE_ID}/photo`;
+
+beforeEach(() => {
+  mockSession(guardianUser);
+  mockCatalogs();
+  mockProfile();
+});
+
+/** Records the multipart upload; answers `answer`. */
+function mockUpload(answer: () => Response = () => new HttpResponse(null, { status: 204 })) {
+  const uploads: { contentType: string | null; file: File | null; field: string[] }[] = [];
+  server.use(
+    http.put(`*${PHOTO_PATH}`, async ({ request }) => {
+      const form = await request.formData();
+      const file = form.get('photo');
+      uploads.push({
+        contentType: request.headers.get('content-type'),
+        file: file instanceof File ? file : null,
+        field: [...form.keys()],
+      });
+      return answer();
+    }),
+  );
+  return uploads;
+}
+
+function picture(name = 'foto.jpg', type = 'image/jpeg', size = 1200) {
+  const file = new File([new Uint8Array(size)], name, { type });
+  return file;
+}
+
+describe('Athlete photo', () => {
+  it('shows the photo from the photo route, with a text alternative', async () => {
+    renderRoutes(PATH);
+    const img = await screen.findByRole('img', { name: 'Foto de Maria Souza' });
+    expect(img.getAttribute('src')).toContain(PHOTO_PATH);
+  });
+
+  it('falls back to the initials when the athlete has no photo (404 photo_not_found)', async () => {
+    renderRoutes(PATH);
+    const img = await screen.findByRole('img', { name: 'Foto de Maria Souza' });
+    fireEvent.error(img);
+
+    expect(screen.queryByRole('img', { name: 'Foto de Maria Souza' })).not.toBeInTheDocument();
+    expect(screen.getByText('MS')).toBeInTheDocument();
+  });
+
+  it('offers the camera on mobile: the input accepts any image', async () => {
+    renderRoutes(PATH);
+    const input = await screen.findByLabelText('Alterar foto');
+    expect(input).toHaveAttribute('type', 'file');
+    expect(input).toHaveAttribute('accept', 'image/*');
+  });
+
+  it('sends the picture as multipart (field "photo") and shows the new one', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    renderRoutes(PATH);
+    const before = (await screen.findByRole('img', { name: 'Foto de Maria Souza' })).getAttribute(
+      'src',
+    );
+
+    await user.upload(await screen.findByLabelText('Alterar foto'), picture());
+
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(uploads[0]?.contentType).toMatch(/^multipart\/form-data/);
+    expect(uploads[0]?.field).toEqual(['photo']);
+    expect(uploads[0]?.file?.name).toBe('foto.jpg');
+    expect(await screen.findByText('Foto atualizada.')).toBeVisible();
+    const after = screen.getByRole('img', { name: 'Foto de Maria Souza' }).getAttribute('src');
+    expect(after).not.toBe(before);
+  });
+
+  it('shows the file_too_large message from the API', async () => {
+    const user = userEvent.setup();
+    mockUpload(() =>
+      HttpResponse.json(errorBody('file_too_large', 'A foto passa de 5 MB.'), { status: 400 }),
+    );
+    renderRoutes(PATH);
+
+    await user.upload(await screen.findByLabelText('Alterar foto'), picture());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A foto passa de 5 MB.');
+  });
+
+  it('does not send a picture over 5 MB: it says so in pt-BR', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    renderRoutes(PATH);
+
+    await user.upload(
+      await screen.findByLabelText('Alterar foto'),
+      picture('grande.jpg', 'image/jpeg', 5 * 1024 * 1024 + 1),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A foto passa de 5 MB. Escolha uma imagem menor.',
+    );
+    expect(uploads).toHaveLength(0);
+  });
+
+  it.each(['file_type_not_allowed', 'invalid_photo'])(
+    'shows the %s message from the API',
+    async (code) => {
+      const user = userEvent.setup();
+      mockUpload(() =>
+        HttpResponse.json(errorBody(code, 'Envie uma foto em JPEG, PNG ou WEBP.'), {
+          status: 400,
+        }),
+      );
+      renderRoutes(PATH);
+
+      await user.upload(
+        await screen.findByLabelText('Alterar foto'),
+        picture('a.gif', 'image/gif'),
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Envie uma foto em JPEG, PNG ou WEBP.',
+      );
+    },
+  );
+
+  it('shows the 429 message and lets the person try again', async () => {
+    const user = userEvent.setup();
+    mockUpload(() =>
+      HttpResponse.json(errorBody('rate_limited', 'Muitos envios agora. Tente em instantes.'), {
+        status: 429,
+      }),
+    );
+    renderRoutes(PATH);
+
+    await user.upload(await screen.findByLabelText('Alterar foto'), picture());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Muitos envios agora. Tente em instantes.',
+    );
+    expect(screen.getByLabelText('Alterar foto')).toBeEnabled();
+  });
+
+  it('shows a generic message for an unexpected error', async () => {
+    const user = userEvent.setup();
+    mockUpload(() => HttpResponse.json(errorBody('internal', 'boom'), { status: 500 }));
+    renderRoutes(PATH);
+
+    await user.upload(await screen.findByLabelText('Alterar foto'), picture());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível enviar a foto. Tente novamente.',
+    );
+  });
+
+  it.each([
+    ['management', managementUser],
+    ['an admin', adminUser],
+  ])('is changeable by %s', async (_who, actor) => {
+    mockSession(actor);
+    renderRoutes(PATH);
+    expect(await screen.findByLabelText('Alterar foto')).toBeInTheDocument();
+  });
+
+  it('does not request the photo or offer the upload to someone who may not read the athlete', async () => {
+    mockSession(coachUser);
+    const tracked = trackRequests();
+    renderRoutes(PATH);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
+    tracked.stop();
+    expect(screen.queryByLabelText('Alterar foto')).not.toBeInTheDocument();
+    expect(tracked.urls).not.toContain(PHOTO_PATH);
+  });
+});

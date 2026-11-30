@@ -13,6 +13,21 @@ export const ATHLETE_ERROR_CODES = [
   'modality_already_active',
   'modality_not_active',
   'validation_failed',
+  // Photo
+  'file_too_large',
+  'file_type_not_allowed',
+  'invalid_photo',
+  'rate_limited',
+  // Guardians and invites
+  'self_guardian',
+  'guardian_not_found',
+  'already_linked',
+  'last_guardian',
+  'has_login',
+  'no_contact_email',
+  'email_conflict',
+  'link_conflict',
+  'athlete_minor',
 ];
 
 /** Shown for an action this version of the panel has no pt-BR label for. Never the raw code. */
@@ -50,4 +65,6 @@ export const FIELD_LABELS: Record<string, string> = {
   status: 'Situação',
   technicalLevelId: 'Nível técnico',
   modalityId: 'Modalidade',
+  relationship: 'Parentesco',
+  isPrimary: 'Responsável principal',
 };

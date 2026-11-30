@@ -1,5 +1,8 @@
 import type {
+  AthleteHealth,
   AthleteHistoryEntry,
+  AthleteSocioeconomic,
+  Guardian,
   AthleteProfile,
   AthleteSummary,
   CatalogCategory,
@@ -161,4 +164,68 @@ export function mockWrite(
     }),
   );
   return bodies;
+}
+
+/** Records the path of every request the page makes, to prove a route was never requested. */
+export function trackRequests() {
+  const urls: string[] = [];
+  const listener = ({ request }: { request: Request }) => {
+    urls.push(new URL(request.url).pathname);
+  };
+  server.events.on('request:start', listener);
+  return {
+    urls,
+    stop: () => server.events.removeListener('request:start', listener),
+  };
+}
+
+export function health(overrides: Partial<AthleteHealth> = {}): AthleteHealth {
+  return {
+    bloodType: 'O+',
+    allergies: 'Amendoim',
+    medicalNotes: null,
+    emergencyContactName: 'Joana Souza',
+    emergencyContactPhone: '64988887777',
+    ...overrides,
+  };
+}
+
+export function mockHealth(value: AthleteHealth = health()) {
+  server.use(http.get('*/api/athletes/:id/health', () => HttpResponse.json(value)));
+}
+
+export function socioeconomic(overrides: Partial<AthleteSocioeconomic> = {}): AthleteSocioeconomic {
+  return {
+    familyIncomeRange: 'Até 2 salários mínimos',
+    householdSize: 4,
+    schoolType: 'Pública',
+    socialProgram: true,
+    ...overrides,
+  };
+}
+
+export function mockSocioeconomic(value: AthleteSocioeconomic = socioeconomic()) {
+  server.use(http.get('*/api/athletes/:id/socioeconomic', () => HttpResponse.json(value)));
+}
+
+export const GUARDIAN_PERSON = {
+  mother: 'a1111111-1111-4111-8111-111111111111',
+  father: 'b2222222-2222-4222-8222-222222222222',
+};
+
+export function guardian(overrides: Partial<Guardian> = {}): Guardian {
+  return {
+    personId: GUARDIAN_PERSON.mother,
+    fullName: 'Joana Souza',
+    relationship: 'mother',
+    isPrimary: true,
+    phone: '64988887777',
+    contactEmail: 'joana@example.com',
+    loginStatus: 'active',
+    ...overrides,
+  };
+}
+
+export function mockGuardians(guardians: Guardian[] = [guardian()]) {
+  server.use(http.get('*/api/athletes/:id/guardians', () => HttpResponse.json({ guardians })));
 }
