@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.js';
-import { deleteApiAuthSessions, deleteApiAuthSessionsById, getApiAuditLogs, getApiAuditLogsExport, getApiAuthMe, getApiAuthSessions, getApiCatalogsCategories, getApiCatalogsDisciplines, getApiCatalogsDocumentTypes, getApiCatalogsLocations, getApiCatalogsModalities, getApiCatalogsTechnicalLevels, getApiEnrollments, getApiEnrollmentsById, getApiEnrollmentsByIdApprovalPreview, getApiEnrollmentsByIdFilesByFileId, getApiHealth, getApiPublicEnrollmentOptions, getApiUsers, type Options, patchApiCatalogsCategoriesById, patchApiCatalogsDisciplinesById, patchApiCatalogsDocumentTypesById, patchApiCatalogsLocationsById, patchApiCatalogsModalitiesById, patchApiCatalogsTechnicalLevelsById, patchApiEnrollmentsById, patchApiUsersById, postApiAuthInviteAccept, postApiAuthLogin, postApiAuthLogout, postApiAuthPasswordForgot, postApiAuthPasswordReset, postApiCatalogsCategories, postApiCatalogsCategoriesByIdDeactivate, postApiCatalogsCategoriesByIdReactivate, postApiCatalogsDisciplines, postApiCatalogsDisciplinesByIdDeactivate, postApiCatalogsDisciplinesByIdReactivate, postApiCatalogsDocumentTypes, postApiCatalogsDocumentTypesByIdDeactivate, postApiCatalogsDocumentTypesByIdReactivate, postApiCatalogsLocations, postApiCatalogsLocationsByIdDeactivate, postApiCatalogsLocationsByIdReactivate, postApiCatalogsModalities, postApiCatalogsModalitiesByIdDeactivate, postApiCatalogsModalitiesByIdReactivate, postApiCatalogsTechnicalLevels, postApiCatalogsTechnicalLevelsByIdDeactivate, postApiCatalogsTechnicalLevelsByIdReactivate, postApiEnrollmentsByIdApprove, postApiEnrollmentsByIdReject, postApiEnrollmentsByIdStartReview, postApiPublicEnrollments, postApiUsers, postApiUsersByIdDeactivate, postApiUsersByIdInvite, postApiUsersByIdReactivate, putApiUsersByIdRoles } from '../sdk.gen.js';
-import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdError, DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsData, DeleteApiAuthSessionsError, DeleteApiAuthSessionsResponse, GetApiAuditLogsData, GetApiAuditLogsError, GetApiAuditLogsExportData, GetApiAuditLogsExportError, GetApiAuditLogsExportResponse, GetApiAuditLogsResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiAuthSessionsData, GetApiAuthSessionsError, GetApiAuthSessionsResponse, GetApiCatalogsCategoriesData, GetApiCatalogsCategoriesError, GetApiCatalogsCategoriesResponse, GetApiCatalogsDisciplinesData, GetApiCatalogsDisciplinesError, GetApiCatalogsDisciplinesResponse, GetApiCatalogsDocumentTypesData, GetApiCatalogsDocumentTypesError, GetApiCatalogsDocumentTypesResponse, GetApiCatalogsLocationsData, GetApiCatalogsLocationsError, GetApiCatalogsLocationsResponse, GetApiCatalogsModalitiesData, GetApiCatalogsModalitiesError, GetApiCatalogsModalitiesResponse, GetApiCatalogsTechnicalLevelsData, GetApiCatalogsTechnicalLevelsError, GetApiCatalogsTechnicalLevelsResponse, GetApiEnrollmentsByIdApprovalPreviewData, GetApiEnrollmentsByIdApprovalPreviewError, GetApiEnrollmentsByIdApprovalPreviewResponse, GetApiEnrollmentsByIdData, GetApiEnrollmentsByIdError, GetApiEnrollmentsByIdFilesByFileIdData, GetApiEnrollmentsByIdFilesByFileIdError, GetApiEnrollmentsByIdFilesByFileIdResponse, GetApiEnrollmentsByIdResponse, GetApiEnrollmentsData, GetApiEnrollmentsError, GetApiEnrollmentsResponse, GetApiHealthData, GetApiHealthError, GetApiHealthResponse, GetApiPublicEnrollmentOptionsData, GetApiPublicEnrollmentOptionsResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, PatchApiCatalogsCategoriesByIdData, PatchApiCatalogsCategoriesByIdError, PatchApiCatalogsCategoriesByIdResponse, PatchApiCatalogsDisciplinesByIdData, PatchApiCatalogsDisciplinesByIdError, PatchApiCatalogsDisciplinesByIdResponse, PatchApiCatalogsDocumentTypesByIdData, PatchApiCatalogsDocumentTypesByIdError, PatchApiCatalogsDocumentTypesByIdResponse, PatchApiCatalogsLocationsByIdData, PatchApiCatalogsLocationsByIdError, PatchApiCatalogsLocationsByIdResponse, PatchApiCatalogsModalitiesByIdData, PatchApiCatalogsModalitiesByIdError, PatchApiCatalogsModalitiesByIdResponse, PatchApiCatalogsTechnicalLevelsByIdData, PatchApiCatalogsTechnicalLevelsByIdError, PatchApiCatalogsTechnicalLevelsByIdResponse, PatchApiEnrollmentsByIdData, PatchApiEnrollmentsByIdError, PatchApiEnrollmentsByIdResponse, PatchApiUsersByIdData, PatchApiUsersByIdError, PatchApiUsersByIdResponse, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptError, PostApiAuthInviteAcceptResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthLogoutData, PostApiAuthLogoutError, PostApiAuthLogoutResponse, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotError, PostApiAuthPasswordForgotResponse, PostApiAuthPasswordResetData, PostApiAuthPasswordResetError, PostApiAuthPasswordResetResponse, PostApiCatalogsCategoriesByIdDeactivateData, PostApiCatalogsCategoriesByIdDeactivateError, PostApiCatalogsCategoriesByIdDeactivateResponse, PostApiCatalogsCategoriesByIdReactivateData, PostApiCatalogsCategoriesByIdReactivateError, PostApiCatalogsCategoriesByIdReactivateResponse, PostApiCatalogsCategoriesData, PostApiCatalogsCategoriesError, PostApiCatalogsCategoriesResponse, PostApiCatalogsDisciplinesByIdDeactivateData, PostApiCatalogsDisciplinesByIdDeactivateError, PostApiCatalogsDisciplinesByIdDeactivateResponse, PostApiCatalogsDisciplinesByIdReactivateData, PostApiCatalogsDisciplinesByIdReactivateError, PostApiCatalogsDisciplinesByIdReactivateResponse, PostApiCatalogsDisciplinesData, PostApiCatalogsDisciplinesError, PostApiCatalogsDisciplinesResponse, PostApiCatalogsDocumentTypesByIdDeactivateData, PostApiCatalogsDocumentTypesByIdDeactivateError, PostApiCatalogsDocumentTypesByIdDeactivateResponse, PostApiCatalogsDocumentTypesByIdReactivateData, PostApiCatalogsDocumentTypesByIdReactivateError, PostApiCatalogsDocumentTypesByIdReactivateResponse, PostApiCatalogsDocumentTypesData, PostApiCatalogsDocumentTypesError, PostApiCatalogsDocumentTypesResponse, PostApiCatalogsLocationsByIdDeactivateData, PostApiCatalogsLocationsByIdDeactivateError, PostApiCatalogsLocationsByIdDeactivateResponse, PostApiCatalogsLocationsByIdReactivateData, PostApiCatalogsLocationsByIdReactivateError, PostApiCatalogsLocationsByIdReactivateResponse, PostApiCatalogsLocationsData, PostApiCatalogsLocationsError, PostApiCatalogsLocationsResponse, PostApiCatalogsModalitiesByIdDeactivateData, PostApiCatalogsModalitiesByIdDeactivateError, PostApiCatalogsModalitiesByIdDeactivateResponse, PostApiCatalogsModalitiesByIdReactivateData, PostApiCatalogsModalitiesByIdReactivateError, PostApiCatalogsModalitiesByIdReactivateResponse, PostApiCatalogsModalitiesData, PostApiCatalogsModalitiesError, PostApiCatalogsModalitiesResponse, PostApiCatalogsTechnicalLevelsByIdDeactivateData, PostApiCatalogsTechnicalLevelsByIdDeactivateError, PostApiCatalogsTechnicalLevelsByIdDeactivateResponse, PostApiCatalogsTechnicalLevelsByIdReactivateData, PostApiCatalogsTechnicalLevelsByIdReactivateError, PostApiCatalogsTechnicalLevelsByIdReactivateResponse, PostApiCatalogsTechnicalLevelsData, PostApiCatalogsTechnicalLevelsError, PostApiCatalogsTechnicalLevelsResponse, PostApiEnrollmentsByIdApproveData, PostApiEnrollmentsByIdApproveError, PostApiEnrollmentsByIdApproveResponse, PostApiEnrollmentsByIdRejectData, PostApiEnrollmentsByIdRejectError, PostApiEnrollmentsByIdRejectResponse, PostApiEnrollmentsByIdStartReviewData, PostApiEnrollmentsByIdStartReviewError, PostApiEnrollmentsByIdStartReviewResponse, PostApiPublicEnrollmentsData, PostApiPublicEnrollmentsError, PostApiPublicEnrollmentsResponse, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateError, PostApiUsersByIdDeactivateResponse, PostApiUsersByIdInviteData, PostApiUsersByIdInviteError, PostApiUsersByIdInviteResponse, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateError, PostApiUsersByIdReactivateResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiUsersByIdRolesData, PutApiUsersByIdRolesError, PutApiUsersByIdRolesResponse } from '../types.gen.js';
+import { deleteApiAuthSessions, deleteApiAuthSessionsById, getApiAthletes, getApiAthletesById, getApiAthletesByIdHistory, getApiAuditLogs, getApiAuditLogsExport, getApiAuthMe, getApiAuthSessions, getApiCatalogsCategories, getApiCatalogsDisciplines, getApiCatalogsDocumentTypes, getApiCatalogsLocations, getApiCatalogsModalities, getApiCatalogsTechnicalLevels, getApiEnrollments, getApiEnrollmentsById, getApiEnrollmentsByIdApprovalPreview, getApiEnrollmentsByIdFilesByFileId, getApiHealth, getApiPublicEnrollmentOptions, getApiUsers, type Options, patchApiAthletesById, patchApiCatalogsCategoriesById, patchApiCatalogsDisciplinesById, patchApiCatalogsDocumentTypesById, patchApiCatalogsLocationsById, patchApiCatalogsModalitiesById, patchApiCatalogsTechnicalLevelsById, patchApiEnrollmentsById, patchApiUsersById, postApiAthletesByIdModalities, postApiAthletesByIdModalitiesByModalityIdEnd, postApiAuthInviteAccept, postApiAuthLogin, postApiAuthLogout, postApiAuthPasswordForgot, postApiAuthPasswordReset, postApiCatalogsCategories, postApiCatalogsCategoriesByIdDeactivate, postApiCatalogsCategoriesByIdReactivate, postApiCatalogsDisciplines, postApiCatalogsDisciplinesByIdDeactivate, postApiCatalogsDisciplinesByIdReactivate, postApiCatalogsDocumentTypes, postApiCatalogsDocumentTypesByIdDeactivate, postApiCatalogsDocumentTypesByIdReactivate, postApiCatalogsLocations, postApiCatalogsLocationsByIdDeactivate, postApiCatalogsLocationsByIdReactivate, postApiCatalogsModalities, postApiCatalogsModalitiesByIdDeactivate, postApiCatalogsModalitiesByIdReactivate, postApiCatalogsTechnicalLevels, postApiCatalogsTechnicalLevelsByIdDeactivate, postApiCatalogsTechnicalLevelsByIdReactivate, postApiEnrollmentsByIdApprove, postApiEnrollmentsByIdReject, postApiEnrollmentsByIdStartReview, postApiPublicEnrollments, postApiUsers, postApiUsersByIdDeactivate, postApiUsersByIdInvite, postApiUsersByIdReactivate, putApiAthletesByIdLevel, putApiAthletesByIdStatus, putApiUsersByIdRoles } from '../sdk.gen.js';
+import type { DeleteApiAuthSessionsByIdData, DeleteApiAuthSessionsByIdError, DeleteApiAuthSessionsByIdResponse, DeleteApiAuthSessionsData, DeleteApiAuthSessionsError, DeleteApiAuthSessionsResponse, GetApiAthletesByIdData, GetApiAthletesByIdError, GetApiAthletesByIdHistoryData, GetApiAthletesByIdHistoryError, GetApiAthletesByIdHistoryResponse, GetApiAthletesByIdResponse, GetApiAthletesData, GetApiAthletesError, GetApiAthletesResponse, GetApiAuditLogsData, GetApiAuditLogsError, GetApiAuditLogsExportData, GetApiAuditLogsExportError, GetApiAuditLogsExportResponse, GetApiAuditLogsResponse, GetApiAuthMeData, GetApiAuthMeError, GetApiAuthMeResponse, GetApiAuthSessionsData, GetApiAuthSessionsError, GetApiAuthSessionsResponse, GetApiCatalogsCategoriesData, GetApiCatalogsCategoriesError, GetApiCatalogsCategoriesResponse, GetApiCatalogsDisciplinesData, GetApiCatalogsDisciplinesError, GetApiCatalogsDisciplinesResponse, GetApiCatalogsDocumentTypesData, GetApiCatalogsDocumentTypesError, GetApiCatalogsDocumentTypesResponse, GetApiCatalogsLocationsData, GetApiCatalogsLocationsError, GetApiCatalogsLocationsResponse, GetApiCatalogsModalitiesData, GetApiCatalogsModalitiesError, GetApiCatalogsModalitiesResponse, GetApiCatalogsTechnicalLevelsData, GetApiCatalogsTechnicalLevelsError, GetApiCatalogsTechnicalLevelsResponse, GetApiEnrollmentsByIdApprovalPreviewData, GetApiEnrollmentsByIdApprovalPreviewError, GetApiEnrollmentsByIdApprovalPreviewResponse, GetApiEnrollmentsByIdData, GetApiEnrollmentsByIdError, GetApiEnrollmentsByIdFilesByFileIdData, GetApiEnrollmentsByIdFilesByFileIdError, GetApiEnrollmentsByIdFilesByFileIdResponse, GetApiEnrollmentsByIdResponse, GetApiEnrollmentsData, GetApiEnrollmentsError, GetApiEnrollmentsResponse, GetApiHealthData, GetApiHealthError, GetApiHealthResponse, GetApiPublicEnrollmentOptionsData, GetApiPublicEnrollmentOptionsResponse, GetApiUsersData, GetApiUsersError, GetApiUsersResponse, PatchApiAthletesByIdData, PatchApiAthletesByIdError, PatchApiAthletesByIdResponse, PatchApiCatalogsCategoriesByIdData, PatchApiCatalogsCategoriesByIdError, PatchApiCatalogsCategoriesByIdResponse, PatchApiCatalogsDisciplinesByIdData, PatchApiCatalogsDisciplinesByIdError, PatchApiCatalogsDisciplinesByIdResponse, PatchApiCatalogsDocumentTypesByIdData, PatchApiCatalogsDocumentTypesByIdError, PatchApiCatalogsDocumentTypesByIdResponse, PatchApiCatalogsLocationsByIdData, PatchApiCatalogsLocationsByIdError, PatchApiCatalogsLocationsByIdResponse, PatchApiCatalogsModalitiesByIdData, PatchApiCatalogsModalitiesByIdError, PatchApiCatalogsModalitiesByIdResponse, PatchApiCatalogsTechnicalLevelsByIdData, PatchApiCatalogsTechnicalLevelsByIdError, PatchApiCatalogsTechnicalLevelsByIdResponse, PatchApiEnrollmentsByIdData, PatchApiEnrollmentsByIdError, PatchApiEnrollmentsByIdResponse, PatchApiUsersByIdData, PatchApiUsersByIdError, PatchApiUsersByIdResponse, PostApiAthletesByIdModalitiesByModalityIdEndData, PostApiAthletesByIdModalitiesByModalityIdEndError, PostApiAthletesByIdModalitiesByModalityIdEndResponse, PostApiAthletesByIdModalitiesData, PostApiAthletesByIdModalitiesError, PostApiAthletesByIdModalitiesResponse, PostApiAuthInviteAcceptData, PostApiAuthInviteAcceptError, PostApiAuthInviteAcceptResponse, PostApiAuthLoginData, PostApiAuthLoginError, PostApiAuthLoginResponse, PostApiAuthLogoutData, PostApiAuthLogoutError, PostApiAuthLogoutResponse, PostApiAuthPasswordForgotData, PostApiAuthPasswordForgotError, PostApiAuthPasswordForgotResponse, PostApiAuthPasswordResetData, PostApiAuthPasswordResetError, PostApiAuthPasswordResetResponse, PostApiCatalogsCategoriesByIdDeactivateData, PostApiCatalogsCategoriesByIdDeactivateError, PostApiCatalogsCategoriesByIdDeactivateResponse, PostApiCatalogsCategoriesByIdReactivateData, PostApiCatalogsCategoriesByIdReactivateError, PostApiCatalogsCategoriesByIdReactivateResponse, PostApiCatalogsCategoriesData, PostApiCatalogsCategoriesError, PostApiCatalogsCategoriesResponse, PostApiCatalogsDisciplinesByIdDeactivateData, PostApiCatalogsDisciplinesByIdDeactivateError, PostApiCatalogsDisciplinesByIdDeactivateResponse, PostApiCatalogsDisciplinesByIdReactivateData, PostApiCatalogsDisciplinesByIdReactivateError, PostApiCatalogsDisciplinesByIdReactivateResponse, PostApiCatalogsDisciplinesData, PostApiCatalogsDisciplinesError, PostApiCatalogsDisciplinesResponse, PostApiCatalogsDocumentTypesByIdDeactivateData, PostApiCatalogsDocumentTypesByIdDeactivateError, PostApiCatalogsDocumentTypesByIdDeactivateResponse, PostApiCatalogsDocumentTypesByIdReactivateData, PostApiCatalogsDocumentTypesByIdReactivateError, PostApiCatalogsDocumentTypesByIdReactivateResponse, PostApiCatalogsDocumentTypesData, PostApiCatalogsDocumentTypesError, PostApiCatalogsDocumentTypesResponse, PostApiCatalogsLocationsByIdDeactivateData, PostApiCatalogsLocationsByIdDeactivateError, PostApiCatalogsLocationsByIdDeactivateResponse, PostApiCatalogsLocationsByIdReactivateData, PostApiCatalogsLocationsByIdReactivateError, PostApiCatalogsLocationsByIdReactivateResponse, PostApiCatalogsLocationsData, PostApiCatalogsLocationsError, PostApiCatalogsLocationsResponse, PostApiCatalogsModalitiesByIdDeactivateData, PostApiCatalogsModalitiesByIdDeactivateError, PostApiCatalogsModalitiesByIdDeactivateResponse, PostApiCatalogsModalitiesByIdReactivateData, PostApiCatalogsModalitiesByIdReactivateError, PostApiCatalogsModalitiesByIdReactivateResponse, PostApiCatalogsModalitiesData, PostApiCatalogsModalitiesError, PostApiCatalogsModalitiesResponse, PostApiCatalogsTechnicalLevelsByIdDeactivateData, PostApiCatalogsTechnicalLevelsByIdDeactivateError, PostApiCatalogsTechnicalLevelsByIdDeactivateResponse, PostApiCatalogsTechnicalLevelsByIdReactivateData, PostApiCatalogsTechnicalLevelsByIdReactivateError, PostApiCatalogsTechnicalLevelsByIdReactivateResponse, PostApiCatalogsTechnicalLevelsData, PostApiCatalogsTechnicalLevelsError, PostApiCatalogsTechnicalLevelsResponse, PostApiEnrollmentsByIdApproveData, PostApiEnrollmentsByIdApproveError, PostApiEnrollmentsByIdApproveResponse, PostApiEnrollmentsByIdRejectData, PostApiEnrollmentsByIdRejectError, PostApiEnrollmentsByIdRejectResponse, PostApiEnrollmentsByIdStartReviewData, PostApiEnrollmentsByIdStartReviewError, PostApiEnrollmentsByIdStartReviewResponse, PostApiPublicEnrollmentsData, PostApiPublicEnrollmentsError, PostApiPublicEnrollmentsResponse, PostApiUsersByIdDeactivateData, PostApiUsersByIdDeactivateError, PostApiUsersByIdDeactivateResponse, PostApiUsersByIdInviteData, PostApiUsersByIdInviteError, PostApiUsersByIdInviteResponse, PostApiUsersByIdReactivateData, PostApiUsersByIdReactivateError, PostApiUsersByIdReactivateResponse, PostApiUsersData, PostApiUsersError, PostApiUsersResponse, PutApiAthletesByIdLevelData, PutApiAthletesByIdLevelError, PutApiAthletesByIdLevelResponse, PutApiAthletesByIdStatusData, PutApiAthletesByIdStatusError, PutApiAthletesByIdStatusResponse, PutApiUsersByIdRolesData, PutApiUsersByIdRolesError, PutApiUsersByIdRolesResponse } from '../types.gen.js';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -39,14 +39,14 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     return [params];
 };
 
-export const getApiAuditLogsQueryKey = (options?: Options<GetApiAuditLogsData>) => createQueryKey('getApiAuditLogs', options);
+export const getApiAthletesQueryKey = (options?: Options<GetApiAthletesData>) => createQueryKey('getApiAthletes', options);
 
 /**
- * List audit entries, newest first, with filters and a cursor
+ * List athletes, with search, filters and the computed category
  */
-export const getApiAuditLogsOptions = (options?: Options<GetApiAuditLogsData>) => queryOptions<GetApiAuditLogsResponse, GetApiAuditLogsError, GetApiAuditLogsResponse, ReturnType<typeof getApiAuditLogsQueryKey>>({
+export const getApiAthletesOptions = (options?: Options<GetApiAthletesData>) => queryOptions<GetApiAthletesResponse, GetApiAthletesError, GetApiAthletesResponse, ReturnType<typeof getApiAthletesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getApiAuditLogs({
+        const { data } = await getApiAthletes({
             ...options,
             ...queryKey[0],
             signal,
@@ -54,7 +54,7 @@ export const getApiAuditLogsOptions = (options?: Options<GetApiAuditLogsData>) =
         });
         return data;
     },
-    queryKey: getApiAuditLogsQueryKey(options)
+    queryKey: getApiAthletesQueryKey(options)
 });
 
 const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>>(queryKey: QueryKey<Options>, page: K) => {
@@ -85,6 +85,205 @@ const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'hea
     }
     return params as unknown as typeof page;
 };
+
+export const getApiAthletesInfiniteQueryKey = (options?: Options<GetApiAthletesData>): QueryKey<Options<GetApiAthletesData>> => createQueryKey('getApiAthletes', options, true);
+
+/**
+ * List athletes, with search, filters and the computed category
+ */
+export const getApiAthletesInfiniteOptions = (options?: Options<GetApiAthletesData>) => {
+    const opts = infiniteQueryOptions<GetApiAthletesResponse, GetApiAthletesError, InfiniteData<GetApiAthletesResponse>, QueryKey<Options<GetApiAthletesData>>, number | Pick<QueryKey<Options<GetApiAthletesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<GetApiAthletesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    page: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await getApiAthletes({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: getApiAthletesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const getApiAthletesByIdQueryKey = (options: Options<GetApiAthletesByIdData>) => createQueryKey('getApiAthletesById', options);
+
+/**
+ * Get an athlete's personal and sport data
+ */
+export const getApiAthletesByIdOptions = (options: Options<GetApiAthletesByIdData>) => queryOptions<GetApiAthletesByIdResponse, GetApiAthletesByIdError, GetApiAthletesByIdResponse, ReturnType<typeof getApiAthletesByIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiAthletesById({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiAthletesByIdQueryKey(options)
+});
+
+/**
+ * Update an athlete's personal data (CPF and birth date: management only)
+ */
+export const patchApiAthletesByIdMutation = (options?: Partial<Options<PatchApiAthletesByIdData>>): UseMutationOptions<PatchApiAthletesByIdResponse, PatchApiAthletesByIdError, Options<PatchApiAthletesByIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchApiAthletesByIdResponse, PatchApiAthletesByIdError, Options<PatchApiAthletesByIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchApiAthletesById({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiAthletesByIdHistoryQueryKey = (options: Options<GetApiAthletesByIdHistoryData>) => createQueryKey('getApiAthletesByIdHistory', options);
+
+/**
+ * List the audit history of an athlete, its person and guardian links
+ */
+export const getApiAthletesByIdHistoryOptions = (options: Options<GetApiAthletesByIdHistoryData>) => queryOptions<GetApiAthletesByIdHistoryResponse, GetApiAthletesByIdHistoryError, GetApiAthletesByIdHistoryResponse, ReturnType<typeof getApiAthletesByIdHistoryQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiAthletesByIdHistory({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiAthletesByIdHistoryQueryKey(options)
+});
+
+export const getApiAthletesByIdHistoryInfiniteQueryKey = (options: Options<GetApiAthletesByIdHistoryData>): QueryKey<Options<GetApiAthletesByIdHistoryData>> => createQueryKey('getApiAthletesByIdHistory', options, true);
+
+/**
+ * List the audit history of an athlete, its person and guardian links
+ */
+export const getApiAthletesByIdHistoryInfiniteOptions = (options: Options<GetApiAthletesByIdHistoryData>) => {
+    const opts = infiniteQueryOptions<GetApiAthletesByIdHistoryResponse, GetApiAthletesByIdHistoryError, InfiniteData<GetApiAthletesByIdHistoryResponse>, QueryKey<Options<GetApiAthletesByIdHistoryData>>, string | Pick<QueryKey<Options<GetApiAthletesByIdHistoryData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<GetApiAthletesByIdHistoryData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await getApiAthletesByIdHistory({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: getApiAthletesByIdHistoryInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Set an athlete's technical level, keeping its history
+ */
+export const putApiAthletesByIdLevelMutation = (options?: Partial<Options<PutApiAthletesByIdLevelData>>): UseMutationOptions<PutApiAthletesByIdLevelResponse, PutApiAthletesByIdLevelError, Options<PutApiAthletesByIdLevelData>> => {
+    const mutationOptions: UseMutationOptions<PutApiAthletesByIdLevelResponse, PutApiAthletesByIdLevelError, Options<PutApiAthletesByIdLevelData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiAthletesByIdLevel({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Start a modality for an athlete today
+ */
+export const postApiAthletesByIdModalitiesMutation = (options?: Partial<Options<PostApiAthletesByIdModalitiesData>>): UseMutationOptions<PostApiAthletesByIdModalitiesResponse, PostApiAthletesByIdModalitiesError, Options<PostApiAthletesByIdModalitiesData>> => {
+    const mutationOptions: UseMutationOptions<PostApiAthletesByIdModalitiesResponse, PostApiAthletesByIdModalitiesError, Options<PostApiAthletesByIdModalitiesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAthletesByIdModalities({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * End an athlete's current modality today, keeping its history
+ */
+export const postApiAthletesByIdModalitiesByModalityIdEndMutation = (options?: Partial<Options<PostApiAthletesByIdModalitiesByModalityIdEndData>>): UseMutationOptions<PostApiAthletesByIdModalitiesByModalityIdEndResponse, PostApiAthletesByIdModalitiesByModalityIdEndError, Options<PostApiAthletesByIdModalitiesByModalityIdEndData>> => {
+    const mutationOptions: UseMutationOptions<PostApiAthletesByIdModalitiesByModalityIdEndResponse, PostApiAthletesByIdModalitiesByModalityIdEndError, Options<PostApiAthletesByIdModalitiesByModalityIdEndData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiAthletesByIdModalitiesByModalityIdEnd({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set an athlete's status (active, on leave, inactive)
+ */
+export const putApiAthletesByIdStatusMutation = (options?: Partial<Options<PutApiAthletesByIdStatusData>>): UseMutationOptions<PutApiAthletesByIdStatusResponse, PutApiAthletesByIdStatusError, Options<PutApiAthletesByIdStatusData>> => {
+    const mutationOptions: UseMutationOptions<PutApiAthletesByIdStatusResponse, PutApiAthletesByIdStatusError, Options<PutApiAthletesByIdStatusData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putApiAthletesByIdStatus({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getApiAuditLogsQueryKey = (options?: Options<GetApiAuditLogsData>) => createQueryKey('getApiAuditLogs', options);
+
+/**
+ * List audit entries, newest first, with filters and a cursor
+ */
+export const getApiAuditLogsOptions = (options?: Options<GetApiAuditLogsData>) => queryOptions<GetApiAuditLogsResponse, GetApiAuditLogsError, GetApiAuditLogsResponse, ReturnType<typeof getApiAuditLogsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiAuditLogs({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiAuditLogsQueryKey(options)
+});
 
 export const getApiAuditLogsInfiniteQueryKey = (options?: Options<GetApiAuditLogsData>): QueryKey<Options<GetApiAuditLogsData>> => createQueryKey('getApiAuditLogs', options, true);
 

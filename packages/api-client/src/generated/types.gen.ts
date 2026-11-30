@@ -124,6 +124,192 @@ export type ApprovalPreviewInput = {
     }>;
 };
 
+export type AthleteHistory = {
+    entries: Array<AthleteHistoryEntry>;
+    nextCursor: string | null;
+};
+
+export type AthleteHistoryEntry = {
+    action: string;
+    actor: {
+        fullName: string;
+        userId: string;
+    } | null;
+    changes: Array<{
+        after: unknown;
+        before: unknown;
+        field: string;
+        kind: 'changed';
+    } | {
+        field: string;
+        kind: 'redacted';
+    }>;
+    createdAt: string;
+    entity: string;
+    entityId: string | null;
+    id: number;
+};
+
+export type AthleteHistoryEntryInput = {
+    action: string;
+    actor: {
+        fullName: string;
+        userId: string;
+    } | null;
+    changes: Array<{
+        after: unknown;
+        before: unknown;
+        field: string;
+        kind: 'changed';
+    } | {
+        field: string;
+        kind: 'redacted';
+    }>;
+    createdAt: string;
+    entity: string;
+    entityId: string | null;
+    id: number;
+};
+
+export type AthleteHistoryInput = {
+    entries: Array<AthleteHistoryEntryInput>;
+    nextCursor: string | null;
+};
+
+export type AthleteList = {
+    athletes: Array<AthleteSummary>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type AthleteListInput = {
+    athletes: Array<AthleteSummaryInput>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type AthleteProfile = {
+    addressCity: string | null;
+    addressComplement: string | null;
+    addressDistrict: string | null;
+    addressNumber: string | null;
+    addressState: string | null;
+    addressStreet: string | null;
+    addressZip: string | null;
+    birthDate: string | null;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    contactEmail: string | null;
+    cpf: string | null;
+    emergencyContactName: string | null;
+    emergencyContactPhone: string | null;
+    enrolledAt: string;
+    fullName: string;
+    id: string;
+    imageConsent: boolean;
+    leftAt: string | null;
+    modalities: Array<{
+        id: string;
+        name: string;
+        parentId: string | null;
+        startedAt: string;
+    }>;
+    phone: string | null;
+    registrationNumber: number;
+    rg: string | null;
+    schoolGrade: string | null;
+    schoolName: string | null;
+    sex: 'female' | 'male';
+    shirtSize: string | null;
+    shoeSize: number | null;
+    shortsSize: string | null;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type AthleteProfileInput = {
+    addressCity: string | null;
+    addressComplement: string | null;
+    addressDistrict: string | null;
+    addressNumber: string | null;
+    addressState: string | null;
+    addressStreet: string | null;
+    addressZip: string | null;
+    birthDate: string | null;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    contactEmail: string | null;
+    cpf: string | null;
+    emergencyContactName: string | null;
+    emergencyContactPhone: string | null;
+    enrolledAt: string;
+    fullName: string;
+    id: string;
+    imageConsent: boolean;
+    leftAt: string | null;
+    modalities: Array<{
+        id: string;
+        name: string;
+        parentId: string | null;
+        startedAt: string;
+    }>;
+    phone: string | null;
+    registrationNumber: number;
+    rg: string | null;
+    schoolGrade: string | null;
+    schoolName: string | null;
+    sex: 'female' | 'male';
+    shirtSize: string | null;
+    shoeSize: number | null;
+    shortsSize: string | null;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type AthleteSummary = {
+    birthDate: string | null;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    id: string;
+    registrationNumber: number;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type AthleteSummaryInput = {
+    birthDate: string | null;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    id: string;
+    registrationNumber: number;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
 export type AuditEntry = {
     action: string;
     actor: {
@@ -649,6 +835,361 @@ export type UserSummaryInput = {
     roles: Array<'admin' | 'management' | 'coach'>;
     status: 'invited' | 'active' | 'inactive';
 };
+
+export type GetApiAthletesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        modalityId?: string;
+        technicalLevelId?: string;
+        categoryId?: string;
+        status?: 'active' | 'on_leave' | 'inactive';
+    };
+    url: '/api/athletes';
+};
+
+export type GetApiAthletesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAthletesError = GetApiAthletesErrors[keyof GetApiAthletesErrors];
+
+export type GetApiAthletesResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteList;
+};
+
+export type GetApiAthletesResponse = GetApiAthletesResponses[keyof GetApiAthletesResponses];
+
+export type GetApiAthletesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}';
+};
+
+export type GetApiAthletesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdError = GetApiAthletesByIdErrors[keyof GetApiAthletesByIdErrors];
+
+export type GetApiAthletesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteProfile;
+};
+
+export type GetApiAthletesByIdResponse = GetApiAthletesByIdResponses[keyof GetApiAthletesByIdResponses];
+
+export type PatchApiAthletesByIdData = {
+    body: {
+        addressCity?: string;
+        addressComplement?: string | null;
+        addressDistrict?: string;
+        addressNumber?: string;
+        addressState?: string;
+        addressStreet?: string;
+        addressZip?: string;
+        birthDate?: string;
+        contactEmail?: string | null;
+        cpf?: string;
+        emergencyContactName?: string;
+        emergencyContactPhone?: string;
+        fullName?: string;
+        imageConsent?: boolean;
+        phone?: string;
+        rg?: string | null;
+        schoolGrade?: string | null;
+        schoolName?: string | null;
+        sex?: 'female' | 'male';
+        shirtSize?: string | null;
+        shoeSize?: number | null;
+        shortsSize?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}';
+};
+
+export type PatchApiAthletesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiAthletesByIdError = PatchApiAthletesByIdErrors[keyof PatchApiAthletesByIdErrors];
+
+export type PatchApiAthletesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteProfile;
+};
+
+export type PatchApiAthletesByIdResponse = PatchApiAthletesByIdResponses[keyof PatchApiAthletesByIdResponses];
+
+export type GetApiAthletesByIdHistoryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        limit?: number;
+        cursor?: string;
+    };
+    url: '/api/athletes/{id}/history';
+};
+
+export type GetApiAthletesByIdHistoryErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdHistoryError = GetApiAthletesByIdHistoryErrors[keyof GetApiAthletesByIdHistoryErrors];
+
+export type GetApiAthletesByIdHistoryResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteHistory;
+};
+
+export type GetApiAthletesByIdHistoryResponse = GetApiAthletesByIdHistoryResponses[keyof GetApiAthletesByIdHistoryResponses];
+
+export type PutApiAthletesByIdLevelData = {
+    body: {
+        technicalLevelId: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/level';
+};
+
+export type PutApiAthletesByIdLevelErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiAthletesByIdLevelError = PutApiAthletesByIdLevelErrors[keyof PutApiAthletesByIdLevelErrors];
+
+export type PutApiAthletesByIdLevelResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteProfile;
+};
+
+export type PutApiAthletesByIdLevelResponse = PutApiAthletesByIdLevelResponses[keyof PutApiAthletesByIdLevelResponses];
+
+export type PostApiAthletesByIdModalitiesData = {
+    body: {
+        modalityId: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/modalities';
+};
+
+export type PostApiAthletesByIdModalitiesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAthletesByIdModalitiesError = PostApiAthletesByIdModalitiesErrors[keyof PostApiAthletesByIdModalitiesErrors];
+
+export type PostApiAthletesByIdModalitiesResponses = {
+    /**
+     * Default Response
+     */
+    201: AthleteProfile;
+};
+
+export type PostApiAthletesByIdModalitiesResponse = PostApiAthletesByIdModalitiesResponses[keyof PostApiAthletesByIdModalitiesResponses];
+
+export type PostApiAthletesByIdModalitiesByModalityIdEndData = {
+    body?: never;
+    path: {
+        id: string;
+        modalityId: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/modalities/{modalityId}/end';
+};
+
+export type PostApiAthletesByIdModalitiesByModalityIdEndErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiAthletesByIdModalitiesByModalityIdEndError = PostApiAthletesByIdModalitiesByModalityIdEndErrors[keyof PostApiAthletesByIdModalitiesByModalityIdEndErrors];
+
+export type PostApiAthletesByIdModalitiesByModalityIdEndResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteProfile;
+};
+
+export type PostApiAthletesByIdModalitiesByModalityIdEndResponse = PostApiAthletesByIdModalitiesByModalityIdEndResponses[keyof PostApiAthletesByIdModalitiesByModalityIdEndResponses];
+
+export type PutApiAthletesByIdStatusData = {
+    body: {
+        status: 'active' | 'on_leave' | 'inactive';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/status';
+};
+
+export type PutApiAthletesByIdStatusErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiAthletesByIdStatusError = PutApiAthletesByIdStatusErrors[keyof PutApiAthletesByIdStatusErrors];
+
+export type PutApiAthletesByIdStatusResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteProfile;
+};
+
+export type PutApiAthletesByIdStatusResponse = PutApiAthletesByIdStatusResponses[keyof PutApiAthletesByIdStatusResponses];
 
 export type GetApiAuditLogsData = {
     body?: never;
