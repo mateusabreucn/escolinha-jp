@@ -1,4 +1,4 @@
-import { can, categoryFor, type Actor } from '@escolinha/shared';
+import { can, categoryFor, isMinorOn, type Actor } from '@escolinha/shared';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
@@ -59,6 +59,17 @@ const LOCKED_MESSAGES: Record<LockedField, string> = {
   cpf: 'O CPF só pode ser alterado pela gestão.',
   birthDate: 'A data de nascimento só pode ser alterada pela gestão.',
 };
+
+const contactEmailLocked = () =>
+  forbidden(
+    'locked_field',
+    'O e-mail de contato só pode ser alterado pelo próprio atleta ou pela gestão.',
+  );
+const imageConsentLocked = () =>
+  forbidden(
+    'locked_field',
+    'A autorização de uso de imagem de atleta menor de idade só pode ser dada por um responsável ou pela gestão.',
+  );
 
 const invalidLevel = () =>
   new HttpError(400, 'invalid_level', 'Nível técnico inválido. Escolha um da lista.');
@@ -241,9 +252,10 @@ function changedFields<Row extends object, Field extends keyof Row & string>(
 }
 
 /**
- * `PATCH /athletes/:id` (M4-D16). The athlete themself and linked guardians edit personal data,
- * contact, address, school and sizes; `cpf` and `birthDate` only management and admin (403
- * `locked_field`, nothing saved). Person and athlete rows change in one transaction, each audited
+ * `PATCH /athletes/:id` (M4-D16, M4-D23). The athlete themself and linked guardians edit
+ * personal data, contact, address, school and sizes; `cpf` and `birthDate` only management and
+ * admin; `contactEmail` not a guardian; `imageConsent: true` not a minor about themself. Each
+ * refusal is 403 `locked_field`, nothing saved. Person and athlete rows change in one transaction, each audited
  * (`person.update`, `athlete.update`) only when a value really changed.
  */
 export async function updateAthleteProfile(
@@ -256,9 +268,22 @@ export async function updateAthleteProfile(
   try {
     await deps.db.transaction(async (tx) => {
       const { athlete, person } = await authorizedForUpdate(tx, actor, id, 'athletes.update');
+      const resource = { athleteId: athlete.id };
       const locked = LOCKED_FIELDS.find((field) => body[field] !== undefined);
-      if (locked && !can(actor, 'athletes.updateLocked', { athleteId: athlete.id })) {
+      if (locked && !can(actor, 'athletes.updateLocked', resource)) {
         throw forbidden('locked_field', LOCKED_MESSAGES[locked]);
+      }
+      // Sending the field at all counts, even with the stored value or null (M4-D23).
+      if (body.contactEmail !== undefined && !can(actor, 'athletes.updateContactEmail', resource)) {
+        throw contactEmailLocked();
+      }
+      if (body.imageConsent === true) {
+        // No stored birth date cannot prove an adult, so it counts as a minor.
+        const minor =
+          person.birthDate === null || isMinorOn(person.birthDate, localDay(deps.now()));
+        if (!can(actor, 'athletes.grantImageConsent', { ...resource, minor })) {
+          throw imageConsentLocked();
+        }
       }
 
       const personChange = changedFields(person, body, PERSON_FIELDS);
