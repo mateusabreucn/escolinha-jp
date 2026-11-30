@@ -239,7 +239,7 @@ export const deleteApiAthletesByIdGuardiansByPersonIdMutation = (options?: Parti
 };
 
 /**
- * Change a guardian's relationship or make them the primary guardian
+ * Change a guardian's relationship, primary flag, contact email or phone
  */
 export const patchApiAthletesByIdGuardiansByPersonIdMutation = (options?: Partial<Options<PatchApiAthletesByIdGuardiansByPersonIdData>>): UseMutationOptions<PatchApiAthletesByIdGuardiansByPersonIdResponse, PatchApiAthletesByIdGuardiansByPersonIdError, Options<PatchApiAthletesByIdGuardiansByPersonIdData>> => {
     const mutationOptions: UseMutationOptions<PatchApiAthletesByIdGuardiansByPersonIdResponse, PatchApiAthletesByIdGuardiansByPersonIdError, Options<PatchApiAthletesByIdGuardiansByPersonIdData>> = {

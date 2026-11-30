@@ -140,6 +140,16 @@ const phone = punctuatedDigits.refine(
   'invalid phone',
 );
 
+/** Trimmed and lower-cased; `null` or an empty string clears it. */
+const clearableEmail = z
+  .string()
+  .trim()
+  .max(254)
+  .refine(hasNoNul, NUL_MESSAGE)
+  .transform((value) => (value === '' ? null : value.toLowerCase()))
+  .pipe(z.email().nullable())
+  .nullable();
+
 const isoDay = (today: () => string) =>
   z
     .string()
@@ -202,14 +212,7 @@ export const createUpdateAthleteBodySchema = (today: () => string) =>
       birthDate: isoDay(today),
       sex: z.enum(SEXES),
       phone,
-      contactEmail: z
-        .string()
-        .trim()
-        .max(254)
-        .refine(hasNoNul, NUL_MESSAGE)
-        .transform((value) => (value === '' ? null : value.toLowerCase()))
-        .pipe(z.email().nullable())
-        .nullable(),
+      contactEmail: clearableEmail,
       addressZip: punctuatedDigits.refine((digits) => digits.length === 8, 'invalid CEP'),
       addressStreet: text(120),
       addressNumber: text(20),
@@ -426,11 +429,17 @@ export const guardianLinkResultSchema = z
   })
   .meta({ id: 'GuardianLinkResult' });
 
-/** `PATCH /athletes/:id/guardians/:personId`: `isPrimary: true` clears the current primary. */
+/**
+ * `PATCH /athletes/:id/guardians/:personId`: `isPrimary: true` clears the current primary.
+ * `contactEmail` and `phone` correct the guardian's person, so they change for every athlete this
+ * person is linked to (M4-D26); the login email is never touched.
+ */
 export const updateGuardianBodySchema = z
   .strictObject({
     relationship: z.enum(GUARDIAN_RELATIONSHIPS),
     isPrimary: z.boolean(),
+    contactEmail: clearableEmail,
+    phone,
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'send at least one field');

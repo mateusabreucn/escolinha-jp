@@ -22,6 +22,7 @@ import {
   listGuardians as listGuardianRows,
   lockPerson,
   updateGuardian,
+  updatePerson,
   type GuardianRow,
 } from './athletes.repository.js';
 import type {
@@ -226,9 +227,11 @@ export async function linkGuardian(
 }
 
 /**
- * `PATCH /athletes/:id/guardians/:personId`: the relationship and the primary flag. Setting a new
- * primary clears the old one in the same transaction; unsetting it leaves no one primary.
- * Audited as `guardian.update` only when a value changed.
+ * `PATCH /athletes/:id/guardians/:personId`: the relationship and the primary flag, and the
+ * guardian's contact email and phone (M4-D26). Setting a new primary clears the old one in the
+ * same transaction; unsetting it leaves no one primary. The link is audited as `guardian.update`
+ * and the person as `person.update`, each only when a value changed. The contact data belongs
+ * to the person, so it changes for every athlete they are linked to; a login email never does.
  */
 export async function updateAthleteGuardian(
   deps: AthletesDeps,
@@ -251,13 +254,43 @@ export async function updateAthleteGuardian(
       const link = await findGuardian(tx, athlete.id, personId);
       if (!link) throw guardianNotFound();
 
-      const changes: UpdateGuardianBody = {};
+      const changes: Pick<UpdateGuardianBody, 'relationship' | 'isPrimary'> = {};
       if (body.relationship !== undefined && body.relationship !== link.relationship) {
         changes.relationship = body.relationship;
       }
       if (body.isPrimary !== undefined && body.isPrimary !== link.isPrimary) {
         changes.isPrimary = body.isPrimary;
       }
+
+      // The person row is locked, so a concurrent invite sees either the old or the new email.
+      const person = await lockPerson(tx, personId);
+      if (!person) throw guardianNotFound();
+      const contact: { contactEmail?: string | null; phone?: string } = {};
+      const contactBefore: Record<string, unknown> = {};
+      const contactAfter: Record<string, unknown> = {};
+      if (body.contactEmail !== undefined && body.contactEmail !== link.contactEmail) {
+        contact.contactEmail = body.contactEmail;
+        contactBefore.contactEmail = link.contactEmail;
+        contactAfter.contactEmail = body.contactEmail;
+      }
+      if (body.phone !== undefined && body.phone !== link.phone) {
+        contact.phone = body.phone;
+        contactBefore.phone = link.phone;
+        contactAfter.phone = body.phone;
+      }
+      if (Object.keys(contact).length > 0) {
+        await updatePerson(tx, personId, contact);
+        await recordAudit(tx, {
+          actor,
+          action: 'person.update',
+          entity: 'person',
+          entityId: personId,
+          before: contactBefore,
+          after: contactAfter,
+          ip: meta.ip,
+        });
+      }
+
       if (Object.keys(changes).length === 0) return athlete.id;
 
       if (changes.isPrimary) await clearOtherPrimary(tx, actor, athlete.id, personId, meta);

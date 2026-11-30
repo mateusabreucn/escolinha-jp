@@ -631,6 +631,141 @@ describe('PATCH /athletes/:id/guardians/:personId', () => {
   });
 });
 
+describe('PATCH /athletes/:id/guardians/:personId, contact data (M4-D26)', () => {
+  it('changes the email and phone for every athlete the person is linked to, audited as person.update', async () => {
+    const athlete = await createAthlete();
+    const sibling = await createAthlete();
+    const management = await caller(['management']);
+    const person = await createPerson({ contactEmail: 'velho@example.org', phone: '64911112222' });
+    await link(athlete, person.id);
+    await link(sibling, person.id);
+
+    const response = await editGuardian(athlete.id, person.id, management, {
+      contactEmail: ' Novo.Email@Example.org ',
+      phone: '(64) 99888-7766',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<GuardianBody>()).toMatchObject({
+      personId: person.id,
+      contactEmail: 'novo.email@example.org',
+      phone: '64998887766',
+    });
+    const siblings = await listGuardians(sibling.id, management);
+    expect(siblings.json<ListBody>().guardians[0]).toMatchObject({
+      contactEmail: 'novo.email@example.org',
+      phone: '64998887766',
+    });
+    const [entry] = await auditsOf('person.update', 'person', person.id);
+    expect(entry!.changes).toMatchObject({
+      contactEmail: { before: 'velho@example.org', after: 'novo.email@example.org' },
+      phone: { before: '64911112222', after: '64998887766' },
+    });
+    expect(await auditsOf('guardian.update', 'athlete_guardian', athlete.id)).toHaveLength(0);
+  });
+
+  it('clears the email with null or an empty string, and audits nothing when nothing changed', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const first = await createPerson({ contactEmail: 'a@example.org' });
+    const second = await createPerson({ contactEmail: 'b@example.org' });
+    await link(athlete, first.id);
+    await link(athlete, second.id);
+
+    const nulled = await editGuardian(athlete.id, first.id, management, { contactEmail: null });
+    const emptied = await editGuardian(athlete.id, second.id, management, { contactEmail: '' });
+    expect(nulled.json<GuardianBody>().contactEmail).toBeNull();
+    expect(emptied.json<GuardianBody>().contactEmail).toBeNull();
+
+    const before = await state(athlete);
+    const same = await editGuardian(athlete.id, first.id, management, { contactEmail: null });
+    expect(same.statusCode).toBe(200);
+    expect(await state(athlete)).toEqual(before);
+  });
+
+  it('changes the link and the contact data in one request, each audited as its own action', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const person = await createPerson();
+    await link(athlete, person.id, { relationship: 'mother' });
+
+    const response = await editGuardian(athlete.id, person.id, management, {
+      relationship: 'father',
+      phone: '64977770000',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(await auditsOf('guardian.update', 'athlete_guardian', athlete.id)).toHaveLength(1);
+    expect(await auditsOf('person.update', 'person', person.id)).toHaveLength(1);
+  });
+
+  it('answers 400 to an invalid email or phone, writing nothing', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const person = await createPerson();
+    await link(athlete, person.id);
+    const before = await state(athlete);
+    for (const body of [{ contactEmail: 'not-an-email' }, { phone: '123' }, { phone: null }]) {
+      expect((await editGuardian(athlete.id, person.id, management, body)).statusCode).toBe(400);
+    }
+    expect(await state(athlete)).toEqual(before);
+  });
+
+  it('answers 403 to a guardian, the athlete, a coach and no role, leaving the person unchanged', async () => {
+    const { athlete, self } = await selfAthlete();
+    const guardian = await guardianOf(athlete);
+    const denied = [guardian, self, await caller(['coach']), await caller()];
+    const before = await state(athlete);
+    const [stored] = await db().select().from(people).where(eq(people.id, guardian.personId));
+    for (const who of denied) {
+      const response = await editGuardian(athlete.id, guardian.personId, who, {
+        contactEmail: 'invasor@example.org',
+        phone: '64900000000',
+      });
+      expect(response.statusCode).toBe(403);
+    }
+    expect(await state(athlete)).toEqual(before);
+    const [after] = await db().select().from(people).where(eq(people.id, guardian.personId));
+    expect(after).toEqual(stored);
+  });
+
+  it('does not change the login email of a person who already has a login', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const guardian = await guardianOf(athlete);
+    const loginEmail = (await userOf(guardian.personId))!.email;
+
+    const response = await editGuardian(athlete.id, guardian.personId, management, {
+      contactEmail: 'outro-contato@example.org',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<GuardianBody>()).toMatchObject({
+      contactEmail: 'outro-contato@example.org',
+      loginStatus: 'active',
+    });
+    expect((await userOf(guardian.personId))!.email).toBe(loginEmail);
+  });
+
+  it('lets the invite go to the corrected email after a 409 no_contact_email', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const person = await createPerson({ contactEmail: null });
+    await link(athlete, person.id);
+    const target = uniqueEmail('corrigido');
+
+    expect((await inviteGuardian(athlete.id, person.id, management)).statusCode).toBe(409);
+    expect(
+      (await editGuardian(athlete.id, person.id, management, { contactEmail: target })).statusCode,
+    ).toBe(200);
+    const invite = await inviteGuardian(athlete.id, person.id, management);
+
+    expect(invite.statusCode).toBe(200);
+    expect(invite.json<InviteBody>()).toMatchObject({ loginStatus: 'invited', email: target });
+    expect(await outboxTo(target)).toHaveLength(1);
+  });
+});
+
 // DELETE /athletes/:id/guardians/:personId
 
 describe('DELETE /athletes/:id/guardians/:personId', () => {

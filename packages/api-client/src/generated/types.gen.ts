@@ -1433,7 +1433,9 @@ export type DeleteApiAthletesByIdGuardiansByPersonIdResponse = DeleteApiAthletes
 
 export type PatchApiAthletesByIdGuardiansByPersonIdData = {
     body: {
+        contactEmail?: string | null;
         isPrimary?: boolean;
+        phone?: string;
         relationship?: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
     };
     path: {
