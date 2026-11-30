@@ -1,12 +1,11 @@
 import { getApiAthletesByIdOptions } from '@escolinha/api-client';
 import { can, formatRegistration, isMinorOn, type Actor } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { todayInBrazil } from '@/lib/format-day';
-import { cn } from '@/lib/utils';
 import { AthleteInvite } from './athlete-invite';
 import { DocumentsTab } from '@/features/documents/documents-tab';
 import { AthletePhoto } from './athlete-photo';
@@ -15,6 +14,7 @@ import { HealthTab } from './health-tab';
 import { HistoryTab } from './history-tab';
 import { NOT_FOUND, NO_ACCESS } from './labels';
 import { PersonalDataTab } from './personal-data-tab';
+import { ProfileTabBar } from './profile-tab-bar';
 import { SocioeconomicTab } from './socioeconomic-tab';
 import { SportTab } from './sport-tab';
 import { StatusBadge } from './status-badge';
@@ -78,7 +78,8 @@ function Message({ children }: { children: string }) {
  */
 export function AthleteProfile({ athleteId }: { athleteId: string }) {
   const { actor, status } = useCurrentActor();
-  const [selected, setSelected] = useState<TabId>('dados');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('aba');
   const athlete = useQuery({
     ...getApiAthletesByIdOptions({ path: { id: athleteId } }),
     enabled: actor !== null,
@@ -109,7 +110,8 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
 
   const profile = athlete.data;
   const tabs = TABS.filter((tab) => tab.visible(actor, athleteId));
-  const current = tabs.find((tab) => tab.id === selected) ?? tabs[0];
+  // An unknown or not-allowed `?aba=` falls back to the first tab this user may see.
+  const current = tabs.find((tab) => tab.id === requested) ?? tabs[0];
   const canManage = can(actor, 'athletes.manageSport', { athleteId });
   const canInvite =
     can(actor, 'athletes.invite', { athleteId }) &&
@@ -139,31 +141,11 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
         </div>
         {canInvite && <AthleteInvite athleteId={athleteId} />}
       </header>
-      <div
-        role="tablist"
-        aria-label="Seções do perfil"
-        className="-mx-4 flex overflow-x-auto border-b border-border px-4"
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`athlete-tab-${tab.id}`}
-            aria-selected={current?.id === tab.id}
-            aria-controls={`athlete-panel-${tab.id}`}
-            className={cn(
-              'min-h-11 min-w-24 flex-1 whitespace-nowrap border-b-2 px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary',
-              current?.id === tab.id
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-            onClick={() => setSelected(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <ProfileTabBar
+        tabs={tabs}
+        currentId={current?.id}
+        onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
+      />
       {tabs.map((tab) => {
         const active = current?.id === tab.id;
         // "Dados" stays mounted so a half-typed form survives a visit to another tab; the others

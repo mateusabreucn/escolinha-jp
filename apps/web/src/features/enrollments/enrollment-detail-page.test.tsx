@@ -1,4 +1,8 @@
-import type { EnrollmentDetail } from '@escolinha/api-client';
+import {
+  getApiAthletesOptions,
+  getApiDocumentsReviewQueueOptions,
+  type EnrollmentDetail,
+} from '@escolinha/api-client';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -527,6 +531,60 @@ describe('Enrollment detail', () => {
       expect(screen.getByText(/Inscrição aprovada/)).toBeInTheDocument();
       expect(screen.getByText(/#007/)).toBeInTheDocument();
       expect(bodies).toHaveLength(1);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('marks the cached athletes and documents queries stale after approving', async () => {
+      mockPreview();
+      mockWrite('post', '*/api/enrollments/:id/approve', () =>
+        HttpResponse.json({
+          athleteId: 'athlete-1',
+          registrationNumber: 7,
+          enrollment: detail({ status: 'approved' }),
+        }),
+      );
+      const user = userEvent.setup();
+      const { queryClient } = renderDetail();
+      const athletesKey = getApiAthletesOptions().queryKey;
+      const queueKey = getApiDocumentsReviewQueueOptions().queryKey;
+      queryClient.setQueryData(athletesKey, { athletes: [], page: 1, pageSize: 25, total: 0 });
+      queryClient.setQueryData(queueKey, { documents: [], page: 1, pageSize: 25, total: 0 });
+      await user.click(await screen.findByRole('button', { name: 'Aprovar' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Aprovar inscrição' });
+
+      await user.click(await within(dialog).findByRole('button', { name: 'Confirmar aprovação' }));
+      await screen.findByRole('link', { name: 'Abrir perfil do atleta' });
+
+      expect(queryClient.getQueryState(athletesKey)?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(queueKey)?.isInvalidated).toBe(true);
+    });
+
+    it('cannot be closed while it is approving', async () => {
+      mockPreview();
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.post('*/api/enrollments/:id/approve', async () => {
+          await gate;
+          return HttpResponse.json({
+            athleteId: 'athlete-1',
+            registrationNumber: 7,
+            enrollment: detail({ status: 'approved' }),
+          });
+        }),
+      );
+      const { user, dialog } = await openPreview();
+
+      await user.click(await within(dialog).findByRole('button', { name: 'Confirmar aprovação' }));
+      expect(await within(dialog).findByRole('button', { name: 'Aprovando…' })).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('dialog', { name: 'Aprovar inscrição' })).toBeInTheDocument();
+
+      release();
+      expect(await screen.findByRole('link', { name: 'Abrir perfil do atleta' })).toBeVisible();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 

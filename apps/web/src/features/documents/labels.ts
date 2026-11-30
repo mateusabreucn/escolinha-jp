@@ -20,7 +20,7 @@ export const UPLOAD_ERROR_CODES = [
 
 /** Requirement of a document type, in the words of the foundation. */
 export const requirementLabels = {
-  enrollment: 'Matrícula',
+  enrollment: 'Inscrição',
   competition: 'Competição',
   optional: 'Opcional',
 } as const;

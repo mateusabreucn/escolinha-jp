@@ -18,6 +18,10 @@ import {
   differenceValue,
   loginOutcomeText,
 } from './labels';
+import { useInvalidateAfterApproval } from './use-invalidate-enrollments';
+
+/** Closing is refused while the approval is running: the answer must come back to this dialog. */
+const ignore = () => undefined;
 
 type PersonPlan = ApprovalPreview['athlete'] | ApprovalPreview['guardians'][number];
 
@@ -198,17 +202,19 @@ export function ApprovalPreviewDialog({
     staleTime: 0,
     retry: false,
   });
-  const approve = useMutation(postApiEnrollmentsByIdApproveMutation());
+  const invalidate = useInvalidateAfterApproval();
+  // `onSuccess` is in the options, not in `mutate()`, so it still runs if the dialog unmounts.
+  const approve = useMutation({
+    ...postApiEnrollmentsByIdApproveMutation(),
+    onSuccess: ({ athleteId, registrationNumber }) => {
+      void invalidate();
+      onApproved({ athleteId, registrationNumber });
+    },
+  });
   const blocked = (preview.data?.blockingProblems.length ?? 0) > 0;
 
   function confirm() {
-    approve.mutate(
-      { path: { id: enrollmentId } },
-      {
-        onSuccess: ({ athleteId, registrationNumber }) =>
-          onApproved({ athleteId, registrationNumber }),
-      },
-    );
+    approve.mutate({ path: { id: enrollmentId } });
   }
 
   let body: ReactNode;
@@ -234,7 +240,7 @@ export function ApprovalPreviewDialog({
   }
 
   return (
-    <Dialog title="Aprovar inscrição" onClose={onClose}>
+    <Dialog title="Aprovar inscrição" onClose={approve.isPending ? ignore : onClose}>
       <div className="flex flex-col gap-4">
         {body}
         {approve.isError && (
@@ -243,7 +249,7 @@ export function ApprovalPreviewDialog({
           </p>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={approve.isPending} onClick={onClose}>
             Cancelar
           </Button>
           {preview.data && (

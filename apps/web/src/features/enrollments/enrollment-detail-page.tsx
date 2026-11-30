@@ -91,7 +91,6 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
   const [approved, setApproved] = useState<Approved | null>(null);
-  const invalidate = useInvalidateEnrollments();
   const enrollment = useQuery({ ...getApiEnrollmentsByIdOptions({ path: { id } }), retry: false });
   const modalities = useModalityOptions();
 
@@ -193,7 +192,6 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
           onApproved={(result) => {
             setApproved(result);
             setDialog(null);
-            void invalidate();
           }}
         />
       )}

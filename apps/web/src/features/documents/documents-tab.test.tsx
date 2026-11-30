@@ -73,7 +73,7 @@ describe('Documentos tab: the folder', () => {
     await openFolder(user);
 
     const identityRow = row('Documento de identidade do atleta');
-    expect(within(identityRow).getByText('Matrícula')).toBeVisible();
+    expect(within(identityRow).getByText('Inscrição')).toBeVisible();
     expect(within(identityRow).getByText('Não enviado')).toBeVisible();
     expect(within(row('Comprovante de residência')).getByText('Aguardando análise')).toBeVisible();
     expect(within(row('Atestado médico')).getByText('Competição')).toBeVisible();

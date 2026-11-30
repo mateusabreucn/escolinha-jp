@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,6 +67,25 @@ describe('Context switcher', () => {
       await screen.findByRole('heading', { level: 1, name: 'Pedro Souza Lima' }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);
+  });
+
+  it('shows the right child after switching A to B and back to A with the profiles cached', async () => {
+    mockSession(derivedUser([maria, pedro]));
+    renderRoutes(`/minha-area/${MARIA_ID}`);
+    expect(await screen.findByLabelText('Nome completo')).toHaveValue('Maria Souza');
+
+    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nome completo')).toHaveValue('Pedro Souza Lima'),
+    );
+    await userEvent.selectOptions(await switcher(), MARIA_ID);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria Souza');
+    expect(screen.getByRole('img', { name: 'Foto de Maria Souza' })).toHaveAttribute(
+      'src',
+      expect.stringContaining(MARIA_ID),
+    );
   });
 
   it('remembers only the athlete id in localStorage', async () => {

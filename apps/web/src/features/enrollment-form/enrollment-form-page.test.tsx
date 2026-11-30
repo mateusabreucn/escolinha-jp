@@ -865,4 +865,53 @@ describe('privacy and spam protection', () => {
     }
     expect(screen.getByLabelText('Sexo')).toHaveAccessibleName('Sexo');
   });
+
+  describe('the foundation contact', () => {
+    function expectContact(scope: HTMLElement) {
+      const whatsapp = within(scope).getByRole('link', { name: /\(64\) 99273-7883/ });
+      expect(whatsapp).toHaveAttribute('href', 'https://wa.me/5564992737883');
+      expect(whatsapp).toHaveClass('min-h-11');
+      const email = within(scope).getByRole('link', {
+        name: 'escolinhadeatletismojp@gmail.com',
+      });
+      expect(email).toHaveAttribute('href', 'mailto:escolinhadeatletismojp@gmail.com');
+      expect(email).toHaveClass('min-h-11');
+      expect(
+        within(scope).getByText(
+          'Rua 24 esq. c/ Av. 77, nº 636, Bairro Martins, CEP 75904-105, Rio Verde - GO',
+        ),
+      ).toBeInTheDocument();
+    }
+
+    it('is on the consents step', async () => {
+      const user = open();
+      await goTo(user, 'Consentimentos', { birthDate: ADULT_BIRTH });
+      expectContact(screen.getByRole('region', { name: 'Contato da fundação' }));
+    });
+
+    it('is on the success screen', async () => {
+      mockSubmit();
+      const user = open();
+      await goTo(user, 'Revisão', { birthDate: ADULT_BIRTH });
+      await clickButton(user, 'Enviar inscrição');
+      await screen.findByRole('heading', { name: 'Inscrição enviada' });
+      expectContact(screen.getByRole('region', { name: 'Contato da fundação' }));
+    });
+  });
+
+  it('"Inscrever outro atleta" restarts the wizard at step 1 with empty fields', async () => {
+    mockSubmit();
+    const user = open();
+    await goTo(user, 'Revisão', { birthDate: ADULT_BIRTH });
+    await clickButton(user, 'Enviar inscrição');
+    await screen.findByRole('heading', { name: 'Inscrição enviada' });
+
+    await user.click(screen.getByRole('button', { name: 'Inscrever outro atleta' }));
+
+    await expectStep('Atleta');
+    expect(screen.getByText('Etapa 1 de 10')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('');
+    expect(screen.getByLabelText('CPF')).toHaveValue('');
+    expect(screen.queryByRole('heading', { name: 'Inscrição enviada' })).not.toBeInTheDocument();
+  });
 });
