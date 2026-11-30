@@ -71,7 +71,8 @@ function Block({
 interface ReviewSectionProps {
   values: FormValues;
   options: EnrollmentOptions;
-  attached: readonly AttachedFile[];
+  /** The files the family picked. Left out when the files are listed elsewhere (the panel's detail). */
+  attached?: readonly AttachedFile[];
   onEdit?: (step: StepId) => void;
 }
 
@@ -201,22 +202,24 @@ export function ReviewSection({ values, options, attached, onEdit }: ReviewSecti
           ['Tratamento dos dados', yesNo(values.dataConsent === true)],
         ]}
       />
-      <Block title={titleOf('documents')} step="documents" onEdit={onEdit}>
-        {attached.length === 0 ? (
-          <p className="text-sm font-medium">Nenhum arquivo</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-sm">
-            {attached.map((item) => (
-              <li key={item.id} className="min-w-0 break-words">
-                <span className="font-medium">{item.file.name}</span>{' '}
-                <span className="text-muted-foreground">
-                  ({typeNames.get(item.documentTypeId) ?? 'Documento'})
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Block>
+      {attached && (
+        <Block title={titleOf('documents')} step="documents" onEdit={onEdit}>
+          {attached.length === 0 ? (
+            <p className="text-sm font-medium">Nenhum arquivo</p>
+          ) : (
+            <ul className="flex flex-col gap-1 text-sm">
+              {attached.map((item) => (
+                <li key={item.id} className="min-w-0 break-words">
+                  <span className="font-medium">{item.file.name}</span>{' '}
+                  <span className="text-muted-foreground">
+                    ({typeNames.get(item.documentTypeId) ?? 'Documento'})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Block>
+      )}
     </div>
   );
 }

@@ -112,6 +112,20 @@ describe('AppShell', () => {
       expect(links[0]).toHaveAttribute('href', '/configuracoes');
     });
 
+    it('shows "Inscrições" to an admin, linking to /inscricoes in both navigations', async () => {
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Inscrições' });
+      expect(links).toHaveLength(2);
+      expect(links[0]).toHaveAttribute('href', '/inscricoes');
+    });
+
+    it('hides "Inscrições" from a coach', async () => {
+      mockSession(coachUser);
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Inscrições' })).not.toBeInTheDocument();
+    });
+
     it('hides "Configurações" from a coach', async () => {
       mockSession(coachUser);
       renderShell();
