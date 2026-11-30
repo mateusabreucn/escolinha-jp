@@ -930,6 +930,71 @@ describe('POST /athletes/:id/guardians/:personId/invite', () => {
     expect(await auditsOf('user.invite', 'user', invited.id)).toHaveLength(1);
   });
 
+  it('fixes a typo in an invited login: the login email becomes the contact email and a fresh invite goes out', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const wrong = await createTestUser(db(), { email: uniqueEmail('erro-digitacao') });
+    const right = uniqueEmail('certo');
+    await db().update(people).set({ contactEmail: right }).where(eq(people.id, wrong.personId));
+    await link(athlete, wrong.personId);
+
+    const response = await inviteGuardian(athlete.id, wrong.personId, management);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<InviteBody>()).toEqual({
+      loginStatus: 'invited',
+      email: right,
+      resent: true,
+    });
+    expect((await userOf(wrong.personId))!.email).toBe(right);
+    expect(await outboxTo(right)).toEqual([expect.objectContaining({ template: 'invite' })]);
+    expect(await outboxTo(wrong.email)).toEqual([]);
+    const [update] = await auditsOf('user.update', 'user', wrong.id);
+    expect(update).toMatchObject({ actorUserId: management.userId });
+    expect(update!.changes).toMatchObject({
+      email: { before: wrong.email, after: right },
+    });
+    expect(await auditsOf('user.invite', 'user', wrong.id)).toHaveLength(1);
+  });
+
+  it('never changes the login email of an active or inactive login, and 409s email_conflict for another login’s email', async () => {
+    const athlete = await createAthlete();
+    const management = await caller(['management']);
+    const owner = await createTestUser(db(), { email: uniqueEmail('dono-do-email') });
+    const statuses = ['active', 'inactive'] as const;
+    for (const status of statuses) {
+      const user = await createTestUser(db(), {
+        email: uniqueEmail(`login-${status}`),
+        password: PASSWORD,
+        status,
+      });
+      await db()
+        .update(people)
+        .set({ contactEmail: uniqueEmail('contato') })
+        .where(eq(people.id, user.personId));
+      await link(athlete, user.personId);
+      const response = await inviteGuardian(athlete.id, user.personId, management);
+      expect(response.statusCode).toBe(409);
+      expect(response.json<ErrorBody>().error.code).toBe('has_login');
+      expect((await userOf(user.personId))!.email).toBe(user.email);
+      expect(await auditsOf('user.update', 'user', user.id)).toEqual([]);
+    }
+    const invited = await createTestUser(db(), { email: uniqueEmail('convidado-errado') });
+    await db()
+      .update(people)
+      .set({ contactEmail: owner.email })
+      .where(eq(people.id, invited.personId));
+    await link(athlete, invited.personId);
+    const before = await state(athlete);
+
+    const conflict = await inviteGuardian(athlete.id, invited.personId, management);
+
+    expect(conflict.statusCode).toBe(409);
+    expect(conflict.json<ErrorBody>().error.code).toBe('email_conflict');
+    expect((await userOf(invited.personId))!.email).toBe(invited.email);
+    expect(await state(athlete)).toEqual(before);
+  });
+
   it('answers 409 has_login for a guardian with an active or inactive login, writing nothing', async () => {
     const athlete = await createAthlete();
     const management = await caller(['management']);
@@ -1041,6 +1106,31 @@ describe('POST /athletes/:id/invite', () => {
       resent: true,
     });
     expect(await outboxTo(invited.email)).toHaveLength(1);
+  });
+
+  it('fixes a typo in an invited adult athlete’s login from their contact email', async () => {
+    const invited = await createTestUser(db(), { email: uniqueEmail('atleta-errado') });
+    const right = uniqueEmail('atleta-certo');
+    const athlete = await createAthlete({
+      birthDate: ADULT_BIRTH,
+      personId: invited.personId,
+      contactEmail: right,
+    });
+    const management = await caller(['management']);
+
+    const response = await inviteAthlete(athlete.id, management);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<InviteBody>()).toEqual({
+      loginStatus: 'invited',
+      email: right,
+      resent: true,
+    });
+    expect((await userOf(invited.personId))!.email).toBe(right);
+    const [update] = await auditsOf('user.update', 'user', invited.id);
+    expect(update!.changes).toMatchObject({ email: { before: invited.email, after: right } });
+    expect(await outboxTo(right)).toHaveLength(1);
+    expect(await auditsOf('user.invite', 'user', invited.id)).toHaveLength(1);
   });
 
   it('answers 409 athlete_minor for a minor or an athlete with no birth date, writing nothing', async () => {

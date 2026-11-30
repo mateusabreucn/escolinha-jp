@@ -53,9 +53,9 @@ describe('renderEmail document_resubmission (M4-D20)', () => {
   const athleteId = '5b0f3c8e-7d3a-4f62-9a51-2c1e8f4b7a90';
   const payload = { documentTypeName: 'Atestado médico', athleteId, recipientName: 'Ana' };
 
-  it('names the document type and links to the athlete in the panel, in pt-BR', () => {
+  it('names the document type and links to the athlete’s documents tab in the panel, in pt-BR', () => {
     const email = renderEmail('document_resubmission', payload, appUrl);
-    const link = `https://app.example.org/minha-area/${athleteId}`;
+    const link = `https://app.example.org/minha-area/${athleteId}?aba=documentos`;
 
     expect(email.subject).toBe('Envie novamente um documento na Escolinha JP');
     expect(email.text).toContain('Olá, Ana');

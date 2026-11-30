@@ -318,6 +318,20 @@ export async function insertPerson(tx: DbTransaction, values: NewPersonValues): 
   return row.id;
 }
 
+export type PersonFill = {
+  birthDate?: string;
+  sex?: NonNullable<(typeof people.$inferInsert)['sex']>;
+};
+
+/** Sets the given fields on a stored person (the caller passes only fields that were null). */
+export async function fillPersonFields(
+  tx: DbTransaction,
+  personId: string,
+  values: PersonFill,
+): Promise<void> {
+  await tx.update(people).set(values).where(eq(people.id, personId));
+}
+
 /** The next registration number (M4-D13). */
 export async function nextRegistrationNumber(tx: DbTransaction): Promise<number> {
   const result = await tx.execute<{ n: string }>(

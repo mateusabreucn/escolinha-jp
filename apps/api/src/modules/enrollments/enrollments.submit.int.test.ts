@@ -356,9 +356,9 @@ describe('POST /api/public/enrollments', () => {
     });
   });
 
-  it('answers 429 with the shared body after 10 submissions from one IP in an hour', async () => {
+  it('answers 429 with the shared body after 30 submissions from one IP in an hour', async () => {
     const ip = nextIp();
-    for (let attempt = 0; attempt < 10; attempt++) {
+    for (let attempt = 0; attempt < 30; attempt++) {
       // Refused submissions count as well: the limit bounds the work, not the successes.
       const response = await submit({ ip, snapshot: attempt % 2 === 0 ? adultForm() : null });
       expect(response.statusCode).not.toBe(429);

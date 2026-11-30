@@ -155,6 +155,10 @@ function guardianValues(guardian: StoredEnrollmentForm['guardians'][number]): Ne
   };
 }
 
+/** Two people of the same form with one email: the form repeats it, no login exists yet (M4-D27). */
+const REPEATED_EMAIL_MESSAGE =
+  'O mesmo e-mail se repete na inscrição para duas pessoas. Corrija o e-mail na inscrição antes de aprovar.';
+
 const MESSAGES: Record<BlockingProblemCode, string> = {
   already_athlete: 'Este CPF já pertence a um atleta cadastrado.',
   minor_without_guardian:
@@ -162,10 +166,6 @@ const MESSAGES: Record<BlockingProblemCode, string> = {
   email_conflict:
     'Este e-mail já é usado no login de outra pessoa. Corrija o e-mail na inscrição antes de aprovar.',
 };
-
-export function blockingMessage(code: BlockingProblemCode): string {
-  return MESSAGES[code];
-}
 
 /** A stored email as the form stores one (trimmed, lower-case), or null. */
 function normalizedEmail(email: string | null): string | null {
@@ -185,6 +185,9 @@ export function planApproval(
   facts: ApprovalFacts,
   today: string,
 ): ApprovalPlan {
+  const guardianEmails = new Set(
+    form.guardians.flatMap((guardian) => (guardian.email === undefined ? [] : [guardian.email])),
+  );
   const person = (values: NewPersonValues, email: string | undefined): PersonPlan => {
     const existing = facts.peopleByCpf.get(values.cpf) ?? null;
     const login = existing ? facts.loginEmailByPerson.get(existing.id) : undefined;
@@ -205,10 +208,13 @@ export function planApproval(
     };
   };
 
-  const athlete = {
-    ...person(athleteValues(form), form.athlete.email),
-    minor: isMinorOn(form.athlete.birthDate, today),
-  };
+  // M4-D27: a minor who gives a guardian's email is covered by that guardian's login.
+  const minor = isMinorOn(form.athlete.birthDate, today);
+  const athleteEmail =
+    minor && form.athlete.email !== undefined && guardianEmails.has(form.athlete.email)
+      ? undefined
+      : form.athlete.email;
+  const athlete = { ...person(athleteValues(form), athleteEmail), minor };
   const guardians: GuardianPlan[] = form.guardians.map((guardian, index) => ({
     ...person(guardianValues(guardian), guardian.email),
     relationship: guardian.relationship,
@@ -217,9 +223,11 @@ export function planApproval(
 
   // Two people of this form would be invited with one email: the second insert would fail.
   const invited = [athlete, ...guardians].filter((plan) => plan.login.outcome === 'will_invite');
+  const repeated = new Set<PersonPlan>();
   for (const plan of invited) {
     if (invited.some((other) => other !== plan && other.login.email === plan.login.email)) {
       plan.login = { ...plan.login, outcome: 'email_conflict' };
+      repeated.add(plan);
     }
   }
 
@@ -228,13 +236,20 @@ export function planApproval(
     code: BlockingProblemCode,
     subject: BlockingProblem['subject'],
     guardianIndex: number | null,
-  ) => blockingProblems.push({ code, message: MESSAGES[code], subject, guardianIndex });
+    message: string = MESSAGES[code],
+  ) => blockingProblems.push({ code, message, subject, guardianIndex });
+  const conflictMessage = (plan: PersonPlan) =>
+    repeated.has(plan) ? REPEATED_EMAIL_MESSAGE : MESSAGES.email_conflict;
 
   if (athlete.existing?.isAthlete) problem('already_athlete', 'athlete', null);
   if (athlete.minor && guardians.length === 0) problem('minor_without_guardian', 'athlete', null);
-  if (athlete.login.outcome === 'email_conflict') problem('email_conflict', 'athlete', null);
+  if (athlete.login.outcome === 'email_conflict') {
+    problem('email_conflict', 'athlete', null, conflictMessage(athlete));
+  }
   guardians.forEach((guardian, index) => {
-    if (guardian.login.outcome === 'email_conflict') problem('email_conflict', 'guardian', index);
+    if (guardian.login.outcome === 'email_conflict') {
+      problem('email_conflict', 'guardian', index, conflictMessage(guardian));
+    }
   });
 
   return { athlete, guardians, blockingProblems };

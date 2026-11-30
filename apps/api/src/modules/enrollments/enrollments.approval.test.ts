@@ -118,10 +118,19 @@ describe('planApproval', () => {
   });
 
   it('marks every person in the form who would be invited with the same email as a conflict', () => {
-    const shared = form({ athlete: { ...form().athlete, email: 'carla@example.org' } });
-    const plan = planApproval(shared, noFacts(), TODAY);
+    const adult = { ...form().athlete, birthDate: '1990-01-01', email: 'carla@example.org' };
+    const plan = planApproval(form({ athlete: adult }), noFacts(), TODAY);
     expect(plan.athlete.login.outcome).toBe('email_conflict');
     expect(plan.guardians[0]!.login.outcome).toBe('email_conflict');
+    expect(plan.blockingProblems[0]!.message).toContain('repete');
+  });
+
+  it('plans no_email for a minor who gives a guardian’s email, and invites the guardian (M4-D27)', () => {
+    const shared = form({ athlete: { ...form().athlete, email: 'carla@example.org' } });
+    const plan = planApproval(shared, noFacts(), TODAY);
+    expect(plan.athlete.login).toEqual({ outcome: 'no_email', email: null });
+    expect(plan.guardians[0]!.login.outcome).toBe('will_invite');
+    expect(plan.blockingProblems).toEqual([]);
   });
 
   it('blocks an athlete CPF that already has an athlete record', () => {

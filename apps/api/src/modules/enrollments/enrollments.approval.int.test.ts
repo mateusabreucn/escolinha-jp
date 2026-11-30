@@ -620,18 +620,167 @@ describe('POST /api/enrollments/:id/approve', () => {
     expect(await databaseState()).toEqual(before);
   });
 
-  it('answers 409 email_conflict when two people in the form share one new email', async () => {
+  it('answers 409 email_conflict when two guardians in the form share one email, saying the form repeats it', async () => {
     const management = await caller(['management']);
     const form = minorWithTwoGuardians();
-    form.athlete.email = form.guardians[0]!.email as string;
+    form.guardians[1]!.email = form.guardians[0]!.email;
     const row = await enrollment(form);
     const before = await databaseState();
 
     const response = await approve(row.id, management);
 
     expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({ error: { code: 'email_conflict' } });
+    const { error } = response.json<{ error: { code: string; message: string } }>();
+    expect(error.code).toBe('email_conflict');
+    expect(error.message).toContain('repete');
+    expect(error.message).not.toContain('login');
     expect(await databaseState()).toEqual(before);
+  });
+
+  it('plans no_email for a minor whose email equals a new guardian’s, and approves with one login', async () => {
+    const management = await caller(['management']);
+    const form = minorForm();
+    form.athlete.email = form.guardians[0]!.email as string;
+    const row = await enrollment(form);
+
+    const previewResponse = await preview(row.id, management);
+    const planned = previewResponse.json<PreviewBody>();
+    expect(planned.athlete.login).toEqual({ outcome: 'no_email', email: null });
+    expect(planned.guardians[0]!.login.outcome).toBe('will_invite');
+    expect(planned.blockingProblems).toEqual([]);
+
+    const response = await approve(row.id, management);
+
+    expect(response.statusCode).toBe(200);
+    const email = form.guardians[0]!.email as string;
+    expect(await db().select().from(users).where(eq(users.email, email))).toHaveLength(1);
+    expect(await outboxTo(email)).toHaveLength(1);
+  });
+
+  it('plans no_email for a minor whose email is a guardian’s existing login, without a false conflict', async () => {
+    const management = await caller(['management']);
+    const guardian = await createTestUser(db(), {
+      email: uniqueEmail('mae-com-login'),
+      password: PASSWORD,
+    });
+    const cpf = nextCpf();
+    await db().update(people).set({ cpf }).where(eq(people.id, guardian.personId));
+    const form = minorForm({ guardianCpf: cpf });
+    form.guardians[0]!.email = guardian.email;
+    form.athlete.email = guardian.email;
+    const row = await enrollment(form);
+    const before = await databaseState();
+
+    const planned = (await preview(row.id, management)).json<PreviewBody>();
+    expect(planned.athlete.login.outcome).toBe('no_email');
+    expect(planned.guardians[0]!.login.outcome).toBe('has_login');
+    expect(planned.blockingProblems).toEqual([]);
+
+    const response = await approve(row.id, management);
+
+    expect(response.statusCode).toBe(200);
+    const after = await databaseState();
+    expect(after.users).toBe(before.users);
+    expect(after.outbox).toBe(before.outbox);
+  });
+
+  it('still answers email_conflict for a minor whose email is someone else’s login', async () => {
+    const management = await caller(['management']);
+    const someoneElse = await createTestUser(db(), { email: uniqueEmail('outra-pessoa') });
+    const form = minorForm();
+    form.athlete.email = someoneElse.email;
+    const row = await enrollment(form);
+
+    const response = await approve(row.id, management);
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ error: { code: 'email_conflict' } });
+  });
+
+  it('fills a matched person’s missing birth date and sex from the form, never overwriting stored values', async () => {
+    const management = await caller(['management']);
+    const cpf = nextCpf();
+    const [guardian] = await db()
+      .insert(people)
+      .values({ fullName: 'Carla Souza', cpf, contactEmail: uniqueEmail('carla-adulta') })
+      .returning();
+    const [withSex] = await db()
+      .insert(people)
+      .values({ fullName: 'Paulo Antigo', cpf: nextCpf(), sex: 'female' })
+      .returning();
+    const [withBirth] = await db()
+      .insert(people)
+      .values({ fullName: 'Rita Antiga', cpf: nextCpf(), birthDate: '1990-01-01' })
+      .returning();
+
+    const adult = adultForm({ cpf });
+    adult.athlete.birthDate = '1985-06-15';
+    adult.athlete.sex = 'male';
+    adult.athlete.email = guardian!.contactEmail as string;
+    const adultRow = await enrollment(adult);
+    expect((await approve(adultRow.id, management)).statusCode).toBe(200);
+    expect((await personByCpf(cpf))[0]).toMatchObject({
+      id: guardian!.id,
+      birthDate: '1985-06-15',
+      sex: 'male',
+    });
+    const [update] = await db()
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.entityId, guardian!.id));
+    expect(update).toMatchObject({ action: 'person.update', entity: 'person' });
+    expect(update!.changes).toMatchObject({
+      birthDate: { before: null, after: '1985-06-15' },
+      sex: { before: null, after: 'male' },
+    });
+
+    const partial = adultForm({ cpf: withSex!.cpf as string });
+    partial.athlete.birthDate = '1980-02-02';
+    partial.athlete.sex = 'male';
+    expect((await approve((await enrollment(partial)).id, management)).statusCode).toBe(200);
+    expect((await personByCpf(withSex!.cpf as string))[0]).toMatchObject({
+      birthDate: '1980-02-02',
+      sex: 'female',
+    });
+
+    const other = adultForm({ cpf: withBirth!.cpf as string });
+    other.athlete.birthDate = '1970-03-03';
+    other.athlete.sex = 'female';
+    expect((await approve((await enrollment(other)).id, management)).statusCode).toBe(200);
+    expect((await personByCpf(withBirth!.cpf as string))[0]).toMatchObject({
+      birthDate: '1990-01-01',
+      sex: 'female',
+    });
+  });
+
+  it('lets a guardian with no birth date enroll later as an adult athlete: the invite works and no minors-only type shows', async () => {
+    const management = await caller(['management']);
+    const guardianCpf = nextCpf();
+    const first = minorForm({ guardianCpf });
+    expect((await approve((await enrollment(first)).id, management)).statusCode).toBe(200);
+    const [guardian] = await personByCpf(guardianCpf);
+    expect(guardian!.birthDate).toBeNull();
+
+    const adult = adultForm({ cpf: guardianCpf });
+    adult.athlete.email = guardian!.contactEmail as string;
+    const response = await approve((await enrollment(adult)).id, management);
+    expect(response.statusCode).toBe(200);
+    const { athleteId } = response.json<ApprovalBody>();
+
+    const invite = await app.inject({
+      method: 'POST',
+      url: `/api/athletes/${athleteId}/invite`,
+      remoteAddress: '10.127.0.1',
+      headers: { origin: TEST_APP_URL, cookie: `${COOKIE}=${management.cookie}` },
+    });
+    expect(invite.statusCode).toBe(200);
+    const folder = await call('GET', `/api/athletes/${athleteId}/documents`, management);
+    const body = folder.json<{
+      minor: boolean;
+      types: { documentType: { minorsOnly: boolean } }[];
+    }>();
+    expect(body.minor).toBe(false);
+    expect(body.types.some((type) => type.documentType.minorsOnly)).toBe(false);
   });
 
   it('answers 409 already_athlete when the athlete CPF already has an athlete record, and writes nothing', async () => {

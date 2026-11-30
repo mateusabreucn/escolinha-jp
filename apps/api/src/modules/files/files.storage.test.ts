@@ -78,3 +78,51 @@ describe('r2 driver errors', () => {
     await expect(driver().get('../secrets')).rejects.toThrow(/files\/<uuid>/);
   });
 });
+
+/** R2 has refused the checksum headers recent AWS SDK versions add on their own (DEV-146). */
+describe('r2 driver checksums', () => {
+  let server: Server;
+  let endpoint: string;
+  const seen: { method: string; headers: Record<string, string | string[] | undefined> }[] = [];
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      seen.push({ method: request.method ?? '', headers: request.headers });
+      request.resume();
+      request.on('end', () => {
+        response.writeHead(200, { 'content-type': 'application/pdf', etag: '"abc"' });
+        response.end(request.method === 'GET' ? '%PDF-' : '');
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(async () => {
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('sends no checksum header on a put or a get, which R2 does not accept', async () => {
+    const driver = createR2StorageDriver({
+      endpoint,
+      accessKeyId: ACCESS_KEY_ID,
+      secretAccessKey: SECRET_ACCESS_KEY,
+      bucket: BUCKET,
+    });
+    await driver.put(newStorageKey(), Readable.from(Buffer.from('%PDF-')), {
+      contentType: 'application/pdf',
+      sizeBytes: 5,
+    });
+    await driver.get(newStorageKey());
+
+    expect(seen.map((request) => request.method)).toEqual(['PUT', 'GET']);
+    for (const { headers } of seen) {
+      const names = Object.keys(headers).filter(
+        (name) =>
+          name.startsWith('x-amz-checksum') ||
+          name === 'x-amz-sdk-checksum-algorithm' ||
+          name === 'x-amz-trailer',
+      );
+      expect(names).toEqual([]);
+    }
+  });
+});
