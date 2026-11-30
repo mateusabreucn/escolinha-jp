@@ -1151,7 +1151,7 @@ describe('GET /athletes/:id/history', () => {
     await recordAudit(db(), {
       actor: { userId: management.userId },
       action: 'guardian.link',
-      entity: 'athlete',
+      entity: 'athlete_guardian',
       entityId: athlete.id,
       after: { guardianPersonId: guardian.personId, relationship: 'mother', isPrimary: true },
       ip: '10.0.0.9',
