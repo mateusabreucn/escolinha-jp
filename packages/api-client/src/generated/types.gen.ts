@@ -922,7 +922,7 @@ export type PatchApiAthletesByIdData = {
         addressComplement?: string | null;
         addressDistrict?: string;
         addressNumber?: string;
-        addressState?: string;
+        addressState?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
         addressStreet?: string;
         addressZip?: string;
         birthDate?: string;
@@ -2827,7 +2827,7 @@ export type PatchApiEnrollmentsByIdData = {
             complement?: string;
             district: string;
             number: string;
-            state: string;
+            state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
             street: string;
             zip: string;
         };
@@ -3200,7 +3200,7 @@ export type PostApiPublicEnrollmentsData = {
                 complement?: string;
                 district: string;
                 number: string;
-                state: string;
+                state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
                 street: string;
                 zip: string;
             };
