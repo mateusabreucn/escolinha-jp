@@ -91,6 +91,7 @@ Made for M4 (tech lead's calls, reviewable by Mateus; the ones marked ★ need h
 | M4-D21  | Enrollment files in the schema (DBML v0.6). `files` gets `kind` (`file_kind`: `enrollment_document`, `athlete_document`, `athlete_photo`, `site_image`; NOT NULL). A new table `enrollment_files` (`enrollment_id`, `file_id` unique, `document_type_id`, `created_at`) links each file uploaded with a public enrollment to its enrollment and document type. **Download permission is derived from the link tables** (`enrollment_files`, `athlete_documents`, `people.photo_file_id`), never from `kind`, which is only a consistency label. On approval each file becomes version 1 in `athlete_documents`, with `athlete_documents.enrollment_id` recording where it came from; the `enrollment_files` row stays. No foreign key cascades. The 6-files-per-enrollment limit lives in the API (DEV-124), not in the database. Answers the conflict between M4-D3 and DBML v0.5. |
 | M4-D22 | Amends M4-D9 (Mateus's decision, 2026-11-28). A person matched by CPF who has no login is invited only when the form's email equals their stored `contact_email` (compared trimmed and lower-cased). If it differs, or no contact email is stored, the login outcome is `email_unverified`: the approval goes ahead, no user and no invite are created for that person, and management invites them later through the guardian invite route (M4-12). It is not a blocking problem. People created from the form keep the M4-D9 behaviour. This stops a stranger's email from becoming the login of a person who already exists. |
 | M4-D23 | Amends M4-D16 (Mateus's decision, 2026-11-30). Two fields of `PATCH /athletes/:id` get narrower rules. **Contact email:** only the athlete themself, management and admin change it; a linked guardian gets 403 `locked_field` (action `athletes.updateContactEmail`). M4-D22 trusts the stored `contact_email` to send an invite, so a guardian who could edit it could set an adult athlete's email to their own, name that adult as a guardian in a new enrollment, and receive the adult's invite on approval. **Image consent:** a minor athlete (under 18 today in Rio Verde, `isMinorOn`; no stored birth date counts as a minor) may withdraw their own consent but not give it; linked guardians, management and admin set either value, and an adult athlete sets their own (action `athletes.grantImageConsent`). Under LGPD art. 14 a minor's data needs a guardian's consent. As for CPF and birth date, sending the field at all counts, even with the stored value; nothing is saved and the message names the field. Audit and `imageConsentAt` behave as before. |
+| M4-D24 | Amends M4-D22 (tech lead's call in DEV-130, from Mateus's review comment of 2026-11-30). An adult **athlete** matched by CPF can also get `email_unverified`, and the guardian invite route cannot reach them. `POST /athletes/:id/invite` (action `athletes.invite`, management and admin) invites the athlete's own person with the guardian invite's rules: the stored `contact_email` only, never an email typed in the request; a person with an active or inactive login gets 409 `has_login`; an invited one gets a fresh invite; no contact email is 409 `no_contact_email`; an email that is another person's login is 409 `email_conflict`; audited as `user.invite`. A minor today in Rio Verde (`isMinorOn`; no stored birth date counts as a minor) gets 409 `athlete_minor`: a minor's family is reached through the guardian invite. Guardian links are audited on entity `athlete_guardian` with the athlete's id, the guardian named by `guardianPersonId` in the changes (the approval too), and the athlete's history lists them. |
 
 ## 4. Users, screens and permissions
 
@@ -121,6 +122,7 @@ or, until M9, the foundation's contact), **Documentos** (optional; the enrollmen
 | `athletes.grantImageConsent` (M4-D23) | yes | adult only | yes | — |
 | `athletes.manageSport` (level, modalities, status) | yes | — | — | — |
 | `athletes.readHistory` | yes | — | — | — |
+| `athletes.invite` (M4-D24; the API refuses a minor) | yes | — | — | — |
 | `athleteHealth.read`, `.update` | yes | yes | yes | — (M5: read for their groups) |
 | `athleteSocioeconomic.read`, `.update` | yes | yes | yes | never |
 | `guardians.read` | yes | yes | yes | — |
@@ -183,7 +185,21 @@ range edits need `confirm: true` (409 `confirmation_required` with the affected 
 `GET /athletes/:id/history`; `GET` / `PUT /athletes/:id/health`;
 `GET` / `PUT /athletes/:id/socioeconomic`; `GET` / `PUT /athletes/:id/photo`;
 `GET` / `POST /athletes/:id/guardians`; `PATCH` / `DELETE /athletes/:id/guardians/:personId`;
-`POST /athletes/:id/guardians/:personId/invite`.
+`POST /athletes/:id/guardians/:personId/invite`; `POST /athletes/:id/invite` (adult athlete's
+own login, M4-D24).
+
+Guardians in detail (M4-12). The list returns name, relationship, primary flag, phone, contact
+email and login status (`none`, `invited`, `active`, `inactive`), primary first, no CPF; read by
+the athlete, linked guardians, management and admin, 404 to anyone else. Writes and invites are
+management and admin only; anyone else gets 403 for every athlete id. `POST` matches the guardian
+by CPF (an existing person is linked as stored, M4-D8; otherwise a person is created from the
+body), answers 201 `{ match, guardian }`, 400 `self_guardian` for the athlete's own CPF and 409
+`already_linked`. `isPrimary: true` (on `POST` or `PATCH`) clears the previous primary in the same
+transaction. `DELETE` answers 409 `last_guardian` when a minor (M4-D10) would be left with none;
+removing the primary leaves no one primary. Every write locks the athlete's row, so concurrent
+"set primary" or unlink requests run one after the other. Both invite routes answer 200
+`{ loginStatus: 'invited', email, resent }` and refuse as M4-D24 says. Audit: `guardian.link`,
+`guardian.update`, `guardian.unlink`, `user.invite`.
 
 **Documents** (`documents` module): `GET` / `POST /athletes/:id/documents`;
 `GET /documents/:id/file`; `GET /documents/review-queue`; `POST /documents/:id/approve`;
