@@ -222,6 +222,35 @@ export async function loginEmailsOfPeople(
   return new Map(rows.map((row) => [row.personId, row.email]));
 }
 
+/** A person's login (deleted or not: one login per person), locked until the transaction ends. */
+export async function lockLoginOfPerson(
+  tx: DbTransaction,
+  personId: string,
+): Promise<{ id: string; email: string; status: UserStatus; deleted: boolean } | undefined> {
+  const [row] = await tx
+    .select({ id: users.id, email: users.email, status: users.status, deletedAt: users.deletedAt })
+    .from(users)
+    .where(eq(users.personId, personId))
+    .for('update');
+  if (!row) return undefined;
+  return { id: row.id, email: row.email, status: row.status, deleted: row.deletedAt !== null };
+}
+
+/** Status of the login of each of these people that has one; a deleted login counts as inactive. */
+export async function loginStatusesOfPeople(
+  db: DbExecutor,
+  personIds: string[],
+): Promise<Map<string, UserStatus>> {
+  if (personIds.length === 0) return new Map();
+  const rows = await db
+    .select({ personId: users.personId, status: users.status, deletedAt: users.deletedAt })
+    .from(users)
+    .where(inArray(users.personId, personIds));
+  return new Map(
+    rows.map((row) => [row.personId, row.deletedAt === null ? row.status : 'inactive']),
+  );
+}
+
 /** Owner (person id) of each of these emails that is already a login (emails are unique for good). */
 export async function loginOwnersOfEmails(
   db: DbExecutor,

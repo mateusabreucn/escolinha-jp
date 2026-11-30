@@ -43,6 +43,19 @@ describe('diffChanges', () => {
     expect(diffChanges({ income: 1000 }, {}, ['income'])).toEqual({ income: { redacted: true } });
   });
 
+  it('keeps an unchanged key field, so the entry says which linked row changed', () => {
+    const changes = diffChanges(
+      { guardianPersonId: 'p-1', relationship: 'mother', isPrimary: false },
+      { guardianPersonId: 'p-1', relationship: 'father', isPrimary: false },
+      [],
+      ['guardianPersonId'],
+    );
+    expect(changes).toEqual({
+      guardianPersonId: { before: 'p-1', after: 'p-1' },
+      relationship: { before: 'mother', after: 'father' },
+    });
+  });
+
   it('compares dates by value', () => {
     expect(diffChanges({ at: new Date('2026-01-01') }, { at: new Date('2026-01-01') })).toEqual({});
   });

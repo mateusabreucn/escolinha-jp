@@ -18,7 +18,9 @@ import {
   listUsers as listUserRecords,
   loginEmailsOfPeople,
   loginOwnersOfEmails,
+  loginStatusesOfPeople,
   lockAdminChanges,
+  lockLoginOfPerson,
   lockUserRecord,
   updatePersonName,
   updateUserEmail,
@@ -196,6 +198,84 @@ export async function invitePersonLogin(
   });
   return userId;
 }
+
+const hasLogin = () =>
+  new HttpError(409, 'has_login', 'Esta pessoa já tem acesso ao sistema. Não é preciso convidar.');
+const noContactEmail = () =>
+  new HttpError(
+    409,
+    'no_contact_email',
+    'Esta pessoa não tem e-mail de contato cadastrado. Cadastre um e-mail antes de enviar o convite.',
+  );
+const contactEmailConflict = () =>
+  new HttpError(
+    409,
+    'email_conflict',
+    'Este e-mail já é usado no login de outra pessoa. Corrija o e-mail de contato antes de enviar o convite.',
+  );
+
+/** The login of each given person who has one; a deleted login counts as `inactive`. */
+export async function loginStatusesOf(
+  db: DbExecutor,
+  personIds: string[],
+): Promise<Map<string, UserStatus>> {
+  return loginStatusesOfPeople(db, personIds);
+}
+
+/** What `invitePersonByContactEmail` did: a new invited login, or the invite sent again. */
+export interface PersonInviteResult {
+  loginStatus: 'invited';
+  /** The login email the invite went to. */
+  email: string;
+  resent: boolean;
+}
+
+/**
+ * Invites an existing person to log in (M4-D9) with their **stored** contact email, never an
+ * email typed now (M4-D22), in the caller's transaction. The caller has checked its permission
+ * and locked the person's row, so two invites of one person run one after the other.
+ *
+ * - An invited login gets a fresh invite (older links end) and `user.invite`.
+ * - An active, inactive or deleted login: 409 `has_login`.
+ * - No contact email: 409 `no_contact_email`.
+ * - The email is already another person's login: 409 `email_conflict`.
+ * - Otherwise an invited user (no stored roles: access is derived), the invite email and
+ *   `user.invite`. A concurrent insert of the same email still fails on the unique index.
+ */
+export async function invitePersonByContactEmail(
+  tx: DbTransaction,
+  person: { id: string; fullName: string; contactEmail: string | null },
+  actor: AuditActor,
+  meta: RequestMeta,
+): Promise<PersonInviteResult> {
+  const login = await lockLoginOfPerson(tx, person.id);
+  if (login) {
+    if (login.deleted || login.status !== 'invited') throw hasLogin();
+    await sendInvite(tx, login.id, login.email);
+    await recordAudit(tx, {
+      actor,
+      action: 'user.invite',
+      entity: 'user',
+      entityId: login.id,
+      after: { email: login.email },
+      ip: meta.ip,
+    });
+    return { loginStatus: 'invited', email: login.email, resent: true };
+  }
+  const email = person.contactEmail?.trim().toLowerCase() ?? '';
+  if (email === '') throw noContactEmail();
+  if (await emailInUse(tx, email)) throw contactEmailConflict();
+  await invitePersonLogin(
+    tx,
+    { personId: person.id, email, fullName: person.fullName },
+    actor,
+    meta,
+  );
+  return { loginStatus: 'invited', email, resent: false };
+}
+
+/** The 409 a unique violation on `users.email` means for `invitePersonByContactEmail`. */
+export { contactEmailConflict };
 
 export { isUniqueViolation };
 

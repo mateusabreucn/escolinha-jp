@@ -102,6 +102,8 @@ const cpfInUse = () =>
   new HttpError(409, 'cpf_in_use', 'Este CPF já está cadastrado para outra pessoa.');
 
 const ENTITY = 'athlete';
+/** Guardian links: one audit entity keyed by the athlete, the guardian named in the changes. */
+export const GUARDIAN_ENTITY = 'athlete_guardian';
 
 /** The category's `{ id, name }` for a birth date in `referenceYear`, or null. */
 function categoryOf(
@@ -115,7 +117,8 @@ function categoryOf(
 }
 
 /** The actions that decide whether the caller may know the athlete exists at all. */
-type SeeAction = 'athletes.read' | 'athleteHealth.read' | 'athleteSocioeconomic.read';
+type SeeAction =
+  'athletes.read' | 'athleteHealth.read' | 'athleteSocioeconomic.read' | 'guardians.read';
 
 /** Every athlete-scoped action a route of this module checks. */
 type AthleteAction =
@@ -125,7 +128,10 @@ type AthleteAction =
   | 'athletes.manageSport'
   | 'athletes.readHistory'
   | 'athleteHealth.update'
-  | 'athleteSocioeconomic.update';
+  | 'athleteSocioeconomic.update'
+  | 'athletes.invite'
+  | 'guardians.manage'
+  | 'guardians.invite';
 
 /**
  * The check on a loaded athlete. Someone who may not `see` it gets 404, as for a missing athlete,
@@ -146,7 +152,7 @@ function checked(
 }
 
 /** Loads the athlete for an athlete-scoped action and checks it (see `checked`). */
-async function authorized(
+export async function authorized(
   db: DbExecutor,
   actor: Actor,
   id: string,
@@ -157,7 +163,7 @@ async function authorized(
 }
 
 /** As `authorized`, inside a transaction, with the athlete and person rows locked. */
-async function authorizedForUpdate(
+export async function authorizedForUpdate(
   tx: DbTransaction,
   actor: Actor,
   id: string,
@@ -709,8 +715,9 @@ export async function athletePhotoFileId(
 // History
 
 /**
- * `GET /athletes/:id/history`: the audit entries about the athlete (its row, level, modalities,
- * status and guardian links, all recorded on entity `athlete`) and its person, newest first.
+ * `GET /athletes/:id/history`: the audit entries about the athlete (its row, level, modalities and
+ * status, on entity `athlete`), its guardian links (entity `athlete_guardian`) and its person,
+ * newest first.
  * Sensitive fields come as names only; the client IP is left out.
  */
 export async function athleteHistory(
@@ -724,6 +731,7 @@ export async function athleteHistory(
     deps.db,
     [
       { entity: ENTITY, entityId: athlete.id },
+      { entity: GUARDIAN_ENTITY, entityId: athlete.id },
       { entity: 'person', entityId: person.id },
     ],
     query,

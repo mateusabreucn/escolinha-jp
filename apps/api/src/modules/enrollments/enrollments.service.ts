@@ -617,7 +617,7 @@ export async function approveEnrollment(
         await recordAudit(tx, {
           actor,
           action: 'guardian.link',
-          entity: 'athlete',
+          entity: 'athlete_guardian',
           entityId: athleteId,
           after: {
             guardianPersonId,

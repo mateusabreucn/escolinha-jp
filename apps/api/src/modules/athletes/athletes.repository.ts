@@ -1,5 +1,20 @@
-import { and, asc, count, eq, gte, ilike, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import {
+  athleteGuardians,
   athleteLevelHistory,
   athleteModalities,
   athletes,
@@ -376,4 +391,162 @@ export async function setPersonPhoto(
   photoFileId: string,
 ): Promise<void> {
   await tx.update(people).set({ photoFileId }).where(eq(people.id, personId));
+}
+
+// Guardians (M4-D8, M4-D10)
+
+export type GuardianRelationship = (typeof athleteGuardians.$inferSelect)['relationship'];
+
+/** One guardian link with the guardian person's contact data. */
+export interface GuardianRow {
+  personId: string;
+  fullName: string;
+  relationship: GuardianRelationship;
+  isPrimary: boolean;
+  phone: string | null;
+  contactEmail: string | null;
+}
+
+const guardianColumns = {
+  personId: people.id,
+  fullName: people.fullName,
+  relationship: athleteGuardians.relationship,
+  isPrimary: athleteGuardians.isPrimary,
+  phone: people.phone,
+  contactEmail: people.contactEmail,
+};
+
+/** The athlete's guardians: the primary first, then by name. */
+export async function listGuardians(db: DbExecutor, athleteId: string): Promise<GuardianRow[]> {
+  return db
+    .select(guardianColumns)
+    .from(athleteGuardians)
+    .innerJoin(people, eq(people.id, athleteGuardians.guardianPersonId))
+    .where(eq(athleteGuardians.athleteId, athleteId))
+    .orderBy(desc(athleteGuardians.isPrimary), asc(people.fullName), asc(people.id));
+}
+
+/** One link with its person, or undefined when this person is not the athlete's guardian. */
+export async function findGuardian(
+  db: DbExecutor,
+  athleteId: string,
+  personId: string,
+): Promise<GuardianRow | undefined> {
+  const [row] = await db
+    .select(guardianColumns)
+    .from(athleteGuardians)
+    .innerJoin(people, eq(people.id, athleteGuardians.guardianPersonId))
+    .where(
+      and(
+        eq(athleteGuardians.athleteId, athleteId),
+        eq(athleteGuardians.guardianPersonId, personId),
+      ),
+    );
+  return row;
+}
+
+export async function countGuardians(db: DbExecutor, athleteId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(athleteGuardians)
+    .where(eq(athleteGuardians.athleteId, athleteId));
+  return row?.total ?? 0;
+}
+
+/** The person with this CPF (digits only), deleted or not: CPFs are unique for good. */
+export async function findPersonByCpf(
+  db: DbExecutor,
+  cpf: string,
+): Promise<{ id: string } | undefined> {
+  const [row] = await db.select({ id: people.id }).from(people).where(eq(people.cpf, cpf));
+  return row;
+}
+
+/** Locks a person's row until the transaction ends; undefined when there is none. */
+export async function lockPerson(
+  tx: DbTransaction,
+  personId: string,
+): Promise<{ id: string; fullName: string; contactEmail: string | null } | undefined> {
+  const [row] = await tx
+    .select({ id: people.id, fullName: people.fullName, contactEmail: people.contactEmail })
+    .from(people)
+    .where(eq(people.id, personId))
+    .for('update');
+  return row;
+}
+
+export async function insertGuardianPerson(
+  tx: DbTransaction,
+  values: { fullName: string; cpf: string; phone: string | null; contactEmail: string | null },
+): Promise<string> {
+  const [row] = await tx.insert(people).values(values).returning({ id: people.id });
+  if (!row) throw new Error('people insert returned no row');
+  return row.id;
+}
+
+export async function insertGuardian(
+  tx: DbTransaction,
+  values: {
+    athleteId: string;
+    guardianPersonId: string;
+    relationship: GuardianRelationship;
+    isPrimary: boolean;
+  },
+): Promise<void> {
+  await tx.insert(athleteGuardians).values(values);
+}
+
+export async function updateGuardian(
+  tx: DbTransaction,
+  athleteId: string,
+  personId: string,
+  changes: Partial<{ relationship: GuardianRelationship; isPrimary: boolean }>,
+): Promise<void> {
+  await tx
+    .update(athleteGuardians)
+    .set(changes)
+    .where(
+      and(
+        eq(athleteGuardians.athleteId, athleteId),
+        eq(athleteGuardians.guardianPersonId, personId),
+      ),
+    );
+}
+
+/**
+ * Clears the athlete's primary flag on every guardian but `exceptPersonId`; returns the person
+ * ids it cleared (at most one: the partial unique index).
+ */
+export async function clearPrimaryGuardian(
+  tx: DbTransaction,
+  athleteId: string,
+  exceptPersonId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .update(athleteGuardians)
+    .set({ isPrimary: false })
+    .where(
+      and(
+        eq(athleteGuardians.athleteId, athleteId),
+        eq(athleteGuardians.isPrimary, true),
+        ne(athleteGuardians.guardianPersonId, exceptPersonId),
+      ),
+    )
+    .returning({ personId: athleteGuardians.guardianPersonId });
+  return rows.map((row) => row.personId);
+}
+
+export async function deleteGuardian(
+  tx: DbTransaction,
+  athleteId: string,
+  personId: string,
+): Promise<void> {
+  await tx
+    .delete(athleteGuardians)
+    .where(
+      and(
+        eq(athleteGuardians.athleteId, athleteId),
+        eq(athleteGuardians.guardianPersonId, personId),
+      ),
+    );
 }

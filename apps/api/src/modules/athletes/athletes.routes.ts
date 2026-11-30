@@ -16,17 +16,32 @@ import {
   athleteListQuerySchema,
   athleteListSchema,
   athleteHealthSchema,
+  athleteGuardianParamsSchema,
   athleteModalityParamsSchema,
   athletePhotoContentSchema,
   athleteProfileSchema,
   athleteSocioeconomicSchema,
   createUpdateAthleteBodySchema,
+  guardianLinkResultSchema,
+  guardianListSchema,
+  guardianSchema,
+  linkGuardianBodySchema,
+  loginInviteResultSchema,
+  updateGuardianBodySchema,
   putAthleteHealthBodySchema,
   putAthletePhotoBodySchema,
   putAthleteSocioeconomicBodySchema,
   setLevelBodySchema,
   setStatusBodySchema,
 } from './athletes.schemas.js';
+import {
+  inviteAthlete,
+  inviteGuardian,
+  linkGuardian,
+  listAthleteGuardians,
+  unlinkGuardian,
+  updateAthleteGuardian,
+} from './athletes.guardians.service.js';
 import {
   addAthleteModality,
   athleteHistory,
@@ -63,7 +78,8 @@ const athleteErrors = {
 /**
  * The athlete profile (M4 spec §5, M4-D14 to D16): the list, personal and sport data, locked
  * fields, level, modalities, status and history; and the sensitive tiers, each on its own route
- * (M4-D15): health, socioeconomic data and the photo. Every route needs a session; the service checks
+ * (M4-D15): health, socioeconomic data and the photo; guardians and login invites (M4-D8 to D10,
+ * M4-D24). Every route needs a session; the service checks
  * `can()` on the loaded athlete. Non-GET requests also pass the Origin check (M3-D4).
  */
 export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app, { db, now }) => {
@@ -388,6 +404,141 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
       return reply
         .code(200)
         .send(await athleteHistory(deps, actor, request.params.id, request.query));
+    },
+  );
+
+  // Guardians (M4-D8, M4-D9, M4-D10) and the adult athlete's own invite (M4-D24). Writes are
+  // management and admin only: anyone else gets 403 for every athlete id.
+
+  app.get(
+    '/athletes/:id/guardians',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "List an athlete's guardians, with each one's login status",
+        params: athleteIdParamsSchema,
+        response: { 200: guardianListSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await listAthleteGuardians(deps, actor, request.params.id));
+    },
+  );
+
+  app.post(
+    '/athletes/:id/guardians',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: 'Link a guardian to an athlete by CPF (an existing person is never overwritten)',
+        params: athleteIdParamsSchema,
+        body: linkGuardianBodySchema,
+        // 400 codes: validation_failed, self_guardian. 409: already_linked, link_conflict.
+        response: { 201: guardianLinkResultSchema, ...athleteErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await linkGuardian(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(201).send(result);
+    },
+  );
+
+  app.patch(
+    '/athletes/:id/guardians/:personId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Change a guardian's relationship or make them the primary guardian",
+        params: athleteGuardianParamsSchema,
+        body: updateGuardianBodySchema,
+        // 404 codes: not_found (the athlete), guardian_not_found. 409: link_conflict.
+        response: { 200: guardianSchema, ...athleteErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const guardian = await updateAthleteGuardian(
+        deps,
+        actor,
+        request.params.id,
+        request.params.personId,
+        request.body,
+        { ip: request.ip },
+      );
+      return reply.code(200).send(guardian);
+    },
+  );
+
+  app.delete(
+    '/athletes/:id/guardians/:personId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: 'Unlink a guardian from an athlete (a minor keeps at least one)',
+        params: athleteGuardianParamsSchema,
+        // 404 codes: not_found (the athlete), guardian_not_found. 409: last_guardian.
+        response: {
+          204: z.undefined().describe('No content'),
+          ...athleteErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await unlinkGuardian(deps, actor, request.params.id, request.params.personId, {
+        ip: request.ip,
+      });
+      return reply.code(204).send();
+    },
+  );
+
+  app.post(
+    '/athletes/:id/guardians/:personId/invite',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: 'Invite a guardian to log in with their contact email, or resend the invite',
+        params: athleteGuardianParamsSchema,
+        // 404 codes: not_found (the athlete), guardian_not_found. 409: has_login,
+        // no_contact_email, email_conflict.
+        response: { 200: loginInviteResultSchema, ...athleteErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await inviteGuardian(deps, actor, request.params.id, request.params.personId, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.post(
+    '/athletes/:id/invite',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: 'Invite an adult athlete to log in with their contact email, or resend the invite',
+        params: athleteIdParamsSchema,
+        // 409: athlete_minor, has_login, no_contact_email, email_conflict.
+        response: { 200: loginInviteResultSchema, ...athleteErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await inviteAthlete(deps, actor, request.params.id, { ip: request.ip });
+      return reply.code(200).send(result);
     },
   );
 

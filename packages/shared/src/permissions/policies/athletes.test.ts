@@ -28,6 +28,7 @@ describe('athletes policy', () => {
       'athletes.updateLocked': STAFF,
       'athletes.manageSport': STAFF,
       'athletes.readHistory': STAFF,
+      'athletes.invite': STAFF,
     }),
   )('$role → $action on athlete-1: $allowed', ({ role, action, allowed }) => {
     expect(check(MATRIX_ACTORS[role], action, TARGET_ATHLETE)).toBe(allowed);

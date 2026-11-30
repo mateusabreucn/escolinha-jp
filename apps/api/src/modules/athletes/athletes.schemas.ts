@@ -2,6 +2,7 @@ import {
   ATHLETE_STATUSES,
   BLOOD_TYPES,
   brazilianStateSchema,
+  GUARDIAN_RELATIONSHIPS,
   isValidCpf,
   SEXES,
 } from '@escolinha/shared';
@@ -11,6 +12,7 @@ import { auditChangeSchema, decodeCursor } from '../audit/audit.schemas.js';
 
 export const athleteIdParamsSchema = z.object({ id: z.uuid() });
 export const athleteModalityParamsSchema = z.object({ id: z.uuid(), modalityId: z.uuid() });
+export const athleteGuardianParamsSchema = z.object({ id: z.uuid(), personId: z.uuid() });
 
 const refSchema = z.object({ id: z.uuid(), name: z.string() });
 
@@ -348,7 +350,7 @@ export const athleteHistoryEntrySchema = z
     id: z.number().int(),
     createdAt: z.iso.datetime(),
     action: z.string(),
-    /** `athlete` (the athlete row and guardian links) or `person`. */
+    /** `athlete` (the athlete row), `athlete_guardian` (guardian links) or `person`. */
     entity: z.string(),
     entityId: z.string().nullable(),
     actor: z.object({ userId: z.uuid(), fullName: z.string() }).nullable(),
@@ -363,3 +365,85 @@ export const athleteHistorySchema = z
     nextCursor: z.string().nullable(),
   })
   .meta({ id: 'AthleteHistory' });
+
+// Guardians (M4-D8, M4-D9, M4-D10, M4-D22, M4-D24)
+
+/** A person's login: `none` when they have no user yet. */
+export const LOGIN_STATUSES = ['none', 'invited', 'active', 'inactive'] as const;
+
+/** One guardian of an athlete, as the "Responsáveis" tab shows them. No CPF. */
+export const guardianSchema = z
+  .object({
+    personId: z.uuid(),
+    fullName: z.string(),
+    relationship: z.enum(GUARDIAN_RELATIONSHIPS),
+    /** At most one per athlete; none after the primary guardian is removed. */
+    isPrimary: z.boolean(),
+    /** Digits only. */
+    phone: z.string().nullable(),
+    contactEmail: z.string().nullable(),
+    loginStatus: z.enum(LOGIN_STATUSES),
+  })
+  .meta({ id: 'Guardian' });
+
+export const guardianListSchema = z
+  .object({
+    /** The primary guardian first, then by name. */
+    guardians: z.array(guardianSchema),
+  })
+  .meta({ id: 'GuardianList' });
+
+/**
+ * `POST /athletes/:id/guardians`. The person is matched by CPF: an existing person is linked as
+ * stored and never overwritten (M4-D8), so `fullName`, `phone` and `contactEmail` are used only
+ * to create a new person.
+ */
+export const linkGuardianBodySchema = z.strictObject({
+  /** Digits, with or without punctuation. */
+  cpf: punctuatedDigits.refine(isValidCpf, 'invalid CPF'),
+  relationship: z.enum(GUARDIAN_RELATIONSHIPS),
+  /** `true` clears the current primary guardian in the same transaction. */
+  isPrimary: z.boolean().default(false),
+  fullName: text(120),
+  phone: phone.optional(),
+  contactEmail: z
+    .string()
+    .trim()
+    .max(254)
+    .refine(hasNoNul, NUL_MESSAGE)
+    .transform((value) => (value === '' ? undefined : value.toLowerCase()))
+    .pipe(z.email().optional())
+    .optional(),
+});
+
+export type LinkGuardianBody = z.output<typeof linkGuardianBodySchema>;
+
+export const guardianLinkResultSchema = z
+  .object({
+    /** `existing`: a person with this CPF was already stored and was linked as stored. */
+    match: z.enum(['new', 'existing']),
+    guardian: guardianSchema,
+  })
+  .meta({ id: 'GuardianLinkResult' });
+
+/** `PATCH /athletes/:id/guardians/:personId`: `isPrimary: true` clears the current primary. */
+export const updateGuardianBodySchema = z
+  .strictObject({
+    relationship: z.enum(GUARDIAN_RELATIONSHIPS),
+    isPrimary: z.boolean(),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'send at least one field');
+
+export type UpdateGuardianBody = z.output<typeof updateGuardianBodySchema>;
+
+/** A login invite sent to a guardian or an adult athlete (M4-D9, M4-D24). */
+export const loginInviteResultSchema = z
+  .object({
+    loginStatus: z.literal('invited'),
+    /** The login email the invite went to. */
+    email: z.string(),
+    /** `true` when the person was already invited and got a fresh invite. */
+    resent: z.boolean(),
+  })
+  .meta({ id: 'LoginInviteResult' });

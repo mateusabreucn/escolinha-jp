@@ -523,6 +523,10 @@ describe('POST /api/enrollments/:id/approve', () => {
         'user.invite',
       ].sort(),
     );
+    // Guardian links are their own audit entity, keyed by the athlete (as the guardians routes).
+    for (const entry of entries.filter((row) => row.action === 'guardian.link')) {
+      expect(entry).toMatchObject({ entity: 'athlete_guardian', entityId: body.athleteId });
+    }
     const created = entries.find((entry) => entry.action === 'athlete.create')!;
     const changes = created.changes as Record<string, unknown>;
     for (const field of [
