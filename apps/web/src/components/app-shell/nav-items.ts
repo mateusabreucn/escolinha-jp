@@ -1,5 +1,13 @@
 import { can, type Actor } from '@escolinha/shared';
-import { ClipboardList, House, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import {
+  ClipboardList,
+  House,
+  Medal,
+  ScrollText,
+  Settings,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -16,6 +24,12 @@ export const navItems: NavItem[] = [
     to: '/inscricoes',
     icon: ClipboardList,
     visible: (actor) => can(actor, 'enrollments.list'),
+  },
+  {
+    label: 'Atletas',
+    to: '/atletas',
+    icon: Medal,
+    visible: (actor) => can(actor, 'athletes.list'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

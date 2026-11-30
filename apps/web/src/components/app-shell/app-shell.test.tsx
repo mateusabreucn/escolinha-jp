@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
@@ -94,7 +94,8 @@ describe('AppShell', () => {
     it('shows "Usuários" and "Auditoria" to an admin, in both navigations', async () => {
       renderShell();
       expect(await screen.findAllByRole('link', { name: 'Usuários' })).toHaveLength(2);
-      expect(screen.getAllByRole('link', { name: 'Auditoria' })).toHaveLength(2);
+      // Past five items the bottom bar keeps four and the rest sit behind "Mais".
+      expect(screen.getAllByRole('link', { name: 'Auditoria' })).toHaveLength(1);
       expect(screen.getAllByRole('link', { name: 'Usuários' })[0]).toHaveAttribute(
         'href',
         '/usuarios',
@@ -105,11 +106,53 @@ describe('AppShell', () => {
       );
     });
 
-    it('shows "Configurações" to an admin, linking to /configuracoes in both navigations', async () => {
+    it('shows "Configurações" to an admin in the sidebar, linking to /configuracoes', async () => {
       renderShell();
       const links = await screen.findAllByRole('link', { name: 'Configurações' });
-      expect(links).toHaveLength(2);
+      expect(links).toHaveLength(1);
       expect(links[0]).toHaveAttribute('href', '/configuracoes');
+    });
+
+    it('shows "Atletas" to an admin, linking to /atletas in both navigations', async () => {
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Atletas' });
+      expect(links).toHaveLength(2);
+      expect(links[0]).toHaveAttribute('href', '/atletas');
+    });
+
+    it('keeps four items and a "Mais" button in the bottom bar when there are more than five', async () => {
+      renderShell();
+      await screen.findAllByRole('link', { name: 'Atletas' });
+      const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
+      expect(within(side!).getAllByRole('link')).toHaveLength(6);
+      expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
+      expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
+    });
+
+    it('opens the other items from "Mais" and closes after choosing one', async () => {
+      const user = userEvent.setup();
+      renderShell();
+      await screen.findAllByRole('link', { name: 'Atletas' });
+
+      await user.click(screen.getByRole('button', { name: 'Mais' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Mais opções' });
+      expect(within(dialog).getByRole('link', { name: 'Auditoria' })).toHaveAttribute(
+        'href',
+        '/auditoria',
+      );
+      expect(within(dialog).getByRole('link', { name: 'Configurações' })).toHaveAttribute(
+        'href',
+        '/configuracoes',
+      );
+      await user.click(within(dialog).getByRole('link', { name: 'Auditoria' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows no "Mais" button when everything fits in five items', async () => {
+      mockSession(coachUser);
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
     });
 
     it('shows "Inscrições" to an admin, linking to /inscricoes in both navigations', async () => {

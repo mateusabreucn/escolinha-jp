@@ -1,6 +1,8 @@
 import { Link, Outlet, type RouteObject } from 'react-router';
 import { AccountPage } from '@/features/account/account-page';
 import { AuditPage } from '@/features/audit/audit-page';
+import { AthleteProfilePage } from '@/features/athletes/athlete-profile-page';
+import { AthletesPage } from '@/features/athletes/athletes-page';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { PublicLayout } from '@/features/auth/auth-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
@@ -61,6 +63,8 @@ export const routes: RouteObject[] = [
       { path: '/', element: <HomePage /> },
       { path: '/inscricoes', element: <EnrollmentsPage /> },
       { path: '/inscricoes/:id', element: <EnrollmentDetailPage /> },
+      { path: '/atletas', element: <AthletesPage /> },
+      { path: '/atletas/:id', element: <AthleteProfilePage /> },
       { path: '/usuarios', element: <UsersPage /> },
       { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },

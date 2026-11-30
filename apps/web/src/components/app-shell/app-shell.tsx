@@ -1,8 +1,9 @@
 import { postApiAuthLogoutMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
-import { CircleUser, LogOut } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
+import { Dialog } from '@/components/ui/dialog';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
@@ -13,7 +14,91 @@ const linkClass = cn(
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 );
 
+/** The bottom bar holds at most five entries; past that, four stay and "Mais" opens the rest. */
+const BOTTOM_LIMIT = 5;
+
+// Icon above the label so four or five items fit in 360 px.
+const bottomItemClass = cn(
+  linkClass,
+  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-xs',
+);
+
+function NavigationLinks({
+  items,
+  orientation,
+}: {
+  items: NavItem[];
+  orientation: 'bottom' | 'side';
+}) {
+  return items.map(({ label, to, icon: Icon }) => (
+    <NavLink
+      key={to}
+      to={to}
+      className={({ isActive }) =>
+        orientation === 'side'
+          ? cn(
+              linkClass,
+              isActive
+                ? 'bg-accent text-accent-foreground'
+                : 'hover:bg-muted hover:text-foreground',
+            )
+          : cn(
+              bottomItemClass,
+              // Active state on mobile: weight and a yellow bar, never colour alone.
+              isActive &&
+                'font-semibold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
+            )
+      }
+    >
+      <Icon aria-hidden className="size-5" />
+      {label}
+    </NavLink>
+  ));
+}
+
+function MoreMenu({ items }: { items: NavItem[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className={bottomItemClass}
+        onClick={() => setOpen(true)}
+      >
+        <Ellipsis aria-hidden className="size-5" />
+        Mais
+      </button>
+      {open && (
+        <Dialog title="Mais opções" onClose={() => setOpen(false)}>
+          <nav aria-label="Mais opções" className="flex flex-col gap-1">
+            {items.map(({ label, to, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    linkClass,
+                    isActive
+                      ? 'bg-accent text-accent-foreground'
+                      : 'hover:bg-muted hover:text-foreground',
+                  )
+                }
+              >
+                <Icon aria-hidden className="size-5" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; items: NavItem[] }) {
+  const overflow = orientation === 'bottom' && items.length > BOTTOM_LIMIT;
   return (
     <nav
       aria-label="Navegação principal"
@@ -23,31 +108,11 @@ function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; it
           : 'hidden w-56 shrink-0 flex-col gap-1 border-r border-border p-3 md:flex',
       )}
     >
-      {items.map(({ label, to, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={({ isActive }) =>
-            cn(
-              linkClass,
-              orientation === 'side' &&
-                (isActive
-                  ? 'bg-accent text-accent-foreground'
-                  : 'hover:bg-muted hover:text-foreground'),
-              // Icon above the label so four or five items fit in 360 px.
-              orientation === 'bottom' &&
-                'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-xs',
-              // Active state on mobile: weight and a yellow bar, never colour alone.
-              orientation === 'bottom' &&
-                isActive &&
-                'font-semibold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
-            )
-          }
-        >
-          <Icon aria-hidden className="size-5" />
-          {label}
-        </NavLink>
-      ))}
+      <NavigationLinks
+        items={overflow ? items.slice(0, BOTTOM_LIMIT - 1) : items}
+        orientation={orientation}
+      />
+      {overflow && <MoreMenu items={items.slice(BOTTOM_LIMIT - 1)} />}
     </nav>
   );
 }
