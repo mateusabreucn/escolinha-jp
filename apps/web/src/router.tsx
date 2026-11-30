@@ -8,6 +8,8 @@ import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-page';
+import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
 import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -57,6 +59,8 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/inscricoes', element: <EnrollmentsPage /> },
+      { path: '/inscricoes/:id', element: <EnrollmentDetailPage /> },
       { path: '/usuarios', element: <UsersPage /> },
       { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },
