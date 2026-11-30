@@ -5,7 +5,7 @@ const appUrl = 'https://app.example.org';
 
 describe('renderEmail', () => {
   it('lists the template names other modules queue', () => {
-    expect(emailTemplates).toEqual(['invite', 'password_reset']);
+    expect(emailTemplates).toEqual(['invite', 'password_reset', 'document_resubmission']);
   });
 
   it('builds the invite link with the token in the URL fragment', () => {
@@ -46,5 +46,54 @@ describe('renderEmail', () => {
 
   it('refuses an unknown template', () => {
     expect(() => renderEmail('unknown', { token: 't' }, appUrl)).toThrow(/template/);
+  });
+});
+
+describe('renderEmail document_resubmission (M4-D20)', () => {
+  const athleteId = '5b0f3c8e-7d3a-4f62-9a51-2c1e8f4b7a90';
+  const payload = { documentTypeName: 'Atestado médico', athleteId, recipientName: 'Ana' };
+
+  it('names the document type and links to the athlete in the panel, in pt-BR', () => {
+    const email = renderEmail('document_resubmission', payload, appUrl);
+    const link = `https://app.example.org/minha-area/${athleteId}`;
+
+    expect(email.subject).toBe('Envie novamente um documento na Escolinha JP');
+    expect(email.text).toContain('Olá, Ana');
+    expect(email.text).toContain('Atestado médico');
+    expect(email.text).toContain(link);
+    expect(email.html).toContain(`href="${link}"`);
+    expect(email.html).toContain('lang="pt-BR"');
+    expect(email.html).toContain('Atestado médico');
+  });
+
+  it('never renders a note or any other field of the payload', () => {
+    const email = renderEmail(
+      'document_resubmission',
+      { ...payload, note: 'Nota-rastreada-foto-ilegivel' },
+      appUrl,
+    );
+    expect(email.text).not.toContain('Nota-rastreada');
+    expect(email.html).not.toContain('Nota-rastreada');
+  });
+
+  it('escapes the type name in the HTML', () => {
+    const email = renderEmail(
+      'document_resubmission',
+      { ...payload, documentTypeName: '<b>RG</b>' },
+      appUrl,
+    );
+    expect(email.html).not.toContain('<b>RG</b>');
+    expect(email.html).toContain('&lt;b&gt;RG&lt;/b&gt;');
+  });
+
+  it('refuses a payload without the type name or a valid athlete id', () => {
+    expect(() => renderEmail('document_resubmission', { athleteId }, appUrl)).toThrow(/payload/);
+    expect(() =>
+      renderEmail(
+        'document_resubmission',
+        { documentTypeName: 'RG', athleteId: '../../x' },
+        appUrl,
+      ),
+    ).toThrow(/payload/);
   });
 });
