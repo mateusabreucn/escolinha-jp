@@ -35,9 +35,20 @@ const ACTION_LABELS: Record<string, string> = {
   'catalog.reactivate': 'Item do catálogo reativado',
 };
 
+/** pt-BR labels for the entities `recordAudit` writes in M3 and M4 (`entity` values in apps/api). */
 const ENTITY_LABELS: Record<string, string> = {
   user: 'Usuário',
   person: 'Pessoa',
+  athlete: 'Atleta',
+  athlete_document: 'Documento do atleta',
+  athlete_guardian: 'Responsável',
+  enrollments: 'Inscrição',
+  categories: 'Categoria',
+  technical_levels: 'Nível técnico',
+  modalities: 'Modalidade',
+  disciplines: 'Prova',
+  document_types: 'Tipo de documento',
+  locations: 'Local',
 };
 
 export const AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABELS);

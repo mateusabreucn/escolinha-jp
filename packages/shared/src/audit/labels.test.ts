@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIT_ACTIONS, auditActionLabel, auditEntityLabel } from './labels.js';
+import { AUDIT_ACTIONS, AUDIT_ENTITIES, auditActionLabel, auditEntityLabel } from './labels.js';
 
 describe('audit labels', () => {
   it('has a pt-BR label for every audited action of M3', () => {
@@ -66,9 +66,39 @@ describe('audit labels', () => {
     expect(auditActionLabel('athlete.unknown_action')).toBe('athlete.unknown_action');
   });
 
+  /** The audit entities M4 writes (the `entity:` values under apps/api/src/modules), copied here so a new one cannot be forgotten. */
+  const M4_ENTITIES = [
+    'user',
+    'person',
+    'athlete',
+    'athlete_document',
+    'athlete_guardian',
+    'enrollments',
+    'categories',
+    'technical_levels',
+    'modalities',
+    'disciplines',
+    'document_types',
+    'locations',
+  ];
+
+  it.each(M4_ENTITIES)('has a pt-BR label for the M4 entity %s', (entity) => {
+    expect(AUDIT_ENTITIES).toContain(entity);
+    const label = auditEntityLabel(entity);
+    expect(label).not.toBe(entity);
+    expect(label).not.toMatch(/[._]/);
+  });
+
+  it('labels the athlete and enrollment entities with the glossary terms', () => {
+    expect(auditEntityLabel('athlete')).toBe('Atleta');
+    expect(auditEntityLabel('athlete_document')).toBe('Documento do atleta');
+    expect(auditEntityLabel('athlete_guardian')).toBe('Responsável');
+    expect(auditEntityLabel('enrollments')).toBe('Inscrição');
+  });
+
   it('labels entities and falls back to the raw name', () => {
     expect(auditEntityLabel('user')).toBe('Usuário');
     expect(auditEntityLabel('person')).toBe('Pessoa');
-    expect(auditEntityLabel('athlete')).toBe('athlete');
+    expect(auditEntityLabel('unknown_entity')).toBe('unknown_entity');
   });
 });
