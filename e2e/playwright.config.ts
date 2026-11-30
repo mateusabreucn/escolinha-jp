@@ -36,6 +36,8 @@ export default defineConfig({
         APP_URL: 'http://localhost:4173',
         // Keeps the invite token in email_outbox.payload so the tests can build the link (M3-D12).
         EMAIL_DRIVER: 'log',
+        // Uploaded files stay on disk; the local driver is refused in staging and production.
+        STORAGE_DRIVER: 'local',
       },
       reuseExistingServer: !process.env.CI,
     },
