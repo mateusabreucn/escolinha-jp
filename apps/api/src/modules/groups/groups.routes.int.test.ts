@@ -224,7 +224,7 @@ interface GroupBody {
   recommendedLevel: Ref | null;
   recommendedCategory: Ref | null;
   modalities: Ref[];
-  coaches: { coachId: string; name: string; role: string; active: boolean }[];
+  coaches: { coachId: string; userId: string; name: string; role: string; active: boolean }[];
   memberCount: number;
 }
 
@@ -393,7 +393,7 @@ describe('POST /api/groups', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.coaches).toEqual([
-      { coachId: coach.coachId, name: 'Rafael', role: 'lead', active: true },
+      { coachId: coach.coachId, userId: coach.userId, name: 'Rafael', role: 'lead', active: true },
     ]);
     const rows = await db()
       .select()
@@ -491,9 +491,65 @@ describe('GET /api/groups and GET /api/groups/:id', () => {
       modalities: [{ id: modalityIds['Saltos'], name: 'Saltos' }],
     });
     expect(response.body.coaches).toEqual([
-      { coachId: lead.coachId, name: 'Ana Líder', role: 'lead', active: true },
-      { coachId: assistant.coachId, name: 'Bia Auxiliar', role: 'assistant', active: true },
+      { coachId: lead.coachId, userId: lead.userId, name: 'Ana Líder', role: 'lead', active: true },
+      {
+        coachId: assistant.coachId,
+        userId: assistant.userId,
+        name: 'Bia Auxiliar',
+        role: 'assistant',
+        active: true,
+      },
     ]);
+  });
+
+  it('gives each coach of a group their own userId, on the list and on the detail', async () => {
+    const management = await caller(['management']);
+    const lead = await caller(['coach'], { fullName: 'Lia Líder' });
+    const assistant = await caller(['coach'], { fullName: 'Ari Auxiliar' });
+    const id = await createGroup({
+      name: 'Duplas-userid',
+      coaches: [{ coach: lead }, { coach: assistant, role: 'assistant' }],
+    });
+    const expected = [
+      { coachId: lead.coachId, userId: lead.userId, role: 'lead' },
+      { coachId: assistant.coachId, userId: assistant.userId, role: 'assistant' },
+    ];
+    const pick = (coaches: GroupBody['coaches']) =>
+      coaches.map(({ coachId, userId, role }) => ({ coachId, userId, role }));
+
+    const detail = await call('GET', `/api/groups/${id}`, management);
+    const list = await call<GroupBody[]>('GET', '/api/groups?search=Duplas-userid', management);
+
+    expect(lead.userId).not.toBe(assistant.userId);
+    expect(pick(detail.body.coaches)).toEqual(expected);
+    expect(list.body.map((g) => g.id)).toEqual([id]);
+    expect(pick(list.body[0]!.coaches)).toEqual(expected);
+  });
+
+  it('carries the userId of a former coach kept on the group', async () => {
+    const management = await caller(['management']);
+    const lead = await caller(['coach']);
+    const ex = await caller(['coach']);
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+    const id = await createGroup({
+      name: 'Ex-userid',
+      coaches: [{ coach: lead }, { coach: ex, role: 'assistant' }],
+    });
+
+    const detail = await call('GET', `/api/groups/${id}`, management);
+    const list = await call<GroupBody[]>('GET', '/api/groups?search=Ex-userid', management);
+
+    expect(list.body.map((g) => g.id)).toEqual([id]);
+    for (const coaches of [detail.body.coaches, list.body[0]!.coaches]) {
+      expect(coaches.find((c) => c.coachId === ex.coachId)).toMatchObject({
+        userId: ex.userId,
+        active: false,
+      });
+      expect(coaches.find((c) => c.coachId === lead.coachId)).toMatchObject({
+        userId: lead.userId,
+        active: true,
+      });
+    }
   });
 
   it('lists only active groups by default, inactive ones with ?active=false, all with ?active=all', async () => {

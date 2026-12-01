@@ -27,6 +27,8 @@ export const groupCoachSchema = z
   .object({
     /** The coach profile id: what `PUT /groups/:id/coaches` takes. */
     coachId: z.uuid(),
+    /** The coach's user, to match the logged-in user or a training's owner. */
+    userId: z.uuid(),
     name: z.string(),
     role: groupCoachRoleSchema,
     /** False for a coach who lost the role or is inactive: kept on the group until removed. */
