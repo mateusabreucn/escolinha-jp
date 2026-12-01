@@ -33,6 +33,22 @@ describe('athleteSocioeconomic policy', () => {
     expect(can(actor, 'athleteSocioeconomic.read', { athleteId: 'athlete-2' })).toBe(false);
   });
 
+  it('reads X as the guardian of X and never Y, even when coaching Y (M5-D1)', () => {
+    const actor: Actor = {
+      ...MATRIX_ACTORS.coach,
+      derived: {
+        athleteIds: [],
+        guardianOfAthleteIds: ['athlete-x'],
+        coachedAthleteIds: ['athlete-x', 'athlete-y'],
+      },
+    };
+    expect(can(actor, 'athleteSocioeconomic.read', { athleteId: 'athlete-x' })).toBe(true);
+    expect(can(actor, 'athleteSocioeconomic.read', { athleteId: 'athlete-y' })).toBe(false);
+    expect(can(actor, 'documents.read', { athleteId: 'athlete-y' })).toBe(false);
+    expect(can(actor, 'athletes.readHistory', { athleteId: 'athlete-y' })).toBe(false);
+    expect(can(actor, 'athleteHealth.update', { athleteId: 'athlete-y' })).toBe(false);
+  });
+
   it('denies admin without a usable athlete id', () => {
     expect(check(MATRIX_ACTORS.admin, 'athleteSocioeconomic.read')).toBe(false);
     expect(check(MATRIX_ACTORS.admin, 'athleteSocioeconomic.update', null)).toBe(false);

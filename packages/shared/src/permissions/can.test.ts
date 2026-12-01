@@ -35,19 +35,26 @@ describe('can', () => {
     expect(revoke(admin, 'sessions.revoke', null)).toBe(false);
   });
 
-  it('registers every M3 and M4 module exactly once', () => {
+  it('registers every M3, M4 and M5 module exactly once', () => {
     const modules = Object.values(registry).map((policy) => policy.module);
     expect(modules.sort()).toEqual([
+      'assignments',
       'athleteHealth',
       'athleteSocioeconomic',
+      'athleteWeek',
       'athletes',
       'audit-logs',
       'catalogs',
+      'coaches',
       'documents',
       'enrollments',
+      'feedback',
+      'feedbackComments',
+      'groups',
       'guardians',
       'roles',
       'sessions',
+      'trainings',
       'users',
     ]);
   });
@@ -107,4 +114,15 @@ export function typeChecks(actor: Actor): void {
   can(actor, 'athleteSocioeconomic.read');
   // @ts-expect-error the athlete is identified by `athleteId`
   can(actor, 'athleteHealth.update', { id: 'athlete-1' });
+  can(actor, 'athletes.pick');
+  can(actor, 'groups.update', { groupId: 'group-1', coaches: [{ userId: 'u', role: 'lead' }] });
+  // @ts-expect-error group rules need the loaded group with its coaches, not just its id
+  can(actor, 'groups.update', { groupId: 'group-1' });
+  // @ts-expect-error not a group coach role
+  can(actor, 'groups.deactivate', { groupId: 'g', coaches: [{ userId: 'u', role: 'owner' }] });
+  can(actor, 'assignments.create', { kind: 'athlete', athleteId: 'athlete-1' });
+  // @ts-expect-error assignment rules need the loaded assignment
+  can(actor, 'assignments.update');
+  // @ts-expect-error a training read needs the reach list, even empty
+  can(actor, 'trainings.read', { trainingId: 't', ownerUserId: 'u' });
 }

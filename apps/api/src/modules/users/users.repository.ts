@@ -1,7 +1,7 @@
 import type { StoredRole } from '@escolinha/shared';
 import { and, asc, count, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
-import { people, userRoles, users } from '../../db/schema/index.js';
+import { coaches, people, userRoles, users } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 
 export type UserStatus = (typeof users.$inferSelect)['status'];
@@ -272,6 +272,14 @@ export async function insertRoles(
 ): Promise<void> {
   if (roles.length === 0) return;
   await tx.insert(userRoles).values(roles.map((role) => ({ userId, role, grantedBy })));
+}
+
+/**
+ * The user's `coaches` row (M5-D4), created once: a user granted `coach` again after a revoke
+ * keeps the row they had (`coaches.user_id` is unique).
+ */
+export async function ensureCoachProfile(tx: DbTransaction, userId: string): Promise<void> {
+  await tx.insert(coaches).values({ userId }).onConflictDoNothing({ target: coaches.userId });
 }
 
 export async function deleteRoles(

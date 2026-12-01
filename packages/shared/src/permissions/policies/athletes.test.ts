@@ -4,7 +4,9 @@ import {
   MATRIX_ACTORS,
   matrixRows,
   STAFF,
+  STAFF_AND_COACHES,
   STAFF_AND_FAMILY,
+  STAFF_FAMILY_AND_COACH,
   TARGET_ATHLETE,
 } from '../testing/matrix-actors.js';
 import type { Actor } from '../types.js';
@@ -13,7 +15,8 @@ import type { Actor } from '../types.js';
 const check = can as (actor: Actor, action: string, resource?: unknown) => boolean;
 
 describe('athletes policy', () => {
-  it.each(matrixRows({ 'athletes.list': STAFF }))(
+  // M5-D2: the slim picker spans every athlete, so it takes no athlete.
+  it.each(matrixRows({ 'athletes.list': STAFF, 'athletes.pick': STAFF_AND_COACHES }))(
     '$role → $action: $allowed',
     ({ role, action, allowed }) => {
       expect(check(MATRIX_ACTORS[role], action)).toBe(allowed);
@@ -22,7 +25,8 @@ describe('athletes policy', () => {
 
   it.each(
     matrixRows({
-      'athletes.read': STAFF_AND_FAMILY,
+      // M5-D1: a coach reads the athletes they coach, and nothing else on them.
+      'athletes.read': STAFF_FAMILY_AND_COACH,
       'athletes.update': STAFF_AND_FAMILY,
       'athletes.updatePhoto': STAFF_AND_FAMILY,
       'athletes.updateLocked': STAFF,
@@ -74,6 +78,41 @@ describe('athletes policy', () => {
     expect(can(actor, 'athletes.list')).toBe(false);
   });
 
+  it('gives a coach of group A nothing on an athlete of group B (M5-D1)', () => {
+    const coachOfA: Actor = {
+      ...MATRIX_ACTORS.coach,
+      derived: { ...MATRIX_ACTORS.coach.derived, coachedAthleteIds: ['athlete-a'] },
+    };
+    expect(can(coachOfA, 'athletes.read', { athleteId: 'athlete-a' })).toBe(true);
+    expect(can(coachOfA, 'athletes.read', { athleteId: 'athlete-b' })).toBe(false);
+  });
+
+  it('denies a coach every write and the history on a coached athlete', () => {
+    const coach = MATRIX_ACTORS['coach of athlete'];
+    for (const action of [
+      'athletes.update',
+      'athletes.updatePhoto',
+      'athletes.updateLocked',
+      'athletes.updateContactEmail',
+      'athletes.manageSport',
+      'athletes.readHistory',
+      'athletes.invite',
+    ]) {
+      expect(check(coach, action, TARGET_ATHLETE)).toBe(false);
+    }
+    expect(check(coach, 'athletes.grantImageConsent', { ...TARGET_ATHLETE, minor: false })).toBe(
+      false,
+    );
+  });
+
+  it('treats a missing coached list as coaching nobody', () => {
+    const coach: Actor = {
+      ...MATRIX_ACTORS.coach,
+      derived: { athleteIds: [], guardianOfAthleteIds: [] },
+    };
+    expect(can(coach, 'athletes.read', TARGET_ATHLETE)).toBe(false);
+  });
+
   it('denies every athlete-scoped action, admin included, without a usable athlete id', () => {
     for (const resource of [undefined, null, {}, { athleteId: '' }, { athleteId: 42 }]) {
       expect(check(MATRIX_ACTORS.admin, 'athletes.read', resource)).toBe(false);
@@ -86,7 +125,8 @@ describe('athletes policy', () => {
   it('does not match an empty athlete id against an empty derived entry', () => {
     const actor: Actor = {
       ...MATRIX_ACTORS['no role'],
-      derived: { athleteIds: [''], guardianOfAthleteIds: [''] },
+      roles: ['coach'],
+      derived: { athleteIds: [''], guardianOfAthleteIds: [''], coachedAthleteIds: [''] },
     };
     expect(check(actor, 'athletes.read', { athleteId: '' })).toBe(false);
   });

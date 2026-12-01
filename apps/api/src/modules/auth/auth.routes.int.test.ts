@@ -308,6 +308,8 @@ describe('GET /api/auth/me and the session hook', () => {
       derived: { athleteIds: [], guardianOfAthleteIds: [] },
       derivedRoles: [],
       actingFor: [],
+      coachId: null,
+      coachedAthleteCount: 0,
     });
   });
 

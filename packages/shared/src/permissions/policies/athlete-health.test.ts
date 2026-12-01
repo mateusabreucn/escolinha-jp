@@ -4,6 +4,7 @@ import {
   MATRIX_ACTORS,
   matrixRows,
   STAFF_AND_FAMILY,
+  STAFF_FAMILY_AND_COACH,
   TARGET_ATHLETE,
 } from '../testing/matrix-actors.js';
 import type { Actor } from '../types.js';
@@ -11,10 +12,10 @@ import type { Actor } from '../types.js';
 const check = can as (actor: Actor, action: string, resource?: unknown) => boolean;
 
 describe('athleteHealth policy', () => {
-  // Coaches get no health access in M4; M5 adds "read for their groups" (M4-D7).
+  // M5-D1: a coach reads the health of the athletes they coach; only family and staff edit it.
   it.each(
     matrixRows({
-      'athleteHealth.read': STAFF_AND_FAMILY,
+      'athleteHealth.read': STAFF_FAMILY_AND_COACH,
       'athleteHealth.update': STAFF_AND_FAMILY,
     }),
   )('$role → $action on athlete-1: $allowed', ({ role, action, allowed }) => {
@@ -28,6 +29,12 @@ describe('athleteHealth policy', () => {
     };
     expect(can(coachAndGuardianElsewhere, 'athleteHealth.read', TARGET_ATHLETE)).toBe(false);
     expect(can(coachAndGuardianElsewhere, 'athleteHealth.update', TARGET_ATHLETE)).toBe(false);
+  });
+
+  it('denies health data to an ex-coach whose coached list is stale (M5-D4)', () => {
+    expect(can(MATRIX_ACTORS['ex-coach of athlete'], 'athleteHealth.read', TARGET_ATHLETE)).toBe(
+      false,
+    );
   });
 
   it('denies admin without a usable athlete id', () => {

@@ -118,7 +118,7 @@ export async function buildApp({
   // Order matters: the Origin check rejects a forged request before the session is even read.
   registerOriginCheck(app, config.appUrl);
   await app.register(cookie);
-  await app.register(authPlugin, { db, config });
+  await app.register(authPlugin, { db, config, now });
   await app.register(emailPlugin, {
     db,
     config,

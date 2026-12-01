@@ -1,4 +1,15 @@
 export type { AthleteRef } from './athlete-access.js';
+export type {
+  AssignmentRef,
+  AssignmentTargetRef,
+  FeedbackCommentRef,
+  FeedbackRef,
+  FeedbackTargetRef,
+  GroupCoachRef,
+  GroupRef,
+  TrainingReadRef,
+  TrainingRef,
+} from './coach-access.js';
 export { can, type Action, type Can } from './can.js';
 export { derivedRolesOf } from './derived.js';
 export { definePolicy, type Policy, type Rule } from './define-policy.js';

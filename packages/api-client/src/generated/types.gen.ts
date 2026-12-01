@@ -534,6 +534,8 @@ export type CurrentUserInput = {
 
 export type CurrentUserWithContexts = {
     actingFor: Array<ActingFor>;
+    coachId: string | null;
+    coachedAthleteCount: number;
     derived: {
         athleteIds: Array<string>;
         guardianOfAthleteIds: Array<string>;
@@ -548,6 +550,8 @@ export type CurrentUserWithContexts = {
 
 export type CurrentUserWithContextsInput = {
     actingFor: Array<ActingForInput>;
+    coachId: string | null;
+    coachedAthleteCount: number;
     derived: {
         athleteIds: Array<string>;
         guardianOfAthleteIds: Array<string>;

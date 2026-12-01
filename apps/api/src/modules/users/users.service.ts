@@ -11,6 +11,7 @@ import {
   countActiveAdminsExcept,
   deleteRoles,
   emailInUse,
+  ensureCoachProfile,
   insertPersonAndUser,
   insertRoles,
   insertUser,
@@ -115,6 +116,20 @@ async function withEmailConflict<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Stores newly granted roles. Every path that grants a role goes through here, so a `coach`
+ * grant always gets its `coaches` row in the same transaction (M5-D4, D21).
+ */
+async function grantRoles(
+  tx: DbTransaction,
+  userId: string,
+  roles: readonly StoredRole[],
+  grantedBy: string | null,
+): Promise<void> {
+  await insertRoles(tx, userId, roles, grantedBy);
+  if (roles.includes('coach')) await ensureCoachProfile(tx, userId);
+}
+
 /** The invite email: a fresh token (ending older ones) queued in the same transaction (M3-D12). */
 async function sendInvite(tx: DbTransaction, userId: string, email: string): Promise<void> {
   const token = await createUserToken(tx, userId, 'invite');
@@ -140,7 +155,7 @@ async function createInvitedUser(
   if (await emailInUse(tx, input.email)) throw emailTaken();
   const { userId } = await insertPersonAndUser(tx, input);
   const roles = inRoleOrder(input.roles);
-  await insertRoles(tx, userId, roles, actor?.userId ?? null);
+  await grantRoles(tx, userId, roles, actor?.userId ?? null);
   await sendInvite(tx, userId, input.email);
 
   const audit = { actor, entity: 'user', entityId: userId, ip: meta.ip };
@@ -436,7 +451,7 @@ export async function setUserRoles(
     }
 
     await deleteRoles(tx, user.id, revoked);
-    await insertRoles(tx, user.id, granted, actor.userId);
+    await grantRoles(tx, user.id, granted, actor.userId);
     const audit = { actor, entity: 'user', entityId: user.id, ip: meta.ip };
     for (const role of granted) {
       await recordAudit(tx, { ...audit, action: 'role.grant', after: { role } });

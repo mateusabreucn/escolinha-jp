@@ -1,7 +1,7 @@
 import type { StoredRole } from '@escolinha/shared';
 import { hashPassword } from '../../src/modules/auth/password.js';
 import type { Db } from '../../src/db/client.js';
-import { people, userRoles, users } from '../../src/db/schema/index.js';
+import { coaches, people, userRoles, users } from '../../src/db/schema/index.js';
 
 export interface TestUserInput {
   email: string;
@@ -19,7 +19,10 @@ export interface TestUser {
   fullName: string;
 }
 
-/** Inserts a person and their user (and stored roles) straight into the database. */
+/**
+ * Inserts a person and their user (and stored roles) straight into the database. A `coach` also
+ * gets their `coaches` row, as every real grant path does (M5-D4).
+ */
 export async function createTestUser(db: Db, input: TestUserInput): Promise<TestUser> {
   const fullName = input.fullName ?? 'Pessoa de Teste';
   const [person] = await db.insert(people).values({ fullName }).returning({ id: people.id });
@@ -37,5 +40,6 @@ export async function createTestUser(db: Db, input: TestUserInput): Promise<Test
   if (input.roles?.length) {
     await db.insert(userRoles).values(input.roles.map((role) => ({ userId: user.id, role })));
   }
+  if (input.roles?.includes('coach')) await db.insert(coaches).values({ userId: user.id });
   return { id: user.id, personId: person.id, email: input.email, fullName };
 }

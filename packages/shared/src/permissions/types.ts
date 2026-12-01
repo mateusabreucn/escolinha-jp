@@ -8,13 +8,22 @@ export type DerivedRole = (typeof DERIVED_ROLES)[number];
 
 /**
  * The person making a request, as the API loads it from the session. The panel builds the same
- * shape from `GET /auth/me`. Derived lists are empty until M4 adds athletes and guardians.
+ * shape from `GET /auth/me`.
  */
 export interface Actor {
   userId: string;
   personId: string;
   roles: StoredRole[];
-  derived: { athleteIds: string[]; guardianOfAthleteIds: string[] };
+  derived: {
+    athleteIds: string[];
+    guardianOfAthleteIds: string[];
+    /**
+     * The athletes a coach coaches today (M5-D1), loaded by the API per request for users with
+     * the `coach` role only. Never sent to the panel (`GET /auth/me` gives a count), so the panel
+     * leaves it out and the coach rules answer no there. Missing counts as empty.
+     */
+    coachedAthleteIds?: string[];
+  };
 }
 
 /** For policy files only. Services and screens ask `can()`, never the role list. */

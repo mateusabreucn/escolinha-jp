@@ -29,6 +29,8 @@ export function derivedUser(actingFor: ActingFor[]): CurrentUserWithContexts {
     },
     derivedRoles: actingFor.length > 0 ? ['guardian'] : [],
     actingFor,
+    coachId: null,
+    coachedAthleteCount: 0,
   };
 }
 
