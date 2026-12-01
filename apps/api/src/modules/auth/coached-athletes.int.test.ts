@@ -63,12 +63,20 @@ async function coachUser(fullName = 'Treinador'): Promise<TestUser & { coachId: 
   return { ...user, coachId: row.id };
 }
 
-async function athlete(fullName = 'Atleta'): Promise<{ id: string; personId: string }> {
+async function athlete(
+  fullName = 'Atleta',
+  status: 'active' | 'on_leave' | 'inactive' = 'active',
+): Promise<{ id: string; personId: string }> {
   const [person] = await db().insert(people).values({ fullName }).returning({ id: people.id });
   if (!person) throw new Error('person insert returned nothing');
   const [row] = await db()
     .insert(athletes)
-    .values({ personId: person.id, registrationNumber: 5000 + counter++, enrolledAt: '2026-02-01' })
+    .values({
+      personId: person.id,
+      registrationNumber: 5000 + counter++,
+      enrolledAt: '2026-02-01',
+      status,
+    })
     .returning({ id: athletes.id });
   if (!row) throw new Error('athlete insert returned nothing');
   return { id: row.id, personId: person.id };
@@ -229,6 +237,41 @@ describe('actor.derived.coachedAthleteIds (M5-D1)', () => {
       roles: ['management'],
     });
     expect(await coachedIdsOf(manager)).toEqual([]);
+  });
+
+  it('leaves out the athletes of a deactivated group, and counts them again once reactivated', async () => {
+    const coach = await coachUser();
+    const groupId = await group([{ coachId: coach.coachId }]);
+    const a = await athlete();
+    await member(groupId, a.id);
+
+    await db().update(groups).set({ active: false }).where(eq(groups.id, groupId));
+    expect(await coachedIdsOf(coach)).toEqual([]);
+
+    await db().update(groups).set({ active: true }).where(eq(groups.id, groupId));
+    expect(await coachedIdsOf(coach)).toEqual([a.id]);
+  });
+
+  it('never counts an inactive athlete, through a group or an individual assignment', async () => {
+    const coach = await coachUser();
+    const groupId = await group([{ coachId: coach.coachId }]);
+    const inGroup = await athlete('Inativo no Grupo', 'inactive');
+    const individual = await athlete('Inativo Individual', 'inactive');
+    await member(groupId, inGroup.id);
+    await individualAssignment(coach.id, individual.id, TOMORROW);
+
+    expect(await coachedIdsOf(coach)).toEqual([]);
+  });
+
+  it('counts an athlete on leave, through a group and an individual assignment', async () => {
+    const coach = await coachUser();
+    const groupId = await group([{ coachId: coach.coachId }]);
+    const inGroup = await athlete('Afastado no Grupo', 'on_leave');
+    const individual = await athlete('Afastado Individual', 'on_leave');
+    await member(groupId, inGroup.id);
+    await individualAssignment(coach.id, individual.id, TOMORROW);
+
+    expect((await coachedIdsOf(coach))?.sort()).toEqual([inGroup.id, individual.id].sort());
   });
 
   it('keeps guardian links apart from coached athletes for a coach who is a guardian', async () => {
