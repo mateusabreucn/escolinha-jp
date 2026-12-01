@@ -6,6 +6,7 @@ import {
   eq,
   gte,
   ilike,
+  inArray,
   isNull,
   lte,
   ne,
@@ -62,8 +63,11 @@ function containsPattern(text: string): string {
 // The largest registration number a search compares: beyond it the text cannot be one (int4).
 const MAX_REGISTRATION_DIGITS = 9;
 
-function searchCondition(search: string): SQL | undefined {
-  const matches: (SQL | undefined)[] = [ilike(people.fullName, containsPattern(search))];
+function searchCondition(search: string, nameOnly: boolean): SQL | undefined {
+  const byName = ilike(people.fullName, containsPattern(search));
+  // A coach and the picker search by name only: a CPF or registration number never matches.
+  if (nameOnly) return byName;
+  const matches: (SQL | undefined)[] = [byName];
   // A CPF typed with punctuation: only digits and separators, at least one digit.
   const digits = search.replace(/\D/g, '');
   if (digits !== '' && /^[\d\s.-]+$/.test(search)) {
@@ -79,7 +83,13 @@ function searchCondition(search: string): SQL | undefined {
 
 export interface AthleteListFilter {
   search?: string | undefined;
+  /** Match the search against the name only (coach list, picker). */
+  searchNameOnly?: boolean;
   status?: AthleteStatus | undefined;
+  /** Only these statuses (the picker: active and on leave). */
+  statuses?: readonly AthleteStatus[] | undefined;
+  /** Only these athletes (a coach's coached athletes); an empty list matches nothing. */
+  athleteIds?: readonly string[] | undefined;
   technicalLevelId?: string | undefined;
   /** A current modality, or a parent modality through its children. */
   modalityId?: string | undefined;
@@ -97,6 +107,7 @@ export interface AthleteSummaryRow {
   fullName: string;
   birthDate: string | null;
   status: AthleteStatus;
+  hasPhoto: boolean;
   technicalLevel: { id: string; name: string } | null;
 }
 
@@ -106,8 +117,16 @@ export async function listAthletes(
 ): Promise<{ rows: AthleteSummaryRow[]; total: number }> {
   const conditions: (SQL | undefined)[] = [isNull(people.deletedAt)];
   if (filter.matchNothing) conditions.push(sql`false`);
-  if (filter.search) conditions.push(searchCondition(filter.search));
+  if (filter.search) {
+    conditions.push(searchCondition(filter.search, filter.searchNameOnly === true));
+  }
   if (filter.status) conditions.push(eq(athletes.status, filter.status));
+  if (filter.statuses) conditions.push(inArray(athletes.status, [...filter.statuses]));
+  if (filter.athleteIds) {
+    conditions.push(
+      filter.athleteIds.length === 0 ? sql`false` : inArray(athletes.id, [...filter.athleteIds]),
+    );
+  }
   if (filter.technicalLevelId) {
     conditions.push(eq(athletes.technicalLevelId, filter.technicalLevelId));
   }
@@ -140,6 +159,7 @@ export async function listAthletes(
       fullName: people.fullName,
       birthDate: people.birthDate,
       status: athletes.status,
+      hasPhoto: sql<boolean>`${people.photoFileId} is not null`,
       levelId: technicalLevels.id,
       levelName: technicalLevels.name,
     })
@@ -216,6 +236,33 @@ export interface CurrentModality {
   name: string;
   parentId: string | null;
   startedAt: string;
+}
+
+/** The open modality rows of several athletes, by name, keyed by athlete id. */
+export async function currentModalitiesOf(
+  db: DbExecutor,
+  athleteIds: readonly string[],
+): Promise<Map<string, CurrentModality[]>> {
+  const byAthlete = new Map<string, CurrentModality[]>();
+  if (athleteIds.length === 0) return byAthlete;
+  const rows = await db
+    .select({
+      athleteId: athleteModalities.athleteId,
+      id: modalities.id,
+      name: modalities.name,
+      parentId: modalities.parentId,
+      startedAt: athleteModalities.startedAt,
+    })
+    .from(athleteModalities)
+    .innerJoin(modalities, eq(modalities.id, athleteModalities.modalityId))
+    .where(
+      and(inArray(athleteModalities.athleteId, [...athleteIds]), isNull(athleteModalities.endedAt)),
+    )
+    .orderBy(asc(modalities.name));
+  for (const { athleteId, ...modality } of rows) {
+    byAthlete.set(athleteId, [...(byAthlete.get(athleteId) ?? []), modality]);
+  }
+  return byAthlete;
 }
 
 /** The athlete's open modality rows, by name. */

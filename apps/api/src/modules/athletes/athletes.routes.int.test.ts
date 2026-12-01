@@ -328,11 +328,9 @@ describe('GET /athletes', () => {
     expect(response.statusCode).toBe(401);
   });
 
-  it.each([
-    ['a coach', ['coach'] as StoredRole[]],
-    ['a user with no role', [] as StoredRole[]],
-  ])('answers 403 to %s', async (_label, roles) => {
-    const response = await list('', await caller(roles));
+  // A coach gets their coached athletes only (M5-D1): athletes.coach.int.test.ts.
+  it('answers 403 to a user with no role', async () => {
+    const response = await list('', await caller([]));
     expect(response.statusCode).toBe(403);
     expect(response.json<unknown>()).toEqual({
       error: { code: 'forbidden', message: 'Você não tem permissão para isso.' },
@@ -511,6 +509,7 @@ describe('GET /athletes/:id', () => {
   });
 
   const expectedProfile = () => ({
+    view: 'full',
     id: athlete.id,
     registrationNumber: athlete.registrationNumber,
     status: 'active',
