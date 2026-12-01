@@ -14,6 +14,8 @@ import { ReviewQueuePage } from '@/features/documents/review-queue-page';
 import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-page';
 import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
 import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
+import { GroupDetailPage } from '@/features/groups/group-detail-page';
+import { GroupsPage } from '@/features/groups/groups-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -67,6 +69,8 @@ export const routes: RouteObject[] = [
       { path: '/inscricoes/:id', element: <EnrollmentDetailPage /> },
       { path: '/atletas', element: <AthletesPage /> },
       { path: '/atletas/:id', element: <AthleteProfilePage /> },
+      { path: '/grupos', element: <GroupsPage /> },
+      { path: '/grupos/:id', element: <GroupDetailPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
       { path: '/minha-area/:athleteId', element: <MyAreaPage /> },

@@ -7,8 +7,10 @@ import {
   ScrollText,
   Settings,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
+import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 
 export interface NavItem {
   label: string;
@@ -31,6 +33,12 @@ export const navItems: NavItem[] = [
     to: '/atletas',
     icon: Medal,
     visible: (actor) => can(actor, 'athletes.list'),
+  },
+  {
+    label: GROUPS_NAV_LABEL,
+    to: '/grupos',
+    icon: UsersRound,
+    visible: (actor) => can(actor, 'groups.list'),
   },
   {
     label: 'Documentos',
