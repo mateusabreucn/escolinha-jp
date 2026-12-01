@@ -22,6 +22,13 @@
       "when": 1795872505872,
       "tag": "0002_m4_enrollment_and_athletes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796126806041,
+      "tag": "0003_m5_groups_and_trainings",
+      "breakpoints": true
     }
   ]
 }

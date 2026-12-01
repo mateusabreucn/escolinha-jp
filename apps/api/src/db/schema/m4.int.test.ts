@@ -172,6 +172,8 @@ describe('M4 schema', () => {
       'athlete_document',
       'athlete_photo',
       'site_image',
+      // Added by the M5 migration (M5-D15).
+      'training_pdf',
     ]);
   });
 
