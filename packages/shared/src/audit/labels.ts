@@ -33,6 +33,25 @@ const ACTION_LABELS: Record<string, string> = {
   'catalog.update': 'Item do catálogo atualizado',
   'catalog.deactivate': 'Item do catálogo desativado',
   'catalog.reactivate': 'Item do catálogo reativado',
+  // M5 (spec M5-D18, M5-D23)
+  'group.create': 'Turma criada',
+  'group.update': 'Turma atualizada',
+  'group.deactivate': 'Turma desativada',
+  'group.reactivate': 'Turma reativada',
+  'group.coach_add': 'Treinador(a) adicionado(a) à turma',
+  'group.coach_remove': 'Treinador(a) removido(a) da turma',
+  'group.member_add': 'Atleta adicionado à turma',
+  'group.member_remove': 'Atleta removido da turma',
+  'training.create': 'Treino criado',
+  'training.update': 'Treino atualizado',
+  'training.duplicate': 'Treino duplicado',
+  'training.delete': 'Treino excluído',
+  'assignment.create': 'Treino atribuído',
+  'assignment.update': 'Atribuição atualizada',
+  'assignment.delete': 'Atribuição excluída',
+  'assignment.exclude': 'Atleta excluído da atribuição',
+  'assignment.restore': 'Atleta restaurado na atribuição',
+  'feedback_comment.delete': 'Comentário apagado',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes in M3 and M4 (`entity` values in apps/api). */
