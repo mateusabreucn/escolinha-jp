@@ -1,6 +1,7 @@
 import { can, type Actor } from '@escolinha/shared';
 import {
   ClipboardList,
+  Dumbbell,
   FileCheck,
   House,
   Medal,
@@ -35,16 +36,23 @@ export const navItems: NavItem[] = [
     visible: (actor) => can(actor, 'athletes.list'),
   },
   {
-    label: GROUPS_NAV_LABEL,
-    to: '/grupos',
-    icon: UsersRound,
-    visible: (actor) => can(actor, 'groups.list'),
-  },
-  {
     label: 'Documentos',
     to: '/documentos',
     icon: FileCheck,
     visible: (actor) => can(actor, 'documents.review'),
+  },
+  {
+    label: 'Treinos',
+    to: '/treinos',
+    icon: Dumbbell,
+    visible: (actor) => can(actor, 'trainings.list'),
+  },
+  // After "Treinos", so on a phone no item that was in the bottom bar moves behind "Mais".
+  {
+    label: GROUPS_NAV_LABEL,
+    to: '/grupos',
+    icon: UsersRound,
+    visible: (actor) => can(actor, 'groups.list'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

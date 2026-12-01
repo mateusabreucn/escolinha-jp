@@ -92,10 +92,10 @@ describe('LoginPage', () => {
 
   it('goes back to the page that was requested before login', async () => {
     mockLogin(Response.json(adminUser));
-    const { router } = renderRoutes('/entrar?voltar=%2Ftreinos');
+    const { router } = renderRoutes('/entrar?voltar=%2Frelatorios');
     await fillAndSubmit();
     await screen.findByRole('heading', { name: 'Página não encontrada' });
-    expect(router.state.location.pathname).toBe('/treinos');
+    expect(router.state.location.pathname).toBe('/relatorios');
   });
 
   it.each([
