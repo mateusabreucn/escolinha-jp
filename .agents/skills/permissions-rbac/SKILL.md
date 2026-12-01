@@ -12,14 +12,14 @@ Source: system spec §3.2–3.4 (`docs/superpowers/specs/2026-11-12-escolinha-jp
 | What                                                         | Path (`packages/shared/src/permissions/`) |
 | ------------------------------------------------------------ | ----------------------------------------- |
 | `StoredRole`, `DerivedRole`, `Actor`, `hasRole` (rules only) | `types.ts`                                |
+| Shared athlete rules; coach, group and assignment rules (M5) | `athlete-access.ts`, `coach-access.ts`    |
 | `definePolicy`                                               | `define-policy.ts`                        |
 | One module's rules                                           | `policies/<module>.ts`                    |
 | The list of policies, one export line per module (M3-D14)    | `registry.ts`                             |
 | `can()`, the `Action` type                                   | `can.ts`                                  |
 | Matrix tests, one row per role × action                      | `policies/<module>.test.ts`               |
 
-Import from `@escolinha/shared`: `can`, `definePolicy`, `Actor`, `StoredRole`, `DerivedRole`,
-`STORED_ROLES`. Don't build a second mechanism.
+Import `can`, `definePolicy`, `Actor` and the M5 `*Ref` types from `@escolinha/shared`.
 
 ## The one rule
 
@@ -48,8 +48,7 @@ Maria"); the server still checks every request against the athlete it targets.
 - Rules are a **matrix** (role × resource × action) plus **relationship rules**:
   - an athlete acts on themselves;
   - a guardian acts on athletes they are linked to;
-  - a coach acts on trainings, assignments and sessions they own or coach, and on athletes in
-    their groups;
+  - a coach acts on trainings they own, assignments they manage and athletes they coach (below);
   - management and admin act on everything in their scope.
 - **Each module owns its policy file**, `packages/shared/src/permissions/policies/<module>.ts`,
   registered by one export line in `registry.ts`. Never add a module's rules to another module's
@@ -63,37 +62,39 @@ Maria"); the server still checks every request against the athlete it targets.
 
 ## Worked example: own sessions
 
-The policy (`policies/sessions.ts`). The resource type is the second parameter; `can()` then
-requires it:
-
-```ts
-import { definePolicy } from '../define-policy.js';
-import type { Actor } from '../types.js';
-
-interface SessionOwner {
-  userId: string; // from the loaded session row, never from the URL
-}
-
-const isOwn = (actor: Actor, owner: SessionOwner) =>
-  typeof owner?.userId === 'string' && owner.userId !== '' && owner.userId === actor.userId;
-
-export const sessionsPolicy = definePolicy('sessions', { list: isOwn, revoke: isOwn });
-```
-
-Registered in `registry.ts` with one line (`export { sessionsPolicy } from
-'./policies/sessions.js';`). The service loads the session row first, then calls
-`can(actor, 'sessions.revoke', { userId: session.userId })`; denied or unknown answers 404.
-
-A rule with no resource (`users.list: isAdmin`) is called as `can(actor, 'users.list')`. In the
-panel the same call hides the "Usuários" menu item.
+`policies/sessions.ts` declares `isOwn = (actor, owner: { userId: string }) => ...` (non-empty
+and equal to `actor.userId`) for `list` and `revoke`; the resource type then makes `can()`
+require it. The service loads the session row, then calls
+`can(actor, 'sessions.revoke', { userId: session.userId })`; denied or unknown answers 404. A rule
+with no resource (`users.list: isAdmin`) is called as `can(actor, 'users.list')`; in the panel the
+same call hides the "Usuários" menu item.
 
 ## Derived roles: how `actor.derived` is filled
 
 The auth plugin loads them on **every request** (M4-D6) from `athletes.person_id` and
 `athlete_guardians.guardian_person_id`, active and inactive athletes alike. Nothing is cached and
 the API keeps no "current context": every athlete route checks the athlete id it is given.
-`GET /auth/me` adds `derivedRoles` and `actingFor` (`{ athleteId, fullName, relation }`, self
-first, then by name) for the context switcher. Rules read `actor.derived`, never those lists.
+`GET /auth/me` adds `derivedRoles` and `actingFor` (self first, then by name) for the context
+switcher, plus `coachId` and `coachedAthleteCount`. Rules read `actor.derived`, never those.
+
+## The coach rules (M5)
+
+- **Coached athletes (M5-D1).** `actor.derived.coachedAthleteIds`, loaded per request for users
+  holding `coach` only (one query, `findCoachedAthleteIds`): open memberships in groups the user
+  coaches (lead or assistant), plus athletes of individual assignments they created dated today
+  or later in Rio Verde. Never sent to the panel (`/auth/me` sends the count), so there coach
+  rules answer no. It opens `athletes.read`, `athleteHealth.read`, `guardians.read` and
+  `athleteWeek.read`, **read only**; socioeconomic, documents and history never.
+- **Every coach rule checks the stored role first** (`isCoach`). An ex-coach keeps the `coaches`
+  row and old `group_coaches` rows (M5-D4) and gets nothing from them.
+- **Coach rows are by user id.** Services load groups with `coaches: [{ userId, role }]` and
+  trainings with `ownerUserId` (`coaches.user_id`). Granting `coach` creates the `coaches` row in
+  the same transaction (`grantRoles` in `users.service.ts`, M5-D21).
+- **Assignment managers (M5-D8)**, `managesAssignment`: staff; for a group target the group's
+  current coaches; for an athlete target the coach who created it. Owning the training gives
+  nothing. They read answers and post in threads (`feedback.read`, `feedbackComments.*`).
+- `trainings.create`, `.duplicate` and `assignments.customize` need the `coach` role even for
+  admin and management: the training's owner must be a coach (M5-D5, D10).
 
 ## Worked example: a relationship rule (athletes)
 
@@ -118,19 +119,19 @@ const athlete = await athletesRepository.findById(tx, athleteId);
 if (!athlete || !can(actor, 'athletes.read', { athleteId: athlete.id })) throw notFound();
 ```
 
-Roles add up: a coach who is also a linked guardian has the guardian's rights on that child and
-nothing more. Coaches get no athlete access from their role in M4 (M4-D7); M5 adds a group rule.
+Roles add up: a coach who is also a linked guardian has the guardian's rights on that child, and
+only coach reads on the athletes they coach.
 
-Matrix tests use `permissions/testing/matrix-actors.ts`: one actor per role, including another
-athlete and a guardian of another athlete, each against `athlete-1`, expanded by
-`matrixRows({ 'athletes.read': STAFF_AND_FAMILY, ... })` into one row per role × action.
+Matrix tests use `permissions/testing/matrix-actors.ts` (one actor per role, family and coach
+variants, ex-coach) against `athlete-1`, and `testing/m5-resources.ts` for groups and
+assignments; `matrixRows({ 'athletes.read': STAFF_FAMILY_AND_COACH })` gives one row per role.
 
 ## The tier rule: one action per tier
 
 Health and socioeconomic data are **separate policies and actions** (`athleteHealth.*`,
 `athleteSocioeconomic.*`), each with its own route and response schema (M4-D15). `athletes.read`
 never implies a tier, and the profile response holds no tier field. Socioeconomic is **never**
-for coaches; health gains a coach rule for their groups in M5. A new tier gets its own policy.
+for coaches; health is read only for the athletes they coach. A new tier gets its own policy.
 
 ## Adding a module's policy
 
@@ -155,11 +156,11 @@ sends the stored value.
 
 ## Sensitive data tiers
 
-| Data                                          | Who sees                                                                                    | Who edits                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Socioeconomic                                 | The athlete, linked guardians, management, admin. **Never coaches.**                        | The athlete, linked guardians, management, admin                  |
-| Health (blood type, allergies, medical notes) | The athlete, linked guardians, coaches of the athlete's groups/trainings, management, admin | The athlete, linked guardians, management, admin                  |
-| Documents                                     | The athlete, linked guardians, management, admin                                            | Upload: athlete, guardians, management. Review: management, admin |
+| Data                                          | Who sees                                                                                | Who edits                                                         |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Socioeconomic                                 | The athlete, linked guardians, management, admin. **Never coaches.**                    | The athlete, linked guardians, management, admin                  |
+| Health (blood type, allergies, medical notes) | The athlete, linked guardians, coaches who coach the athlete (M5-D1), management, admin | The athlete, linked guardians, management, admin                  |
+| Documents                                     | The athlete, linked guardians, management, admin                                        | Upload: athlete, guardians, management. Review: management, admin |
 
 Enforce tiers twice: the service refuses the action, and the response schema for that audience
 doesn't contain the fields at all (see `api-route-and-contract`). A coach's athlete view uses a
@@ -187,8 +188,7 @@ The policy matrix itself has unit tests next to each policy
 
 ## In the panel
 
-- Hide what the user can't do with the same `can()`. Never rely on it for safety.
-- Handle 403 from the API with a pt-BR message; don't assume the hidden UI prevented the call.
+- Hide what the user can't do with the same `can()`; handle a 403 with a pt-BR message anyway.
 
 ## Checklist
 
