@@ -58,6 +58,46 @@ describe('audit labels', () => {
     expect(auditActionLabel('athlete.level_change')).toBe('Nível alterado');
   });
 
+  /** The audited actions of M5 (spec M5-D18 and M5-D23), copied here so a new action cannot be forgotten. */
+  const M5_ACTIONS = [
+    'group.create',
+    'group.update',
+    'group.deactivate',
+    'group.reactivate',
+    'group.coach_add',
+    'group.coach_remove',
+    'group.member_add',
+    'group.member_remove',
+    'training.create',
+    'training.update',
+    'training.duplicate',
+    'training.delete',
+    'assignment.create',
+    'assignment.update',
+    'assignment.delete',
+    'assignment.exclude',
+    'assignment.restore',
+    'feedback_comment.delete',
+  ];
+
+  it.each(M5_ACTIONS)('has a pt-BR label for the M5 action %s', (action) => {
+    expect(AUDIT_ACTIONS).toContain(action);
+    const label = auditActionLabel(action);
+    expect(label).not.toBe(action);
+    expect(label).not.toMatch(/[._]/);
+  });
+
+  it('calls a group "grupo", never "turma"', () => {
+    const groupActions = M5_ACTIONS.filter((action) => action.startsWith('group.'));
+    expect(groupActions).toHaveLength(8);
+    for (const action of groupActions) {
+      expect(auditActionLabel(action)).toMatch(/[Gg]rupo/);
+      expect(auditActionLabel(action)).not.toMatch(/[Tt]urma/);
+    }
+    expect(auditActionLabel('group.create')).toBe('Grupo criado');
+    expect(auditActionLabel('group.member_add')).toBe('Atleta adicionado ao grupo');
+  });
+
   it('lists each action once', () => {
     expect(new Set(AUDIT_ACTIONS).size).toBe(AUDIT_ACTIONS.length);
   });
