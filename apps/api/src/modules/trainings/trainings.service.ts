@@ -1,0 +1,492 @@
+import { Readable } from 'node:stream';
+import {
+  can,
+  type Actor,
+  type ResultMeasurement,
+  type TrainingContent,
+  type TrainingReadRef,
+} from '@escolinha/shared';
+import type { z } from 'zod';
+import type { Db } from '../../db/client.js';
+import { forbidden, HttpError, notFound, rateLimited } from '../../http/errors.js';
+import { recordAudit } from '../audit/audit.service.js';
+import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
+import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
+import type { FilesApi } from '../files/files.plugin.js';
+import {
+  coachIdOfUser,
+  contentOf,
+  deleteTraining as deleteTrainingRows,
+  findTraining,
+  hasAssignments,
+  hasFeedback,
+  insertContent,
+  insertTraining,
+  isForeignKeyViolation,
+  listTrainings as listTrainingRecords,
+  lockTraining,
+  replaceContent,
+  updateTraining as updateTrainingRow,
+  type ContentInput,
+  type ItemRow,
+  type TrainingRecord,
+  type TrainingRow,
+} from './trainings.repository.js';
+import type {
+  createTrainingBodySchema,
+  trainingListQuerySchema,
+  trainingListSchema,
+  trainingSchema,
+  updateTrainingBodySchema,
+} from './trainings.schemas.js';
+import type { PdfUpload } from './trainings.upload.js';
+
+export interface TrainingsDeps {
+  db: Db;
+  files: Pick<FilesApi, 'storeUpload'>;
+  /** Caps the PDFs read into memory at once (MAX_CONCURRENT_PDF_UPLOADS). */
+  pdfSlots: SubmissionSlots;
+}
+
+/** What a route passes about the request: the client IP for the audit entry. */
+export interface RequestMeta {
+  ip: string | null;
+}
+
+type TrainingView = z.input<typeof trainingSchema>;
+
+const ENTITY = 'training';
+/** Appended to a duplicate's title (M5-D11). */
+const COPY_SUFFIX = ' (cópia)';
+
+const trainingNotFound = () => notFound('training_not_found', 'Treino não encontrado.');
+const pdfNotFound = () => notFound('pdf_not_found', 'Este treino não tem PDF.');
+const coachRoleRequired = () =>
+  forbidden('coach_role_required', 'Só quem tem o papel de treinador(a) cria treinos.');
+const trainingHasFeedback = () =>
+  new HttpError(
+    409,
+    'training_has_feedback',
+    'Este treino já tem respostas de atletas e o conteúdo não pode mais ser alterado. Duplique o treino para editar.',
+  );
+const trainingInUse = () =>
+  new HttpError(
+    409,
+    'training_in_use',
+    'Este treino já foi atribuído e não pode ser excluído. Exclua as atribuições antes.',
+  );
+
+// Access
+
+/**
+ * The resource `trainings.read` decides on. `reachedAthleteIds` stays empty until DEV-159 (M5-8)
+ * brings the reach function (M5-D9): until then staff and coaches read every training and
+ * athletes and guardians none. DEV-159 fills it with the athletes the actor acts for that an
+ * assignment of this training reaches.
+ */
+function readRef(record: TrainingRecord): TrainingReadRef {
+  return { trainingId: record.row.id, ownerUserId: record.ownerUserId, reachedAthleteIds: [] };
+}
+
+/** Loads the training; 404 when it does not exist or the actor may not read it. */
+async function readableTraining(db: DbExecutor, actor: Actor, id: string): Promise<TrainingRecord> {
+  const record = await findTraining(db, id);
+  if (!record || !can(actor, 'trainings.read', readRef(record))) throw trainingNotFound();
+  return record;
+}
+
+type WriteAction = 'trainings.update' | 'trainings.delete';
+
+/** Readable (else 404) and changeable by the actor (else 403). */
+async function writableTraining(
+  db: DbExecutor,
+  actor: Actor,
+  id: string,
+  action: WriteAction,
+): Promise<TrainingRecord> {
+  const record = await readableTraining(db, actor, id);
+  if (!can(actor, action, readRef(record))) throw forbidden();
+  return record;
+}
+
+/**
+ * Locks the training row, then loads and checks it, inside `tx`: what is checked is what the
+ * write changes, and no assignment or feedback slips in between the check and the write.
+ */
+async function lockedTraining(
+  tx: DbTransaction,
+  actor: Actor,
+  id: string,
+  action: WriteAction,
+): Promise<TrainingRecord> {
+  if (!(await lockTraining(tx, id))) throw trainingNotFound();
+  return writableTraining(tx, actor, id, action);
+}
+
+/** The content is locked once anyone answered an assignment of the training (M5-D6). */
+async function ensureUnlocked(db: DbExecutor, trainingId: string): Promise<void> {
+  if (await hasFeedback(db, trainingId)) throw trainingHasFeedback();
+}
+
+// Views
+
+async function viewOf(db: DbExecutor, id: string): Promise<TrainingView> {
+  const record = await findTraining(db, id);
+  if (!record) throw trainingNotFound();
+  const [blocks, locked] = await Promise.all([contentOf(db, id), hasFeedback(db, id)]);
+  const { row } = record;
+  return {
+    id: row.id,
+    title: row.title,
+    goal: row.goal,
+    notes: row.notes,
+    mode: row.mode,
+    owner: { userId: record.ownerUserId, name: record.ownerName },
+    sourceTrainingId: row.sourceTrainingId,
+    inUse: record.inUse,
+    locked,
+    pdf: record.pdf,
+    blocks: blocks.map((block) => ({
+      id: block.id,
+      kind: block.kind,
+      position: block.position,
+      items: block.items.map((item) => ({
+        id: item.id,
+        ...itemFields(item),
+        resultMeasurement: resultMeasurementOf(item.resultMeasurement),
+      })),
+    })),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** An item's content, without its ids: what a view shows and a duplicate copies. */
+function itemFields(item: ItemRow): Omit<ItemRow, 'id' | 'blockId'> {
+  return {
+    position: item.position,
+    exercise: item.exercise,
+    sets: item.sets,
+    reps: item.reps,
+    distance: item.distance,
+    target: item.target,
+    rest: item.rest,
+    notes: item.notes,
+    recordsResult: item.recordsResult,
+    resultMeasurement: item.resultMeasurement,
+  };
+}
+
+/** The column's enum also holds `points`, which its CHECK keeps out of training items (M5-D7). */
+function resultMeasurementOf(value: ItemRow['resultMeasurement']): ResultMeasurement | null {
+  if (value === 'points') throw new Error('a training item cannot measure points');
+  return value;
+}
+
+/** The shared content schema's output as rows to insert. */
+function contentInput(content: TrainingContent): ContentInput {
+  return {
+    blocks: content.blocks.map((block) => ({
+      kind: block.kind,
+      position: block.position,
+      items: block.items.map((item) => ({
+        position: item.position,
+        exercise: item.exercise,
+        sets: item.sets ?? null,
+        reps: item.reps ?? null,
+        distance: item.distance ?? null,
+        target: item.target ?? null,
+        rest: item.rest ?? null,
+        notes: item.notes ?? null,
+        recordsResult: item.recordsResult,
+        resultMeasurement: item.resultMeasurement ?? null,
+      })),
+    })),
+  };
+}
+
+/** How much content there is: the audit records the shape of a replace, not every exercise. */
+function contentSummary(mode: TrainingRow['mode'], content: ContentInput) {
+  return {
+    mode,
+    blockCount: content.blocks.length,
+    itemCount: content.blocks.reduce((sum, block) => sum + block.items.length, 0),
+  };
+}
+
+const fieldsOf = (row: Pick<TrainingRow, 'title' | 'goal' | 'notes'>) => ({
+  title: row.title,
+  goal: row.goal,
+  notes: row.notes,
+});
+
+// Reading
+
+export async function listTrainings(
+  deps: TrainingsDeps,
+  actor: Actor,
+  query: z.output<typeof trainingListQuerySchema>,
+): Promise<z.input<typeof trainingListSchema>> {
+  if (!can(actor, 'trainings.list')) throw forbidden();
+  let coachId: string | undefined;
+  if (query.mine === 'true') {
+    const mine = await coachIdOfUser(deps.db, actor.userId);
+    // Staff who do not coach own no trainings.
+    if (mine === null) return [];
+    coachId = mine;
+  }
+  const records = await listTrainingRecords(deps.db, {
+    search: query.search === '' ? undefined : query.search,
+    coachId,
+  });
+  return records.map((record) => ({
+    id: record.row.id,
+    title: record.row.title,
+    goal: record.row.goal,
+    mode: record.row.mode,
+    owner: { userId: record.ownerUserId, name: record.ownerName },
+    inUse: record.inUse,
+    hasPdf: record.pdf !== null,
+    updatedAt: record.row.updatedAt.toISOString(),
+  }));
+}
+
+export async function getTraining(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+): Promise<TrainingView> {
+  await readableTraining(deps.db, actor, id);
+  return viewOf(deps.db, id);
+}
+
+/**
+ * `GET /trainings/:id/pdf`: the PDF's file id, for whoever reads the training (M5-D5, D15); 404
+ * to anyone else, and 404 `pdf_not_found` when there is none. The route streams it.
+ */
+export async function trainingPdfFileId(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+): Promise<string> {
+  const { row } = await readableTraining(deps.db, actor, id);
+  if (row.pdfFileId === null) throw pdfNotFound();
+  return row.pdfFileId;
+}
+
+// Writing
+
+/** The coach role is checked by `can()`; the profile row comes with the role (M5-D4, D21). */
+async function ownerCoachId(db: DbExecutor, actor: Actor): Promise<string> {
+  const coachId = await coachIdOfUser(db, actor.userId);
+  if (coachId === null) throw coachRoleRequired();
+  return coachId;
+}
+
+export async function createTraining(
+  deps: TrainingsDeps,
+  actor: Actor,
+  body: z.output<typeof createTrainingBodySchema>,
+  meta: RequestMeta,
+): Promise<TrainingView> {
+  if (!can(actor, 'trainings.create')) throw coachRoleRequired();
+  const id = await deps.db.transaction(async (tx) => {
+    const coachId = await ownerCoachId(tx, actor);
+    const content = contentInput(body);
+    const row = await insertTraining(tx, {
+      coachId,
+      title: body.title,
+      goal: body.goal ?? null,
+      notes: body.notes ?? null,
+      mode: body.mode,
+    });
+    await insertContent(tx, row.id, content);
+    await recordAudit(tx, {
+      actor,
+      action: 'training.create',
+      entity: ENTITY,
+      entityId: row.id,
+      after: { ...fieldsOf(row), coachId, ...contentSummary(row.mode, content) },
+      ip: meta.ip,
+    });
+    return row.id;
+  });
+  return viewOf(deps.db, id);
+}
+
+/** Title, goal and notes: allowed after the first answer too (M5-D6). */
+export async function updateTraining(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+  body: z.output<typeof updateTrainingBodySchema>,
+  meta: RequestMeta,
+): Promise<TrainingView> {
+  await deps.db.transaction(async (tx) => {
+    const { row } = await lockedTraining(tx, actor, id, 'trainings.update');
+    const next = {
+      title: body.title ?? row.title,
+      goal: body.goal === undefined ? row.goal : body.goal,
+      notes: body.notes === undefined ? row.notes : body.notes,
+    };
+    await updateTrainingRow(tx, id, next);
+    await recordAudit(tx, {
+      actor,
+      action: 'training.update',
+      entity: ENTITY,
+      entityId: id,
+      before: fieldsOf(row),
+      after: next,
+      ip: meta.ip,
+    });
+  });
+  return viewOf(deps.db, id);
+}
+
+/**
+ * `PUT /trainings/:id/content`: a full replace of mode, blocks and items in one transaction
+ * (M5-D6). Under the training's row lock: the permission, then the lock rule, then delete and
+ * insert. A feedback committed between the check and the delete would still be refused by the
+ * results' foreign keys; that rollback answers the same 409.
+ */
+export async function putTrainingContent(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+  body: TrainingContent,
+  meta: RequestMeta,
+): Promise<TrainingView> {
+  try {
+    await deps.db.transaction(async (tx) => {
+      const { row } = await lockedTraining(tx, actor, id, 'trainings.update');
+      await ensureUnlocked(tx, id);
+      const before = await contentOf(tx, id);
+      const content = contentInput(body);
+      await replaceContent(tx, id, content);
+      await updateTrainingRow(tx, id, { mode: body.mode });
+      await recordAudit(tx, {
+        actor,
+        action: 'training.update',
+        entity: ENTITY,
+        entityId: id,
+        before: contentSummary(row.mode, { blocks: before }),
+        after: contentSummary(body.mode, content),
+        keyFields: ['mode'],
+        ip: meta.ip,
+      });
+    });
+  } catch (error) {
+    if (isForeignKeyViolation(error)) throw trainingHasFeedback();
+    throw error;
+  }
+  return viewOf(deps.db, id);
+}
+
+/**
+ * `PUT /trainings/:id/pdf` (M5-D15). The PDF is content: refused once answered (M5-D6). Checked
+ * before the body is read, then again under the row lock before anything is stored.
+ */
+export async function putTrainingPdf(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+  readPdf: () => Promise<PdfUpload>,
+  meta: RequestMeta,
+): Promise<TrainingView> {
+  await writableTraining(deps.db, actor, id, 'trainings.update');
+  await ensureUnlocked(deps.db, id);
+  // Taken after the checks (a 429 never stands in for a 404) and freed whatever happens next.
+  if (!deps.pdfSlots.tryAcquire()) throw rateLimited();
+  try {
+    // Read before the transaction: a slow upload never holds a connection or a row lock.
+    const pdf = await readPdf();
+    await deps.db.transaction(async (tx) => {
+      const { row } = await lockedTraining(tx, actor, id, 'trainings.update');
+      await ensureUnlocked(tx, id);
+      const stored = await deps.files.storeUpload(
+        tx,
+        { file: Readable.from(pdf.bytes), filename: pdf.filename },
+        { kind: 'training_pdf', uploadedBy: actor.userId },
+      );
+      await updateTrainingRow(tx, id, { pdfFileId: stored.id });
+      await recordAudit(tx, {
+        actor,
+        action: 'training.update',
+        entity: ENTITY,
+        entityId: id,
+        before: { pdfFileId: row.pdfFileId },
+        after: { pdfFileId: stored.id },
+        ip: meta.ip,
+      });
+    });
+  } finally {
+    deps.pdfSlots.release();
+  }
+  return viewOf(deps.db, id);
+}
+
+/**
+ * `POST /trainings/:id/duplicate` (M5-D11): title with " (cópia)", goal, notes, mode, blocks,
+ * items and the same PDF file; never assignments or feedback. The acting coach owns the copy.
+ */
+export async function duplicateTraining(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+  meta: RequestMeta,
+): Promise<TrainingView> {
+  const copyId = await deps.db.transaction(async (tx) => {
+    const source = await readableTraining(tx, actor, id);
+    if (!can(actor, 'trainings.duplicate', readRef(source))) throw coachRoleRequired();
+    const coachId = await ownerCoachId(tx, actor);
+    const blocks = await contentOf(tx, id);
+    const copy = await insertTraining(tx, {
+      coachId,
+      title: `${source.row.title}${COPY_SUFFIX}`,
+      goal: source.row.goal,
+      notes: source.row.notes,
+      mode: source.row.mode,
+      pdfFileId: source.row.pdfFileId,
+      sourceTrainingId: source.row.id,
+    });
+    await insertContent(tx, copy.id, {
+      blocks: blocks.map((block) => ({
+        kind: block.kind,
+        position: block.position,
+        items: block.items.map(itemFields),
+      })),
+    });
+    await recordAudit(tx, {
+      actor,
+      action: 'training.duplicate',
+      entity: ENTITY,
+      entityId: copy.id,
+      after: { sourceTrainingId: source.row.id, title: copy.title, coachId },
+      ip: meta.ip,
+    });
+    return copy.id;
+  });
+  return viewOf(deps.db, copyId);
+}
+
+/** `DELETE /trainings/:id`: only with no assignments, else 409 `training_in_use` (M5-D19). */
+export async function deleteTraining(
+  deps: TrainingsDeps,
+  actor: Actor,
+  id: string,
+  meta: RequestMeta,
+): Promise<void> {
+  await deps.db.transaction(async (tx) => {
+    const { row } = await lockedTraining(tx, actor, id, 'trainings.delete');
+    if (await hasAssignments(tx, id)) throw trainingInUse();
+    await deleteTrainingRows(tx, id);
+    await recordAudit(tx, {
+      actor,
+      action: 'training.delete',
+      entity: ENTITY,
+      entityId: id,
+      before: { ...fieldsOf(row), mode: row.mode, coachId: row.coachId },
+      ip: meta.ip,
+    });
+  });
+}

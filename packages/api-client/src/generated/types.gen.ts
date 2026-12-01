@@ -1384,6 +1384,120 @@ export type ReviewQueueItemInput = {
     version: number;
 };
 
+export type Training = {
+    blocks: Array<TrainingBlock>;
+    createdAt: string;
+    goal: string | null;
+    id: string;
+    inUse: boolean;
+    locked: boolean;
+    mode: 'prescribed' | 'pdf';
+    notes: string | null;
+    owner: {
+        name: string;
+        userId: string;
+    };
+    pdf: {
+        name: string;
+        sizeBytes: number;
+    } | null;
+    sourceTrainingId: string | null;
+    title: string;
+    updatedAt: string;
+};
+
+export type TrainingBlock = {
+    id: string;
+    items: Array<TrainingItem>;
+    kind: 'warmup' | 'drills' | 'main' | 'cooldown';
+    position: number;
+};
+
+export type TrainingBlockInput = {
+    id: string;
+    items: Array<TrainingItemInput>;
+    kind: 'warmup' | 'drills' | 'main' | 'cooldown';
+    position: number;
+};
+
+export type TrainingInput = {
+    blocks: Array<TrainingBlockInput>;
+    createdAt: string;
+    goal: string | null;
+    id: string;
+    inUse: boolean;
+    locked: boolean;
+    mode: 'prescribed' | 'pdf';
+    notes: string | null;
+    owner: {
+        name: string;
+        userId: string;
+    };
+    pdf: {
+        name: string;
+        sizeBytes: number;
+    } | null;
+    sourceTrainingId: string | null;
+    title: string;
+    updatedAt: string;
+};
+
+export type TrainingItem = {
+    distance: string | null;
+    exercise: string;
+    id: string;
+    notes: string | null;
+    position: number;
+    recordsResult: boolean;
+    reps: string | null;
+    rest: string | null;
+    resultMeasurement: 'time' | 'distance' | 'height';
+    sets: number | null;
+    target: string | null;
+};
+
+export type TrainingItemInput = {
+    distance: string | null;
+    exercise: string;
+    id: string;
+    notes: string | null;
+    position: number;
+    recordsResult: boolean;
+    reps: string | null;
+    rest: string | null;
+    resultMeasurement: 'time' | 'distance' | 'height';
+    sets: number | null;
+    target: string | null;
+};
+
+export type TrainingSummary = {
+    goal: string | null;
+    hasPdf: boolean;
+    id: string;
+    inUse: boolean;
+    mode: 'prescribed' | 'pdf';
+    owner: {
+        name: string;
+        userId: string;
+    };
+    title: string;
+    updatedAt: string;
+};
+
+export type TrainingSummaryInput = {
+    goal: string | null;
+    hasPdf: boolean;
+    id: string;
+    inUse: boolean;
+    mode: 'prescribed' | 'pdf';
+    owner: {
+        name: string;
+        userId: string;
+    };
+    title: string;
+    updatedAt: string;
+};
+
 export type UserList = {
     page: number;
     pageSize: number;
@@ -5185,6 +5299,408 @@ export type PostApiPublicEnrollmentsResponses = {
 };
 
 export type PostApiPublicEnrollmentsResponse = PostApiPublicEnrollmentsResponses[keyof PostApiPublicEnrollmentsResponses];
+
+export type GetApiTrainingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        mine?: 'true' | 'false';
+    };
+    url: '/api/trainings';
+};
+
+export type GetApiTrainingsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiTrainingsError = GetApiTrainingsErrors[keyof GetApiTrainingsErrors];
+
+export type GetApiTrainingsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<TrainingSummary>;
+};
+
+export type GetApiTrainingsResponse = GetApiTrainingsResponses[keyof GetApiTrainingsResponses];
+
+export type PostApiTrainingsData = {
+    body: {
+        blocks?: Array<{
+            items?: Array<{
+                distance?: string | null;
+                exercise: string;
+                notes?: string | null;
+                position: number;
+                recordsResult?: boolean;
+                reps?: string | null;
+                rest?: string | null;
+                resultMeasurement?: 'time' | 'distance' | 'height';
+                sets?: number | null;
+                target?: string | null;
+            }>;
+            kind: 'warmup' | 'drills' | 'main' | 'cooldown';
+            position: number;
+        }>;
+        goal?: string | null;
+        mode: 'prescribed' | 'pdf';
+        notes?: string | null;
+        title: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/trainings';
+};
+
+export type PostApiTrainingsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiTrainingsError = PostApiTrainingsErrors[keyof PostApiTrainingsErrors];
+
+export type PostApiTrainingsResponses = {
+    /**
+     * Default Response
+     */
+    201: Training;
+};
+
+export type PostApiTrainingsResponse = PostApiTrainingsResponses[keyof PostApiTrainingsResponses];
+
+export type DeleteApiTrainingsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}';
+};
+
+export type DeleteApiTrainingsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiTrainingsByIdError = DeleteApiTrainingsByIdErrors[keyof DeleteApiTrainingsByIdErrors];
+
+export type DeleteApiTrainingsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiTrainingsByIdResponse = DeleteApiTrainingsByIdResponses[keyof DeleteApiTrainingsByIdResponses];
+
+export type GetApiTrainingsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}';
+};
+
+export type GetApiTrainingsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiTrainingsByIdError = GetApiTrainingsByIdErrors[keyof GetApiTrainingsByIdErrors];
+
+export type GetApiTrainingsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Training;
+};
+
+export type GetApiTrainingsByIdResponse = GetApiTrainingsByIdResponses[keyof GetApiTrainingsByIdResponses];
+
+export type PatchApiTrainingsByIdData = {
+    body: {
+        goal?: string | null;
+        notes?: string | null;
+        title?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}';
+};
+
+export type PatchApiTrainingsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiTrainingsByIdError = PatchApiTrainingsByIdErrors[keyof PatchApiTrainingsByIdErrors];
+
+export type PatchApiTrainingsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Training;
+};
+
+export type PatchApiTrainingsByIdResponse = PatchApiTrainingsByIdResponses[keyof PatchApiTrainingsByIdResponses];
+
+export type PutApiTrainingsByIdContentData = {
+    body: {
+        blocks?: Array<{
+            items?: Array<{
+                distance?: string | null;
+                exercise: string;
+                notes?: string | null;
+                position: number;
+                recordsResult?: boolean;
+                reps?: string | null;
+                rest?: string | null;
+                resultMeasurement?: 'time' | 'distance' | 'height';
+                sets?: number | null;
+                target?: string | null;
+            }>;
+            kind: 'warmup' | 'drills' | 'main' | 'cooldown';
+            position: number;
+        }>;
+        mode: 'prescribed' | 'pdf';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/content';
+};
+
+export type PutApiTrainingsByIdContentErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiTrainingsByIdContentError = PutApiTrainingsByIdContentErrors[keyof PutApiTrainingsByIdContentErrors];
+
+export type PutApiTrainingsByIdContentResponses = {
+    /**
+     * Default Response
+     */
+    200: Training;
+};
+
+export type PutApiTrainingsByIdContentResponse = PutApiTrainingsByIdContentResponses[keyof PutApiTrainingsByIdContentResponses];
+
+export type PostApiTrainingsByIdDuplicateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/duplicate';
+};
+
+export type PostApiTrainingsByIdDuplicateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiTrainingsByIdDuplicateError = PostApiTrainingsByIdDuplicateErrors[keyof PostApiTrainingsByIdDuplicateErrors];
+
+export type PostApiTrainingsByIdDuplicateResponses = {
+    /**
+     * Default Response
+     */
+    201: Training;
+};
+
+export type PostApiTrainingsByIdDuplicateResponse = PostApiTrainingsByIdDuplicateResponses[keyof PostApiTrainingsByIdDuplicateResponses];
+
+export type GetApiTrainingsByIdPdfData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/pdf';
+};
+
+export type GetApiTrainingsByIdPdfErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiTrainingsByIdPdfError = GetApiTrainingsByIdPdfErrors[keyof GetApiTrainingsByIdPdfErrors];
+
+export type GetApiTrainingsByIdPdfResponses = {
+    /**
+     * The PDF, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiTrainingsByIdPdfResponse = GetApiTrainingsByIdPdfResponses[keyof GetApiTrainingsByIdPdfResponses];
+
+export type PutApiTrainingsByIdPdfData = {
+    body: {
+        /**
+         * A PDF of at most 10 MB; the type is read from the content
+         */
+        file: Blob | File;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/pdf';
+};
+
+export type PutApiTrainingsByIdPdfErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    413: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PutApiTrainingsByIdPdfError = PutApiTrainingsByIdPdfErrors[keyof PutApiTrainingsByIdPdfErrors];
+
+export type PutApiTrainingsByIdPdfResponses = {
+    /**
+     * Default Response
+     */
+    200: Training;
+};
+
+export type PutApiTrainingsByIdPdfResponse = PutApiTrainingsByIdPdfResponses[keyof PutApiTrainingsByIdPdfResponses];
 
 export type GetApiUsersData = {
     body?: never;

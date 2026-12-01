@@ -25,6 +25,7 @@ import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
 import { filesPlugin } from './modules/files/files.plugin.js';
 import { groupsRoutes } from './modules/groups/groups.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { trainingsRoutes } from './modules/trainings/trainings.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 
 /**
@@ -143,5 +144,6 @@ export async function buildApp({
   await app.register(athletesRoutes, { prefix: '/api', db, now });
   await app.register(documentsRoutes, { prefix: '/api', db, now });
   await app.register(groupsRoutes, { prefix: '/api', db, now });
+  await app.register(trainingsRoutes, { prefix: '/api', db });
   return app;
 }

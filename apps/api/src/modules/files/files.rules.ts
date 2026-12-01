@@ -22,8 +22,14 @@ const PHOTO: KindRule = {
   allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
 };
 
+/** A training written as a PDF (M5-D15): PDF only, by content. */
+const TRAINING_PDF: KindRule = {
+  maxBytes: 10 * MB,
+  allowedTypes: ['application/pdf'],
+};
+
 /** The largest limit of any kind: the multipart parser's own cap sits just above it. */
-export const MAX_UPLOAD_BYTES = Math.max(DOCUMENT.maxBytes, PHOTO.maxBytes);
+export const MAX_UPLOAD_BYTES = Math.max(DOCUMENT.maxBytes, PHOTO.maxBytes, TRAINING_PDF.maxBytes);
 
 /** Size limit and type allowlist per kind (M4-D5). */
 export function ruleFor(kind: FileKind): KindRule {
@@ -37,8 +43,7 @@ export function ruleFor(kind: FileKind): KindRule {
       // Site images go to the public bucket (M9); their rules are decided there.
       throw new Error('storeUpload has no rule for site_image uploads yet');
     case 'training_pdf':
-      // The upload rule (PDF only, 10 MB, M5-D15) arrives with the trainings module.
-      throw new Error('storeUpload has no rule for training_pdf uploads yet');
+      return TRAINING_PDF;
   }
 }
 
@@ -60,7 +65,7 @@ export function isAllowedType(rule: KindRule, mime: string | undefined): mime is
   return mime !== undefined && (rule.allowedTypes as readonly string[]).includes(mime);
 }
 
-/** pt-BR, for the 400 `file_too_large` body. */
+/** pt-BR, for the `file_too_large` body. */
 export function tooLargeMessage(rule: KindRule): string {
   return `O arquivo passa do limite de ${rule.maxBytes / MB} MB.`;
 }

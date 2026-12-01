@@ -21,6 +21,13 @@ describe('ruleFor', () => {
     });
   });
 
+  it('allows only PDF up to 10 MB for a training PDF (M5-D15)', () => {
+    expect(ruleFor('training_pdf')).toEqual({
+      maxBytes: 10 * MB,
+      allowedTypes: ['application/pdf'],
+    });
+  });
+
   it('has no rule for site images yet', () => {
     expect(() => ruleFor('site_image')).toThrow(/site_image/);
   });
