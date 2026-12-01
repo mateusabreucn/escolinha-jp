@@ -2,11 +2,14 @@ import {
   athleteIdOf,
   isLinkedGuardian,
   isSelf,
+  isCoach,
   isStaff,
+  staffFamilyOrCoachOfAthlete,
   staffOnAthlete,
   staffOrFamilyOfAthlete,
   type AthleteRef,
 } from '../athlete-access.js';
+import type { Actor } from '../types.js';
 import { definePolicy, type Rule } from '../define-policy.js';
 
 /**
@@ -39,20 +42,25 @@ const mayGrantImageConsent: Rule<AthleteAgeRef> = (actor, resource) => {
  * data have their own policies (`athleteHealth`, `athleteSocioeconomic`, M4-D15).
  *
  * - `list`: the "Atletas" list, every athlete. Staff only.
- * - `read`, `update`, `updatePhoto`: staff, the athlete themself and linked guardians. `update`
- *   covers personal data except CPF and birth date, contact, address, school and sizes.
+ * - `pick`: the slim athlete picker (name, category, level, modalities) used to add anyone to a
+ *   group (M5-D2). Staff and coaches; it spans every athlete, so it takes none.
+ * - `read`: staff, the athlete themself, linked guardians, and a coach on an athlete they coach
+ *   (M5-D1; the coach's response leaves out CPF and RG).
+ * - `update`, `updatePhoto`: staff, the athlete themself and linked guardians. `update` covers
+ *   personal data except CPF and birth date, contact, address, school and sizes.
  * - `updateLocked`: CPF and birth date, once registered. Staff only.
  * - `updateContactEmail`: the contact email. Staff and the athlete themself (M4-D23).
  * - `grantImageConsent`: setting image consent to yes. Staff, linked guardians, and the athlete
  *   themself only when adult (M4-D23). Withdrawing consent only needs `update`.
  * - `manageSport`: level, modalities and status. Staff only.
- * - `readHistory`: level, modality and status history. Staff only.
+ * - `readHistory`: level, modality and status history. Staff only, never a coach (M5-D1).
  * - `invite`: send the athlete their own login invite (M4-D24; the service refuses a minor).
  *   Staff only.
  */
 export const athletesPolicy = definePolicy('athletes', {
   list: isStaff,
-  read: staffOrFamilyOfAthlete,
+  pick: (actor: Actor) => isStaff(actor) || isCoach(actor),
+  read: staffFamilyOrCoachOfAthlete,
   update: staffOrFamilyOfAthlete,
   updatePhoto: staffOrFamilyOfAthlete,
   updateLocked: staffOnAthlete,

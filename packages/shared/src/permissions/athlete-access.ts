@@ -17,6 +17,20 @@ export const athleteIdOf = (resource: AthleteRef | null | undefined): string | n
 export const isStaff = (actor: Actor): boolean =>
   hasRole(actor, 'admin') || hasRole(actor, 'management');
 
+/**
+ * Holds the stored `coach` role now. Every coach rule asks it first: an ex-coach keeps their
+ * `coaches` row and their place in old groups, but loses all coach access (M5-D4).
+ */
+export const isCoach = (actor: Actor): boolean => hasRole(actor, 'coach');
+
+/**
+ * A current coach who coaches this athlete (M5-D1): it is in `actor.derived.coachedAthleteIds`,
+ * which the API loads per request for coach users only. The panel gets no list (`GET /auth/me`
+ * sends a count), so there the rule answers no and the API stays the authority.
+ */
+export const coachesAthlete = (actor: Actor, athleteId: string): boolean =>
+  isCoach(actor) && (actor.derived.coachedAthleteIds ?? []).includes(athleteId);
+
 /** The athlete themself: the actor's person owns this athlete record. */
 export const isSelf = (actor: Actor, athleteId: string): boolean =>
   actor.derived.athleteIds.includes(athleteId);
@@ -34,10 +48,21 @@ export const staffOnAthlete: Rule<AthleteRef> = (actor, resource) =>
 
 /**
  * The relationship rule: staff on every athlete; the athlete themself and their linked guardians
- * on that athlete only. Coaches get nothing from their role in M4 (M4-D7).
+ * on that athlete only. Coaches get nothing from this rule: writes, socioeconomic data, documents
+ * and history stay family and staff only (M4-D7, M5-D1).
  */
 export const staffOrFamilyOfAthlete: Rule<AthleteRef> = (actor, resource) => {
   const athleteId = athleteIdOf(resource);
   if (athleteId === null) return false;
   return isStaff(actor) || isSelf(actor, athleteId) || isLinkedGuardian(actor, athleteId);
+};
+
+/**
+ * The read rule for the profile, health and guardians (M5-D1): staff and family as above, plus a
+ * current coach on an athlete they coach. Read only: no write action uses it.
+ */
+export const staffFamilyOrCoachOfAthlete: Rule<AthleteRef> = (actor, resource) => {
+  const athleteId = athleteIdOf(resource);
+  if (athleteId === null) return false;
+  return staffOrFamilyOfAthlete(actor, resource) || coachesAthlete(actor, athleteId);
 };
