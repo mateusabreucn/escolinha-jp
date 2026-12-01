@@ -9,3 +9,4 @@ onlyBuiltDependencies:
 
 overrides:
   'js-yaml@>=4.0.0 <4.3.2': '^4.3.2'
+  'cross-spawn@>=7.0.0 <7.1.0': '^7.1.0'
