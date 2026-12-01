@@ -121,6 +121,8 @@ describe('GET /api/auth/me with derived roles (M4-D6)', () => {
       derived: { athleteIds: [], guardianOfAthleteIds: [] },
       derivedRoles: [],
       actingFor: [],
+      coachId: null,
+      coachedAthleteCount: 0,
     });
   });
 

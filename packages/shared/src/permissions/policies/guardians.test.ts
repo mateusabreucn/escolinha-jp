@@ -4,7 +4,7 @@ import {
   MATRIX_ACTORS,
   matrixRows,
   STAFF,
-  STAFF_AND_FAMILY,
+  STAFF_FAMILY_AND_COACH,
   TARGET_ATHLETE,
 } from '../testing/matrix-actors.js';
 import type { Actor } from '../types.js';
@@ -14,7 +14,8 @@ const check = can as (actor: Actor, action: string, resource?: unknown) => boole
 describe('guardians policy', () => {
   it.each(
     matrixRows({
-      'guardians.read': STAFF_AND_FAMILY,
+      // M5-D1: names and phones, to reach a family at training time.
+      'guardians.read': STAFF_FAMILY_AND_COACH,
       'guardians.manage': STAFF,
       'guardians.invite': STAFF,
     }),
