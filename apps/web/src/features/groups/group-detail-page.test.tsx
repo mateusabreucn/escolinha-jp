@@ -1,0 +1,258 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import { renderRoutes } from '@/test/render-routes';
+import {
+  ana,
+  assisted,
+  athleteOnlyUser,
+  bia,
+  caioLead,
+  managementUser,
+  mockCatalogs,
+  mockGroupWrite,
+  mockSuggestions,
+  outsiderCoachUser,
+  retired,
+  sub14,
+} from './test-fixtures';
+import { openGroup, useFixedToday } from './test-helpers';
+
+useFixedToday();
+
+describe('/grupos/:id header and tabs', () => {
+  it('shows the group, its hints and the three tabs', async () => {
+    openGroup(managementUser, sub14, { today: [ana] });
+    expect(await screen.findByRole('heading', { name: 'Sub-14 manhã' })).toBeVisible();
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('link', { name: 'Grupos' })).toHaveAttribute('href', '/grupos');
+    expect(screen.getByText(/Categoria Sub-14/)).toBeVisible();
+    expect(screen.getByText(/Nível Iniciante/)).toBeVisible();
+    expect(screen.getByText(/Corridas/)).toBeVisible();
+    const tabs = screen.getByRole('tablist', { name: 'Seções do grupo' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Atletas', 'Treinadores', 'Sugestões']);
+    expect(within(tabs).getByRole('tab', { name: 'Atletas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('switches tabs', async () => {
+    openGroup(managementUser, sub14, { today: [ana] });
+    mockSuggestions('g-sub14', []);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('tab', { name: 'Treinadores' }));
+    expect(screen.getByRole('tab', { name: 'Treinadores' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await screen.findByRole('listitem', { name: 'Caio Treinador' })).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Sugestões' }));
+    expect(screen.getByRole('tab', { name: 'Sugestões' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('says so when the group does not exist', async () => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/groups/g-gone', () =>
+        HttpResponse.json(errorBody('group_not_found', 'Grupo não encontrado.'), { status: 404 }),
+      ),
+    );
+    renderRoutes('/grupos/g-gone');
+    expect(await screen.findByText('Grupo não encontrado.')).toBeVisible();
+  });
+
+  it('shows a loading state, then an error with a retry', async () => {
+    mockSession(managementUser);
+    let fail = true;
+    server.use(
+      http.get('*/api/groups/g-sub14', () =>
+        fail
+          ? HttpResponse.json(errorBody('internal_error', 'Erro interno.'), { status: 500 })
+          : HttpResponse.json(sub14),
+      ),
+      http.get('*/api/groups/g-sub14/members', () => HttpResponse.json({ members: [] })),
+    );
+    renderRoutes('/grupos/g-sub14');
+    expect(await screen.findByText('Não foi possível carregar o grupo.')).toBeVisible();
+    fail = false;
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByRole('heading', { name: 'Sub-14 manhã' })).toBeVisible();
+  });
+
+  it('tells someone without access that they cannot see the page', async () => {
+    mockSession(athleteOnlyUser);
+    renderRoutes('/grupos/g-sub14');
+    expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();
+  });
+});
+
+describe('what each person may do on a group', () => {
+  async function controls() {
+    await screen.findByRole('heading', { name: /Sub-14|Saltos|Turma antiga/ });
+    const has = (name: string) => screen.queryByRole('button', { name }) !== null;
+    // The roster has loaded once its list shows.
+    await screen.findByRole('list', { name: 'Atletas do grupo' });
+    return {
+      edit: has('Editar grupo'),
+      deactivate: has('Desativar grupo'),
+      reactivate: has('Reativar grupo'),
+      add: has('Adicionar atletas'),
+      remove: screen.queryAllByRole('button', { name: /^Remover / }).length > 0,
+    };
+  }
+
+  it('gives management every control', async () => {
+    openGroup(managementUser, sub14, { today: [ana] });
+    expect(await controls()).toEqual({
+      edit: true,
+      deactivate: true,
+      reactivate: false,
+      add: true,
+      remove: true,
+    });
+  });
+
+  it('gives the lead every control', async () => {
+    openGroup(coachUser, sub14, { today: [ana] });
+    expect(await controls()).toEqual({
+      edit: true,
+      deactivate: true,
+      reactivate: false,
+      add: true,
+      remove: true,
+    });
+  });
+
+  it('lets an assistant manage the group but not deactivate it', async () => {
+    openGroup(coachUser, assisted, { today: [ana] });
+    expect(await controls()).toEqual({
+      edit: true,
+      deactivate: false,
+      reactivate: false,
+      add: true,
+      remove: true,
+    });
+  });
+
+  it('keeps a coach who is not on the group read only', async () => {
+    openGroup(outsiderCoachUser, sub14, { today: [ana] });
+    expect(await controls()).toEqual({
+      edit: false,
+      deactivate: false,
+      reactivate: false,
+      add: false,
+      remove: false,
+    });
+    expect(screen.getByText('Ana Lima')).toBeVisible();
+  });
+
+  it('shows a deactivated group read only, with only "Reativar grupo"', async () => {
+    openGroup(coachUser, retired, { today: [ana] });
+    expect(await controls()).toEqual({
+      edit: false,
+      deactivate: false,
+      reactivate: true,
+      add: false,
+      remove: false,
+    });
+    expect(
+      screen.getByText('Este grupo está desativado. Reative para fazer alterações.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('tab', { name: 'Sugestões' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ana Lima')).toBeVisible();
+  });
+
+  it('offers nothing on a deactivated group to someone who is not its lead', async () => {
+    openGroup(
+      coachUser,
+      { ...retired, coaches: [bia, { ...caioLead, role: 'assistant' }] },
+      { today: [ana] },
+    );
+    expect(await controls()).toEqual({
+      edit: false,
+      deactivate: false,
+      reactivate: false,
+      add: false,
+      remove: false,
+    });
+  });
+});
+
+describe('deactivate and reactivate', () => {
+  it('asks before deactivating, then deactivates the group', async () => {
+    const { calls } = openGroup(adminUser, sub14, { today: [ana] });
+    const writes = mockGroupWrite('post', '/g-sub14/deactivate', {
+      status: 200,
+      body: { ...sub14, active: false },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Desativar grupo' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Desativar Sub-14 manhã?' });
+    expect(within(dialog).getByText(/Os atletas e o histórico continuam no grupo/)).toBeVisible();
+    expect(writes).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }));
+    await screen.findByText('Grupo desativado.');
+    expect(writes).toHaveLength(1);
+    expect(calls.members.length).toBeGreaterThan(0);
+  });
+
+  it('reactivates a deactivated group', async () => {
+    openGroup(managementUser, retired, { today: [ana] });
+    const writes = mockGroupWrite('post', '/g-retired/reactivate', {
+      status: 200,
+      body: { ...retired, active: true },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Reativar grupo' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Turma antiga?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Reativar' }));
+    await screen.findByText('Grupo reativado.');
+    expect(writes).toHaveLength(1);
+  });
+
+  it('shows the refusal in Portuguese', async () => {
+    openGroup(managementUser, sub14, { today: [] });
+    mockGroupWrite('post', '/g-sub14/deactivate', {
+      status: 403,
+      code: 'forbidden',
+      message: 'forbidden',
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Desativar grupo' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }));
+    expect(
+      await within(dialog).findByText('Você não tem permissão para fazer isto.'),
+    ).toBeVisible();
+  });
+});
+
+describe('edit group', () => {
+  it('opens the form filled in and sends the changed fields', async () => {
+    openGroup(managementUser, sub14, { today: [] });
+    mockCatalogs();
+    const writes = mockGroupWrite('patch', '/g-sub14', {
+      status: 200,
+      body: { ...sub14, name: 'Sub-14 tarde' },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Editar grupo' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar grupo' });
+    const name = within(dialog).getByLabelText('Nome do grupo');
+    expect(name).toHaveValue('Sub-14 manhã');
+    expect(within(dialog).getByRole('radio', { name: 'Azul JP' })).toBeChecked();
+    await user.clear(name);
+    await user.type(name, 'Sub-14 tarde');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await screen.findByRole('heading', { name: /Sub-14/ });
+    expect(writes[0]?.body).toMatchObject({ name: 'Sub-14 tarde', color: '#004fa6' });
+  });
+});

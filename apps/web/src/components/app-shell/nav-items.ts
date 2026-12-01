@@ -8,8 +8,10 @@ import {
   ScrollText,
   Settings,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
+import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 
 export interface NavItem {
   label: string;
@@ -44,6 +46,13 @@ export const navItems: NavItem[] = [
     to: '/treinos',
     icon: Dumbbell,
     visible: (actor) => can(actor, 'trainings.list'),
+  },
+  // After "Treinos", so on a phone no item that was in the bottom bar moves behind "Mais".
+  {
+    label: GROUPS_NAV_LABEL,
+    to: '/grupos',
+    icon: UsersRound,
+    visible: (actor) => can(actor, 'groups.list'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

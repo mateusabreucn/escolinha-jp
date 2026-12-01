@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(8);
+      expect(within(side!).getAllByRole('link')).toHaveLength(9);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
@@ -160,6 +160,32 @@ describe('AppShell', () => {
       const links = await screen.findAllByRole('link', { name: 'Inscrições' });
       expect(links).toHaveLength(2);
       expect(links[0]).toHaveAttribute('href', '/inscricoes');
+    });
+
+    it('shows "Grupos" to an admin, linking to /grupos', async () => {
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Grupos' });
+      expect(links[0]).toHaveAttribute('href', '/grupos');
+    });
+
+    it('shows "Grupos" to a coach, who does not see "Inscrições"', async () => {
+      mockSession(coachUser);
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Grupos' });
+      expect(links).toHaveLength(2);
+      for (const link of links) expect(link).toHaveAttribute('href', '/grupos');
+      expect(screen.queryByRole('link', { name: 'Inscrições' })).not.toBeInTheDocument();
+    });
+
+    it('hides "Grupos" from someone with no staff role', async () => {
+      mockSession({
+        ...coachUser,
+        roles: [],
+        derived: { athleteIds: ['athlete-1'], guardianOfAthleteIds: [] },
+      });
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Grupos' })).not.toBeInTheDocument();
     });
 
     it('hides "Inscrições" from a coach', async () => {
