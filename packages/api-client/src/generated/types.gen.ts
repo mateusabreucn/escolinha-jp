@@ -211,6 +211,7 @@ export type AthleteList = {
     page: number;
     pageSize: number;
     total: number;
+    view: 'full';
 };
 
 export type AthleteListInput = {
@@ -218,6 +219,59 @@ export type AthleteListInput = {
     page: number;
     pageSize: number;
     total: number;
+    view: 'full';
+};
+
+export type AthleteListResponse = AthleteList | CoachAthleteList;
+
+export type AthleteListResponseInput = AthleteListInput | CoachAthleteListInput;
+
+export type AthletePicker = {
+    athletes: Array<AthletePickerItem>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type AthletePickerInput = {
+    athletes: Array<AthletePickerItemInput>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+export type AthletePickerItem = {
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    id: string;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type AthletePickerItemInput = {
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    id: string;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
 };
 
 export type AthleteProfile = {
@@ -262,6 +316,7 @@ export type AthleteProfile = {
         id: string;
         name: string;
     } | null;
+    view: 'full';
 };
 
 export type AthleteProfileInput = {
@@ -306,7 +361,12 @@ export type AthleteProfileInput = {
         id: string;
         name: string;
     } | null;
+    view: 'full';
 };
+
+export type AthleteProfileResponse = AthleteProfile | CoachAthleteProfile;
+
+export type AthleteProfileResponseInput = AthleteProfileInput | CoachAthleteProfileInput;
 
 export type AthleteSocioeconomic = {
     familyIncomeRange: string | null;
@@ -509,6 +569,134 @@ export type CatalogTechnicalLevelInput = {
 export type Coach = {
     id: string;
     name: string;
+};
+
+export type CoachAthleteList = {
+    athletes: Array<CoachAthleteSummary>;
+    page: number;
+    pageSize: number;
+    total: number;
+    view: 'coach';
+};
+
+export type CoachAthleteListInput = {
+    athletes: Array<CoachAthleteSummaryInput>;
+    page: number;
+    pageSize: number;
+    total: number;
+    view: 'coach';
+};
+
+export type CoachAthleteProfile = {
+    birthDate: string | null;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    hasPhoto: boolean;
+    id: string;
+    modalities: Array<{
+        id: string;
+        name: string;
+        parentId: string | null;
+        startedAt: string;
+    }>;
+    phone: string | null;
+    sex: 'female' | 'male';
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+    view: 'coach';
+};
+
+export type CoachAthleteProfileInput = {
+    birthDate: string | null;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    hasPhoto: boolean;
+    id: string;
+    modalities: Array<{
+        id: string;
+        name: string;
+        parentId: string | null;
+        startedAt: string;
+    }>;
+    phone: string | null;
+    sex: 'female' | 'male';
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+    view: 'coach';
+};
+
+export type CoachAthleteSummary = {
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    hasPhoto: boolean;
+    id: string;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type CoachAthleteSummaryInput = {
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    hasPhoto: boolean;
+    id: string;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type CoachGuardian = {
+    fullName: string;
+    personId: string;
+    phone: string | null;
+    relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+};
+
+export type CoachGuardianInput = {
+    fullName: string;
+    personId: string;
+    phone: string | null;
+    relationship: 'mother' | 'father' | 'grandparent' | 'uncle_aunt' | 'sibling' | 'legal_guardian' | 'other';
+};
+
+export type CoachGuardianList = {
+    guardians: Array<CoachGuardian>;
+    view: 'coach';
+};
+
+export type CoachGuardianListInput = {
+    guardians: Array<CoachGuardianInput>;
+    view: 'coach';
 };
 
 export type CoachInput = {
@@ -1110,11 +1298,17 @@ export type GuardianLinkResultInput = {
 
 export type GuardianList = {
     guardians: Array<Guardian>;
+    view: 'full';
 };
 
 export type GuardianListInput = {
     guardians: Array<GuardianInput>;
+    view: 'full';
 };
+
+export type GuardianListResponse = GuardianList | CoachGuardianList;
+
+export type GuardianListResponseInput = GuardianListInput | CoachGuardianListInput;
 
 export type LoginInviteResult = {
     email: string;
@@ -1262,10 +1456,50 @@ export type GetApiAthletesResponses = {
     /**
      * Default Response
      */
-    200: AthleteList;
+    200: AthleteListResponse;
 };
 
 export type GetApiAthletesResponse = GetApiAthletesResponses[keyof GetApiAthletesResponses];
+
+export type GetApiAthletesPickerData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        modalityId?: string;
+        technicalLevelId?: string;
+        categoryId?: string;
+    };
+    url: '/api/athletes/picker';
+};
+
+export type GetApiAthletesPickerErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAthletesPickerError = GetApiAthletesPickerErrors[keyof GetApiAthletesPickerErrors];
+
+export type GetApiAthletesPickerResponses = {
+    /**
+     * Default Response
+     */
+    200: AthletePicker;
+};
+
+export type GetApiAthletesPickerResponse = GetApiAthletesPickerResponses[keyof GetApiAthletesPickerResponses];
 
 export type GetApiAthletesByIdData = {
     body?: never;
@@ -1301,7 +1535,7 @@ export type GetApiAthletesByIdResponses = {
     /**
      * Default Response
      */
-    200: AthleteProfile;
+    200: AthleteProfileResponse;
 };
 
 export type GetApiAthletesByIdResponse = GetApiAthletesByIdResponses[keyof GetApiAthletesByIdResponses];
@@ -1504,7 +1738,7 @@ export type GetApiAthletesByIdGuardiansResponses = {
     /**
      * Default Response
      */
-    200: GuardianList;
+    200: GuardianListResponse;
 };
 
 export type GetApiAthletesByIdGuardiansResponse = GetApiAthletesByIdGuardiansResponses[keyof GetApiAthletesByIdGuardiansResponses];
