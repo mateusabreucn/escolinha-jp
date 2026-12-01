@@ -1,4 +1,4 @@
-// Escolinha JP — Data model (v0.6 · 2026-11-28)
+// Escolinha JP — Data model (v0.7 · 2026-12-01)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
@@ -6,7 +6,19 @@
 // - Enum VALUES are English; the UI shows Portuguese labels.
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
-// - [PROVISIONAL] = agreed for now, expected to be revisited (groups, trainings, attendance).
+// - [PROVISIONAL] = agreed for now, expected to be revisited (attendance, events).
+//
+// Changes from v0.6 (M5 schema, one migration):
+// - M5 tables created: `coaches`, `groups`, `group_recommended_modalities`, `group_members`, `group_coaches`,
+//   `trainings`, `training_blocks`, `training_items`, `training_assignments`, `training_assignment_exclusions`,
+//   `training_feedbacks`, `training_item_results`. They leave [PROVISIONAL] (attendance and events still are).
+// - NEW enums `group_coach_role`, `training_mode`, `block_kind`, `mood`; `measurement` is reused. `file_kind` gains `training_pdf` (M5-D15).
+// - `training_items.result_measurement` (M5-D7): CHECK set exactly when `records_result`, one of time, distance, height.
+// - NEW `training_feedback_comments` (M5-D12) and the "seen" markers `training_views`, `feedback_comment_reads` (M5-D22).
+// - CHECKs: one target per assignment, `end_time > start_time`, `rpe` 1-10, `left_at > joined_at`, `pain_location` only with pain, comment body <= 2000.
+// - Unique: one open membership per (group, athlete) (partial); positions per training (blocks) and per block (items).
+// - Indexes: assignments by date, open memberships by athlete (partial), comments by feedback.
+// - The migration backfills `coaches` for every user who holds the `coach` role (M5-D4). No foreign key cascades.
 //
 // Changes from v0.5 (M4 schema, one migration):
 // - M4 tables created: `files`, `categories`, `technical_levels`, `modalities`, `disciplines`, `document_types`,
@@ -189,6 +201,7 @@ Enum file_kind {
   athlete_document
   athlete_photo
   site_image
+  training_pdf
 }
 Enum email_status {
   queued
@@ -499,13 +512,14 @@ Table enrollment_files {
   Note: 'Files uploaded with a public enrollment, before an athlete exists. THIS table authorises their download (management only), never files.kind. Limit of 6 per enrollment is enforced by the API. No cascades.'
 }
 
-// ─────────────────── GROUPS AND TRAININGS [PROVISIONAL] ───────────────────
+// ─────────────────── GROUPS AND TRAININGS (M5) ───────────────────
 
 Table coaches {
   id uuid [pk]
   user_id uuid [unique, not null, ref: - users.id]
   cref varchar
   bio text
+  Note: 'Created with the coach role and backfilled by the M5 migration. Kept when the role is removed (history).'
 }
 
 Table groups {
@@ -535,7 +549,7 @@ Table group_members {
   joined_at date [not null]
   left_at date [note: 'null = current member; history kept']
   added_by uuid [ref: >? users.id]
-  Note: 'At most one open membership per (group, athlete) (partial unique index where left_at is null).'
+  Note: 'At most one open membership per (group, athlete) (partial unique index where left_at is null). CHECK: left_at is null or left_at > joined_at. Partial index on (athlete_id) where left_at is null.'
 }
 
 Table group_coaches {
@@ -572,7 +586,10 @@ Table training_assignments {
   location_id uuid [ref: >? locations.id]
   created_by uuid [ref: >? users.id]
   created_at timestamptz [not null]
-  Note: 'CHECK: exactly one of group_id / athlete_id. One training can have many assignments (Group X Mon, Group C Wed).'
+  indexes {
+    date
+  }
+  Note: 'CHECK: exactly one of group_id / athlete_id. CHECK: end_time > start_time when both are set. One training can have many assignments (Group X Mon, Group C Wed).'
 }
 
 Table training_assignment_exclusions {
@@ -590,6 +607,9 @@ Table training_blocks {
   training_id uuid [ref: > trainings.id, not null]
   kind block_kind [not null]
   position int [not null]
+  indexes {
+    (training_id, position) [unique]
+  }
 }
 
 Table training_items {
@@ -604,6 +624,10 @@ Table training_items {
   rest varchar
   notes text
   records_result boolean [not null, default: false, note: 'athlete records each repetition']
+  result_measurement measurement [note: 'CHECK: set exactly when records_result is true, and one of time, distance, height (never points)']
+  indexes {
+    (block_id, position) [unique]
+  }
 }
 
 Table training_feedbacks {
@@ -614,7 +638,7 @@ Table training_feedbacks {
   rpe smallint [note: '1–10 (CHECK)']
   mood mood
   has_pain boolean
-  pain_location varchar
+  pain_location varchar [note: 'CHECK: only when has_pain is true']
   comment text
   submitted_by uuid [ref: >? users.id, note: 'athlete or guardian']
   created_at timestamptz [not null]
@@ -635,6 +659,40 @@ Table training_item_results {
   indexes {
     (feedback_id, item_id, set_number) [unique]
   }
+}
+
+Table training_feedback_comments {
+  id uuid [pk]
+  feedback_id uuid [ref: > training_feedbacks.id, not null]
+  author_user_id uuid [ref: > users.id, not null]
+  body text [not null, note: 'CHECK: at most 2000 characters']
+  created_at timestamptz [not null]
+  deleted_at timestamptz
+  deleted_by uuid [ref: >? users.id]
+  indexes {
+    (feedback_id, created_at)
+  }
+  Note: 'The thread under one answer. Comments are never edited; deleting is a soft delete (M5-D12, M5-D23).'
+}
+
+Table training_views {
+  user_id uuid [ref: > users.id]
+  assignment_id uuid [ref: > training_assignments.id]
+  seen_at timestamptz [not null]
+  indexes {
+    (user_id, assignment_id) [pk]
+  }
+  Note: 'Trainings the user has opened (badge on Treinos, M5-D22).'
+}
+
+Table feedback_comment_reads {
+  user_id uuid [ref: > users.id]
+  feedback_id uuid [ref: > training_feedbacks.id]
+  last_read_at timestamptz [not null]
+  indexes {
+    (user_id, feedback_id) [pk]
+  }
+  Note: 'How far the user has read the comment thread of one answer (unread badge, M5-D22).'
 }
 
 // ─────────────────── ATTENDANCE [PROVISIONAL] ───────────────────

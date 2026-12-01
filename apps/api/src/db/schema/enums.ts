@@ -43,4 +43,9 @@ export const fileKindEnum = pgEnum('file_kind', [
   'athlete_document',
   'athlete_photo',
   'site_image',
+  'training_pdf',
 ]);
+export const groupCoachRoleEnum = pgEnum('group_coach_role', ['lead', 'assistant']);
+export const trainingModeEnum = pgEnum('training_mode', ['prescribed', 'pdf']);
+export const blockKindEnum = pgEnum('block_kind', ['warmup', 'drills', 'main', 'cooldown']);
+export const moodEnum = pgEnum('mood', ['exhausted', 'ok', 'good', 'great']);

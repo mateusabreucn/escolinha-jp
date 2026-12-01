@@ -36,6 +36,9 @@ export function ruleFor(kind: FileKind): KindRule {
     case 'site_image':
       // Site images go to the public bucket (M9); their rules are decided there.
       throw new Error('storeUpload has no rule for site_image uploads yet');
+    case 'training_pdf':
+      // The upload rule (PDF only, 10 MB, M5-D15) arrives with the trainings module.
+      throw new Error('storeUpload has no rule for training_pdf uploads yet');
   }
 }
 

@@ -7,6 +7,7 @@ export * from './enrollments.js';
 export * from './enums.js';
 export * from './files.js';
 export * from './foundation-settings.js';
+export * from './groups-and-trainings.js';
 export * from './people.js';
 export * from './sequences.js';
 export * from './user-roles.js';
