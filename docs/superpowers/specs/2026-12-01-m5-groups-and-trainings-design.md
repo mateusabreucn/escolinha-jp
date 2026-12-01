@@ -48,8 +48,8 @@ feedback becomes a follow-up issue in M10.
 
 **Not in M5:** roll call and attendance (M6; an assignment becomes a session there); events and
 convocations (M7); per-exercise progress charts and personal records (M7, which owns marks and
-records; M5 stores the results they will read); push, WhatsApp or email notifications about new
-trainings or feedback; trainer–athlete chat (M5-D12); recurring assignments (M5-D8); coaches
+records; M5 stores the results they will read); email, push or WhatsApp notifications about new
+trainings or comments (M5-D22); the WhatsApp-like chat (refinement after delivery, M5-D12); recurring assignments (M5-D8); coaches
 reaching socioeconomic data or documents (never, system spec §3.3).
 
 **Anti-goals** (a failure even if it "works"):
@@ -64,6 +64,8 @@ reaching socioeconomic data or documents (never, system spec §3.3).
 - Editing a training silently changing what athletes already answered against (results pointing
   at items that no longer exist or mean something else).
 - Pain location and comments in logs, audit values or error messages.
+- A comment thread read or written by anyone outside the athlete, their guardians, the
+  assignment's managers and management.
 - Removing an athlete from a group erasing the history M6 needs (who was in the group on a date).
 
 ## 3. Decisions
@@ -89,15 +91,17 @@ Made for M5 (tech lead's calls, reviewable by Mateus; the ones marked ★ need h
 | M5-D9 | **Who an assignment reaches** (one function, used by every read and by feedback): a group assignment reaches each athlete with a group membership open on the assignment's date (`joined_at ≤ date` and (`left_at` empty or `left_at > date`)), minus the assignment's exclusions; an individual assignment reaches its athlete. Dates are calendar dates in Rio Verde (America/Sao_Paulo), as `isMinorOn`. Status: `active` and `on_leave` athletes are reached on any date (M6 marks an athlete on leave as excused or absent); `inactive` athletes are reached on dates up to today (history) and never on future dates. The picker (M5-D2) and "add member" offer `active` and `on_leave` athletes. |
 | M5-D10 | **Exclusions and customize.** The assignment's managers exclude any reached athlete with an optional reason, and restore them. "Customize for one athlete" runs in one transaction: duplicate the training (owner = the acting coach, `source_training_id` = the original), assign the copy to the athlete on the same date, time and location, and exclude the athlete from the group assignment with reason `customized`. Refused with 409 `athlete_not_reached` if the athlete is not reached, and 409 `assignment_has_feedback` if that athlete already answered the group assignment. A non-coach (management only) cannot customize, since the copy needs a coach owner; the panel hides the button. |
 | M5-D11 | **Duplicate.** Copies title (with " (cópia)"), goal, notes, mode, blocks, items and the PDF reference (the same file, not a new upload); never assignments or feedback. Owner = the acting coach; `source_training_id` = the original. |
-| M5-D12 ★ | **No chat; one coach reply.** The system spec lists "feedback replies" for coaches and leaves chat for M5 to decide. Proposal: no chat in this delivery. Each feedback gets one optional coach reply (`coach_reply`, `coach_reply_by`, `coach_reply_at` on `training_feedbacks`), written by the assignment's managers, shown to the athlete and guardians under their answer, editable, no notification. Alternative: no reply at all (the coach talks in person). |
-| M5-D13 ★ | **Feedback window.** The athlete (self, M4 sense, including a minor with a login) or any linked guardian answers from the assignment's date until 7 days after it, and may change the answer inside that window; after it the answer is read only (409 `feedback_closed`), and nobody else writes feedback. `completed` is required; effort (RPE 1–10), mood, pain (and its location, only when there is pain) and comment are optional; results only for `records_result` items of that training. A guardian answers for each linked athlete separately. `submitted_by` keeps the last writer. |
+| M5-D12 | **Comments under each answer, no chat yet** (Mateus, 2026-12-01). Each feedback opens a comment thread once the athlete has sent the answer: the athlete, any linked guardian, the assignment's managers (M5-D8) and management post plain-text comments (up to 2000 characters), oldest first, each with the author's name and role. Table `training_feedback_comments` (`id`, `feedback_id`, `author_user_id`, `body`, `created_at`, `deleted_at`, `deleted_by`). No notification in M5 (M5-D22). A real chat between coaches and athletes (WhatsApp-like, quoting a training in the conversation) is a refinement after the delivery, recorded in the system spec §11, and not built now. Editing and deleting comments: M5-D23. |
+| M5-D13 | **No answer deadline** (Mateus, 2026-12-01). The athlete (self, M4 sense, including a minor with a login) or any linked guardian answers from the assignment's date on, with no end; before the date the form is closed (409 `feedback_not_open`). Nobody else writes the answer. `completed` is required; effort (RPE 1–10), mood, pain (and its location, only when there is pain) and comment are optional; results only for `records_result` items of that training. A guardian answers for each linked athlete separately. `submitted_by` keeps the last writer. Changing the answer later: M5-D23. |
 | M5-D14 | **Who reads feedback.** The athlete and linked guardians read their own. The assignment's managers (M5-D8) read every answer to that assignment. Pain location and comment are health-adjacent: they never enter logs, audit values or error messages, and the coach's answers screen is the only place they are listed. |
 | M5-D15 | **Training PDFs.** Uploaded through `storeUpload` with a new `file_kind` value `training_pdf`; PDF only (type from the content), 10 MB. Downloaded through `GET /trainings/:id/pdf` by whoever may read the training (M5-D5 and M5-D9), streamed with the M4-D3 headers. Switching a training to `prescribed` keeps the file row (nothing is deleted). |
 | M5-D16 | **Roster history.** Adding an athlete opens a membership (`joined_at` defaults to today, may be backdated, never in the future); removing sets `left_at` (defaults to today; `left_at > joined_at`); re-adding opens a new row. At most one open membership per group and athlete (partial unique index, already in the DBML). An `inactive` athlete is not added (409 `athlete_inactive`). Deactivating a group closes nothing: its memberships stay open for history, and its future assignments are still shown; deactivated groups leave the default lists and cannot get new assignments. |
 | M5-D17 | **Suggest members.** `GET /groups/:id/suggestions` lists active athletes with no open membership in the group whose computed category equals the group's recommended category, whose level equals the recommended level, and who practise at least one recommended modality; each hint left empty is ignored; at most 50, by name. Recommended modalities live in the DBML's existing `group_recommended_modalities` table. |
-| M5-D18 | **Audit** (`audit_logs`, existing helper): `group.create`, `group.update`, `group.deactivate`, `group.reactivate`, `group.coach_add`, `group.coach_remove`, `group.member_add`, `group.member_remove`, `training.create`, `training.update`, `training.duplicate`, `training.delete`, `assignment.create`, `assignment.update`, `assignment.delete`, `assignment.exclude`, `assignment.restore`. Feedback is not audited (the athlete's own answers, with `updated_at`); the coach reply is audited as `feedback.reply` with the reply text by name only. pt-BR labels for each in the audit report. |
+| M5-D18 | **Audit** (`audit_logs`, existing helper): `group.create`, `group.update`, `group.deactivate`, `group.reactivate`, `group.coach_add`, `group.coach_remove`, `group.member_add`, `group.member_remove`, `training.create`, `training.update`, `training.duplicate`, `training.delete`, `assignment.create`, `assignment.update`, `assignment.delete`, `assignment.exclude`, `assignment.restore`. Feedback is not audited (the athlete's own answers, with `updated_at`); comments are not audited when posted; deleting one is audited as `feedback_comment.delete` (no body). pt-BR labels for each in the audit report. |
 | M5-D19 | **Deleting.** A training with no assignments can be deleted (`training.delete`); otherwise 409 `training_in_use`. An assignment with no feedback can be deleted. Groups are never deleted, only deactivated. |
 | M5-D20 | **Weeks.** Weeks run Monday to Sunday in Rio Verde. Week routes take `?week=YYYY-Www` (ISO week) and default to the current one. "Minha semana" shows a coach the assignments they manage (M5-D8); management without the coach role sees every assignment of the week, filterable by group. |
+| M5-D22 ★ | **Notifications about new trainings.** Proposal: none by email in M5. Email goes through Resend's free plan (100 emails a day): one email per assignment to every athlete and guardian would pass that on a normal training day and push the invite and password emails out. Instead, the panel marks what is new: a badge on "Treinos" for trainings not opened yet and for unread comments (`training_views` per user and assignment, and the last read comment per user and feedback). Web push (PWA, works on Android and on iPhone with the app installed) comes with the chat in the refinement, since both need the same notification service. |
+| M5-D23 ★ | **Editing and deleting.** Proposal: the athlete's answer stays editable at any time by the athlete or a guardian, with "editada" shown when changed after a comment exists. Comments cannot be edited; the author deletes their own and management deletes any, as a soft delete shown as "Mensagem apagada" (nothing is erased, audited as `feedback_comment.delete`). This keeps the conversation honest: nobody changes what the other side already answered. |
 | M5-D21 | **Coach row on every grant path.** The `coach` role is granted in more than one place in `users.service.ts` (invite and replace roles); each path creates the `coaches` row (M5-D4) in its transaction. |
 
 ## 4. Users, screens and permissions
@@ -126,7 +130,8 @@ the URL alone.
 | `athleteWeek.read` | yes | coached athletes | yes |
 | `feedback.submit` | — | — | yes (M5-D13) |
 | `feedback.read` | yes | assignment managers (M5-D8) | own |
-| `feedback.reply` (if M5-D12 approved) | yes | assignment managers | — |
+| `feedbackComments.read`, `.post` | yes | assignment managers | own (after the answer is sent) |
+| `feedbackComments.delete` | any | own | own |
 
 Reads of an athlete, group or training the actor can't see answer 404, not 403.
 
@@ -204,7 +209,10 @@ health and guardians reads accept coaches for coached athletes, with the M5-D1 p
 | --- | --- |
 | `PUT /assignments/:id/feedback/:athleteId` | Create or replace the athlete's answer and results (M5-D7, M5-D13) |
 | `GET /assignments/:id/feedback` | All answers to the assignment (M5-D14) |
-| `PUT /assignments/:id/feedback/:athleteId/reply` | Coach reply (only if M5-D12 approved) |
+| `GET /assignments/:id/feedback/:athleteId/comments` | The thread (M5-D12) |
+| `POST /assignments/:id/feedback/:athleteId/comments` | `{ body }` → 201 |
+| `DELETE /feedback-comments/:id` | Soft delete (M5-D23) |
+| `POST /assignments/:id/seen` | Marks the training and its comments as seen by the actor (M5-D22) |
 
 **Auth** (extended): `GET /auth/me` adds `derived.coachedAthleteIds` (count only in the response;
 the panel never needs the list) and the coach's `coachId`.
@@ -217,8 +225,8 @@ New tables as in the DBML: `coaches`, `groups`, `group_members`, `group_coaches`
 `block_kind`, `mood` (`measurement` and `better_direction` already exist since M4's disciplines).
 
 Changes from v0.6: `training_items.result_measurement` with its CHECK (M5-D7: set exactly when
-`records_result` is true, and one of `time`, `distance`, `height`, never `points`); `file_kind` += `training_pdf` (M5-D15); `training_feedbacks` += `coach_reply`,
-`coach_reply_by`, `coach_reply_at` (only if M5-D12 approved); CHECKs: assignment has exactly one of
+`records_result` is true, and one of `time`, `distance`, `height`, never `points`); `file_kind` += `training_pdf` (M5-D15); new `training_feedback_comments` (M5-D12) and the
+"seen" markers (M5-D22); CHECKs: assignment has exactly one of
 group and athlete, `end_time > start_time`, `rpe` 1–10, `left_at > joined_at`, `pain_location` only
 when `has_pain`; positions unique per training and per block; indexes for "assignments by date",
 "open memberships by athlete" and "feedback by assignment". No foreign key cascades. Backfill
@@ -230,8 +238,8 @@ Each task is one Linear issue, one branch (the issue ID), one PR into `dev`. Iss
 
 ### Phase A — foundations
 
-**M5-1 · Schema.** §6 in one migration, DBML v0.7. Starts only after Mateus answers M5-D12 (it adds
-columns). Schema-only PR, merged first. No other M5 task
+**M5-1 · Schema.** §6 in one migration, DBML v0.7. Starts only after Mateus answers M5-D22 and M5-D23
+(they shape tables). Schema-only PR, merged first. No other M5 task
 changes the schema. Produces: table exports in `apps/api/src/db/schema/`.
 
 **M5-2 · Shared rules.** `parseMark`, `formatMark` (M5-D7), `isoWeekRange(week)` and `currentIsoWeek`
@@ -275,11 +283,11 @@ customize.
 ### Phase D — feedback
 
 **M5-11 · Feedback API.** Submit and replace with results (M5-D7, D13), read per assignment
-(M5-D14), coach reply if approved.
+(M5-D14), comment threads and soft delete (M5-D12, D23), seen markers (M5-D22).
 
 **M5-12 · Panel athlete week and feedback.** "Minha área" → Treinos (week navigator, cards, the
-training, the form with per-repetition results); answers on `/atribuicoes/:id` for coaches, with
-the reply.
+training, the form with per-repetition results); answers on `/atribuicoes/:id` for coaches; the comment
+thread under each answer; the "novo" badges.
 
 ### Phase E — proof and rollout
 
@@ -365,7 +373,7 @@ created (after Mateus answers the ★ decisions).
 - CI green; `pnpm api:check` clean; E2E M5-13 passes on mobile and desktop.
 - On staging (M5-14): a coach builds a group and a training on a phone, an athlete answers it.
 - System spec updated after approval: §4.5 no longer provisional on the points decided here;
-  §11 open item "trainer–athlete chat" closed; DBML v0.7.
+  §11 open item "trainer–athlete chat" answered (comments now, chat in the refinement); DBML v0.7.
 
 ## 11. Left to the builder
 
@@ -376,12 +384,15 @@ the week navigator's look.
 
 ## 12. Waiting for Mateus
 
-**★ decisions:** M5-D1 (what a coach sees of their athletes, including guardians' phones), M5-D2
-(athlete picker for coaches), M5-D3 (coaches create groups), M5-D12 (one coach reply, no chat),
-M5-D13 (7-day feedback window, guardians may answer).
+**Approved by Mateus (2026-12-01):** M5-D1 (what a coach sees, including that a coach can make any
+athlete "coached"), M5-D2 (picker), M5-D3 (coaches create groups), M5-D12 (comment thread; chat
+later), M5-D13 (no deadline), M5-D6 (content locked after the first answer).
 
-**Linear changes:** M5 milestone description: drop "[PROVISIONAL — validate model with the client
-first]" and add "coach access to athletes". Needs an explicit yes. Target date unchanged.
+**★ still open:** M5-D22 (no email per training; badges in the panel; push with the chat later),
+M5-D23 (answer editable, comments not editable, soft delete).
+
+**Linear changes:** M5 milestone description without "[PROVISIONAL]" and with "coach access to
+athletes" (approved 2026-12-01, applied). Target date unchanged.
 
 **Client open items M5 works around:** validation of the groups and trainings model (after M7, by
 Mateus's decision).
