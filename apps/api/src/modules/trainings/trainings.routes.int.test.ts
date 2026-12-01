@@ -12,12 +12,15 @@ import { createTestUser } from '../../../test/helpers/test-users.js';
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import {
+  athleteGuardians,
   athletes,
   auditLogs,
   coaches,
   files,
+  groupMembers,
   groups,
   people,
+  trainingAssignmentExclusions,
   trainingAssignments,
   trainingBlocks,
   trainingFeedbacks,
@@ -131,6 +134,26 @@ async function assign(trainingId: string): Promise<string> {
     .values({ trainingId, groupId: await createGroup(), date: '2026-12-03' })
     .returning({ id: trainingAssignments.id });
   return row!.id;
+}
+
+/** Assigns the training to a fresh group the athlete is a member of; answers the assignment. */
+async function assignToMember(trainingId: string, athleteId: string): Promise<string> {
+  const groupId = await createGroup();
+  await db().insert(groupMembers).values({ groupId, athleteId, joinedAt: '2026-11-01' });
+  const [row] = await db()
+    .insert(trainingAssignments)
+    .values({ trainingId, groupId, date: '2026-12-03' })
+    .returning({ id: trainingAssignments.id });
+  return row!.id;
+}
+
+/** A guardian with a login, linked to the athlete. */
+async function guardianOf(athleteId: string): Promise<Caller> {
+  const who = await caller([]);
+  await db()
+    .insert(athleteGuardians)
+    .values({ athleteId, guardianPersonId: who.personId, relationship: 'father' });
+  return who;
 }
 
 /** A feedback row inserted directly: the first answer locks the content (M5-D6). */
@@ -508,12 +531,41 @@ describe('GET /trainings/:id', () => {
     expect(response.statusCode).toBe(400);
   });
 
-  // DEV-159 (M5-8) must extend this: until the reach function lands, athletes and guardians read
-  // no training. With it, an athlete reached by an assignment of the training reads it (M5-D9).
-  it('answers 404 to an athlete (no reach yet: coaches and management only until DEV-159)', async () => {
+  it('answers 404 to an athlete no assignment of the training reaches', async () => {
     const coach = await caller(['coach']);
     const training = await createTraining(coach);
+    // Assigned, but to a group the athlete is not in.
+    await assign(training.id);
     const response = await call('GET', `/api/trainings/${training.id}`, await athleteCaller());
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('lets an athlete and a guardian read a training an assignment reaches them with (M5-D9)', async () => {
+    const coach = await caller(['coach']);
+    const training = await createTraining(coach);
+    const athlete = await athleteCaller();
+    await assignToMember(training.id, athlete.athleteId);
+    for (const who of [athlete, await guardianOf(athlete.athleteId)]) {
+      const response = await call('GET', `/api/trainings/${training.id}`, who);
+      expect(response.statusCode).toBe(200);
+      expect(response.json<TrainingJson>().id).toBe(training.id);
+    }
+    const individual = await athleteCaller();
+    await db()
+      .insert(trainingAssignments)
+      .values({ trainingId: training.id, athleteId: individual.athleteId, date: '2026-12-03' });
+    expect((await call('GET', `/api/trainings/${training.id}`, individual)).statusCode).toBe(200);
+  });
+
+  it('answers 404 to an athlete excluded from the only assignment that would reach them', async () => {
+    const coach = await caller(['coach']);
+    const training = await createTraining(coach);
+    const athlete = await athleteCaller();
+    const assignmentId = await assignToMember(training.id, athlete.athleteId);
+    await db()
+      .insert(trainingAssignmentExclusions)
+      .values({ assignmentId, athleteId: athlete.athleteId });
+    const response = await call('GET', `/api/trainings/${training.id}`, athlete);
     expect(response.statusCode).toBe(404);
   });
 });
@@ -823,15 +875,34 @@ describe('PUT and GET /trainings/:id/pdf', () => {
     expect(errorCode(response)).toBe('pdf_not_found');
   });
 
-  // DEV-159 (M5-8) must extend this: an athlete or guardian reached by an assignment of the
-  // training downloads its PDF (M5-D5, D9, D15). Until then only coaches and management read it.
-  it('answers 404 to an athlete (no reach yet: coaches and management only until DEV-159)', async () => {
+  it('answers 404 to an athlete no assignment of the training reaches', async () => {
     const owner = await caller(['coach']);
     const training = await createTraining(owner, { mode: 'pdf', blocks: [] });
     expect((await uploadPdf(training.id, owner, fixtures.pdf())).statusCode).toBe(200);
+    await assign(training.id);
     const response = await call('GET', `/api/trainings/${training.id}/pdf`, await athleteCaller());
     expect(response.statusCode).toBe(404);
     expect(response.headers['content-type']).not.toBe('application/pdf');
+  });
+
+  it('lets a reached guardian download the PDF and answers 404 to a non-reached one', async () => {
+    const owner = await caller(['coach']);
+    const training = await createTraining(owner, { mode: 'pdf', blocks: [] });
+    expect((await uploadPdf(training.id, owner, fixtures.pdf())).statusCode).toBe(200);
+    const child = await createAthlete();
+    await assignToMember(training.id, child);
+
+    const reached = await call('GET', `/api/trainings/${training.id}/pdf`, await guardianOf(child));
+    expect(reached.statusCode).toBe(200);
+    expect(reached.headers['content-type']).toBe('application/pdf');
+
+    const other = await call(
+      'GET',
+      `/api/trainings/${training.id}/pdf`,
+      await guardianOf(await createAthlete()),
+    );
+    expect(other.statusCode).toBe(404);
+    expect(other.headers['content-type']).not.toBe('application/pdf');
   });
 });
 
