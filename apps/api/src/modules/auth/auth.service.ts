@@ -2,8 +2,11 @@ import { isIP } from 'node:net';
 import { can, derivedRolesOf, type Actor, type DerivedRole } from '@escolinha/shared';
 import type { Db } from '../../db/client.js';
 import { notFound, rateLimited, unauthorized } from '../../http/errors.js';
+import { localDay } from '../enrollments/enrollments.service.js';
 import {
   findAthleteNames,
+  findCoachedAthleteIds,
+  findCoachId,
   findDerivedLinks,
   findLoginCandidate,
   findSessionByTokenHash,
@@ -82,11 +85,16 @@ export interface ResolvedSession {
   refreshedExpiresAt: Date | null;
 }
 
-/** The actor behind a session cookie, or null when the session is unknown, ended or the user is not active. */
+/**
+ * The actor behind a session cookie, or null when the session is unknown, ended or the user is
+ * not active. `derivedAt` is the moment the coached athletes are computed for (M5-D1: "today" in
+ * Rio Verde); it defaults to `now` and only differs when a test fixes the app clock.
+ */
 export async function resolveSession(
   db: Db,
   token: string,
   now: Date = new Date(),
+  derivedAt: Date = now,
 ): Promise<ResolvedSession | null> {
   const found = await findSessionByTokenHash(db, hashSessionToken(token));
   if (!found || !isSessionUsable(found, now)) return null;
@@ -101,7 +109,10 @@ export async function resolveSession(
       userId: found.userId,
       personId: found.personId,
       roles,
-      derived: await loadDerived(db, found.personId),
+      derived: {
+        ...(await loadDerived(db, found.personId)),
+        coachedAthleteIds: await loadCoachedAthleteIds(db, found.userId, roles, derivedAt),
+      },
     },
     sessionId: found.sessionId,
     refreshedExpiresAt: refresh?.expiresAt ?? null,
@@ -122,13 +133,34 @@ export async function loadDerived(db: DbExecutor, personId: string): Promise<Act
   return { athleteIds: [...athleteIds], guardianOfAthleteIds: [...guardianOfAthleteIds] };
 }
 
+/**
+ * The athletes a coach coaches now (M5-D1), read fresh on every request like `loadDerived`. Only
+ * for users holding the `coach` role: a user who lost it gets an empty list, whatever rows remain.
+ * "Today" is the calendar day in Rio Verde at `now`.
+ */
+export async function loadCoachedAthleteIds(
+  db: DbExecutor,
+  userId: string,
+  roles: readonly Actor['roles'][number][],
+  now: Date,
+): Promise<string[]> {
+  if (!roles.includes('coach')) return [];
+  return findCoachedAthleteIds(db, userId, localDay(now));
+}
+
+/** The derived lists the panel receives: never `coachedAthleteIds` (M5 spec §5). */
+export interface PublicDerived {
+  athleteIds: string[];
+  guardianOfAthleteIds: string[];
+}
+
 export interface CurrentUser {
   id: string;
   personId: string;
   fullName: string;
   email: string;
   roles: Actor['roles'];
-  derived: Actor['derived'];
+  derived: PublicDerived;
 }
 
 export interface ActingFor {
@@ -137,10 +169,15 @@ export interface ActingFor {
   relation: 'self' | 'guardian';
 }
 
-/** `GET /auth/me`: the current user plus whose area they may open (the context switcher). */
+/**
+ * `GET /auth/me`: the current user plus whose area they may open (the context switcher), and for
+ * a coach their `coaches` row id and how many athletes they coach (a count, never the list).
+ */
 export interface CurrentUserWithContexts extends CurrentUser {
   derivedRoles: DerivedRole[];
   actingFor: ActingFor[];
+  coachId: string | null;
+  coachedAthleteCount: number;
 }
 
 const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' });
@@ -185,12 +222,19 @@ export async function getCurrentUser(
 ): Promise<CurrentUserWithContexts> {
   const profile = await findUserProfile(db, actor.userId);
   if (!profile) throw unauthorized();
+  const isCoach = actor.roles.includes('coach');
   return {
     ...profile,
     roles: actor.roles,
-    derived: actor.derived,
+    // Picked field by field: the coached list stays on the server.
+    derived: {
+      athleteIds: actor.derived.athleteIds,
+      guardianOfAthleteIds: actor.derived.guardianOfAthleteIds,
+    },
     derivedRoles: derivedRolesOf(actor.derived),
     actingFor: await listActingFor(db, actor),
+    coachId: isCoach ? ((await findCoachId(db, actor.userId)) ?? null) : null,
+    coachedAthleteCount: isCoach ? (actor.derived.coachedAthleteIds?.length ?? 0) : 0,
   };
 }
 

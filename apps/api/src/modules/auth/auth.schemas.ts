@@ -36,12 +36,16 @@ export const actingForSchema = z
 /**
  * `GET /auth/me`: the current user plus their derived roles and whose area they may open, for
  * the context switcher (M4-D6). Sorted: `self` first, then by name. The API keeps no "current
- * context": every athlete route checks the athlete id it is given.
+ * context": every athlete route checks the athlete id it is given. A coach also gets their
+ * `coaches` row id and the number of athletes they coach (M5-D1), never the list; both are
+ * null and 0 for anyone without the `coach` role, an ex-coach included.
  */
 export const currentUserWithContextsSchema = currentUserSchema
   .extend({
     derivedRoles: z.array(z.enum(DERIVED_ROLES)),
     actingFor: z.array(actingForSchema),
+    coachId: z.uuid().nullable(),
+    coachedAthleteCount: z.int().min(0),
   })
   .meta({ id: 'CurrentUserWithContexts' });
 

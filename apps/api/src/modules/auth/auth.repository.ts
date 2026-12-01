@@ -1,11 +1,15 @@
 import type { StoredRole } from '@escolinha/shared';
-import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import {
   athleteGuardians,
   athletes,
   authSessions,
+  coaches,
+  groupCoaches,
+  groupMembers,
   people,
+  trainingAssignments,
   userRoles,
   users,
   userTokens,
@@ -105,6 +109,43 @@ export async function findDerivedLinks(db: DbExecutor, personId: string): Promis
     .from(athleteGuardians)
     .where(eq(athleteGuardians.guardianPersonId, personId));
   return own.unionAll(guarded);
+}
+
+/**
+ * The athletes a coach coaches on `today` (M5-D1): open memberships (`left_at` empty) in every
+ * group the user is on as lead or assistant, plus the athletes of individual assignments the user
+ * created, dated `today` or later. Each athlete once. One round trip; the caller runs it only for
+ * users holding the `coach` role, so an ex-coach's kept rows give nothing.
+ */
+export async function findCoachedAthleteIds(
+  db: DbExecutor,
+  userId: string,
+  today: string,
+): Promise<string[]> {
+  const inTheirGroups = db
+    .select({ athleteId: groupMembers.athleteId })
+    .from(groupMembers)
+    .innerJoin(groupCoaches, eq(groupCoaches.groupId, groupMembers.groupId))
+    .innerJoin(coaches, eq(coaches.id, groupCoaches.coachId))
+    .where(and(eq(coaches.userId, userId), isNull(groupMembers.leftAt)));
+  const individual = db
+    .select({ athleteId: sql<string>`${trainingAssignments.athleteId}`.as('athlete_id') })
+    .from(trainingAssignments)
+    .where(
+      and(
+        eq(trainingAssignments.createdBy, userId),
+        isNotNull(trainingAssignments.athleteId),
+        gte(trainingAssignments.date, today),
+      ),
+    );
+  const rows = await inTheirGroups.union(individual);
+  return rows.map((row) => row.athleteId);
+}
+
+/** The user's `coaches` row id, kept after the role is removed (M5-D4); or undefined. */
+export async function findCoachId(db: DbExecutor, userId: string): Promise<string | undefined> {
+  const [row] = await db.select({ id: coaches.id }).from(coaches).where(eq(coaches.userId, userId));
+  return row?.id;
 }
 
 /** Each athlete's full name, from their person. Unknown ids are left out. */

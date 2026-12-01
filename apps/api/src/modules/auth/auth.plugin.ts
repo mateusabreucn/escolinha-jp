@@ -19,6 +19,8 @@ declare module 'fastify' {
 export interface AuthPluginOptions {
   db: Db;
   config: Pick<AppConfig, 'appEnv'>;
+  /** The app clock: the day the coached athletes are computed for (M5-D1). */
+  now?: () => Date;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface AuthPluginOptions {
  * never rejects a request by itself: routes that need a session add `onRequest: requireSession`.
  */
 export const authPlugin = fp<AuthPluginOptions>(
-  (app, { db, config }, done) => {
+  (app, { db, config, now = () => new Date() }, done) => {
     const cookieName = sessionCookieName(config.appEnv);
     app.decorateRequest('actor', null);
     app.decorateRequest('authSession', null);
@@ -34,7 +36,8 @@ export const authPlugin = fp<AuthPluginOptions>(
     app.addHook('onRequest', async (request, reply) => {
       const token = request.cookies[cookieName];
       if (!token) return;
-      const resolved = await resolveSession(db, token);
+      // Session expiry runs on the real clock; only the coached athletes follow the app clock.
+      const resolved = await resolveSession(db, token, new Date(), now());
       if (!resolved) return;
       request.actor = resolved.actor;
       request.authSession = { id: resolved.sessionId };
