@@ -2581,6 +2581,17 @@
             },
             "type": "array"
           },
+          "coachId": {
+            "format": "uuid",
+            "nullable": true,
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "coachedAthleteCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
           "derived": {
             "additionalProperties": false,
             "properties": {
@@ -2653,7 +2664,9 @@
           "roles",
           "derived",
           "derivedRoles",
-          "actingFor"
+          "actingFor",
+          "coachId",
+          "coachedAthleteCount"
         ],
         "type": "object"
       },
@@ -2664,6 +2677,17 @@
               "$ref": "#/components/schemas/ActingForInput"
             },
             "type": "array"
+          },
+          "coachId": {
+            "format": "uuid",
+            "nullable": true,
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "coachedAthleteCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
           },
           "derived": {
             "properties": {
@@ -2736,7 +2760,9 @@
           "roles",
           "derived",
           "derivedRoles",
-          "actingFor"
+          "actingFor",
+          "coachId",
+          "coachedAthleteCount"
         ],
         "type": "object"
       },
