@@ -1149,6 +1149,7 @@ export type GroupCoach = {
     coachId: string;
     name: string;
     role: 'lead' | 'assistant';
+    userId: string;
 };
 
 export type GroupCoachInput = {
@@ -1156,6 +1157,7 @@ export type GroupCoachInput = {
     coachId: string;
     name: string;
     role: 'lead' | 'assistant';
+    userId: string;
 };
 
 export type GroupInput = {

@@ -183,7 +183,13 @@ async function viewsOf(db: DbExecutor, rows: readonly GroupRow[]): Promise<Group
       .map(({ id, name }) => ({ id, name })),
     coaches: coaches
       .filter((coach) => coach.groupId === row.id)
-      .map(({ coachId, name, role, active }) => ({ coachId, name, role, active })),
+      .map(({ coachId, userId, name, role, active }) => ({
+        coachId,
+        userId,
+        name,
+        role,
+        active,
+      })),
     memberCount: counts.get(row.id) ?? 0,
     createdAt: row.createdAt.toISOString(),
   }));
