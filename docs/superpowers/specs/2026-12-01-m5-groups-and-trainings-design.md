@@ -1,6 +1,6 @@
 # M5 — Groups & Trainings (milestone spec)
 
-> **Status:** draft for review · **Date:** 2026-12-01 · **Window:** Tue 12-01 – Wed 12-02 (Mateus's
+> **Status:** approved by Mateus · **Date:** 2026-12-01 · **Window:** Tue 12-01 – Wed 12-02 (Mateus's
 > plan; the Linear target date stays as planned)
 > **Parent:** `2026-11-12-escolinha-jp-system-design.md` (§3.3 permissions and tiers, §4.5 groups
 > and trainings, §4.6 attendance, which M6 builds on M5's assignments)
@@ -100,8 +100,8 @@ Made for M5 (tech lead's calls, reviewable by Mateus; the ones marked ★ need h
 | M5-D18 | **Audit** (`audit_logs`, existing helper): `group.create`, `group.update`, `group.deactivate`, `group.reactivate`, `group.coach_add`, `group.coach_remove`, `group.member_add`, `group.member_remove`, `training.create`, `training.update`, `training.duplicate`, `training.delete`, `assignment.create`, `assignment.update`, `assignment.delete`, `assignment.exclude`, `assignment.restore`. Feedback is not audited (the athlete's own answers, with `updated_at`); comments are not audited when posted; deleting one is audited as `feedback_comment.delete` (no body). pt-BR labels for each in the audit report. |
 | M5-D19 | **Deleting.** A training with no assignments can be deleted (`training.delete`); otherwise 409 `training_in_use`. An assignment with no feedback can be deleted. Groups are never deleted, only deactivated. |
 | M5-D20 | **Weeks.** Weeks run Monday to Sunday in Rio Verde. Week routes take `?week=YYYY-Www` (ISO week) and default to the current one. "Minha semana" shows a coach the assignments they manage (M5-D8); management without the coach role sees every assignment of the week, filterable by group. |
-| M5-D22 ★ | **Notifications about new trainings.** Proposal: none by email in M5. Email goes through Resend's free plan (100 emails a day): one email per assignment to every athlete and guardian would pass that on a normal training day and push the invite and password emails out. Instead, the panel marks what is new: a badge on "Treinos" for trainings not opened yet and for unread comments (`training_views` per user and assignment, and the last read comment per user and feedback). Web push (PWA, works on Android and on iPhone with the app installed) comes with the chat in the refinement, since both need the same notification service. |
-| M5-D23 ★ | **Editing and deleting.** Proposal: the athlete's answer stays editable at any time by the athlete or a guardian, with "editada" shown when changed after a comment exists. Comments cannot be edited; the author deletes their own and management deletes any, as a soft delete shown as "Mensagem apagada" (nothing is erased, audited as `feedback_comment.delete`). This keeps the conversation honest: nobody changes what the other side already answered. |
+| M5-D22 | **Notifications about new trainings** (Mateus, 2026-12-01). No email in M5: Resend's free plan sends 100 emails a day, and one email per assignment to every athlete and guardian would pass that on a normal training day and push the invite and password emails out. The panel marks what is new instead: a badge on "Treinos" for trainings not opened yet and for unread comments (`training_views` per user and assignment, and the last read comment per user and feedback). Web push to the installed PWA (Android, and iPhone with the app on the home screen) comes with the chat in the refinement, since both need the same notification service. |
+| M5-D23 | **Editing and deleting** (Mateus, 2026-12-01). The athlete or a guardian changes the answer (completed, effort, mood, pain, comment, results) until a coach or management posts the first comment in that answer's thread; from then on the answer is read only (409 `feedback_locked`), so the coach's feedback always refers to what they read. Comments cannot be edited; the author deletes their own and management deletes any, as a soft delete shown as "Mensagem apagada" (nothing is erased, audited as `feedback_comment.delete`). |
 | M5-D21 | **Coach row on every grant path.** The `coach` role is granted in more than one place in `users.service.ts` (invite and replace roles); each path creates the `coaches` row (M5-D4) in its transaction. |
 
 ## 4. Users, screens and permissions
@@ -238,8 +238,7 @@ Each task is one Linear issue, one branch (the issue ID), one PR into `dev`. Iss
 
 ### Phase A — foundations
 
-**M5-1 · Schema.** §6 in one migration, DBML v0.7. Starts only after Mateus answers M5-D22 and M5-D23
-(they shape tables). Schema-only PR, merged first. No other M5 task
+**M5-1 · Schema.** §6 in one migration, DBML v0.7. Schema-only PR, merged first. No other M5 task
 changes the schema. Produces: table exports in `apps/api/src/db/schema/`.
 
 **M5-2 · Shared rules.** `parseMark`, `formatMark` (M5-D7), `isoWeekRange(week)` and `currentIsoWeek`
@@ -344,25 +343,24 @@ As in M4 (§8 there), with the M4 lessons:
 
 ## 9. Issues
 
-This spec lands with **DEV-151**; every M5 issue waits for it. IDs filled in when the issues are
-created (after Mateus answers the ★ decisions).
+This spec lands with **DEV-151**; every M5 issue waits for it. Created 2026-12-01.
 
 | Task | Issue | Model | Labels |
 | --- | --- | --- | --- |
-| M5-1 | — | Sonnet | db |
-| M5-2 | — | Sonnet | contracts |
-| M5-3 | — | Opus | api, security |
-| M5-4 | — | Sonnet | api |
-| M5-5 | — | Opus | api, security |
-| M5-6 | — | Sonnet | web |
-| M5-7 | — | Opus | api, security |
-| M5-8 | — | Opus | api, security |
-| M5-9 | — | Sonnet | web |
-| M5-10 | — | Sonnet | web |
-| M5-11 | — | Opus | api, security |
-| M5-12 | — | Sonnet | web |
-| M5-13 | — | Sonnet | web |
-| M5-14 | — | Haiku | infra, needs-human |
+| M5-1 | DEV-152 | Sonnet | db |
+| M5-2 | DEV-153 | Sonnet | contracts |
+| M5-3 | DEV-154 | Opus | api, security |
+| M5-4 | DEV-155 | Sonnet | api |
+| M5-5 | DEV-156 | Opus | api, security |
+| M5-6 | DEV-157 | Sonnet | web |
+| M5-7 | DEV-158 | Opus | api, security |
+| M5-8 | DEV-159 | Opus | api, security |
+| M5-9 | DEV-160 | Sonnet | web |
+| M5-10 | DEV-161 | Sonnet | web |
+| M5-11 | DEV-162 | Opus | api, security |
+| M5-12 | DEV-163 | Sonnet | web |
+| M5-13 | DEV-164 | Sonnet | web |
+| M5-14 | DEV-165 | Haiku | infra, needs-human |
 
 ## 10. Definition of done
 
@@ -388,8 +386,8 @@ the week navigator's look.
 athlete "coached"), M5-D2 (picker), M5-D3 (coaches create groups), M5-D12 (comment thread; chat
 later), M5-D13 (no deadline), M5-D6 (content locked after the first answer).
 
-**★ still open:** M5-D22 (no email per training; badges in the panel; push with the chat later),
-M5-D23 (answer editable, comments not editable, soft delete).
+Also approved: M5-D22 (badges, no email; PWA push with the chat later) and M5-D23 (answer
+locked after the coach's first comment; comments never edited, soft delete).
 
 **Linear changes:** M5 milestone description without "[PROVISIONAL]" and with "coach access to
 athletes" (approved 2026-12-01, applied). Target date unchanged.
