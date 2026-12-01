@@ -96,6 +96,7 @@ export function summary(overrides: Partial<AthleteSummary> = {}): AthleteSummary
 /** A minor (born 2012) unless `birthDate` says otherwise. */
 export function profile(overrides: Partial<AthleteProfile> = {}): AthleteProfile {
   return {
+    view: 'full',
     id: ATHLETE_ID,
     registrationNumber: 1,
     status: 'active',
@@ -227,5 +228,7 @@ export function guardian(overrides: Partial<Guardian> = {}): Guardian {
 }
 
 export function mockGuardians(guardians: Guardian[] = [guardian()]) {
-  server.use(http.get('*/api/athletes/:id/guardians', () => HttpResponse.json({ guardians })));
+  server.use(
+    http.get('*/api/athletes/:id/guardians', () => HttpResponse.json({ view: 'full', guardians })),
+  );
 }

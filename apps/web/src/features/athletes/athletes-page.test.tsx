@@ -25,6 +25,7 @@ function mockList(
       urls.push(url);
       const body = answer(url);
       return HttpResponse.json({
+        view: 'full',
         page: Number(url.searchParams.get('page') ?? 1),
         pageSize: 25,
         total: body.total ?? body.athletes.length,

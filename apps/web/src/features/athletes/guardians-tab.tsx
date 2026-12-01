@@ -57,7 +57,8 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
     );
   }
 
-  const rows = guardians.data.guardians;
+  // The coach list (`view: coach`, M5-D1) has no screen yet: it is shown as empty.
+  const rows = guardians.data.view === 'full' ? guardians.data.guardians : [];
   const busy = edit.isPending || invite.isPending;
   const failure = edit.isError ? edit.error : invite.isError ? invite.error : null;
 
