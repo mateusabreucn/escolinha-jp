@@ -13,6 +13,8 @@ import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
+import { localDay } from '../enrollments/enrollments.service.js';
+import { athletesReachedByTraining } from './assignments.repository.js';
 import {
   coachIdOfUser,
   contentOf,
@@ -43,6 +45,8 @@ import type { PdfUpload } from './trainings.upload.js';
 
 export interface TrainingsDeps {
   db: Db;
+  /** The clock for "today" in Rio Verde: `inactive` athletes are reached up to today (M5-D9). */
+  now: () => Date;
   files: Pick<FilesApi, 'storeUpload'>;
   /** Caps the PDFs read into memory at once (MAX_CONCURRENT_PDF_UPLOADS). */
   pdfSlots: SubmissionSlots;
@@ -79,19 +83,45 @@ const trainingInUse = () =>
 // Access
 
 /**
- * The resource `trainings.read` decides on. `reachedAthleteIds` stays empty until DEV-159 (M5-8)
- * brings the reach function (M5-D9): until then staff and coaches read every training and
- * athletes and guardians none. DEV-159 fills it with the athletes the actor acts for that an
- * assignment of this training reaches.
+ * The resource `trainings.read` decides on (M5-D5, D9): the training and its owner, plus the
+ * athletes the actor acts for (self and linked guardians) that an assignment of this training
+ * reaches. Staff and coaches read every training whatever the list holds.
  */
-function readRef(record: TrainingRecord): TrainingReadRef {
-  return { trainingId: record.row.id, ownerUserId: record.ownerUserId, reachedAthleteIds: [] };
+async function readRef(
+  db: DbExecutor,
+  actor: Actor,
+  record: TrainingRecord,
+  today: string,
+): Promise<TrainingReadRef> {
+  const family = [...new Set([...actor.derived.athleteIds, ...actor.derived.guardianOfAthleteIds])];
+  return {
+    trainingId: record.row.id,
+    ownerUserId: record.ownerUserId,
+    reachedAthleteIds: await athletesReachedByTraining(db, record.row.id, family, today),
+  };
 }
 
+/** The training as an owner rule sees it: reach plays no part in writes. */
+const ownerRef = (record: TrainingRecord): TrainingReadRef => ({
+  trainingId: record.row.id,
+  ownerUserId: record.ownerUserId,
+  reachedAthleteIds: [],
+});
+
+/** "Today" in Rio Verde, from the deps' clock. */
+export const todayOf = (deps: Pick<TrainingsDeps, 'now'>): string => localDay(deps.now());
+
 /** Loads the training; 404 when it does not exist or the actor may not read it. */
-async function readableTraining(db: DbExecutor, actor: Actor, id: string): Promise<TrainingRecord> {
+export async function readableTraining(
+  db: DbExecutor,
+  actor: Actor,
+  id: string,
+  today: string,
+): Promise<TrainingRecord> {
   const record = await findTraining(db, id);
-  if (!record || !can(actor, 'trainings.read', readRef(record))) throw trainingNotFound();
+  if (!record || !can(actor, 'trainings.read', await readRef(db, actor, record, today))) {
+    throw trainingNotFound();
+  }
   return record;
 }
 
@@ -103,9 +133,10 @@ async function writableTraining(
   actor: Actor,
   id: string,
   action: WriteAction,
+  today: string,
 ): Promise<TrainingRecord> {
-  const record = await readableTraining(db, actor, id);
-  if (!can(actor, action, readRef(record))) throw forbidden();
+  const record = await readableTraining(db, actor, id, today);
+  if (!can(actor, action, ownerRef(record))) throw forbidden();
   return record;
 }
 
@@ -118,9 +149,10 @@ async function lockedTraining(
   actor: Actor,
   id: string,
   action: WriteAction,
+  today: string,
 ): Promise<TrainingRecord> {
   if (!(await lockTraining(tx, id))) throw trainingNotFound();
-  return writableTraining(tx, actor, id, action);
+  return writableTraining(tx, actor, id, action, today);
 }
 
 /** The content is locked once anyone answered an assignment of the training (M5-D6). */
@@ -130,7 +162,8 @@ async function ensureUnlocked(db: DbExecutor, trainingId: string): Promise<void>
 
 // Views
 
-async function viewOf(db: DbExecutor, id: string): Promise<TrainingView> {
+/** One training with its content, as `GET /trainings/:id` answers it. */
+export async function trainingView(db: DbExecutor, id: string): Promise<TrainingView> {
   const record = await findTraining(db, id);
   if (!record) throw trainingNotFound();
   const [blocks, locked] = await Promise.all([contentOf(db, id), hasFeedback(db, id)]);
@@ -256,8 +289,8 @@ export async function getTraining(
   actor: Actor,
   id: string,
 ): Promise<TrainingView> {
-  await readableTraining(deps.db, actor, id);
-  return viewOf(deps.db, id);
+  await readableTraining(deps.db, actor, id, todayOf(deps));
+  return trainingView(deps.db, id);
 }
 
 /**
@@ -269,7 +302,7 @@ export async function trainingPdfFileId(
   actor: Actor,
   id: string,
 ): Promise<string> {
-  const { row } = await readableTraining(deps.db, actor, id);
+  const { row } = await readableTraining(deps.db, actor, id, todayOf(deps));
   if (row.pdfFileId === null) throw pdfNotFound();
   return row.pdfFileId;
 }
@@ -311,7 +344,7 @@ export async function createTraining(
     });
     return row.id;
   });
-  return viewOf(deps.db, id);
+  return trainingView(deps.db, id);
 }
 
 /** Title, goal and notes: allowed after the first answer too (M5-D6). */
@@ -323,7 +356,7 @@ export async function updateTraining(
   meta: RequestMeta,
 ): Promise<TrainingView> {
   await deps.db.transaction(async (tx) => {
-    const { row } = await lockedTraining(tx, actor, id, 'trainings.update');
+    const { row } = await lockedTraining(tx, actor, id, 'trainings.update', todayOf(deps));
     const next = {
       title: body.title ?? row.title,
       goal: body.goal === undefined ? row.goal : body.goal,
@@ -340,7 +373,7 @@ export async function updateTraining(
       ip: meta.ip,
     });
   });
-  return viewOf(deps.db, id);
+  return trainingView(deps.db, id);
 }
 
 /**
@@ -358,7 +391,7 @@ export async function putTrainingContent(
 ): Promise<TrainingView> {
   try {
     await deps.db.transaction(async (tx) => {
-      const { row } = await lockedTraining(tx, actor, id, 'trainings.update');
+      const { row } = await lockedTraining(tx, actor, id, 'trainings.update', todayOf(deps));
       await ensureUnlocked(tx, id);
       const before = await contentOf(tx, id);
       const content = contentInput(body);
@@ -379,7 +412,7 @@ export async function putTrainingContent(
     if (isForeignKeyViolation(error)) throw trainingHasFeedback();
     throw error;
   }
-  return viewOf(deps.db, id);
+  return trainingView(deps.db, id);
 }
 
 /**
@@ -393,7 +426,7 @@ export async function putTrainingPdf(
   readPdf: () => Promise<PdfUpload>,
   meta: RequestMeta,
 ): Promise<TrainingView> {
-  await writableTraining(deps.db, actor, id, 'trainings.update');
+  await writableTraining(deps.db, actor, id, 'trainings.update', todayOf(deps));
   await ensureUnlocked(deps.db, id);
   // Taken after the checks (a 429 never stands in for a 404) and freed whatever happens next.
   if (!deps.pdfSlots.tryAcquire()) throw rateLimited();
@@ -401,7 +434,7 @@ export async function putTrainingPdf(
     // Read before the transaction: a slow upload never holds a connection or a row lock.
     const pdf = await readPdf();
     await deps.db.transaction(async (tx) => {
-      const { row } = await lockedTraining(tx, actor, id, 'trainings.update');
+      const { row } = await lockedTraining(tx, actor, id, 'trainings.update', todayOf(deps));
       await ensureUnlocked(tx, id);
       const stored = await deps.files.storeUpload(
         tx,
@@ -422,51 +455,62 @@ export async function putTrainingPdf(
   } finally {
     deps.pdfSlots.release();
   }
-  return viewOf(deps.db, id);
+  return trainingView(deps.db, id);
 }
 
 /**
- * `POST /trainings/:id/duplicate` (M5-D11): title with " (cópia)", goal, notes, mode, blocks,
- * items and the same PDF file; never assignments or feedback. The acting coach owns the copy.
+ * Copies a training the actor reads into a new one the actor owns (M5-D11), inside `tx`, and
+ * audits it as `training.duplicate`: title with " (cópia)", goal, notes, mode, blocks, items and
+ * the same PDF file; never assignments or feedback. Customize (M5-D10) runs it inside its own
+ * transaction. Answers the copy's id.
  */
+export async function duplicateIn(
+  tx: DbTransaction,
+  actor: Actor,
+  id: string,
+  meta: RequestMeta,
+  today: string,
+): Promise<string> {
+  const source = await readableTraining(tx, actor, id, today);
+  if (!can(actor, 'trainings.duplicate', ownerRef(source))) throw coachRoleRequired();
+  const coachId = await ownerCoachId(tx, actor);
+  const blocks = await contentOf(tx, id);
+  const copy = await insertTraining(tx, {
+    coachId,
+    title: `${source.row.title}${COPY_SUFFIX}`,
+    goal: source.row.goal,
+    notes: source.row.notes,
+    mode: source.row.mode,
+    pdfFileId: source.row.pdfFileId,
+    sourceTrainingId: source.row.id,
+  });
+  await insertContent(tx, copy.id, {
+    blocks: blocks.map((block) => ({
+      kind: block.kind,
+      position: block.position,
+      items: block.items.map(itemFields),
+    })),
+  });
+  await recordAudit(tx, {
+    actor,
+    action: 'training.duplicate',
+    entity: ENTITY,
+    entityId: copy.id,
+    after: { sourceTrainingId: source.row.id, title: copy.title, coachId },
+    ip: meta.ip,
+  });
+  return copy.id;
+}
+
+/** `POST /trainings/:id/duplicate` (M5-D11). The acting coach owns the copy. */
 export async function duplicateTraining(
   deps: TrainingsDeps,
   actor: Actor,
   id: string,
   meta: RequestMeta,
 ): Promise<TrainingView> {
-  const copyId = await deps.db.transaction(async (tx) => {
-    const source = await readableTraining(tx, actor, id);
-    if (!can(actor, 'trainings.duplicate', readRef(source))) throw coachRoleRequired();
-    const coachId = await ownerCoachId(tx, actor);
-    const blocks = await contentOf(tx, id);
-    const copy = await insertTraining(tx, {
-      coachId,
-      title: `${source.row.title}${COPY_SUFFIX}`,
-      goal: source.row.goal,
-      notes: source.row.notes,
-      mode: source.row.mode,
-      pdfFileId: source.row.pdfFileId,
-      sourceTrainingId: source.row.id,
-    });
-    await insertContent(tx, copy.id, {
-      blocks: blocks.map((block) => ({
-        kind: block.kind,
-        position: block.position,
-        items: block.items.map(itemFields),
-      })),
-    });
-    await recordAudit(tx, {
-      actor,
-      action: 'training.duplicate',
-      entity: ENTITY,
-      entityId: copy.id,
-      after: { sourceTrainingId: source.row.id, title: copy.title, coachId },
-      ip: meta.ip,
-    });
-    return copy.id;
-  });
-  return viewOf(deps.db, copyId);
+  const copyId = await deps.db.transaction((tx) => duplicateIn(tx, actor, id, meta, todayOf(deps)));
+  return trainingView(deps.db, copyId);
 }
 
 /** `DELETE /trainings/:id`: only with no assignments, else 409 `training_in_use` (M5-D19). */
@@ -477,7 +521,7 @@ export async function deleteTraining(
   meta: RequestMeta,
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    const { row } = await lockedTraining(tx, actor, id, 'trainings.delete');
+    const { row } = await lockedTraining(tx, actor, id, 'trainings.delete', todayOf(deps));
     if (await hasAssignments(tx, id)) throw trainingInUse();
     await deleteTrainingRows(tx, id);
     await recordAudit(tx, {

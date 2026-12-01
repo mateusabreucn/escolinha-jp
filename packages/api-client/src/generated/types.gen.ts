@@ -138,6 +138,264 @@ export type ApprovalPreviewInput = {
     }>;
 };
 
+export type Assignment = {
+    createdAt: string;
+    createdBy: string | null;
+    date: string;
+    endTime: string | null;
+    id: string;
+    location: {
+        id: string;
+        name: string;
+    } | null;
+    startTime: string | null;
+    target: {
+        group: {
+            active: boolean;
+            coaches: Array<{
+                role: 'lead' | 'assistant';
+                userId: string;
+            }>;
+            color: string | null;
+            id: string;
+            name: string;
+        };
+        kind: 'group';
+    } | {
+        athlete: {
+            fullName: string;
+            id: string;
+        };
+        kind: 'athlete';
+    };
+    training: {
+        id: string;
+        mode: 'prescribed' | 'pdf';
+        title: string;
+    };
+};
+
+export type AssignmentDetail = {
+    createdAt: string;
+    createdBy: string | null;
+    date: string;
+    endTime: string | null;
+    exclusions: Array<{
+        athleteId: string;
+        fullName: string;
+        reason: string | null;
+    }>;
+    id: string;
+    location: {
+        id: string;
+        name: string;
+    } | null;
+    reached: Array<{
+        answered: boolean;
+        athleteId: string;
+        fullName: string;
+        status: 'active' | 'on_leave' | 'inactive';
+    }>;
+    startTime: string | null;
+    target: {
+        group: {
+            active: boolean;
+            coaches: Array<{
+                role: 'lead' | 'assistant';
+                userId: string;
+            }>;
+            color: string | null;
+            id: string;
+            name: string;
+        };
+        kind: 'group';
+    } | {
+        athlete: {
+            fullName: string;
+            id: string;
+        };
+        kind: 'athlete';
+    };
+    training: {
+        id: string;
+        mode: 'prescribed' | 'pdf';
+        title: string;
+    };
+};
+
+export type AssignmentDetailInput = {
+    createdAt: string;
+    createdBy: string | null;
+    date: string;
+    endTime: string | null;
+    exclusions: Array<{
+        athleteId: string;
+        fullName: string;
+        reason: string | null;
+    }>;
+    id: string;
+    location: {
+        id: string;
+        name: string;
+    } | null;
+    reached: Array<{
+        answered: boolean;
+        athleteId: string;
+        fullName: string;
+        status: 'active' | 'on_leave' | 'inactive';
+    }>;
+    startTime: string | null;
+    target: {
+        group: {
+            active: boolean;
+            coaches: Array<{
+                role: 'lead' | 'assistant';
+                userId: string;
+            }>;
+            color: string | null;
+            id: string;
+            name: string;
+        };
+        kind: 'group';
+    } | {
+        athlete: {
+            fullName: string;
+            id: string;
+        };
+        kind: 'athlete';
+    };
+    training: {
+        id: string;
+        mode: 'prescribed' | 'pdf';
+        title: string;
+    };
+};
+
+export type AssignmentInput = {
+    createdAt: string;
+    createdBy: string | null;
+    date: string;
+    endTime: string | null;
+    id: string;
+    location: {
+        id: string;
+        name: string;
+    } | null;
+    startTime: string | null;
+    target: {
+        group: {
+            active: boolean;
+            coaches: Array<{
+                role: 'lead' | 'assistant';
+                userId: string;
+            }>;
+            color: string | null;
+            id: string;
+            name: string;
+        };
+        kind: 'group';
+    } | {
+        athlete: {
+            fullName: string;
+            id: string;
+        };
+        kind: 'athlete';
+    };
+    training: {
+        id: string;
+        mode: 'prescribed' | 'pdf';
+        title: string;
+    };
+};
+
+export type AssignmentWeek = {
+    assignments: Array<{
+        answeredCount: number;
+        createdAt: string;
+        createdBy: string | null;
+        date: string;
+        endTime: string | null;
+        id: string;
+        location: {
+            id: string;
+            name: string;
+        } | null;
+        reachedCount: number;
+        startTime: string | null;
+        target: {
+            group: {
+                active: boolean;
+                coaches: Array<{
+                    role: 'lead' | 'assistant';
+                    userId: string;
+                }>;
+                color: string | null;
+                id: string;
+                name: string;
+            };
+            kind: 'group';
+        } | {
+            athlete: {
+                fullName: string;
+                id: string;
+            };
+            kind: 'athlete';
+        };
+        training: {
+            id: string;
+            mode: 'prescribed' | 'pdf';
+            title: string;
+        };
+    }>;
+    end: string;
+    start: string;
+    week: string;
+};
+
+export type AssignmentWeekInput = {
+    assignments: Array<{
+        answeredCount: number;
+        createdAt: string;
+        createdBy: string | null;
+        date: string;
+        endTime: string | null;
+        id: string;
+        location: {
+            id: string;
+            name: string;
+        } | null;
+        reachedCount: number;
+        startTime: string | null;
+        target: {
+            group: {
+                active: boolean;
+                coaches: Array<{
+                    role: 'lead' | 'assistant';
+                    userId: string;
+                }>;
+                color: string | null;
+                id: string;
+                name: string;
+            };
+            kind: 'group';
+        } | {
+            athlete: {
+                fullName: string;
+                id: string;
+            };
+            kind: 'athlete';
+        };
+        training: {
+            id: string;
+            mode: 'prescribed' | 'pdf';
+            title: string;
+        };
+    }>;
+    end: string;
+    start: string;
+    week: string;
+};
+
 export type AthleteHealth = {
     allergies: string | null;
     bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
@@ -412,6 +670,54 @@ export type AthleteSummaryInput = {
         id: string;
         name: string;
     } | null;
+};
+
+export type AthleteWeek = {
+    assignments: Array<{
+        date: string;
+        endTime: string | null;
+        feedback: Feedback | null;
+        group: {
+            id: string;
+            name: string;
+        } | null;
+        id: string;
+        location: {
+            id: string;
+            name: string;
+        } | null;
+        seen: boolean;
+        startTime: string | null;
+        training: Training;
+    }>;
+    athleteId: string;
+    end: string;
+    start: string;
+    week: string;
+};
+
+export type AthleteWeekInput = {
+    assignments: Array<{
+        date: string;
+        endTime: string | null;
+        feedback: FeedbackInput | null;
+        group: {
+            id: string;
+            name: string;
+        } | null;
+        id: string;
+        location: {
+            id: string;
+            name: string;
+        } | null;
+        seen: boolean;
+        startTime: string | null;
+        training: TrainingInput;
+    }>;
+    athleteId: string;
+    end: string;
+    start: string;
+    week: string;
 };
 
 export type AuditEntry = {
@@ -776,6 +1082,16 @@ export type CurrentUserWithContextsInput = {
     roles: Array<'admin' | 'management' | 'coach'>;
 };
 
+export type CustomizeResult = {
+    assignmentId: string;
+    trainingId: string;
+};
+
+export type CustomizeResultInput = {
+    assignmentId: string;
+    trainingId: string;
+};
+
 export type DocumentFolder = {
     athleteId: string;
     minor: boolean;
@@ -1104,6 +1420,36 @@ export type ErrorResponseInput = {
          */
         message: string;
     };
+};
+
+export type Feedback = {
+    comment: string | null;
+    completed: boolean;
+    hasPain: boolean | null;
+    mood: 'exhausted' | 'ok' | 'good' | 'great';
+    painLocation: string | null;
+    results: Array<{
+        itemId: string;
+        setNumber: number;
+        text: string | null;
+    }>;
+    rpe: number | null;
+    updatedAt: string;
+};
+
+export type FeedbackInput = {
+    comment: string | null;
+    completed: boolean;
+    hasPain: boolean | null;
+    mood: 'exhausted' | 'ok' | 'good' | 'great';
+    painLocation: string | null;
+    results: Array<{
+        itemId: string;
+        setNumber: number;
+        text: string | null;
+    }>;
+    rpe: number | null;
+    updatedAt: string;
 };
 
 export type FolderDocumentType = {
@@ -1535,6 +1881,343 @@ export type UserSummaryInput = {
     roles: Array<'admin' | 'management' | 'coach'>;
     status: 'invited' | 'active' | 'inactive';
 };
+
+export type GetApiAssignmentsWeekData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * ISO week, YYYY-Www; the current week in Rio Verde when missing
+         */
+        week?: string;
+        groupId?: string;
+    };
+    url: '/api/assignments/week';
+};
+
+export type GetApiAssignmentsWeekErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAssignmentsWeekError = GetApiAssignmentsWeekErrors[keyof GetApiAssignmentsWeekErrors];
+
+export type GetApiAssignmentsWeekResponses = {
+    /**
+     * Default Response
+     */
+    200: AssignmentWeek;
+};
+
+export type GetApiAssignmentsWeekResponse = GetApiAssignmentsWeekResponses[keyof GetApiAssignmentsWeekResponses];
+
+export type DeleteApiAssignmentsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}';
+};
+
+export type DeleteApiAssignmentsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiAssignmentsByIdError = DeleteApiAssignmentsByIdErrors[keyof DeleteApiAssignmentsByIdErrors];
+
+export type DeleteApiAssignmentsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAssignmentsByIdResponse = DeleteApiAssignmentsByIdResponses[keyof DeleteApiAssignmentsByIdResponses];
+
+export type GetApiAssignmentsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}';
+};
+
+export type GetApiAssignmentsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAssignmentsByIdError = GetApiAssignmentsByIdErrors[keyof GetApiAssignmentsByIdErrors];
+
+export type GetApiAssignmentsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: AssignmentDetail;
+};
+
+export type GetApiAssignmentsByIdResponse = GetApiAssignmentsByIdResponses[keyof GetApiAssignmentsByIdResponses];
+
+export type PatchApiAssignmentsByIdData = {
+    body: {
+        date?: string;
+        /**
+         * HH:MM, 24 hours
+         */
+        endTime?: string | null;
+        locationId?: string | null;
+        /**
+         * HH:MM, 24 hours
+         */
+        startTime?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}';
+};
+
+export type PatchApiAssignmentsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiAssignmentsByIdError = PatchApiAssignmentsByIdErrors[keyof PatchApiAssignmentsByIdErrors];
+
+export type PatchApiAssignmentsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Assignment;
+};
+
+export type PatchApiAssignmentsByIdResponse = PatchApiAssignmentsByIdResponses[keyof PatchApiAssignmentsByIdResponses];
+
+export type PostApiAssignmentsByIdCustomizeData = {
+    body: {
+        athleteId: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/customize';
+};
+
+export type PostApiAssignmentsByIdCustomizeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAssignmentsByIdCustomizeError = PostApiAssignmentsByIdCustomizeErrors[keyof PostApiAssignmentsByIdCustomizeErrors];
+
+export type PostApiAssignmentsByIdCustomizeResponses = {
+    /**
+     * Default Response
+     */
+    201: CustomizeResult;
+};
+
+export type PostApiAssignmentsByIdCustomizeResponse = PostApiAssignmentsByIdCustomizeResponses[keyof PostApiAssignmentsByIdCustomizeResponses];
+
+export type PostApiAssignmentsByIdExclusionsData = {
+    body: {
+        athleteId: string;
+        reason?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/exclusions';
+};
+
+export type PostApiAssignmentsByIdExclusionsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAssignmentsByIdExclusionsError = PostApiAssignmentsByIdExclusionsErrors[keyof PostApiAssignmentsByIdExclusionsErrors];
+
+export type PostApiAssignmentsByIdExclusionsResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAssignmentsByIdExclusionsResponse = PostApiAssignmentsByIdExclusionsResponses[keyof PostApiAssignmentsByIdExclusionsResponses];
+
+export type DeleteApiAssignmentsByIdExclusionsByAthleteIdData = {
+    body?: never;
+    path: {
+        id: string;
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/exclusions/{athleteId}';
+};
+
+export type DeleteApiAssignmentsByIdExclusionsByAthleteIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiAssignmentsByIdExclusionsByAthleteIdError = DeleteApiAssignmentsByIdExclusionsByAthleteIdErrors[keyof DeleteApiAssignmentsByIdExclusionsByAthleteIdErrors];
+
+export type DeleteApiAssignmentsByIdExclusionsByAthleteIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAssignmentsByIdExclusionsByAthleteIdResponse = DeleteApiAssignmentsByIdExclusionsByAthleteIdResponses[keyof DeleteApiAssignmentsByIdExclusionsByAthleteIdResponses];
+
+export type PostApiAssignmentsByIdSeenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/seen';
+};
+
+export type PostApiAssignmentsByIdSeenErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiAssignmentsByIdSeenError = PostApiAssignmentsByIdSeenErrors[keyof PostApiAssignmentsByIdSeenErrors];
+
+export type PostApiAssignmentsByIdSeenResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAssignmentsByIdSeenResponse = PostApiAssignmentsByIdSeenResponses[keyof PostApiAssignmentsByIdSeenResponses];
 
 export type GetApiAthletesData = {
     body?: never;
@@ -2551,6 +3234,46 @@ export type PutApiAthletesByIdStatusResponses = {
 };
 
 export type PutApiAthletesByIdStatusResponse = PutApiAthletesByIdStatusResponses[keyof PutApiAthletesByIdStatusResponses];
+
+export type GetApiAthletesByIdWeekData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * ISO week, YYYY-Www; the current week in Rio Verde when missing
+         */
+        week?: string;
+    };
+    url: '/api/athletes/{id}/week';
+};
+
+export type GetApiAthletesByIdWeekErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdWeekError = GetApiAthletesByIdWeekErrors[keyof GetApiAthletesByIdWeekErrors];
+
+export type GetApiAthletesByIdWeekResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteWeek;
+};
+
+export type GetApiAthletesByIdWeekResponse = GetApiAthletesByIdWeekResponses[keyof GetApiAthletesByIdWeekResponses];
 
 export type GetApiAuditLogsData = {
     body?: never;
@@ -5512,6 +6235,97 @@ export type PatchApiTrainingsByIdResponses = {
 };
 
 export type PatchApiTrainingsByIdResponse = PatchApiTrainingsByIdResponses[keyof PatchApiTrainingsByIdResponses];
+
+export type GetApiTrainingsByIdAssignmentsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/assignments';
+};
+
+export type GetApiTrainingsByIdAssignmentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiTrainingsByIdAssignmentsError = GetApiTrainingsByIdAssignmentsErrors[keyof GetApiTrainingsByIdAssignmentsErrors];
+
+export type GetApiTrainingsByIdAssignmentsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<Assignment>;
+};
+
+export type GetApiTrainingsByIdAssignmentsResponse = GetApiTrainingsByIdAssignmentsResponses[keyof GetApiTrainingsByIdAssignmentsResponses];
+
+export type PostApiTrainingsByIdAssignmentsData = {
+    body: {
+        athleteId?: string;
+        date: string;
+        /**
+         * HH:MM, 24 hours
+         */
+        endTime?: string | null;
+        groupId?: string;
+        locationId?: string | null;
+        /**
+         * HH:MM, 24 hours
+         */
+        startTime?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/assignments';
+};
+
+export type PostApiTrainingsByIdAssignmentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiTrainingsByIdAssignmentsError = PostApiTrainingsByIdAssignmentsErrors[keyof PostApiTrainingsByIdAssignmentsErrors];
+
+export type PostApiTrainingsByIdAssignmentsResponses = {
+    /**
+     * Default Response
+     */
+    201: Assignment;
+};
+
+export type PostApiTrainingsByIdAssignmentsResponse = PostApiTrainingsByIdAssignmentsResponses[keyof PostApiTrainingsByIdAssignmentsResponses];
 
 export type PutApiTrainingsByIdContentData = {
     body: {

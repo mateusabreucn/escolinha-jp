@@ -34,6 +34,7 @@ import { MAX_CONCURRENT_PDF_UPLOADS, readPdf } from './trainings.upload.js';
 
 export interface TrainingsRoutesOptions {
   db: Db;
+  now: () => Date;
 }
 
 const tags = ['trainings'];
@@ -52,9 +53,13 @@ const trainingErrors = {
  * and its owner. A training the caller may not read answers 404, one they may read but not change
  * answers 403. Non-GET requests also pass the Origin check (M3-D4).
  */
-export const trainingsRoutes: FastifyPluginAsyncZod<TrainingsRoutesOptions> = (app, { db }) => {
+export const trainingsRoutes: FastifyPluginAsyncZod<TrainingsRoutesOptions> = (
+  app,
+  { db, now },
+) => {
   const deps: TrainingsDeps = {
     db,
+    now,
     files: app.files,
     // One counter per app: the memory it protects is this process's.
     pdfSlots: new SubmissionSlots(MAX_CONCURRENT_PDF_UPLOADS),
