@@ -16,6 +16,8 @@ describe('parseMark: time', () => {
     ['1:05,30', '1:05,30', 65300],
     ['1:59.99', '1:59.99', 119990],
     ['  12,5  ', '12,5', 12500],
+    ['12', '12', 12000],
+    ['100', '100', 100000],
   ])('accepts %s', (input, text, value) => {
     expect(parseMark(input, 'time')).toEqual({ ok: true, text, value });
   });
@@ -24,7 +26,7 @@ describe('parseMark: time', () => {
     '',
     '   ',
     '1:00',
-    '12',
+    '1234',
     '12"',
     '"5',
     'abc',
@@ -61,14 +63,16 @@ describe.each(['distance', 'height'] as const)('parseMark: %s', (measurement) =>
     ['1,8', '1,8', 1800],
     ['0,95', '0,95', 950],
     ['12,345', '12,345', 12345],
+    ['5', '5', 5000],
+    ['120', '120', 120000],
   ])('accepts %s', (input, text, value) => {
     expect(parseMark(input, measurement)).toEqual({ ok: true, text, value });
   });
 
   it.each([
     '',
-    '5',
     '5m',
+    '1234',
     '-5,20',
     'cinco',
     '5,20km',
@@ -81,6 +85,23 @@ describe.each(['distance', 'height'] as const)('parseMark: %s', (measurement) =>
     '5,',
   ])('rejects %j', (input) => {
     expect(parseMark(input, measurement)).toEqual({ ok: false, error: 'invalid_mark' });
+  });
+});
+
+describe('parseMark: smart punctuation', () => {
+  it.each([
+    ['12”5', '12"5', 'time'],
+    ['12“5', '12"5', 'time'],
+    ['12″5', '12"5', 'time'],
+    ['1’05”3', '1\'05"3', 'time'],
+    ['1‘05″3', '1\'05"3', 'time'],
+    ['1′05″3', '1\'05"3', 'time'],
+  ] as const)('reads %s like %s', (typed, plain, measurement) => {
+    const expected = parseMark(plain, measurement);
+    expect(expected.ok).toBe(true);
+    const parsed = parseMark(typed, measurement);
+    expect(parsed).toMatchObject({ ok: true, text: typed });
+    if (parsed.ok && expected.ok) expect(parsed.value).toBe(expected.value);
   });
 });
 

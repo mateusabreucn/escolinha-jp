@@ -11,14 +11,17 @@ export type ParsedMark =
 
 const INVALID: ParsedMark = { ok: false, error: 'invalid_mark' };
 
-// Seconds only: 12"5, 12.5, 12,5, 12"50, 0"9, 75.3 (1 to 3 decimals).
-const TIME_SECONDS = /^(\d{1,3})[".,](\d{1,3})$/;
+// Seconds only: 12, 12"5, 12.5, 12,5, 12"50, 0"9, 75.3 (whole, or 1 to 3 decimals).
+const TIME_SECONDS = /^(\d{1,3})(?:[".,](\d{1,3}))?$/;
 // Minutes with an apostrophe: 1'05"3.
 const TIME_APOSTROPHE = /^(\d{1,2})'(\d{2})"(\d{1,3})$/;
 // Minutes with a colon: 1:05.3, 1:05,30.
 const TIME_COLON = /^(\d{1,2}):(\d{2})[.,](\d{1,3})$/;
-// Metres: 5,20 / 5.20 / 5,20m / 5,20 m (1 to 3 decimals).
-const METRES = /^(\d{1,3})[.,](\d{1,3})(?: ?m)?$/;
+// Metres: 5 / 5,20 / 5.20 / 5,20m / 5,20 m (whole, or 1 to 3 decimals; a unit only after decimals).
+const METRES = /^(?:(\d{1,3})|(\d{1,3})[.,](\d{1,3})(?: ?m)?)$/;
+// iPhone smart punctuation: curly and prime marks stand for " and '.
+const DOUBLE_QUOTES = /[“”″]/g;
+const SINGLE_QUOTES = /[‘’′]/g;
 
 /** Decimal digits to a whole number of thousandths (`5` becomes 500, `50` becomes 500). */
 function thousandths(fraction: string): number {
@@ -42,7 +45,8 @@ function timeValue(text: string): number | null {
 function metresValue(text: string): number | null {
   const match = METRES.exec(text);
   if (!match) return null;
-  return Number(match[1]) * 1000 + thousandths(match[2] ?? '');
+  if (match[1] !== undefined) return Number(match[1]) * 1000;
+  return Number(match[2]) * 1000 + thousandths(match[3] ?? '');
 }
 
 /**
@@ -52,9 +56,10 @@ function metresValue(text: string): number | null {
  */
 export function parseMark(input: string, measurement: Measurement): ParsedMark {
   const text = input.trim();
+  const typed = text.replace(DOUBLE_QUOTES, '"').replace(SINGLE_QUOTES, "'");
   let value: number | null;
-  if (measurement === 'time') value = timeValue(text);
-  else if (measurement === 'distance' || measurement === 'height') value = metresValue(text);
+  if (measurement === 'time') value = timeValue(typed);
+  else if (measurement === 'distance' || measurement === 'height') value = metresValue(typed);
   else value = null;
   if (value === null || value <= 0) return INVALID;
   return { ok: true, text, value };

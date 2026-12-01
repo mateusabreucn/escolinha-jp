@@ -87,6 +87,17 @@ describe('audit labels', () => {
     expect(label).not.toMatch(/[._]/);
   });
 
+  it('calls a group "grupo", never "turma"', () => {
+    const groupActions = M5_ACTIONS.filter((action) => action.startsWith('group.'));
+    expect(groupActions).toHaveLength(8);
+    for (const action of groupActions) {
+      expect(auditActionLabel(action)).toMatch(/[Gg]rupo/);
+      expect(auditActionLabel(action)).not.toMatch(/[Tt]urma/);
+    }
+    expect(auditActionLabel('group.create')).toBe('Grupo criado');
+    expect(auditActionLabel('group.member_add')).toBe('Atleta adicionado ao grupo');
+  });
+
   it('lists each action once', () => {
     expect(new Set(AUDIT_ACTIONS).size).toBe(AUDIT_ACTIONS.length);
   });
