@@ -14,16 +14,19 @@ import {
   athleteHistorySchema,
   athleteIdParamsSchema,
   athleteListQuerySchema,
-  athleteListSchema,
+  athleteListResponseSchema,
+  athletePickerQuerySchema,
+  athletePickerSchema,
   athleteHealthSchema,
   athleteGuardianParamsSchema,
   athleteModalityParamsSchema,
   athletePhotoContentSchema,
+  athleteProfileResponseSchema,
   athleteProfileSchema,
   athleteSocioeconomicSchema,
   createUpdateAthleteBodySchema,
   guardianLinkResultSchema,
-  guardianListSchema,
+  guardianListResponseSchema,
   guardianSchema,
   linkGuardianBodySchema,
   loginInviteResultSchema,
@@ -51,6 +54,7 @@ import {
   getAthleteHealth,
   getAthleteSocioeconomic,
   listAthletes,
+  pickAthletes,
   putAthleteHealth,
   putAthletePhoto,
   putAthleteSocioeconomic,
@@ -105,10 +109,10 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
       onRequest: requireSession,
       schema: {
         tags: ['athletes'],
-        summary: 'List athletes, with search, filters and the computed category',
+        summary: 'List athletes with the computed category; a coach gets coached athletes only',
         querystring: athleteListQuerySchema,
         response: {
-          200: athleteListSchema,
+          200: athleteListResponseSchema,
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
@@ -122,14 +126,36 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
   );
 
   app.get(
+    '/athletes/picker',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: 'Find active and on-leave athletes to add to a group',
+        querystring: athletePickerQuerySchema,
+        response: {
+          200: athletePickerSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await pickAthletes(deps, actor, request.query));
+    },
+  );
+
+  app.get(
     '/athletes/:id',
     {
       onRequest: requireSession,
       schema: {
         tags: ['athletes'],
-        summary: "Get an athlete's personal and sport data",
+        summary: "Get an athlete's personal and sport data; a coach gets the coach profile",
         params: athleteIdParamsSchema,
-        response: { 200: athleteProfileSchema, ...athleteErrors },
+        response: { 200: athleteProfileResponseSchema, ...athleteErrors },
       },
     },
     async (request, reply) => {
@@ -416,9 +442,9 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
       onRequest: requireSession,
       schema: {
         tags: ['athletes'],
-        summary: "List an athlete's guardians, with each one's login status",
+        summary: "List an athlete's guardians; a coach gets names and phones only",
         params: athleteIdParamsSchema,
-        response: { 200: guardianListSchema, ...athleteErrors },
+        response: { 200: guardianListResponseSchema, ...athleteErrors },
       },
     },
     async (request, reply) => {

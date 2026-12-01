@@ -163,8 +163,8 @@ sends the stored value.
 | Documents                                     | The athlete, linked guardians, management, admin                                        | Upload: athlete, guardians, management. Review: management, admin |
 
 Enforce tiers twice: the service refuses the action, and the response schema for that audience
-doesn't contain the fields at all (see `api-route-and-contract`). A coach's athlete view uses a
-schema with no socioeconomic fields.
+doesn't contain the fields at all (see `api-route-and-contract`). A response a coach can get is a
+`z.discriminatedUnion('view', …)` of separate `full` and `coach` schemas (DEV-156).
 
 ## Audit
 

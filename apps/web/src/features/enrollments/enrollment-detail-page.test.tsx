@@ -547,7 +547,13 @@ describe('Enrollment detail', () => {
       const { queryClient } = renderDetail();
       const athletesKey = getApiAthletesOptions().queryKey;
       const queueKey = getApiDocumentsReviewQueueOptions().queryKey;
-      queryClient.setQueryData(athletesKey, { athletes: [], page: 1, pageSize: 25, total: 0 });
+      queryClient.setQueryData(athletesKey, {
+        view: 'full',
+        athletes: [],
+        page: 1,
+        pageSize: 25,
+        total: 0,
+      });
       queryClient.setQueryData(queueKey, { documents: [], page: 1, pageSize: 25, total: 0 });
       await user.click(await screen.findByRole('button', { name: 'Aprovar' }));
       const dialog = await screen.findByRole('dialog', { name: 'Aprovar inscrição' });

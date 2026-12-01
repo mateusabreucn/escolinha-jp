@@ -183,7 +183,8 @@ function List() {
         Carregando…
       </p>
     );
-  } else if (list.data.athletes.length === 0) {
+  } else if (list.data.view !== 'full' || list.data.athletes.length === 0) {
+    // The coach list (`view: coach`, M5-D1) has no screen yet: it is shown as empty.
     body = (
       <p className="text-muted-foreground">
         {filtering ? 'Nenhum atleta encontrado para esta busca.' : 'Nenhum atleta cadastrado.'}

@@ -48,6 +48,8 @@ export const athleteSummarySchema = z
 
 export const athleteListSchema = z
   .object({
+    /** The full list: management and admin. */
+    view: z.literal('full'),
     athletes: z.array(athleteSummarySchema),
     page: z.number().int(),
     pageSize: z.number().int(),
@@ -56,7 +58,88 @@ export const athleteListSchema = z
   })
   .meta({ id: 'AthleteList' });
 
+/**
+ * One row of a coach's "Atletas" list (M5-D1): a coached athlete. Its own type, so nothing from
+ * the full row (CPF, RG, contact, registration number, birth date) can reach a coach.
+ */
+export const coachAthleteSummarySchema = z
+  .object({
+    id: z.uuid(),
+    fullName: z.string(),
+    /** The photo is served by `GET /athletes/:id/photo`. */
+    hasPhoto: z.boolean(),
+    category: refSchema.nullable(),
+    technicalLevel: refSchema.nullable(),
+    /** Current modalities, by name. */
+    modalities: z.array(refSchema),
+    status: z.enum(ATHLETE_STATUSES),
+  })
+  .meta({ id: 'CoachAthleteSummary' });
+
+export const coachAthleteListSchema = z
+  .object({
+    /** A coach's list: only the athletes they coach (M5-D1). */
+    view: z.literal('coach'),
+    athletes: z.array(coachAthleteSummarySchema),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+  })
+  .meta({ id: 'CoachAthleteList' });
+
+/**
+ * `GET /athletes`: the full list for management and admin, the coach list for a coach. The
+ * serializer strips each body with the schema its `view` names.
+ */
+export const athleteListResponseSchema = z
+  .discriminatedUnion('view', [athleteListSchema, coachAthleteListSchema])
+  .meta({ id: 'AthleteListResponse' });
+
+// Picker (M5-D2)
+
+export const athletePickerQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  /** Part of the name; never a CPF or a registration number. */
+  search: noNul(z.string().trim().max(120)).optional(),
+  /** A current modality; a parent modality also matches its children. */
+  modalityId: z.uuid().optional(),
+  technicalLevelId: z.uuid().optional(),
+  /** The computed category (M4-D14) in the current year. */
+  categoryId: z.uuid().optional(),
+});
+
+/** One athlete in the picker: no contact, birth date, photo or status (M5-D2). */
+export const athletePickerItemSchema = z
+  .object({
+    id: z.uuid(),
+    fullName: z.string(),
+    category: refSchema.nullable(),
+    technicalLevel: refSchema.nullable(),
+    /** Current modalities, by name. */
+    modalities: z.array(refSchema),
+  })
+  .meta({ id: 'AthletePickerItem' });
+
+export const athletePickerSchema = z
+  .object({
+    /** Active and on-leave athletes, by name. */
+    athletes: z.array(athletePickerItemSchema),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+  })
+  .meta({ id: 'AthletePicker' });
+
 // Profile
+
+const currentModalitySchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  /** The parent modality, or null for a top-level one. */
+  parentId: z.uuid().nullable(),
+  startedAt: z.iso.date(),
+});
 
 /**
  * The profile tier: personal and sport data only (M4-D15). Health (blood type, allergies, medical
@@ -64,6 +147,8 @@ export const athleteListSchema = z
  */
 export const athleteProfileSchema = z
   .object({
+    /** The full profile: management, admin, the athlete and linked guardians. */
+    view: z.literal('full'),
     id: z.uuid(),
     registrationNumber: z.number().int(),
     status: z.enum(ATHLETE_STATUSES),
@@ -100,17 +185,40 @@ export const athleteProfileSchema = z
     category: refSchema.nullable(),
     technicalLevel: refSchema.nullable(),
     /** Current modalities only; ended ones are in the history. */
-    modalities: z.array(
-      z.object({
-        id: z.uuid(),
-        name: z.string(),
-        /** The parent modality, or null for a top-level one. */
-        parentId: z.uuid().nullable(),
-        startedAt: z.iso.date(),
-      }),
-    ),
+    modalities: z.array(currentModalitySchema),
   })
   .meta({ id: 'AthleteProfile' });
+
+/**
+ * The profile a coach reads for an athlete they coach (M5-D1): name, photo, birth date, sex,
+ * category, level, modalities, status and phone. Its own type, never the full one: no CPF, RG,
+ * contact email, address, school or sizes.
+ */
+export const coachAthleteProfileSchema = z
+  .object({
+    view: z.literal('coach'),
+    id: z.uuid(),
+    fullName: z.string(),
+    /** The photo is served by `GET /athletes/:id/photo`. */
+    hasPhoto: z.boolean(),
+    birthDate: z.iso.date().nullable(),
+    sex: z.enum(SEXES).nullable(),
+    /** Digits only. */
+    phone: z.string().nullable(),
+    status: z.enum(ATHLETE_STATUSES),
+    category: refSchema.nullable(),
+    technicalLevel: refSchema.nullable(),
+    modalities: z.array(currentModalitySchema),
+  })
+  .meta({ id: 'CoachAthleteProfile' });
+
+/**
+ * `GET /athletes/:id`: the full profile, or the coach profile for a coach on a coached athlete.
+ * The serializer strips each body with the schema its `view` names.
+ */
+export const athleteProfileResponseSchema = z
+  .discriminatedUnion('view', [athleteProfileSchema, coachAthleteProfileSchema])
+  .meta({ id: 'AthleteProfileResponse' });
 
 // Personal data update (M4-D16)
 
@@ -391,10 +499,39 @@ export const guardianSchema = z
 
 export const guardianListSchema = z
   .object({
+    /** The full list: management, admin, the athlete and linked guardians. */
+    view: z.literal('full'),
     /** The primary guardian first, then by name. */
     guardians: z.array(guardianSchema),
   })
   .meta({ id: 'GuardianList' });
+
+/** A guardian as a coach sees them (M5-D1): name, relationship and phone, to call the family. */
+export const coachGuardianSchema = z
+  .object({
+    personId: z.uuid(),
+    fullName: z.string(),
+    relationship: z.enum(GUARDIAN_RELATIONSHIPS),
+    /** Digits only. */
+    phone: z.string().nullable(),
+  })
+  .meta({ id: 'CoachGuardian' });
+
+export const coachGuardianListSchema = z
+  .object({
+    view: z.literal('coach'),
+    /** The primary guardian first, then by name. */
+    guardians: z.array(coachGuardianSchema),
+  })
+  .meta({ id: 'CoachGuardianList' });
+
+/**
+ * `GET /athletes/:id/guardians`: the full list, or the coach list for a coach on a coached
+ * athlete. The serializer strips each body with the schema its `view` names.
+ */
+export const guardianListResponseSchema = z
+  .discriminatedUnion('view', [guardianListSchema, coachGuardianListSchema])
+  .meta({ id: 'GuardianListResponse' });
 
 /**
  * `POST /athletes/:id/guardians`. The person is matched by CPF: an existing person is linked as

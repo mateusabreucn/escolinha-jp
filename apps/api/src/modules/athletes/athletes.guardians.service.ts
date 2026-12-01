@@ -27,7 +27,7 @@ import {
 } from './athletes.repository.js';
 import type {
   guardianLinkResultSchema,
-  guardianListSchema,
+  guardianListResponseSchema,
   guardianSchema,
   LinkGuardianBody,
   UpdateGuardianBody,
@@ -36,6 +36,7 @@ import {
   authorized,
   authorizedForUpdate,
   GUARDIAN_ENTITY,
+  readsFullRecord,
   type AthletesDeps,
   type RequestMeta,
 } from './athletes.service.js';
@@ -140,14 +141,30 @@ async function withLinkConflict<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** `GET /athletes/:id/guardians`: staff, the athlete themself and linked guardians; 404 to others. */
+/**
+ * `GET /athletes/:id/guardians`: staff, the athlete themself and linked guardians get the full
+ * list; a coach on a coached athlete gets names, relationships and phones only (M5-D1), built
+ * field by field, with no login lookup. 404 to anyone else.
+ */
 export async function listAthleteGuardians(
   deps: AthletesDeps,
   actor: Actor,
   id: string,
-): Promise<z.input<typeof guardianListSchema>> {
+): Promise<z.input<typeof guardianListResponseSchema>> {
   const { athlete } = await authorized(deps.db, actor, id, 'guardians.read', 'guardians.read');
-  return { guardians: await withLogins(deps.db, await listGuardianRows(deps.db, athlete.id)) };
+  const rows = await listGuardianRows(deps.db, athlete.id);
+  if (!readsFullRecord(actor, athlete.id)) {
+    return {
+      view: 'coach',
+      guardians: rows.map((row) => ({
+        personId: row.personId,
+        fullName: row.fullName,
+        relationship: row.relationship,
+        phone: row.phone,
+      })),
+    };
+  }
+  return { view: 'full', guardians: await withLogins(deps.db, rows) };
 }
 
 /**

@@ -13,6 +13,7 @@ import { isUniqueViolation } from '../users/users.service.js';
 import {
   activeCategories,
   currentModalities,
+  currentModalitiesOf,
   endAthleteModality,
   findAthlete,
   findModality,
@@ -44,8 +45,11 @@ import {
   type athleteHistoryQuerySchema,
   type athleteHistorySchema,
   type athleteListQuerySchema,
-  type athleteListSchema,
+  type athleteListResponseSchema,
+  type athletePickerQuerySchema,
+  type athletePickerSchema,
   type athleteProfileSchema,
+  type coachAthleteProfileSchema,
   type athleteSocioeconomicSchema,
   type PutAthleteHealthBody,
   type PutAthleteSocioeconomicBody,
@@ -69,6 +73,7 @@ export interface AthletesDeps {
 }
 
 type AthleteProfile = z.input<typeof athleteProfileSchema>;
+type CoachAthleteProfile = z.input<typeof coachAthleteProfileSchema>;
 type LockedField = (typeof LOCKED_FIELDS)[number];
 
 const athleteNotFound = () => notFound('not_found', 'Atleta não encontrado.');
@@ -178,6 +183,16 @@ export async function authorizedForUpdate(
   return checked(actor, await lockAthlete(tx, id), action, see);
 }
 
+/**
+ * Whether the caller reads an athlete's whole record (full profile and guardians) or only the
+ * coach projection (M5-D1). Among those who may read the athlete at all, staff and family are
+ * exactly those who may edit the profile (`athletes.update`); everyone else is a coach on a
+ * coached athlete. A coach who is also a linked guardian keeps the full view of their child.
+ */
+export function readsFullRecord(actor: Actor, athleteId: string): boolean {
+  return can(actor, 'athletes.update', { athleteId });
+}
+
 async function profileOf(deps: AthletesDeps, id: string): Promise<AthleteProfile> {
   const record = await findAthlete(deps.db, id);
   if (!record) throw athleteNotFound();
@@ -190,6 +205,7 @@ async function profileOf(deps: AthletesDeps, id: string): Promise<AthleteProfile
       : findTechnicalLevel(deps.db, athlete.technicalLevelId),
   ]);
   return {
+    view: 'full',
     id: athlete.id,
     registrationNumber: athlete.registrationNumber,
     status: athlete.status,
@@ -233,34 +249,122 @@ function birthDateRange(category: CategoryRow, referenceYear: number) {
   };
 }
 
-/** `GET /athletes`: the "Atletas" list, management and admin only. */
+/** The category bounds of a list filter (M4-D14); an unknown category matches nothing. */
+function categoryFilter(
+  categoryId: string | undefined,
+  categories: readonly CategoryRow[],
+  referenceYear: number,
+) {
+  if (categoryId === undefined) return { birthDate: undefined, matchNothing: false };
+  // An unknown or inactive category is never anyone's category: the list is empty.
+  const category = categories.find((candidate) => candidate.id === categoryId);
+  return category
+    ? { birthDate: birthDateRange(category, referenceYear), matchNothing: false }
+    : { birthDate: undefined, matchNothing: true };
+}
+
+/** Current modalities as the list and the picker show them: id and name. */
+const modalityRefs = (rows: readonly { id: string; name: string }[] | undefined) =>
+  (rows ?? []).map(({ id, name }) => ({ id, name }));
+
+/**
+ * `GET /athletes`: the "Atletas" list. Management and admin get every athlete (`view: full`); a
+ * coach gets only the athletes they coach (M5-D1), in the coach projection (`view: coach`),
+ * searched by name only. Anyone else: 403.
+ */
 export async function listAthletes(
   deps: AthletesDeps,
   actor: Actor,
   query: z.output<typeof athleteListQuerySchema>,
-): Promise<z.input<typeof athleteListSchema>> {
-  if (!can(actor, 'athletes.list')) throw forbidden();
+): Promise<z.input<typeof athleteListResponseSchema>> {
+  const full = can(actor, 'athletes.list');
+  // `athletes.pick` without `athletes.list` is a coach (M5-D2).
+  if (!full && !can(actor, 'athletes.pick')) throw forbidden();
   const referenceYear = localYear(deps.now());
   const categories = await activeCategories(deps.db);
-  // An unknown or inactive category is never anyone's category: the list is empty.
-  const category =
-    query.categoryId === undefined
-      ? undefined
-      : categories.find((candidate) => candidate.id === query.categoryId);
   const { rows, total } = await listAthleteRows(deps.db, {
     search: query.search === '' ? undefined : query.search,
+    searchNameOnly: !full,
     status: query.status,
     technicalLevelId: query.technicalLevelId,
     modalityId: query.modalityId,
-    birthDate: category ? birthDateRange(category, referenceYear) : undefined,
-    matchNothing: query.categoryId !== undefined && category === undefined,
+    ...categoryFilter(query.categoryId, categories, referenceYear),
+    // A coach's list never reaches past the athletes they coach, loaded for this request.
+    athleteIds: full ? undefined : (actor.derived.coachedAthleteIds ?? []),
     limit: query.pageSize,
     offset: (query.page - 1) * query.pageSize,
   });
+  const page = { page: query.page, pageSize: query.pageSize, total };
+  if (full) {
+    return {
+      view: 'full',
+      athletes: rows.map((row) => ({
+        id: row.id,
+        registrationNumber: row.registrationNumber,
+        fullName: row.fullName,
+        birthDate: row.birthDate,
+        category: categoryOf(row.birthDate, categories, referenceYear),
+        technicalLevel: row.technicalLevel,
+        status: row.status,
+      })),
+      ...page,
+    };
+  }
+  const modalities = await currentModalitiesOf(
+    deps.db,
+    rows.map((row) => row.id),
+  );
+  return {
+    view: 'coach',
+    athletes: rows.map((row) => ({
+      id: row.id,
+      fullName: row.fullName,
+      hasPhoto: row.hasPhoto,
+      category: categoryOf(row.birthDate, categories, referenceYear),
+      technicalLevel: row.technicalLevel,
+      modalities: modalityRefs(modalities.get(row.id)),
+      status: row.status,
+    })),
+    ...page,
+  };
+}
+
+/** The statuses the picker offers (M5-D9): an inactive athlete is never added to a group. */
+const PICKABLE_STATUSES = ['active', 'on_leave'] as const;
+
+/**
+ * `GET /athletes/picker` (M5-D2): every active or on-leave athlete, to add to a group, with name,
+ * category, level and modalities only; searched by name only. Staff and coaches; 403 otherwise.
+ */
+export async function pickAthletes(
+  deps: AthletesDeps,
+  actor: Actor,
+  query: z.output<typeof athletePickerQuerySchema>,
+): Promise<z.input<typeof athletePickerSchema>> {
+  if (!can(actor, 'athletes.pick')) throw forbidden();
+  const referenceYear = localYear(deps.now());
+  const categories = await activeCategories(deps.db);
+  const { rows, total } = await listAthleteRows(deps.db, {
+    search: query.search === '' ? undefined : query.search,
+    searchNameOnly: true,
+    statuses: PICKABLE_STATUSES,
+    technicalLevelId: query.technicalLevelId,
+    modalityId: query.modalityId,
+    ...categoryFilter(query.categoryId, categories, referenceYear),
+    limit: query.pageSize,
+    offset: (query.page - 1) * query.pageSize,
+  });
+  const modalities = await currentModalitiesOf(
+    deps.db,
+    rows.map((row) => row.id),
+  );
   return {
     athletes: rows.map((row) => ({
-      ...row,
+      id: row.id,
+      fullName: row.fullName,
       category: categoryOf(row.birthDate, categories, referenceYear),
+      technicalLevel: row.technicalLevel,
+      modalities: modalityRefs(modalities.get(row.id)),
     })),
     page: query.page,
     pageSize: query.pageSize,
@@ -270,13 +374,47 @@ export async function listAthletes(
 
 // Profile
 
-/** `GET /athletes/:id`: personal and sport data (M4-D15); 404 to anyone who may not read it. */
+/**
+ * The coach profile (M5-D1), built field by field from the stored rows: it never starts from the
+ * full profile, so a field added there does not reach a coach.
+ */
+async function coachProfileOf(
+  deps: AthletesDeps,
+  { athlete, person }: AthleteRecord,
+): Promise<CoachAthleteProfile> {
+  const [categories, modalities, level] = await Promise.all([
+    activeCategories(deps.db),
+    currentModalities(deps.db, athlete.id),
+    athlete.technicalLevelId === null
+      ? Promise.resolve(undefined)
+      : findTechnicalLevel(deps.db, athlete.technicalLevelId),
+  ]);
+  return {
+    view: 'coach',
+    id: athlete.id,
+    fullName: person.fullName,
+    hasPhoto: person.photoFileId !== null,
+    birthDate: person.birthDate,
+    sex: person.sex,
+    phone: person.phone,
+    status: athlete.status,
+    category: categoryOf(person.birthDate, categories, localYear(deps.now())),
+    technicalLevel: level ? { id: level.id, name: level.name } : null,
+    modalities,
+  };
+}
+
+/**
+ * `GET /athletes/:id`: personal and sport data (M4-D15); a coach on a coached athlete gets the
+ * coach profile (M5-D1). 404 to anyone who may not read it.
+ */
 export async function getAthlete(
   deps: AthletesDeps,
   actor: Actor,
   id: string,
-): Promise<AthleteProfile> {
-  await authorized(deps.db, actor, id, 'athletes.read');
+): Promise<AthleteProfile | CoachAthleteProfile> {
+  const record = await authorized(deps.db, actor, id, 'athletes.read');
+  if (!readsFullRecord(actor, record.athlete.id)) return coachProfileOf(deps, record);
   return profileOf(deps, id);
 }
 

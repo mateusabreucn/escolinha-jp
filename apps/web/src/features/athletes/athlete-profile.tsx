@@ -108,6 +108,8 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
     );
   }
 
+  // The coach profile (`view: coach`, M5-D1) has no screen yet: it is shown as no access.
+  if (athlete.data.view !== 'full') return <Message>{NO_ACCESS}</Message>;
   const profile = athlete.data;
   const tabs = TABS.filter((tab) => tab.visible(actor, athleteId));
   // An unknown or not-allowed `?aba=` falls back to the first tab this user may see.
