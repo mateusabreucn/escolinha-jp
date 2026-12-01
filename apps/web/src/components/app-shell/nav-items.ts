@@ -1,6 +1,7 @@
 import { can, type Actor } from '@escolinha/shared';
 import {
   ClipboardList,
+  Dumbbell,
   FileCheck,
   House,
   Medal,
@@ -37,6 +38,12 @@ export const navItems: NavItem[] = [
     to: '/documentos',
     icon: FileCheck,
     visible: (actor) => can(actor, 'documents.review'),
+  },
+  {
+    label: 'Treinos',
+    to: '/treinos',
+    icon: Dumbbell,
+    visible: (actor) => can(actor, 'trainings.list'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {
