@@ -79,12 +79,12 @@ switcher, plus `coachId` and `coachedAthleteCount`. Rules read `actor.derived`, 
 
 ## The coach rules (M5)
 
-- **Coached athletes (M5-D1).** `actor.derived.coachedAthleteIds`, loaded per request for users
-  holding `coach` only (one query, `findCoachedAthleteIds`): open memberships in groups the user
-  coaches (lead or assistant), plus athletes of individual assignments they created dated today
-  or later in Rio Verde. Never sent to the panel (`/auth/me` sends the count), so there coach
-  rules answer no. It opens `athletes.read`, `athleteHealth.read`, `guardians.read` and
-  `athleteWeek.read`, **read only**; socioeconomic, documents and history never.
+- **Coached athletes (M5-D1).** `actor.derived.coachedAthleteIds`, one query per request for
+  `coach` users only: open memberships in active groups they coach, plus individual assignments
+  they created dated today or later (Rio Verde); never an `inactive` athlete (`on_leave` counts).
+  Never sent to the panel (`/auth/me` sends the count), so there coach rules answer no. It opens
+  `athletes.read`, `athleteHealth.read`, `guardians.read` and `athleteWeek.read`, **read only**;
+  socioeconomic, documents and history never.
 - **Every coach rule checks the stored role first** (`isCoach`). An ex-coach keeps the `coaches`
   row and old `group_coaches` rows (M5-D4) and gets nothing from them.
 - **Coach rows are by user id.** Services load groups with `coaches: [{ userId, role }]` and
