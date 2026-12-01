@@ -224,7 +224,7 @@ interface GroupBody {
   recommendedLevel: Ref | null;
   recommendedCategory: Ref | null;
   modalities: Ref[];
-  coaches: { coachId: string; name: string; role: string }[];
+  coaches: { coachId: string; name: string; role: string; active: boolean }[];
   memberCount: number;
 }
 
@@ -286,6 +286,15 @@ async function auditActions(entityId: string): Promise<string[]> {
     .where(and(eq(auditLogs.entityId, entityId), like(auditLogs.action, 'group.%')))
     .orderBy(asc(auditLogs.id));
   return rows.map((row) => row.action);
+}
+
+async function auditChanges(entityId: string, action: string) {
+  const rows = await db()
+    .select({ changes: auditLogs.changes })
+    .from(auditLogs)
+    .where(and(eq(auditLogs.entityId, entityId), eq(auditLogs.action, action)))
+    .orderBy(asc(auditLogs.id));
+  return rows.map((row) => row.changes as Record<string, { before: unknown; after: unknown }>);
 }
 
 async function membersOf(groupId: string, athleteId: string) {
@@ -384,7 +393,7 @@ describe('POST /api/groups', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.coaches).toEqual([
-      { coachId: coach.coachId, name: 'Rafael', role: 'lead' },
+      { coachId: coach.coachId, name: 'Rafael', role: 'lead', active: true },
     ]);
     const rows = await db()
       .select()
@@ -482,8 +491,8 @@ describe('GET /api/groups and GET /api/groups/:id', () => {
       modalities: [{ id: modalityIds['Saltos'], name: 'Saltos' }],
     });
     expect(response.body.coaches).toEqual([
-      { coachId: lead.coachId, name: 'Ana Líder', role: 'lead' },
-      { coachId: assistant.coachId, name: 'Bia Auxiliar', role: 'assistant' },
+      { coachId: lead.coachId, name: 'Ana Líder', role: 'lead', active: true },
+      { coachId: assistant.coachId, name: 'Bia Auxiliar', role: 'assistant', active: true },
     ]);
   });
 
@@ -866,6 +875,124 @@ describe('PUT /api/groups/:id/coaches', () => {
     expect(await snapshot()).toBe(before);
   });
 
+  it('flags a coach who lost the role or is inactive as active: false in the group', async () => {
+    const lead = await caller(['coach']);
+    const ex = await caller(['coach']);
+    const gone = await caller(['coach'], { status: 'inactive' });
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+    const id = await createGroup({
+      coaches: [
+        { coach: lead },
+        { coach: ex, role: 'assistant' },
+        { coach: gone, role: 'assistant' },
+      ],
+    });
+    const management = await caller(['management']);
+
+    const response = await call('GET', `/api/groups/${id}`, management);
+
+    const activeOf = (coachId: string | null) =>
+      response.body.coaches.find((c) => c.coachId === coachId)?.active;
+    expect(activeOf(lead.coachId)).toBe(true);
+    expect(activeOf(ex.coachId)).toBe(false);
+    expect(activeOf(gone.coachId)).toBe(false);
+  });
+
+  it('keeps an ex-coach who is already on the group when the list is saved back whole', async () => {
+    const management = await caller(['management']);
+    const lead = await caller(['coach']);
+    const ex = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach: lead }, { coach: ex, role: 'assistant' }] });
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+
+    const response = await put(id, management, [
+      { coachId: lead.coachId, role: 'lead' },
+      { coachId: ex.coachId, role: 'assistant' },
+    ]);
+
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => [c.coachId, c.active]).sort()).toEqual(
+      [
+        [lead.coachId, true],
+        [ex.coachId, false],
+      ].sort(),
+    );
+    expect(await auditActions(id)).toEqual([]);
+  });
+
+  it('removes an ex-coach left out of the list and audits group.coach_remove', async () => {
+    const management = await caller(['management']);
+    const lead = await caller(['coach']);
+    const ex = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach: lead }, { coach: ex, role: 'assistant' }] });
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+
+    const response = await put(id, management, [{ coachId: lead.coachId, role: 'lead' }]);
+
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => c.coachId)).toEqual([lead.coachId]);
+    expect(await auditActions(id)).toEqual(['group.coach_remove']);
+    const [removed] = await auditChanges(id, 'group.coach_remove');
+    expect(removed?.['coachId']?.before).toBe(ex.coachId);
+  });
+
+  it('still refuses an ex-coach who is not on the group yet with invalid_coach', async () => {
+    const management = await caller(['management']);
+    const lead = await caller(['coach']);
+    const ex = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach: lead }] });
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+    const before = await snapshot();
+
+    const response = await put(id, management, [
+      { coachId: lead.coachId, role: 'lead' },
+      { coachId: ex.coachId, role: 'assistant' },
+    ]);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('invalid_coach');
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('refuses a save whose only lead is an ex-coach (lead_required), changing nothing', async () => {
+    const management = await caller(['management']);
+    const ex = await caller(['coach']);
+    const helper = await caller(['coach']);
+    const id = await createGroup({
+      coaches: [{ coach: ex }, { coach: helper, role: 'assistant' }],
+    });
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+    const before = await snapshot();
+
+    const response = await put(id, management, [
+      { coachId: ex.coachId, role: 'lead' },
+      { coachId: helper.coachId, role: 'assistant' },
+    ]);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('lead_required');
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('accepts a save that names a new lead in place of the ex-coach lead', async () => {
+    const management = await caller(['management']);
+    const ex = await caller(['coach']);
+    const fresh = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach: ex }] });
+    await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
+
+    const response = await put(id, management, [
+      { coachId: ex.coachId, role: 'assistant' },
+      { coachId: fresh.coachId, role: 'lead' },
+    ]);
+
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => [c.role, c.active])).toEqual([
+      ['lead', true],
+      ['assistant', false],
+    ]);
+  });
+
   it('answers 400 for a coach listed twice or a role that does not exist', async () => {
     const management = await caller(['management']);
     const coach = await caller(['coach']);
@@ -1114,30 +1241,83 @@ describe('POST /api/groups/:id/members/:athleteId/leave', () => {
     expect(response.body.leftAt).toBe('2026-06-30');
   });
 
-  it('answers 400 invalid_left_date when leftAt is not after joinedAt, changing nothing', async () => {
+  it('answers 400 invalid_left_date when leftAt is before joinedAt, changing nothing', async () => {
     const management = await caller(['management']);
     const id = await createGroup();
     const athlete = await createAthlete();
     await addMember(id, athlete, YESTERDAY);
     const before = await snapshot();
 
-    const sameDay = await leave(id, athlete, management, { leftAt: YESTERDAY });
     const earlier = await leave(id, athlete, management, { leftAt: '2026-01-01' });
 
-    expect(sameDay.status).toBe(400);
-    expect(sameDay.body.error.code).toBe('invalid_left_date');
     expect(earlier.status).toBe(400);
+    expect(earlier.body.error.code).toBe('invalid_left_date');
     expect(await snapshot()).toBe(before);
   });
 
-  it('refuses the default leftAt for an athlete added today (left_at must be after joined_at)', async () => {
+  it('deletes the stay of an athlete added today and removed today, as an undo', async () => {
+    const coach = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach }] });
+    const athlete = await createAthlete();
+    await addMember(id, athlete, TODAY);
+
+    const response = await leave(id, athlete, coach);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ athleteId: athlete, joinedAt: TODAY, leftAt: TODAY });
+    expect(await membersOf(id, athlete)).toHaveLength(0);
+    expect(await auditActions(id)).toEqual(['group.member_remove']);
+    const [entry] = await auditChanges(id, 'group.member_remove');
+    expect(entry?.['athleteId']?.after).toBe(athlete);
+    expect(entry?.['joinedAt']?.after).toBe(TODAY);
+    expect(entry?.['undone']?.after).toBe(true);
+  });
+
+  it('deletes the stay when a given leftAt equals the day it started', async () => {
     const management = await caller(['management']);
     const id = await createGroup();
     const athlete = await createAthlete();
-    await addMember(id, athlete, TODAY);
-    const response = await leave(id, athlete, management);
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe('invalid_left_date');
+    await addMember(id, athlete, YESTERDAY);
+
+    const response = await leave(id, athlete, management, { leftAt: YESTERDAY });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ athleteId: athlete, joinedAt: YESTERDAY, leftAt: YESTERDAY });
+    expect(await membersOf(id, athlete)).toHaveLength(0);
+  });
+
+  it('closes, not deletes, a stay that lasted longer, and records no undo', async () => {
+    const management = await caller(['management']);
+    const id = await createGroup();
+    const athlete = await createAthlete();
+    await addMember(id, athlete, YESTERDAY);
+
+    await leave(id, athlete, management);
+
+    const rows = await membersOf(id, athlete);
+    expect(rows.map((row) => [row.joinedAt, row.leftAt])).toEqual([[YESTERDAY, TODAY]]);
+    const [entry] = await auditChanges(id, 'group.member_remove');
+    expect(entry?.['undone']).toBeUndefined();
+  });
+
+  it('lets the athlete be added again after an undo, and leaves no row in the history', async () => {
+    const management = await caller(['management']);
+    const id = await createGroup();
+    const athlete = await createAthlete({ fullName: 'Desfeito Hist' });
+    await call('POST', `/api/groups/${id}/members`, management, { athleteIds: [athlete] });
+    await leave(id, athlete, management);
+
+    const history = await call('GET', `/api/groups/${id}/members?history=true`, management);
+    expect(history.body.members).toEqual([]);
+
+    const again = await call('POST', `/api/groups/${id}/members`, management, {
+      athleteIds: [athlete],
+    });
+    expect(again.body.results).toEqual([{ athleteId: athlete, result: 'added' }]);
+    const rows = await membersOf(id, athlete);
+    expect(rows.map((row) => [row.joinedAt, row.leftAt])).toEqual([[TODAY, null]]);
+    const roster = await call('GET', `/api/groups/${id}/members`, management);
+    expect(roster.body.members.map((m) => m.athleteId)).toEqual([athlete]);
   });
 
   it('answers 400 for a malformed leftAt or athlete id', async () => {

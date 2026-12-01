@@ -957,12 +957,14 @@ export type Group = {
 };
 
 export type GroupCoach = {
+    active: boolean;
     coachId: string;
     name: string;
     role: 'lead' | 'assistant';
 };
 
 export type GroupCoachInput = {
+    active: boolean;
     coachId: string;
     name: string;
     role: 'lead' | 'assistant';

@@ -194,6 +194,8 @@ export interface GroupCoachEntry {
   userId: string;
   name: string;
   role: GroupCoachRole;
+  /** The user is active and holds the coach role now; false for an ex-coach kept on the group. */
+  active: boolean;
 }
 
 export async function coachesOfGroups(
@@ -208,6 +210,7 @@ export async function coachesOfGroups(
       userId: coaches.userId,
       name: people.fullName,
       role: groupCoaches.role,
+      active: sql<boolean>`(${users.status} = 'active' and ${holdsCoachRole()})`,
     })
     .from(groupCoaches)
     .innerJoin(coaches, eq(coaches.id, groupCoaches.coachId))
@@ -426,6 +429,14 @@ export async function closeMembership(
   leftAt: string,
 ): Promise<void> {
   await tx.update(groupMembers).set({ leftAt }).where(eq(groupMembers.id, membershipId));
+}
+
+/**
+ * Deletes a stay that started and ended the same day: an undo of a wrong add (M5-D16). Nothing
+ * references `group_members`, so no other row is left pointing at it.
+ */
+export async function deleteMembership(tx: DbTransaction, membershipId: string): Promise<void> {
+  await tx.delete(groupMembers).where(eq(groupMembers.id, membershipId));
 }
 
 // Suggestions (M5-D17)

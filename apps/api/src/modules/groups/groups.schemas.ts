@@ -29,6 +29,8 @@ export const groupCoachSchema = z
     coachId: z.uuid(),
     name: z.string(),
     role: groupCoachRoleSchema,
+    /** False for a coach who lost the role or is inactive: kept on the group until removed. */
+    active: z.boolean(),
   })
   .meta({ id: 'GroupCoach' });
 
@@ -148,7 +150,10 @@ export const addMembersResultSchema = z
   .meta({ id: 'AddGroupMembersResult' });
 
 export const leaveBodySchema = z.object({
-  /** Today in Rio Verde when missing. Must be after the day the athlete joined. */
+  /**
+   * Today in Rio Verde when missing. Never before the day the athlete joined; the same day
+   * deletes the stay, as an undo of a wrong add (M5-D16).
+   */
   leftAt: z.iso.date().optional(),
 });
 

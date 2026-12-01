@@ -12,6 +12,7 @@ import {
   activeModalityIds,
   closeMembership,
   coachesOfGroups,
+  deleteMembership,
   coachIdOfUser,
   deleteGroupCoach,
   findAthleteStatuses,
@@ -182,7 +183,7 @@ async function viewsOf(db: DbExecutor, rows: readonly GroupRow[]): Promise<Group
       .map(({ id, name }) => ({ id, name })),
     coaches: coaches
       .filter((coach) => coach.groupId === row.id)
-      .map(({ coachId, name, role }) => ({ coachId, name, role })),
+      .map(({ coachId, name, role, active }) => ({ coachId, name, role, active })),
     memberCount: counts.get(row.id) ?? 0,
     createdAt: row.createdAt.toISOString(),
   }));
@@ -412,16 +413,26 @@ export async function putGroupCoaches(
     if (!group.row.active) throw groupInactive();
 
     const wanted = body.coaches;
-    if (wanted.length > 0 && !wanted.some((entry) => entry.role === 'lead')) throw leadRequired();
+    const currentByCoach = new Map(group.coaches.map((coach) => [coach.coachId, coach]));
+    // A coach already on the group stays accepted even after losing the role (the panel saves
+    // the list back whole); only a coach being added must be usable now.
     const usable = new Set(
       await usableCoachIds(
         tx,
         wanted.map((entry) => entry.coachId),
       ),
     );
-    if (wanted.some((entry) => !usable.has(entry.coachId))) throw invalidCoach();
+    if (wanted.some((entry) => !currentByCoach.has(entry.coachId) && !usable.has(entry.coachId))) {
+      throw invalidCoach();
+    }
+    // "At least one lead" counts usable leads only: an ex-coach cannot lead the group.
+    if (
+      wanted.length > 0 &&
+      !wanted.some((entry) => entry.role === 'lead' && usable.has(entry.coachId))
+    ) {
+      throw leadRequired();
+    }
 
-    const currentByCoach = new Map(group.coaches.map((coach) => [coach.coachId, coach]));
     const wantedByCoach = new Map(wanted.map((entry) => [entry.coachId, entry]));
 
     for (const coach of group.coaches) {
@@ -578,16 +589,25 @@ export async function leaveGroup(
 
     const open = await findOpenMembership(tx, id, athleteId);
     if (!open) throw memberNotFound();
-    if (leftAt <= open.joinedAt) throw invalidLeftDate();
+    if (leftAt < open.joinedAt) throw invalidLeftDate();
 
-    await closeMembership(tx, open.id, leftAt);
+    // A stay removed on the day it started would break `left_at > joined_at`: it is an undo of a
+    // wrong add, so the row is deleted instead of closed (M5-D16).
+    const undone = leftAt === open.joinedAt;
+    if (undone) {
+      await deleteMembership(tx, open.id);
+    } else {
+      await closeMembership(tx, open.id, leftAt);
+    }
     await recordAudit(tx, {
       actor,
       action: 'group.member_remove',
       entity: ENTITY,
       entityId: id,
       before: { athleteId, joinedAt: open.joinedAt, leftAt: null },
-      after: { athleteId, joinedAt: open.joinedAt, leftAt },
+      after: undone
+        ? { athleteId, joinedAt: open.joinedAt, undone: true }
+        : { athleteId, joinedAt: open.joinedAt, leftAt },
       keyFields: ['athleteId', 'joinedAt'],
       ip: meta.ip,
     });
