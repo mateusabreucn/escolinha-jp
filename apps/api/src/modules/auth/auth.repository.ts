@@ -1,5 +1,5 @@
 import type { StoredRole } from '@escolinha/shared';
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import {
   athleteGuardians,
@@ -8,6 +8,7 @@ import {
   coaches,
   groupCoaches,
   groupMembers,
+  groups,
   people,
   trainingAssignments,
   userRoles,
@@ -113,9 +114,11 @@ export async function findDerivedLinks(db: DbExecutor, personId: string): Promis
 
 /**
  * The athletes a coach coaches on `today` (M5-D1): open memberships (`left_at` empty) in every
- * group the user is on as lead or assistant, plus the athletes of individual assignments the user
- * created, dated `today` or later. Each athlete once. One round trip; the caller runs it only for
- * users holding the `coach` role, so an ex-coach's kept rows give nothing.
+ * active group the user is on as lead or assistant, plus the athletes of individual assignments
+ * the user created, dated `today` or later. An `inactive` athlete is never coached (`on_leave`
+ * is), and a deactivated group's open memberships count again once it is reactivated. Each athlete
+ * once. One round trip; the caller runs it only for users holding the `coach` role, so an
+ * ex-coach's kept rows give nothing.
  */
 export async function findCoachedAthleteIds(
   db: DbExecutor,
@@ -125,17 +128,27 @@ export async function findCoachedAthleteIds(
   const inTheirGroups = db
     .select({ athleteId: groupMembers.athleteId })
     .from(groupMembers)
+    .innerJoin(groups, eq(groups.id, groupMembers.groupId))
+    .innerJoin(athletes, eq(athletes.id, groupMembers.athleteId))
     .innerJoin(groupCoaches, eq(groupCoaches.groupId, groupMembers.groupId))
     .innerJoin(coaches, eq(coaches.id, groupCoaches.coachId))
-    .where(and(eq(coaches.userId, userId), isNull(groupMembers.leftAt)));
+    .where(
+      and(
+        eq(coaches.userId, userId),
+        isNull(groupMembers.leftAt),
+        eq(groups.active, true),
+        ne(athletes.status, 'inactive'),
+      ),
+    );
   const individual = db
-    .select({ athleteId: sql<string>`${trainingAssignments.athleteId}`.as('athlete_id') })
+    .select({ athleteId: athletes.id })
     .from(trainingAssignments)
+    .innerJoin(athletes, eq(athletes.id, trainingAssignments.athleteId))
     .where(
       and(
         eq(trainingAssignments.createdBy, userId),
-        isNotNull(trainingAssignments.athleteId),
         gte(trainingAssignments.date, today),
+        ne(athletes.status, 'inactive'),
       ),
     );
   const rows = await inTheirGroups.union(individual);
