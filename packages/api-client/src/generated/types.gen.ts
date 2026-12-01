@@ -16,6 +16,20 @@ export type ActingForInput = {
     relation: 'self' | 'guardian';
 };
 
+export type AddGroupMembersResult = {
+    results: Array<{
+        athleteId: string;
+        result: 'added' | 'already_member' | 'athlete_inactive' | 'athlete_not_found' | 'overlaps_history';
+    }>;
+};
+
+export type AddGroupMembersResultInput = {
+    results: Array<{
+        athleteId: string;
+        result: 'added' | 'already_member' | 'athlete_inactive' | 'athlete_not_found' | 'overlaps_history';
+    }>;
+};
+
 export type ApprovalPreview = {
     athlete: {
         differences: Array<{
@@ -492,6 +506,16 @@ export type CatalogTechnicalLevelInput = {
     position: number;
 };
 
+export type Coach = {
+    id: string;
+    name: string;
+};
+
+export type CoachInput = {
+    id: string;
+    name: string;
+};
+
 export type ConfirmationRequiredResponse = {
     error: {
         affectedAthletes: number;
@@ -908,6 +932,150 @@ export type FolderDocumentTypeInput = {
     name: string;
     requirement: 'enrollment' | 'competition' | 'optional';
     validityMonths: number | null;
+};
+
+export type Group = {
+    active: boolean;
+    coaches: Array<GroupCoach>;
+    color: string | null;
+    createdAt: string;
+    id: string;
+    memberCount: number;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+    name: string;
+    recommendedCategory: {
+        id: string;
+        name: string;
+    } | null;
+    recommendedLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GroupCoach = {
+    active: boolean;
+    coachId: string;
+    name: string;
+    role: 'lead' | 'assistant';
+};
+
+export type GroupCoachInput = {
+    active: boolean;
+    coachId: string;
+    name: string;
+    role: 'lead' | 'assistant';
+};
+
+export type GroupInput = {
+    active: boolean;
+    coaches: Array<GroupCoachInput>;
+    color: string | null;
+    createdAt: string;
+    id: string;
+    memberCount: number;
+    modalities: Array<{
+        id: string;
+        name: string;
+    }>;
+    name: string;
+    recommendedCategory: {
+        id: string;
+        name: string;
+    } | null;
+    recommendedLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GroupMember = {
+    athleteId: string;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    joinedAt: string;
+    leftAt: string | null;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GroupMemberInput = {
+    athleteId: string;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    joinedAt: string;
+    leftAt: string | null;
+    status: 'active' | 'on_leave' | 'inactive';
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GroupMemberLeft = {
+    athleteId: string;
+    joinedAt: string;
+    leftAt: string;
+};
+
+export type GroupMemberLeftInput = {
+    athleteId: string;
+    joinedAt: string;
+    leftAt: string;
+};
+
+export type GroupMemberList = {
+    members: Array<GroupMember>;
+};
+
+export type GroupMemberListInput = {
+    members: Array<GroupMemberInput>;
+};
+
+export type GroupSuggestion = {
+    athleteId: string;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GroupSuggestionInput = {
+    athleteId: string;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    fullName: string;
+    technicalLevel: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GroupSuggestionList = {
+    athletes: Array<GroupSuggestion>;
+};
+
+export type GroupSuggestionListInput = {
+    athletes: Array<GroupSuggestionInput>;
 };
 
 export type Guardian = {
@@ -3586,6 +3754,35 @@ export type PostApiCatalogsTechnicalLevelsByIdReactivateResponses = {
 
 export type PostApiCatalogsTechnicalLevelsByIdReactivateResponse = PostApiCatalogsTechnicalLevelsByIdReactivateResponses[keyof PostApiCatalogsTechnicalLevelsByIdReactivateResponses];
 
+export type GetApiCoachesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/coaches';
+};
+
+export type GetApiCoachesErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCoachesError = GetApiCoachesErrors[keyof GetApiCoachesErrors];
+
+export type GetApiCoachesResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<Coach>;
+};
+
+export type GetApiCoachesResponse = GetApiCoachesResponses[keyof GetApiCoachesResponses];
+
 export type GetApiDocumentsReviewQueueData = {
     body?: never;
     path?: never;
@@ -4138,6 +4335,465 @@ export type PostApiEnrollmentsByIdStartReviewResponses = {
 };
 
 export type PostApiEnrollmentsByIdStartReviewResponse = PostApiEnrollmentsByIdStartReviewResponses[keyof PostApiEnrollmentsByIdStartReviewResponses];
+
+export type GetApiGroupsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        active?: 'true' | 'false' | 'all';
+        mine?: 'true' | 'false';
+    };
+    url: '/api/groups';
+};
+
+export type GetApiGroupsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiGroupsError = GetApiGroupsErrors[keyof GetApiGroupsErrors];
+
+export type GetApiGroupsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<Group>;
+};
+
+export type GetApiGroupsResponse = GetApiGroupsResponses[keyof GetApiGroupsResponses];
+
+export type PostApiGroupsData = {
+    body: {
+        color?: string | null;
+        modalityIds?: Array<string>;
+        name: string;
+        recommendedCategoryId?: string | null;
+        recommendedLevelId?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/groups';
+};
+
+export type PostApiGroupsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiGroupsError = PostApiGroupsErrors[keyof PostApiGroupsErrors];
+
+export type PostApiGroupsResponses = {
+    /**
+     * Default Response
+     */
+    201: Group;
+};
+
+export type PostApiGroupsResponse = PostApiGroupsResponses[keyof PostApiGroupsResponses];
+
+export type GetApiGroupsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}';
+};
+
+export type GetApiGroupsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiGroupsByIdError = GetApiGroupsByIdErrors[keyof GetApiGroupsByIdErrors];
+
+export type GetApiGroupsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Group;
+};
+
+export type GetApiGroupsByIdResponse = GetApiGroupsByIdResponses[keyof GetApiGroupsByIdResponses];
+
+export type PatchApiGroupsByIdData = {
+    body: {
+        color?: string | null;
+        modalityIds?: Array<string>;
+        name?: string;
+        recommendedCategoryId?: string | null;
+        recommendedLevelId?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}';
+};
+
+export type PatchApiGroupsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiGroupsByIdError = PatchApiGroupsByIdErrors[keyof PatchApiGroupsByIdErrors];
+
+export type PatchApiGroupsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Group;
+};
+
+export type PatchApiGroupsByIdResponse = PatchApiGroupsByIdResponses[keyof PatchApiGroupsByIdResponses];
+
+export type PutApiGroupsByIdCoachesData = {
+    body: {
+        coaches: Array<{
+            coachId: string;
+            role: 'lead' | 'assistant';
+        }>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/coaches';
+};
+
+export type PutApiGroupsByIdCoachesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiGroupsByIdCoachesError = PutApiGroupsByIdCoachesErrors[keyof PutApiGroupsByIdCoachesErrors];
+
+export type PutApiGroupsByIdCoachesResponses = {
+    /**
+     * Default Response
+     */
+    200: Group;
+};
+
+export type PutApiGroupsByIdCoachesResponse = PutApiGroupsByIdCoachesResponses[keyof PutApiGroupsByIdCoachesResponses];
+
+export type PostApiGroupsByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/deactivate';
+};
+
+export type PostApiGroupsByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiGroupsByIdDeactivateError = PostApiGroupsByIdDeactivateErrors[keyof PostApiGroupsByIdDeactivateErrors];
+
+export type PostApiGroupsByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: Group;
+};
+
+export type PostApiGroupsByIdDeactivateResponse = PostApiGroupsByIdDeactivateResponses[keyof PostApiGroupsByIdDeactivateResponses];
+
+export type GetApiGroupsByIdMembersData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        date?: string;
+        history?: 'true' | 'false';
+    };
+    url: '/api/groups/{id}/members';
+};
+
+export type GetApiGroupsByIdMembersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiGroupsByIdMembersError = GetApiGroupsByIdMembersErrors[keyof GetApiGroupsByIdMembersErrors];
+
+export type GetApiGroupsByIdMembersResponses = {
+    /**
+     * Default Response
+     */
+    200: GroupMemberList;
+};
+
+export type GetApiGroupsByIdMembersResponse = GetApiGroupsByIdMembersResponses[keyof GetApiGroupsByIdMembersResponses];
+
+export type PostApiGroupsByIdMembersData = {
+    body: {
+        athleteIds: Array<string>;
+        joinedAt?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/members';
+};
+
+export type PostApiGroupsByIdMembersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiGroupsByIdMembersError = PostApiGroupsByIdMembersErrors[keyof PostApiGroupsByIdMembersErrors];
+
+export type PostApiGroupsByIdMembersResponses = {
+    /**
+     * Default Response
+     */
+    200: AddGroupMembersResult;
+};
+
+export type PostApiGroupsByIdMembersResponse = PostApiGroupsByIdMembersResponses[keyof PostApiGroupsByIdMembersResponses];
+
+export type PostApiGroupsByIdMembersByAthleteIdLeaveData = {
+    body: {
+        leftAt?: string;
+    };
+    path: {
+        id: string;
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/members/{athleteId}/leave';
+};
+
+export type PostApiGroupsByIdMembersByAthleteIdLeaveErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiGroupsByIdMembersByAthleteIdLeaveError = PostApiGroupsByIdMembersByAthleteIdLeaveErrors[keyof PostApiGroupsByIdMembersByAthleteIdLeaveErrors];
+
+export type PostApiGroupsByIdMembersByAthleteIdLeaveResponses = {
+    /**
+     * Default Response
+     */
+    200: GroupMemberLeft;
+};
+
+export type PostApiGroupsByIdMembersByAthleteIdLeaveResponse = PostApiGroupsByIdMembersByAthleteIdLeaveResponses[keyof PostApiGroupsByIdMembersByAthleteIdLeaveResponses];
+
+export type PostApiGroupsByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/reactivate';
+};
+
+export type PostApiGroupsByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiGroupsByIdReactivateError = PostApiGroupsByIdReactivateErrors[keyof PostApiGroupsByIdReactivateErrors];
+
+export type PostApiGroupsByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: Group;
+};
+
+export type PostApiGroupsByIdReactivateResponse = PostApiGroupsByIdReactivateResponses[keyof PostApiGroupsByIdReactivateResponses];
+
+export type GetApiGroupsByIdSuggestionsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/suggestions';
+};
+
+export type GetApiGroupsByIdSuggestionsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiGroupsByIdSuggestionsError = GetApiGroupsByIdSuggestionsErrors[keyof GetApiGroupsByIdSuggestionsErrors];
+
+export type GetApiGroupsByIdSuggestionsResponses = {
+    /**
+     * Default Response
+     */
+    200: GroupSuggestionList;
+};
+
+export type GetApiGroupsByIdSuggestionsResponse = GetApiGroupsByIdSuggestionsResponses[keyof GetApiGroupsByIdSuggestionsResponses];
 
 export type GetApiHealthData = {
     body?: never;
