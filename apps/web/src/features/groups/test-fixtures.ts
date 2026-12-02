@@ -259,21 +259,42 @@ export function mockSuggestions(groupId: string, athletes: { id: string; name: s
   );
 }
 
-/** A write endpoint under `/api/groups/...` that answers as given and records its requests. */
+/** Holds a response back until the test releases it. */
+export function deferred() {
+  let release: () => void = () => undefined;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release: () => release() };
+}
+
+/**
+ * A write endpoint under `/api/groups/...` that answers as given and records its requests. `hold`
+ * delays the answer; `onSuccess` lets a test change what the next reads answer, as the API would.
+ */
 export function mockGroupWrite(
   method: 'post' | 'patch' | 'put',
   path: string,
-  response: { status: number; code?: string; message?: string; body?: unknown },
+  response: {
+    status: number;
+    code?: string;
+    message?: string;
+    body?: unknown;
+    hold?: Promise<void>;
+    onSuccess?: () => void;
+  },
 ) {
   const calls: Recorded[] = [];
   server.use(
     http[method](`*/api/groups${path}`, async ({ request }) => {
       calls.push(await recordOf(request));
+      await response.hold;
       if (response.code) {
         return HttpResponse.json(errorBody(response.code, response.message ?? ''), {
           status: response.status,
         });
       }
+      response.onSuccess?.();
       return HttpResponse.json(response.body ?? null, { status: response.status });
     }),
   );

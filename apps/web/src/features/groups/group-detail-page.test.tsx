@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import type { Group } from '@escolinha/api-client';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import {
   athleteOnlyUser,
   bia,
   caioLead,
+  deferred,
   managementUser,
   mockCatalogs,
   mockGroupWrite,
@@ -254,5 +256,79 @@ describe('edit group', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await screen.findByRole('heading', { name: /Sub-14/ });
     expect(writes[0]?.body).toMatchObject({ name: 'Sub-14 tarde', color: '#004fa6' });
+  });
+});
+
+describe('closing a group dialog while it saves', () => {
+  /** Opens `group`, then holds the write; the group reads as `after` once the API accepted it. */
+  function openHeld(group: Group, method: 'post' | 'patch', path: string, after: Group) {
+    openGroup(managementUser, group, { today: [] });
+    mockSuggestions(group.id, []);
+    let current = group;
+    server.use(http.get(`*/api/groups/${group.id}`, () => HttpResponse.json(current)));
+    const answer = deferred();
+    const writes = mockGroupWrite(method, path, {
+      status: 200,
+      body: after,
+      hold: answer.promise,
+      onSuccess: () => {
+        current = after;
+      },
+    });
+    return { answer, writes, user: userEvent.setup() };
+  }
+
+  it('shows the new name after "Cancelar" was used while editing', async () => {
+    const { user, answer, writes } = openHeld(sub14, 'patch', '/g-sub14', {
+      ...sub14,
+      name: 'Velocidade',
+    });
+    await user.click(await screen.findByRole('button', { name: 'Editar grupo' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar grupo' });
+    const name = within(dialog).getByLabelText('Nome do grupo');
+    await user.clear(name);
+    await user.type(name, 'Velocidade');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    answer.release();
+
+    expect(await screen.findByRole('heading', { name: 'Velocidade' })).toBeVisible();
+  });
+
+  it('shows the group deactivated after "Cancelar" was used while deactivating', async () => {
+    const { user, answer, writes } = openHeld(sub14, 'post', '/g-sub14/deactivate', {
+      ...sub14,
+      active: false,
+    });
+    await user.click(await screen.findByRole('button', { name: 'Desativar grupo' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Desativar Sub-14 manhã?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    answer.release();
+
+    expect(await screen.findByRole('button', { name: 'Reativar grupo' })).toBeVisible();
+    // The confirmation belonged to the dialog that was left.
+    expect(screen.queryByText('Grupo desativado.')).not.toBeInTheDocument();
+  });
+
+  it('shows the group active again after "Cancelar" was used while reactivating', async () => {
+    const { user, answer, writes } = openHeld(retired, 'post', '/g-retired/reactivate', {
+      ...retired,
+      active: true,
+    });
+    await user.click(await screen.findByRole('button', { name: 'Reativar grupo' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Turma antiga?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Reativar' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    answer.release();
+
+    expect(await screen.findByRole('button', { name: 'Desativar grupo' })).toBeVisible();
+    expect(screen.queryByText('Grupo reativado.')).not.toBeInTheDocument();
   });
 });

@@ -31,7 +31,11 @@ export function LeaveDialog({
   const invalidate = useInvalidateGroups();
   const [leftAt, setLeftAt] = useState(today);
   const [problem, setProblem] = useState<string | null>(null);
-  const leave = useMutation(postApiGroupsByIdMembersByAthleteIdLeaveMutation());
+  const leave = useMutation({
+    ...postApiGroupsByIdMembersByAthleteIdLeaveMutation(),
+    // Runs even when the dialog was closed while saving.
+    onSuccess: () => void invalidate(),
+  });
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -40,12 +44,7 @@ export function LeaveDialog({
     setProblem(null);
     leave.mutate(
       { path: { id: group.id, athleteId: member.athleteId }, body: { leftAt } },
-      {
-        onSuccess: () => {
-          void invalidate();
-          onClose();
-        },
-      },
+      { onSuccess: () => onClose() },
     );
   }
 

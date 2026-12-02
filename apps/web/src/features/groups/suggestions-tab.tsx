@@ -23,7 +23,11 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
     ...getApiGroupsByIdSuggestionsOptions({ path: { id: group.id } }),
     retry: false,
   });
-  const add = useMutation(postApiGroupsByIdMembersMutation());
+  const add = useMutation({
+    ...postApiGroupsByIdMembersMutation(),
+    // Here and not on `mutate`: this runs even when the tab was left while adding.
+    onSuccess: () => void invalidate(),
+  });
 
   function addAthlete(athleteId: string, name: string) {
     setNote(null);
@@ -35,7 +39,6 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
         onSuccess: ({ results }) => {
           const outcome = results.find((entry) => entry.athleteId === athleteId)?.result;
           if (outcome) setNote(memberOutcomeSentence(name, outcome));
-          void invalidate();
         },
         onSettled: () => setPendingId(null),
       },

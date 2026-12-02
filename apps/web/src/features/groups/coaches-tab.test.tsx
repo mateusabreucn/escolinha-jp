@@ -7,6 +7,7 @@ import { server } from '@/test/msw-server';
 import {
   bia,
   caioLead,
+  deferred,
   exCoach,
   group,
   managementUser,
@@ -200,5 +201,57 @@ describe('editing the coaches', () => {
     openGroup(coachUser, { ...sub14, coaches: [bia, { ...caioLead, role: 'assistant' }] });
     await openCoachesTab();
     expect(await screen.findByLabelText('Adicionar treinador(a)')).toBeVisible();
+  });
+});
+
+describe('leaving the coaches draft while it saves', () => {
+  /** Removes Bia, saves, and holds the answer; the group reads without her once it is sent. */
+  async function saveWithoutBia() {
+    openGroup(managementUser, sub14);
+    let current = sub14;
+    server.use(http.get('*/api/groups/g-sub14', () => HttpResponse.json(current)));
+    const answer = deferred();
+    const writes = mockGroupWrite('put', '/g-sub14/coaches', {
+      status: 200,
+      body: { ...sub14, coaches: [caioLead] },
+      hold: answer.promise,
+      onSuccess: () => {
+        current = { ...sub14, coaches: [caioLead] };
+      },
+    });
+    const { user, list } = await openCoachesTab();
+    await user.click(within(list).getByRole('button', { name: 'Remover Bia Auxiliar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    return { user, list, answer };
+  }
+
+  it('shows the saved list after "Descartar" was used while saving', async () => {
+    const { user, list, answer } = await saveWithoutBia();
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(within(list).getByRole('listitem', { name: 'Bia Auxiliar' })).toBeVisible();
+    answer.release();
+
+    await waitFor(() =>
+      expect(
+        within(list).queryByRole('listitem', { name: 'Bia Auxiliar' }),
+      ).not.toBeInTheDocument(),
+    );
+    // The confirmation belonged to the draft that was dropped.
+    expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
+  });
+
+  it('shows the saved list after the tab was left while saving', async () => {
+    const { user, answer } = await saveWithoutBia();
+    await user.click(screen.getByRole('tab', { name: 'Atletas' }));
+    answer.release();
+    const { list } = await openCoachesTab(user);
+
+    await waitFor(() =>
+      expect(
+        within(list).queryByRole('listitem', { name: 'Bia Auxiliar' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
   });
 });

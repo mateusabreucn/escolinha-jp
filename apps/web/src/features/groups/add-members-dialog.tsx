@@ -109,7 +109,11 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
     placeholderData: keepPreviousData,
     retry: false,
   });
-  const add = useMutation(postApiGroupsByIdMembersMutation());
+  const add = useMutation({
+    ...postApiGroupsByIdMembersMutation(),
+    // Here and not on `mutate`: this runs even when the dialog was closed while saving.
+    onSuccess: () => void invalidate(),
+  });
 
   function toggle(athlete: AthletePickerItem, checked: boolean) {
     const next = new Map(selected);
@@ -136,12 +140,7 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
         // Without a date the API uses today in Rio Verde.
         body: { athleteIds: [...names.keys()], ...(joinedAt !== '' && { joinedAt }) },
       },
-      {
-        onSuccess: (outcome) => {
-          setResult({ outcome, names });
-          void invalidate();
-        },
-      },
+      { onSuccess: (outcome) => setResult({ outcome, names }) },
     );
   }
 

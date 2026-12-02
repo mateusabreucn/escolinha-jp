@@ -8,6 +8,7 @@ import { renderRoutes } from '@/test/render-routes';
 import {
   athleteOnlyUser,
   CATEGORY,
+  deferred,
   group,
   LEVEL,
   managementUser,
@@ -192,6 +193,35 @@ describe('create group dialog', () => {
     ]) {
       expect(within(dialog).getByRole('radio', { name })).toBeVisible();
     }
+  });
+
+  it('lists the new group after "Cancelar" was used while creating, without opening it', async () => {
+    mockSession(managementUser);
+    const groups = [sub14];
+    mockGroupList(groups);
+    mockCatalogs();
+    const created = group({ id: 'g-new', name: 'Velocidade' });
+    const answer = deferred();
+    const writes = mockGroupWrite('post', '', {
+      status: 201,
+      body: created,
+      hold: answer.promise,
+      onSuccess: () => {
+        groups.push(created);
+      },
+    });
+    const { router } = renderRoutes('/grupos');
+    const { user, dialog } = await openDialog();
+    await user.type(within(dialog).getByLabelText('Nome do grupo'), 'Velocidade');
+    await user.click(within(dialog).getByRole('button', { name: 'Criar grupo' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    answer.release();
+
+    expect(await screen.findByRole('listitem', { name: 'Velocidade' })).toBeVisible();
+    // Opening the new group belonged to the dialog that was left.
+    expect(router.state.location.pathname).toBe('/grupos');
   });
 
   it('shows the API refusal in Portuguese and keeps what was typed', async () => {
