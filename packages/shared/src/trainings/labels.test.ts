@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   BLOCK_KINDS,
-  COMMENT_AUTHOR_ROLES,
   GROUP_COACH_ROLES,
   MOODS,
   TRAINING_MODES,
   blockKindLabels,
-  commentAuthorRoleLabels,
   groupCoachRoleLabels,
   moodLabels,
   trainingModeLabels,
@@ -18,16 +16,6 @@ describe('M5 enums', () => {
     expect(TRAINING_MODES).toEqual(['prescribed', 'pdf']);
     expect(BLOCK_KINDS).toEqual(['warmup', 'drills', 'main', 'cooldown']);
     expect(MOODS).toEqual(['exhausted', 'ok', 'good', 'great']);
-  });
-
-  it('name who wrote a comment under an answer (M5-D12)', () => {
-    expect(COMMENT_AUTHOR_ROLES).toEqual(['athlete', 'guardian', 'coach', 'management']);
-    expect(commentAuthorRoleLabels).toEqual({
-      athlete: 'Atleta',
-      guardian: 'Responsável',
-      coach: 'Treinador(a)',
-      management: 'Gestão',
-    });
   });
 
   it('label every value in pt-BR', () => {

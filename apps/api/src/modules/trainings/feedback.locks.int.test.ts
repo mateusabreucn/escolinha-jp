@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -7,9 +7,15 @@ import { testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
-import { trainingAssignments, trainingBlocks, trainingFeedbacks } from '../../db/schema/index.js';
+import {
+  trainingAssignments,
+  trainingBlocks,
+  trainingFeedbacks,
+  trainingItemResults,
+} from '../../db/schema/index.js';
 
-// Concurrency of the feedback write with the writes that check for feedback (M5-D6, D8, D23).
+// Concurrency of the feedback write with the writes that check for feedback (M5-D6, D8), and of
+// two first answers to the same assignment.
 // Each test runs two requests in two transactions and forces the interleaving: a test-only
 // trigger makes one transaction wait, at a chosen statement, on an advisory lock the test holds.
 // While it waits, the other request starts; the row locks must make it wait as well, so exactly
@@ -47,7 +53,6 @@ afterEach(async () => {
   await gate.unsafe(`
     drop trigger if exists test_gate on training_feedbacks;
     drop trigger if exists test_gate on training_blocks;
-    drop trigger if exists test_gate on training_feedback_comments;
     select pg_advisory_unlock_all();
   `);
 });
@@ -210,34 +215,56 @@ describe('an answer and an assignment edit (PATCH /assignments/:id)', () => {
   });
 });
 
-describe('an answer change and the first staff comment (M5-D23)', () => {
-  it('makes the change wait for a comment in progress, then refuse it as locked', async () => {
-    const { member, coach, assignmentId } = await scenario(TODAY);
+describe('two first answers at once (the athlete and a guardian)', () => {
+  it('keeps one answer: the later writer replaces the earlier one, results included', async () => {
+    const { member, assignmentId, items } = await scenario(TODAY);
+    const guardian = await f.guardianOf(member.athleteId);
     const url = `/api/assignments/${assignmentId}/feedback/${member.athleteId}`;
-    expect((await call('PUT', url, member, { completed: true, rpe: 5 })).statusCode).toBe(200);
     const order: string[] = [];
-    await closeGate('training_feedback_comments', 'insert');
+    await closeGate('training_feedbacks', 'insert or update');
 
-    const comment = track(
-      call('POST', `${url}/comments`, coach, { body: 'Boa' }),
+    const fromAthlete = track(
+      call('PUT', url, member, {
+        completed: true,
+        results: [{ itemId: items.timed, setNumber: 1, text: '14' }],
+      }),
       order,
-      'comment',
+      'athlete',
     );
-    await waitForWaiters(1);
-    const change = track(call('PUT', url, member, { completed: true, rpe: 9 }), order, 'change');
+    const fromGuardian = track(
+      call('PUT', url, guardian, {
+        completed: false,
+        results: [
+          { itemId: items.timed, setNumber: 1, text: '15' },
+          { itemId: items.timed, setNumber: 2, text: '16' },
+        ],
+      }),
+      order,
+      'guardian',
+    );
     await waitForWaiters(2);
     expect(order).toEqual([]);
     await openGate();
 
-    const [commented, changed] = await Promise.all([comment, change]);
-    expect(commented.statusCode).toBe(201);
-    expect(changed.statusCode).toBe(409);
-    expect(errorOf(changed).code).toBe('feedback_locked');
-    const [row] = await db()
-      .select({ rpe: trainingFeedbacks.rpe })
+    const responses = await Promise.all([fromAthlete, fromGuardian]);
+    expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+    const rows = await db()
+      .select()
       .from(trainingFeedbacks)
       .where(eq(trainingFeedbacks.assignmentId, assignmentId));
-    expect(row?.rpe).toBe(5);
+    expect(rows).toHaveLength(1);
+    const results = await db()
+      .select({ text: trainingItemResults.resultText })
+      .from(trainingItemResults)
+      .where(eq(trainingItemResults.feedbackId, rows[0]!.id))
+      .orderBy(asc(trainingItemResults.setNumber));
+    const texts = results.map((result) => result.text);
+    if (rows[0]?.submittedBy === member.userId) {
+      expect([rows[0].completed, texts]).toEqual([true, ['14']]);
+    } else {
+      expect(rows[0]?.submittedBy).toBe(guardian.userId);
+      expect([rows[0]?.completed, texts]).toEqual([false, ['15', '16']]);
+    }
   });
 });
 

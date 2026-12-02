@@ -126,16 +126,14 @@ interface FeedbackJson {
   hasPain: boolean | null;
   painLocation: string | null;
   comment: string | null;
-  locked: boolean;
   results: { itemId: string; setNumber: number; text: string | null }[];
 }
 
 interface CommentJson {
   id: string;
-  author: { userId: string; name: string; role: string };
-  body: string | null;
+  author: { userId: string; name: string };
+  body: string;
   createdAt: string;
-  deletedAt: string | null;
 }
 
 const FORBIDDEN_KEYS = [
@@ -161,7 +159,6 @@ describe('authentication', () => {
     ['GET', `/api/assignments/${MISSING_ID}/feedback`],
     ['GET', `/api/assignments/${MISSING_ID}/feedback/${MISSING_ID}/comments`],
     ['POST', `/api/assignments/${MISSING_ID}/feedback/${MISSING_ID}/comments`],
-    ['DELETE', `/api/feedback-comments/${MISSING_ID}`],
   ])('%s %s answers 401 without a session', async (method, url) => {
     const before = await state();
     const response = await call(method, url, null, method === 'GET' ? undefined : {});
@@ -403,47 +400,22 @@ describe('PUT /assignments/:id/feedback/:athleteId', () => {
     expect(await state()).toEqual(before);
   });
 
-  describe('the lock after the first staff comment (M5-D23)', () => {
-    it.each(['coach', 'management'] as const)(
-      'answers 409 feedback_locked after a %s comment, with nothing changed',
-      async (who) => {
-        const { member, coach, assignmentId } = await answered();
-        const author = who === 'coach' ? coach : await caller(['management']);
-        expect((await post(assignmentId, member.athleteId, author, 'Boa!')).statusCode).toBe(201);
-
-        const before = await state();
-        const response = await call('PUT', feedbackUrl(assignmentId, member.athleteId), member, {
-          completed: false,
-        });
-        expect(response.statusCode).toBe(409);
-        expect(errorOf(response).code).toBe('feedback_locked');
-        expect(await state()).toEqual(before);
-      },
-    );
-
-    it('keeps the answer open after the athlete and a guardian comment', async () => {
-      const { member, assignmentId } = await answered();
-      const guardian = await guardianOf(member.athleteId);
-      expect((await post(assignmentId, member.athleteId, member, 'Doeu')).statusCode).toBe(201);
-      expect((await post(assignmentId, member.athleteId, guardian, 'Ok')).statusCode).toBe(201);
-      const response = await call('PUT', feedbackUrl(assignmentId, member.athleteId), member, {
-        completed: false,
-      });
-      expect(response.statusCode).toBe(200);
-      expect(response.json<FeedbackJson>().locked).toBe(false);
+  it('keeps the answer open after comments from everyone in the thread (no lock for now)', async () => {
+    const { member, coach, assignmentId, items } = await answered();
+    const guardian = await guardianOf(member.athleteId);
+    for (const author of [member, guardian, coach, await caller(['management'])]) {
+      expect((await post(assignmentId, member.athleteId, author, 'Comentário')).statusCode).toBe(
+        201,
+      );
+    }
+    const response = await call('PUT', feedbackUrl(assignmentId, member.athleteId), guardian, {
+      completed: false,
+      results: [{ itemId: items.timed, setNumber: 1, text: '15' }],
     });
-
-    it('stays locked after the coach deletes their comment', async () => {
-      const { member, coach, assignmentId } = await answered();
-      const comment = await post(assignmentId, member.athleteId, coach, 'Boa!');
-      const id = comment.json<CommentJson>().id;
-      expect((await call('DELETE', `/api/feedback-comments/${id}`, coach)).statusCode).toBe(204);
-      const response = await call('PUT', feedbackUrl(assignmentId, member.athleteId), member, {
-        completed: false,
-      });
-      expect(response.statusCode).toBe(409);
-      expect(errorOf(response).code).toBe('feedback_locked');
-    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<FeedbackJson>()).not.toHaveProperty('locked');
+    const [row] = await feedbackRows(assignmentId, member.athleteId);
+    expect(row).toMatchObject({ completed: false, submittedBy: guardian.userId });
   });
 });
 
@@ -499,18 +471,17 @@ describe('comment threads', () => {
     expect(await state()).toEqual(before);
   });
 
-  it('lets the athlete, a guardian, the coach and management post, oldest first with names and roles', async () => {
+  it('lets the athlete, a guardian, the coach and management post, oldest first with names', async () => {
     const { member, coach, assignmentId } = await answered();
     const guardian = await guardianOf(member.athleteId);
     const management = await caller(['management']);
 
     const first = await post(assignmentId, member.athleteId, member, '  Senti cansaço  ');
     expect(first.statusCode).toBe(201);
-    expect(first.json<CommentJson>()).toMatchObject({
-      body: 'Senti cansaço',
-      author: { userId: member.userId, role: 'athlete' },
-      deletedAt: null,
-    });
+    const created = first.json<CommentJson>();
+    expect(created).toMatchObject({ body: 'Senti cansaço', author: { userId: member.userId } });
+    expect(Object.keys(created).sort()).toEqual(['author', 'body', 'createdAt', 'id']);
+    expect(Object.keys(created.author).sort()).toEqual(['name', 'userId']);
     await post(assignmentId, member.athleteId, guardian, 'Ela dormiu pouco');
     await post(assignmentId, member.athleteId, coach, 'Vamos ajustar');
     await post(assignmentId, member.athleteId, management, 'Acompanhando');
@@ -518,11 +489,11 @@ describe('comment threads', () => {
     const response = await call('GET', commentsUrl(assignmentId, member.athleteId), member);
     expect(response.statusCode).toBe(200);
     const body = response.json<CommentJson[]>();
-    expect(body.map((comment) => [comment.body, comment.author.role])).toEqual([
-      ['Senti cansaço', 'athlete'],
-      ['Ela dormiu pouco', 'guardian'],
-      ['Vamos ajustar', 'coach'],
-      ['Acompanhando', 'management'],
+    expect(body.map((comment) => [comment.body, comment.author.userId])).toEqual([
+      ['Senti cansaço', member.userId],
+      ['Ela dormiu pouco', guardian.userId],
+      ['Vamos ajustar', coach.userId],
+      ['Acompanhando', management.userId],
     ]);
     expect(body[0]?.author.name).toMatch(/^Pessoa feedback/);
     expectNoForbiddenKeys(body);
@@ -577,71 +548,16 @@ describe('comment threads', () => {
   });
 });
 
-describe('DELETE /feedback-comments/:id', () => {
-  it('lets the author delete their own: soft deleted, shown without body, audited by ids', async () => {
-    const { member, coach, assignmentId } = await answered();
-    const created = await post(assignmentId, member.athleteId, member, SECRET_COMMENT);
-    const id = created.json<CommentJson>().id;
-
-    const response = await call('DELETE', `/api/feedback-comments/${id}`, member);
-
-    expect(response.statusCode).toBe(204);
-    const [row] = await db()
-      .select()
-      .from(trainingFeedbackComments)
-      .where(eq(trainingFeedbackComments.id, id));
-    expect(row).toMatchObject({ body: SECRET_COMMENT, deletedBy: member.userId });
-    expect(row?.deletedAt).not.toBeNull();
-    const thread = await call('GET', commentsUrl(assignmentId, member.athleteId), coach);
-    const [shown] = thread.json<CommentJson[]>();
-    expect(shown).toMatchObject({ id, body: null });
-    expect(shown?.deletedAt).not.toBeNull();
-    expect(thread.body).not.toContain(SECRET_COMMENT);
-
-    const audit = await db()
-      .select()
-      .from(auditLogs)
-      .where(and(eq(auditLogs.action, 'feedback_comment.delete'), eq(auditLogs.entityId, id)));
-    expect(audit).toHaveLength(1);
-    expect(audit[0]).toMatchObject({ entity: 'feedback_comment', actorUserId: member.userId });
-    expect(JSON.stringify(audit[0]?.changes)).not.toContain(SECRET_COMMENT);
-  });
-
-  it('lets management delete any comment', async () => {
-    const { member, coach, assignmentId } = await answered();
-    const id = (await post(assignmentId, member.athleteId, coach, 'Boa')).json<CommentJson>().id;
-    const response = await call(
-      'DELETE',
-      `/api/feedback-comments/${id}`,
-      await caller(['management']),
-    );
-    expect(response.statusCode).toBe(204);
-  });
-
-  it("answers 403 to a participant deleting someone else's comment, with nothing changed", async () => {
-    const { member, coach, assignmentId } = await answered();
-    const athletes = (await post(assignmentId, member.athleteId, member, 'Oi')).json<CommentJson>();
-    const coachs = (await post(assignmentId, member.athleteId, coach, 'Boa')).json<CommentJson>();
-    const before = await state();
-    expect((await call('DELETE', `/api/feedback-comments/${athletes.id}`, coach)).statusCode).toBe(
-      403,
-    );
-    expect((await call('DELETE', `/api/feedback-comments/${coachs.id}`, member)).statusCode).toBe(
-      403,
-    );
-    expect(await state()).toEqual(before);
-  });
-
-  it('answers 404 to an outsider and for an unknown comment', async () => {
+describe('comments are write-once (Mateus, 2026-12-02)', () => {
+  it('offers no route to delete a comment: nothing changes', async () => {
     const { member, assignmentId } = await answered();
     const id = (await post(assignmentId, member.athleteId, member, 'Oi')).json<CommentJson>().id;
     const before = await state();
-    expect(
-      (await call('DELETE', `/api/feedback-comments/${id}`, await caller(['coach']))).statusCode,
-    ).toBe(404);
-    expect((await call('DELETE', `/api/feedback-comments/${MISSING_ID}`, member)).statusCode).toBe(
-      404,
-    );
+    for (const who of [member, await caller(['management'])]) {
+      const response = await call('DELETE', `/api/feedback-comments/${id}`, who);
+      expect(response.statusCode).toBe(404);
+      expect(errorOf(response).code).toBe('not_found');
+    }
     expect(await state()).toEqual(before);
   });
 });
@@ -674,15 +590,11 @@ describe('unread comment counts in the weeks (M5-D22)', () => {
     const { member, coach, assignmentId } = await answered();
     await post(assignmentId, member.athleteId, member, 'Minha dúvida');
     await post(assignmentId, member.athleteId, coach, 'Resposta 1');
-    const deleted = await post(assignmentId, member.athleteId, coach, 'Resposta 2');
-    await call('DELETE', `/api/feedback-comments/${deleted.json<CommentJson>().id}`, coach);
-    await post(assignmentId, member.athleteId, coach, 'Resposta 3');
+    await post(assignmentId, member.athleteId, coach, 'Resposta 2');
 
-    expect(await athleteWeekRow(member, member.athleteId, assignmentId)).toMatchObject({
-      seen: false,
-      unreadComments: 2,
-      feedback: { locked: true },
-    });
+    const row = await athleteWeekRow(member, member.athleteId, assignmentId);
+    expect(row).toMatchObject({ seen: false, unreadComments: 2, feedback: { completed: true } });
+    expect(row?.feedback).not.toHaveProperty('locked');
     await call('GET', commentsUrl(assignmentId, member.athleteId), member);
     expect((await athleteWeekRow(member, member.athleteId, assignmentId))?.unreadComments).toBe(0);
   });
@@ -748,10 +660,9 @@ describe('health-adjacent text never reaches logs, audit values or errors (M5-D1
     expect(tooLong.statusCode).toBe(400);
     expect(tooLong.body).not.toContain(PAIN);
     const comment = await post(assignmentId, member.athleteId, coach, `${SECRET_COMMENT}-coach`);
-    await call('DELETE', `/api/feedback-comments/${comment.json<CommentJson>().id}`, coach);
-    const locked = await call('PUT', url, member, answer);
-    expect(locked.statusCode).toBe(409);
-    expect(locked.body).not.toContain(PAIN);
+    expect(comment.statusCode).toBe(201);
+    const afterComment = await call('PUT', url, member, answer);
+    expect(afterComment.statusCode).toBe(200);
 
     const log = logLines.join('');
     expect(log).toContain(assignmentId);
