@@ -271,6 +271,20 @@ export type AssignmentDetailInput = {
     };
 };
 
+export type AssignmentFeedbackList = Array<{
+    athleteId: string;
+    feedback: Feedback;
+    fullName: string;
+    unreadComments: number;
+}>;
+
+export type AssignmentFeedbackListInput = Array<{
+    athleteId: string;
+    feedback: FeedbackInput;
+    fullName: string;
+    unreadComments: number;
+}>;
+
 export type AssignmentInput = {
     createdAt: string;
     createdBy: string | null;
@@ -346,6 +360,7 @@ export type AssignmentWeek = {
             mode: 'prescribed' | 'pdf';
             title: string;
         };
+        unreadComments: number;
     }>;
     end: string;
     start: string;
@@ -390,6 +405,7 @@ export type AssignmentWeekInput = {
             mode: 'prescribed' | 'pdf';
             title: string;
         };
+        unreadComments: number;
     }>;
     end: string;
     start: string;
@@ -689,6 +705,7 @@ export type AthleteWeek = {
         seen: boolean;
         startTime: string | null;
         training: Training;
+        unreadComments: number;
     }>;
     athleteId: string;
     end: string;
@@ -713,6 +730,7 @@ export type AthleteWeekInput = {
         seen: boolean;
         startTime: string | null;
         training: TrainingInput;
+        unreadComments: number;
     }>;
     athleteId: string;
     end: string;
@@ -1426,6 +1444,7 @@ export type Feedback = {
     comment: string | null;
     completed: boolean;
     hasPain: boolean | null;
+    locked: boolean;
     mood: 'exhausted' | 'ok' | 'good' | 'great';
     painLocation: string | null;
     results: Array<{
@@ -1437,10 +1456,35 @@ export type Feedback = {
     updatedAt: string;
 };
 
+export type FeedbackComment = {
+    author: {
+        name: string;
+        role: 'athlete' | 'guardian' | 'coach' | 'management';
+        userId: string;
+    };
+    body: string | null;
+    createdAt: string;
+    deletedAt: string | null;
+    id: string;
+};
+
+export type FeedbackCommentInput = {
+    author: {
+        name: string;
+        role: 'athlete' | 'guardian' | 'coach' | 'management';
+        userId: string;
+    };
+    body: string | null;
+    createdAt: string;
+    deletedAt: string | null;
+    id: string;
+};
+
 export type FeedbackInput = {
     comment: string | null;
     completed: boolean;
     hasPain: boolean | null;
+    locked: boolean;
     mood: 'exhausted' | 'ok' | 'good' | 'great';
     painLocation: string | null;
     results: Array<{
@@ -2183,6 +2227,175 @@ export type DeleteApiAssignmentsByIdExclusionsByAthleteIdResponses = {
 };
 
 export type DeleteApiAssignmentsByIdExclusionsByAthleteIdResponse = DeleteApiAssignmentsByIdExclusionsByAthleteIdResponses[keyof DeleteApiAssignmentsByIdExclusionsByAthleteIdResponses];
+
+export type GetApiAssignmentsByIdFeedbackData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/feedback';
+};
+
+export type GetApiAssignmentsByIdFeedbackErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAssignmentsByIdFeedbackError = GetApiAssignmentsByIdFeedbackErrors[keyof GetApiAssignmentsByIdFeedbackErrors];
+
+export type GetApiAssignmentsByIdFeedbackResponses = {
+    /**
+     * Default Response
+     */
+    200: AssignmentFeedbackList;
+};
+
+export type GetApiAssignmentsByIdFeedbackResponse = GetApiAssignmentsByIdFeedbackResponses[keyof GetApiAssignmentsByIdFeedbackResponses];
+
+export type PutApiAssignmentsByIdFeedbackByAthleteIdData = {
+    body: {
+        comment?: string | null;
+        completed: boolean;
+        hasPain?: boolean | null;
+        mood?: 'exhausted' | 'ok' | 'good' | 'great';
+        painLocation?: string | null;
+        results?: Array<{
+            itemId: string;
+            setNumber: number;
+            text: string;
+        }>;
+        rpe?: number | null;
+    };
+    path: {
+        id: string;
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/feedback/{athleteId}';
+};
+
+export type PutApiAssignmentsByIdFeedbackByAthleteIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiAssignmentsByIdFeedbackByAthleteIdError = PutApiAssignmentsByIdFeedbackByAthleteIdErrors[keyof PutApiAssignmentsByIdFeedbackByAthleteIdErrors];
+
+export type PutApiAssignmentsByIdFeedbackByAthleteIdResponses = {
+    /**
+     * Default Response
+     */
+    200: Feedback;
+};
+
+export type PutApiAssignmentsByIdFeedbackByAthleteIdResponse = PutApiAssignmentsByIdFeedbackByAthleteIdResponses[keyof PutApiAssignmentsByIdFeedbackByAthleteIdResponses];
+
+export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsData = {
+    body?: never;
+    path: {
+        id: string;
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/feedback/{athleteId}/comments';
+};
+
+export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsError = GetApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors[keyof GetApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors];
+
+export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<FeedbackComment>;
+};
+
+export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponse = GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses[keyof GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses];
+
+export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsData = {
+    body: {
+        body: string;
+    };
+    path: {
+        id: string;
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/feedback/{athleteId}/comments';
+};
+
+export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsError = PostApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors[keyof PostApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors];
+
+export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses = {
+    /**
+     * Default Response
+     */
+    201: FeedbackComment;
+};
+
+export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponse = PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses[keyof PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses];
 
 export type PostApiAssignmentsByIdSeenData = {
     body?: never;
@@ -5408,6 +5621,45 @@ export type PostApiEnrollmentsByIdStartReviewResponses = {
 };
 
 export type PostApiEnrollmentsByIdStartReviewResponse = PostApiEnrollmentsByIdStartReviewResponses[keyof PostApiEnrollmentsByIdStartReviewResponses];
+
+export type DeleteApiFeedbackCommentsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/feedback-comments/{id}';
+};
+
+export type DeleteApiFeedbackCommentsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiFeedbackCommentsByIdError = DeleteApiFeedbackCommentsByIdErrors[keyof DeleteApiFeedbackCommentsByIdErrors];
+
+export type DeleteApiFeedbackCommentsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiFeedbackCommentsByIdResponse = DeleteApiFeedbackCommentsByIdResponses[keyof DeleteApiFeedbackCommentsByIdResponses];
 
 export type GetApiGroupsData = {
     body?: never;
