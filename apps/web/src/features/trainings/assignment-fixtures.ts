@@ -80,12 +80,15 @@ export function assignment(overrides: Partial<Assignment> = {}): Assignment {
 
 type WeekAssignment = AssignmentWeek['assignments'][number];
 
+// DEV-162 adds `unreadComments` to the week: spread from here, this typechecks with and without it.
+const weekCounts = { reachedCount: 12, answeredCount: 8, unreadComments: 0 };
+
 /**
  * One assignment of the week, and `weekPayload` below: the only places the tests build the week
  * response, so a field the contract gains is added once.
  */
 export function weekAssignment(overrides: Partial<WeekAssignment> = {}): WeekAssignment {
-  return { ...assignment(), reachedCount: 12, answeredCount: 8, ...overrides };
+  return { ...assignment(), ...weekCounts, ...overrides };
 }
 
 export function weekPayload(assignments: WeekAssignment[], week = WEEK): AssignmentWeek {
