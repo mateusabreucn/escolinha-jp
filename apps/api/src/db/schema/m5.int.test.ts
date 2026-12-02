@@ -119,6 +119,88 @@ describe('M5 migration on top of M4 data', () => {
   });
 });
 
+describe('comment edit mark migration on top of write-once comments (DEV-173)', () => {
+  let container: StartedPostgreSqlContainer;
+  let url: string;
+  let workDir: string;
+  let commentId: string;
+
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer('postgres:18-alpine').start();
+    url = container.getConnectionUri();
+    // Apply only the migrations up to the M5 schema (the first four journal entries).
+    workDir = await mkdtemp(join(tmpdir(), 'm5-migrations-'));
+    await cp(drizzleFolder, workDir, { recursive: true });
+    const journalPath = join(workDir, 'meta', '_journal.json');
+    const journal = JSON.parse(await readFile(journalPath, 'utf8')) as { entries: unknown[] };
+    journal.entries = journal.entries.slice(0, 4);
+    await writeFile(journalPath, JSON.stringify(journal));
+    const connection = createDb(url);
+    try {
+      await migrate(connection.db, { migrationsFolder: workDir });
+      const id = async (query: ReturnType<typeof sql>): Promise<string> =>
+        String((await connection.db.execute(query))[0]!.id);
+      const person = await id(sql`insert into people (full_name) values ('Coach') returning id`);
+      const user = await id(
+        sql`insert into users (person_id, email) values (${person}, 'coach@example.com')
+            returning id`,
+      );
+      const coach = await id(sql`insert into coaches (user_id) values (${user}) returning id`);
+      const athletePerson = await id(
+        sql`insert into people (full_name) values ('Athlete') returning id`,
+      );
+      const athlete = await id(
+        sql`insert into athletes (person_id, registration_number, enrolled_at)
+            values (${athletePerson}, 1, '2026-01-01') returning id`,
+      );
+      const training = await id(
+        sql`insert into trainings (coach_id, title, mode)
+            values (${coach}, 'Training', 'prescribed') returning id`,
+      );
+      const assignment = await id(
+        sql`insert into training_assignments (training_id, athlete_id, date)
+            values (${training}, ${athlete}, '2026-12-07') returning id`,
+      );
+      const feedback = await id(
+        sql`insert into training_feedbacks (assignment_id, athlete_id, completed)
+            values (${assignment}, ${athlete}, true) returning id`,
+      );
+      commentId = await id(
+        sql`insert into training_feedback_comments (feedback_id, author_user_id, body)
+            values (${feedback}, ${user}, 'Written before the edit mark') returning id`,
+      );
+    } finally {
+      await connection.close();
+    }
+  }, 120_000);
+
+  afterAll(async () => {
+    await rm(workDir, { recursive: true, force: true });
+    await container.stop();
+  });
+
+  it('adds a nullable timestamptz edited_at and leaves existing comments unmarked', async () => {
+    await runMigrations(url);
+    const connection = createDb(url);
+    try {
+      const columns = await connection.db.execute(
+        sql`select data_type, is_nullable, column_default from information_schema.columns
+            where table_schema = 'public' and table_name = 'training_feedback_comments'
+              and column_name = 'edited_at'`,
+      );
+      expect([...columns]).toEqual([
+        { data_type: 'timestamp with time zone', is_nullable: 'YES', column_default: null },
+      ]);
+      const comments = await connection.db.execute(
+        sql`select body, edited_at from training_feedback_comments where id = ${commentId}`,
+      );
+      expect([...comments]).toEqual([{ body: 'Written before the edit mark', edited_at: null }]);
+    } finally {
+      await connection.close();
+    }
+  });
+});
+
 describe('M5 schema', () => {
   let database: TestDatabase;
   let connection: DbConnection;
@@ -565,11 +647,11 @@ describe('M5 schema', () => {
     await insert('a'.repeat(2000));
     expect(await rejection(insert('a'.repeat(2001)))).toContain('23514');
     const rows = await run(
-      sql`select created_at, deleted_at, deleted_by from training_feedback_comments
+      sql`select created_at, edited_at, deleted_at, deleted_by from training_feedback_comments
           where feedback_id = ${feedback}`,
     );
     expect(rows[0]!.created_at).toEqual(expect.any(String));
-    expect(rows[0]).toMatchObject({ deleted_at: null, deleted_by: null });
+    expect(rows[0]).toMatchObject({ edited_at: null, deleted_at: null, deleted_by: null });
     const definitions = await indexDefinitions('training_feedback_comments');
     expect(definitions.some((d) => d.includes('(feedback_id'))).toBe(true);
   });

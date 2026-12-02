@@ -667,12 +667,13 @@ Table training_feedback_comments {
   author_user_id uuid [ref: > users.id, not null]
   body text [not null, note: 'CHECK: at most 2000 characters']
   created_at timestamptz [not null]
+  edited_at timestamptz [note: 'null until the author changes the body']
   deleted_at timestamptz
   deleted_by uuid [ref: >? users.id]
   indexes {
     (feedback_id, created_at)
   }
-  Note: 'The thread under one answer. Comments are write-once for now; deleted_at and deleted_by stay unused until editing and deleting are decided (M5-D12, M5-D23).'
+  Note: 'The thread under one answer. Editing and deleting arrive with DEV-172: edited_at marks an edited comment, deleted_at and deleted_by a soft-deleted one (M5-D12, M5-D23). Until then no route writes them.'
 }
 
 Table training_views {
