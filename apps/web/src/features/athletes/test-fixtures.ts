@@ -8,6 +8,9 @@ import type {
   CatalogCategory,
   CatalogModality,
   CatalogTechnicalLevel,
+  CoachAthleteProfile,
+  CoachAthleteSummary,
+  CoachGuardian,
   CurrentUser,
 } from '@escolinha/api-client';
 import { http, HttpResponse } from 'msw';
@@ -230,5 +233,62 @@ export function guardian(overrides: Partial<Guardian> = {}): Guardian {
 export function mockGuardians(guardians: Guardian[] = [guardian()]) {
   server.use(
     http.get('*/api/athletes/:id/guardians', () => HttpResponse.json({ view: 'full', guardians })),
+  );
+}
+
+/** One row of a coach's list (`view: coach`, M5-D1). */
+export function coachSummary(overrides: Partial<CoachAthleteSummary> = {}): CoachAthleteSummary {
+  return {
+    id: ATHLETE_ID,
+    fullName: 'Maria Souza',
+    hasPhoto: true,
+    category: { id: CATEGORY.sub14, name: 'Sub-14' },
+    technicalLevel: { id: LEVEL.beginner, name: 'Iniciante' },
+    modalities: [
+      { id: MODALITY.m100, name: '100 m' },
+      { id: MODALITY.jump, name: 'Salto em distância' },
+    ],
+    status: 'active',
+    ...overrides,
+  };
+}
+
+/** The coach profile: exactly the fields of the contract, no CPF, RG, e-mail or address. */
+export function coachProfile(overrides: Partial<CoachAthleteProfile> = {}): CoachAthleteProfile {
+  return {
+    view: 'coach',
+    id: ATHLETE_ID,
+    fullName: 'Maria Souza',
+    hasPhoto: true,
+    birthDate: '2012-05-10',
+    sex: 'female',
+    phone: '64999990000',
+    status: 'active',
+    category: { id: CATEGORY.sub14, name: 'Sub-14' },
+    technicalLevel: { id: LEVEL.beginner, name: 'Iniciante' },
+    modalities: [
+      { id: MODALITY.m100, name: '100 m', parentId: MODALITY.running, startedAt: '2026-11-20' },
+    ],
+    ...overrides,
+  };
+}
+
+export function mockCoachProfile(value: CoachAthleteProfile = coachProfile()) {
+  server.use(http.get('*/api/athletes/:id', () => HttpResponse.json(value)));
+}
+
+export function coachGuardian(overrides: Partial<CoachGuardian> = {}): CoachGuardian {
+  return {
+    personId: GUARDIAN_PERSON.mother,
+    fullName: 'Joana Souza',
+    relationship: 'mother',
+    phone: '64988887777',
+    ...overrides,
+  };
+}
+
+export function mockCoachGuardians(guardians: CoachGuardian[] = [coachGuardian()]) {
+  server.use(
+    http.get('*/api/athletes/:id/guardians', () => HttpResponse.json({ view: 'coach', guardians })),
   );
 }

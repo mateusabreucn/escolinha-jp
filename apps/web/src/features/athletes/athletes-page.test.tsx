@@ -163,8 +163,8 @@ describe('Athletes list', () => {
     expect(await screen.findByRole('listitem', { name: 'Maria Souza' })).toBeVisible();
   });
 
-  it('tells a coach, who cannot list athletes, that there is no access, and hides the nav item', async () => {
-    mockSession(coachUser);
+  it('tells someone who cannot list athletes that there is no access, and hides the nav item', async () => {
+    mockSession({ ...coachUser, roles: [] });
     renderRoutes('/atletas');
 
     expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();

@@ -12,6 +12,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
+import { canListAthletes } from '@/features/athletes/access';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
@@ -35,7 +36,7 @@ export const navItems: NavItem[] = [
     label: 'Atletas',
     to: '/atletas',
     icon: Medal,
-    visible: (actor) => can(actor, 'athletes.list'),
+    visible: canListAthletes,
   },
   {
     label: 'Documentos',

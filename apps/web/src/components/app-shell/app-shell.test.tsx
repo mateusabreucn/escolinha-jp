@@ -202,6 +202,26 @@ describe('AppShell', () => {
       expect(screen.queryByRole('link', { name: 'Configurações' })).not.toBeInTheDocument();
     });
 
+    it('shows "Atletas" to a coach, linking to /atletas in both navigations', async () => {
+      mockSession(coachUser);
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Atletas' });
+      expect(links).toHaveLength(2);
+      for (const link of links) expect(link).toHaveAttribute('href', '/atletas');
+    });
+
+    it('hides "Atletas" from a guardian', async () => {
+      mockSession({
+        ...coachUser,
+        id: 'user-guardian',
+        roles: [],
+        derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
+      });
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Atletas' })).not.toBeInTheDocument();
+    });
+
     it('shows "Treinos" to a coach, linking to /treinos in both navigations', async () => {
       mockSession(coachUser);
       renderShell();
@@ -259,7 +279,7 @@ describe('AppShell', () => {
         within(bottom!)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toEqual(['Início', 'Treinos', 'Grupos', 'Minha semana']);
+      ).toEqual(['Início', 'Atletas', 'Treinos', 'Grupos', 'Minha semana']);
       expect(within(bottom!).queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
     });
 

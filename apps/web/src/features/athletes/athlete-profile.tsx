@@ -9,6 +9,7 @@ import { todayInBrazil } from '@/lib/format-day';
 import { AthleteInvite } from './athlete-invite';
 import { DocumentsTab } from '@/features/documents/documents-tab';
 import { AthletePhoto } from './athlete-photo';
+import { CoachProfileView } from './coach-profile-view';
 import { GuardiansTab } from './guardians-tab';
 import { HealthTab } from './health-tab';
 import { HistoryTab } from './history-tab';
@@ -73,8 +74,9 @@ function Message({ children }: { children: string }) {
 }
 
 /**
- * One athlete's profile, for whoever `can()` lets read it: management and admin from "Atletas",
- * the athlete and their guardians from "Minha área" (M4-15). It takes only the athlete id.
+ * One athlete's profile, for whoever the API lets read it: management and admin from "Atletas",
+ * the athlete and their guardians from "Minha área" (M4-15), and a coach on an athlete they coach
+ * (M5-D1, the read-only coach view). It takes only the athlete id.
  */
 export function AthleteProfile({ athleteId }: { athleteId: string }) {
   const { actor, status } = useCurrentActor();
@@ -108,8 +110,7 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
     );
   }
 
-  // The coach profile (`view: coach`, M5-D1) has no screen yet: it is shown as no access.
-  if (athlete.data.view !== 'full') return <Message>{NO_ACCESS}</Message>;
+  if (athlete.data.view === 'coach') return <CoachProfileView profile={athlete.data} />;
   const profile = athlete.data;
   const tabs = TABS.filter((tab) => tab.visible(actor, athleteId));
   // An unknown or not-allowed `?aba=` falls back to the first tab this user may see.

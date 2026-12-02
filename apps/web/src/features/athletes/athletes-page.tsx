@@ -1,8 +1,11 @@
-import { getApiAthletesOptions, type AthleteSummary } from '@escolinha/api-client';
+import {
+  getApiAthletesOptions,
+  type AthleteListResponse,
+  type AthleteSummary,
+} from '@escolinha/api-client';
 import {
   ATHLETE_STATUSES,
   athleteStatusLabels,
-  can,
   formatRegistration,
   type AthleteStatus,
 } from '@escolinha/shared';
@@ -18,6 +21,8 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { useIsWide } from '@/lib/use-is-wide';
 import { cn } from '@/lib/utils';
+import { canListAthletes } from './access';
+import { CoachAthleteCards, CoachAthleteTable } from './coach-athlete-list';
 import { modalityOptionLabels, useAthleteCatalogs } from './hooks';
 import { NO_ACCESS } from './labels';
 import { StatusBadge } from './status-badge';
@@ -131,12 +136,48 @@ function AthleteTable({ athletes }: { athletes: AthleteSummary[] }) {
   );
 }
 
+function AthleteCards({ athletes }: { athletes: AthleteSummary[] }) {
+  return (
+    <ul aria-label="Atletas" className="grid grid-cols-1 gap-3">
+      {athletes.map((athlete) => (
+        <AthleteCard key={athlete.id} athlete={athlete} />
+      ))}
+    </ul>
+  );
+}
+
+/** The two lists `GET /athletes` answers, told apart by `view`: full, or a coach's (M5-D1). */
+function Results({ data }: { data: AthleteListResponse }) {
+  const wide = useIsWide();
+  if (data.view === 'coach') {
+    const Rows = wide ? CoachAthleteTable : CoachAthleteCards;
+    return <Rows athletes={data.athletes} />;
+  }
+  const Rows = wide ? AthleteTable : AthleteCards;
+  return <Rows athletes={data.athletes} />;
+}
+
+function Empty({ view, filtering }: { view: AthleteListResponse['view']; filtering: boolean }) {
+  if (filtering) {
+    return <p className="text-muted-foreground">Nenhum atleta encontrado para esta busca.</p>;
+  }
+  if (view === 'full') return <p className="text-muted-foreground">Nenhum atleta cadastrado.</p>;
+  return (
+    <div className="flex flex-col gap-1 text-muted-foreground">
+      <p>Você ainda não tem atletas.</p>
+      <p className="text-sm">
+        Aqui aparecem os atletas dos seus grupos e os que têm um treino individual seu marcado de
+        hoje em diante.
+      </p>
+    </div>
+  );
+}
+
 function List() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const term = useDebounced(search.trim(), 300);
-  const wide = useIsWide();
   const catalogs = useAthleteCatalogs();
 
   const list = useQuery({
@@ -183,26 +224,13 @@ function List() {
         Carregando…
       </p>
     );
-  } else if (list.data.view !== 'full' || list.data.athletes.length === 0) {
-    // The coach list (`view: coach`, M5-D1) has no screen yet: it is shown as empty.
-    body = (
-      <p className="text-muted-foreground">
-        {filtering ? 'Nenhum atleta encontrado para esta busca.' : 'Nenhum atleta cadastrado.'}
-      </p>
-    );
+  } else if (list.data.athletes.length === 0) {
+    body = <Empty view={list.data.view} filtering={filtering} />;
   } else {
     body = (
       <>
         <div className={cn(list.isPlaceholderData && 'opacity-60')}>
-          {wide ? (
-            <AthleteTable athletes={list.data.athletes} />
-          ) : (
-            <ul aria-label="Atletas" className="grid grid-cols-1 gap-3">
-              {list.data.athletes.map((athlete) => (
-                <AthleteCard key={athlete.id} athlete={athlete} />
-              ))}
-            </ul>
-          )}
+          <Results data={list.data} />
         </div>
         {pages > 1 && (
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
@@ -239,7 +267,10 @@ function List() {
         onSubmit={(event) => event.preventDefault()}
       >
         <div className="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-4">
-          <Label htmlFor="athletes-search">Buscar por nome, CPF ou matrícula</Label>
+          <Label htmlFor="athletes-search">
+            {/* A coach's list is searched by name only (M5-D1). */}
+            {list.data?.view === 'coach' ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'}
+          </Label>
           <Input
             id="athletes-search"
             type="search"
@@ -327,7 +358,7 @@ function List() {
 
 export function AthletesPage() {
   const { actor, status } = useCurrentActor();
-  const allowed = actor !== null && can(actor, 'athletes.list');
+  const allowed = canListAthletes(actor);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">

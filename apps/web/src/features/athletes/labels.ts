@@ -2,6 +2,7 @@ import { auditActionLabel, AUDIT_ACTIONS } from '@escolinha/shared';
 
 export const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 export const NOT_FOUND = 'Atleta não encontrado';
+export const NOT_GIVEN = 'Não informado';
 export const GENERIC_ATHLETE_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
 
 /** API codes whose pt-BR `message` is shown as it comes. */

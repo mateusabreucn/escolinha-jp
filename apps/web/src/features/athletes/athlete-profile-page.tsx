@@ -1,14 +1,14 @@
-import { can } from '@escolinha/shared';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { canListAthletes } from './access';
 import { AthleteProfile } from './athlete-profile';
 
-/** `/atletas/:id`: the profile of one athlete, with a way back to the list for management. */
+/** `/atletas/:id`: the profile of one athlete, with a way back to "Atletas" for who has it. */
 export function AthleteProfilePage() {
   const { id } = useParams();
   const { actor } = useCurrentActor();
-  const showBack = actor !== null && can(actor, 'athletes.list');
+  const showBack = canListAthletes(actor);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">

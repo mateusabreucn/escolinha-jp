@@ -16,6 +16,7 @@ import { Select } from '@/components/ui/select';
 import { messageForError } from '@/features/auth/api-error';
 import { maskPhone } from '@/lib/masks';
 import { AddGuardianDialog } from './add-guardian-dialog';
+import { CoachGuardianList } from './coach-guardian-list';
 import { EditGuardianContactDialog } from './edit-guardian-contact-dialog';
 import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR } from './labels';
@@ -30,8 +31,9 @@ const LOGIN_STATUS_LABELS: Record<Guardian['loginStatus'], string> = {
 };
 
 /**
- * The "Responsáveis" tab. Everyone who may read it sees the list; adding, editing, removing and
- * inviting are for management and admin (`canManage`). The API stays the authority.
+ * The "Responsáveis" tab. Everyone who may read it sees the list, in the shape of the response's
+ * `view`; adding, editing, removing and inviting are for management and admin (`canManage`). The
+ * API stays the authority.
  */
 export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canManage: boolean }) {
   const guardians = useQuery({
@@ -57,8 +59,12 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
     );
   }
 
-  // The coach list (`view: coach`, M5-D1) has no screen yet: it is shown as empty.
-  const rows = guardians.data.view === 'full' ? guardians.data.guardians : [];
+  // A coach's list carries names, relationship and phone only (M5-D1): nothing else to show.
+  if (guardians.data.view === 'coach') {
+    return <CoachGuardianList guardians={guardians.data.guardians} />;
+  }
+
+  const rows = guardians.data.guardians;
   const busy = edit.isPending || invite.isPending;
   const failure = edit.isError ? edit.error : invite.isError ? invite.error : null;
 
