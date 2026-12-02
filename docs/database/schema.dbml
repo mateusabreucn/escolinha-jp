@@ -672,7 +672,7 @@ Table training_feedback_comments {
   indexes {
     (feedback_id, created_at)
   }
-  Note: 'The thread under one answer. Comments are never edited; deleting is a soft delete (M5-D12, M5-D23).'
+  Note: 'The thread under one answer. Comments are write-once for now; deleted_at and deleted_by stay unused until editing and deleting are decided (M5-D12, M5-D23).'
 }
 
 Table training_views {
