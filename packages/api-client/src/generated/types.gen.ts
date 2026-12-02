@@ -1460,8 +1460,12 @@ export type FeedbackComment = {
         name: string;
         userId: string;
     };
-    body: string;
+    body: string | null;
+    canDelete: boolean;
+    canEdit: boolean;
     createdAt: string;
+    deletedAt: string | null;
+    editedAt: string | null;
     id: string;
 };
 
@@ -1470,9 +1474,23 @@ export type FeedbackCommentInput = {
         name: string;
         userId: string;
     };
-    body: string;
+    body: string | null;
+    canDelete: boolean;
+    canEdit: boolean;
     createdAt: string;
+    deletedAt: string | null;
+    editedAt: string | null;
     id: string;
+};
+
+export type FeedbackCommentThread = {
+    canPost: boolean;
+    comments: Array<FeedbackComment>;
+};
+
+export type FeedbackCommentThreadInput = {
+    canPost: boolean;
+    comments: Array<FeedbackCommentInput>;
 };
 
 export type FeedbackInput = {
@@ -2344,7 +2362,7 @@ export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses = {
     /**
      * Default Response
      */
-    200: Array<FeedbackComment>;
+    200: FeedbackCommentThread;
 };
 
 export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponse = GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses[keyof GetApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses];
@@ -2390,6 +2408,98 @@ export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses = {
 };
 
 export type PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponse = PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses[keyof PostApiAssignmentsByIdFeedbackByAthleteIdCommentsResponses];
+
+export type DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdData = {
+    body?: never;
+    path: {
+        id: string;
+        athleteId: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/feedback/{athleteId}/comments/{commentId}';
+};
+
+export type DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdError = DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdErrors[keyof DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdErrors];
+
+export type DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponse = DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponses[keyof DeleteApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponses];
+
+export type PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdData = {
+    body: {
+        body: string;
+    };
+    path: {
+        id: string;
+        athleteId: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/feedback/{athleteId}/comments/{commentId}';
+};
+
+export type PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdError = PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdErrors[keyof PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdErrors];
+
+export type PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponses = {
+    /**
+     * Default Response
+     */
+    200: FeedbackComment;
+};
+
+export type PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponse = PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponses[keyof PatchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdResponses];
 
 export type PostApiAssignmentsByIdSeenData = {
     body?: never;
