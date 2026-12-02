@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { NO_ACCESS, TRAINING_ERROR } from './labels';
+import { AssignTraining, ScheduledList } from './training-assignments';
 import { TrainingEditor } from './training-editor';
 import { TrainingReadOnly } from './training-read-only';
 
@@ -32,16 +33,26 @@ function BackLink() {
 function Screen({ training, actor }: { training: Training; actor: Actor }) {
   const resource = { trainingId: training.id, ownerUserId: training.owner.userId };
   const canDuplicate = can(actor, 'trainings.duplicate', resource);
-  if (!can(actor, 'trainings.update', resource)) {
-    return <TrainingReadOnly training={training} canDuplicate={canDuplicate} />;
-  }
+  // Who has a week may schedule: any coach (a group of theirs or one athlete) and management.
+  const schedules = can(actor, 'assignments.readWeek');
+  const assign = schedules && (
+    <AssignTraining key={training.id} actor={actor} training={training} />
+  );
   return (
-    <TrainingEditor
-      key={training.id}
-      training={training}
-      canDuplicate={canDuplicate}
-      canDelete={can(actor, 'trainings.delete', resource)}
-    />
+    <>
+      {can(actor, 'trainings.update', resource) ? (
+        <TrainingEditor
+          key={training.id}
+          training={training}
+          canDuplicate={canDuplicate}
+          canDelete={can(actor, 'trainings.delete', resource)}
+          actions={assign}
+        />
+      ) : (
+        <TrainingReadOnly training={training} canDuplicate={canDuplicate} actions={assign} />
+      )}
+      {schedules && <ScheduledList trainingId={training.id} />}
+    </>
   );
 }
 

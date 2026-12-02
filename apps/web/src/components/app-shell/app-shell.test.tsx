@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(9);
+      expect(within(side!).getAllByRole('link')).toHaveLength(10);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
@@ -255,7 +255,11 @@ describe('AppShell', () => {
       renderShell();
       const bottom = screen.getAllByRole('navigation', { name: 'Navegação principal' })[1];
       expect(await within(bottom!).findByRole('link', { name: 'Minha semana' })).toBeVisible();
-      expect(within(bottom!).getAllByRole('link')).toHaveLength(5);
+      expect(
+        within(bottom!)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(['Início', 'Treinos', 'Grupos', 'Minha semana']);
       expect(within(bottom!).queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
     });
 

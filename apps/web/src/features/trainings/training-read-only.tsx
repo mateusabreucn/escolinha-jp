@@ -1,5 +1,6 @@
 import type { Training } from '@escolinha/api-client';
 import { trainingModeLabels } from '@escolinha/shared';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { BlocksView } from './blocks-view';
 import { DuplicateButton } from './duplicate-button';
@@ -12,9 +13,12 @@ import { PdfPanel } from './pdf-panel';
 export function TrainingReadOnly({
   training,
   canDuplicate,
+  actions,
 }: {
   training: Training;
   canDuplicate: boolean;
+  /** Shown under who owns the training. */
+  actions?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -25,6 +29,7 @@ export function TrainingReadOnly({
         {' · '}
         <span>{trainingModeLabels[training.mode]}</span>
       </p>
+      {actions}
       {(training.goal || training.notes) && (
         <dl className="flex flex-col gap-3 text-sm">
           {training.goal && (

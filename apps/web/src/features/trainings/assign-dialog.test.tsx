@@ -57,7 +57,7 @@ async function openDialog() {
 }
 
 describe('the scheduled list of a training', () => {
-  it('shows loading, then an empty sentence', async () => {
+  it('says when the training was never scheduled', async () => {
     openTraining();
 
     const section = await screen.findByRole('region', { name: 'Treinos agendados' });
@@ -156,8 +156,8 @@ describe('assigning a training', () => {
   });
 
   it('offers a coach only the groups they coach and the active locations', async () => {
-    const { groups, places } = openTraining();
-    mockLocations([
+    const { groups } = openTraining();
+    const places = mockLocations([
       ...locations,
       { id: 'location-old', name: 'Quadra antiga', address: null, active: false },
     ]);
@@ -167,9 +167,7 @@ describe('assigning a training', () => {
     await waitFor(() => expect(groups[0]?.url.searchParams.get('mine')).toBe('true'));
     expect(await dialog.findByRole('option', { name: TRACK.name })).toBeInTheDocument();
     expect(dialog.queryByRole('option', { name: 'Quadra antiga' })).not.toBeInTheDocument();
-    expect(places.every((call) => call.url.searchParams.get('includeInactive') !== 'true')).toBe(
-      true,
-    );
+    expect(places[0]?.url.searchParams.get('includeInactive')).toBeNull();
   });
 
   it('offers management every group', async () => {
@@ -223,8 +221,8 @@ describe('assigning a training', () => {
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
     expect(await dialog.findByText('Escolha uma turma.')).toBeInTheDocument();
 
-    await user.click(dialog.getByRole('radio', { name: 'Um atleta' }));
     mockPicker([]);
+    await user.click(dialog.getByRole('radio', { name: 'Um atleta' }));
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
     expect(await dialog.findByText('Escolha um atleta.')).toBeInTheDocument();
 

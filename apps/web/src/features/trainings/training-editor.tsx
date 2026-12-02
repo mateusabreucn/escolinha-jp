@@ -11,7 +11,7 @@ import {
   type TrainingMode,
 } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,10 +63,13 @@ export function TrainingEditor({
   training,
   canDuplicate,
   canDelete,
+  actions,
 }: {
   training: Training | null;
   canDuplicate: boolean;
   canDelete: boolean;
+  /** Shown under the title, outside the form. */
+  actions?: ReactNode;
 }) {
   const baseId = useId();
   const navigate = useNavigate();
@@ -128,6 +131,7 @@ export function TrainingEditor({
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{training ? 'Editar treino' : 'Novo treino'}</h1>
+      {actions}
       {training && locked && <LockedNotice trainingId={training.id} canDuplicate={canDuplicate} />}
       <form
         aria-label="Treino"

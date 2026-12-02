@@ -316,7 +316,6 @@ describe('assigning again', () => {
     const writes = mockWrite('post', `/trainings/${TRAINING_ID}/assignments`, {
       status: 201,
       body: assignment({ id: NEW_ASSIGNMENT_ID, date: '2026-12-09' }),
-      onSuccess: () => undefined,
     });
 
     await user.click(await screen.findByRole('button', { name: 'Atribuir de novo' }));
