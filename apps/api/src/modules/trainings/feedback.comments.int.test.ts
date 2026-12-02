@@ -333,6 +333,45 @@ describe('the athlete edits and deletes their own comment', () => {
     expect((await edit(thread, member, id, 'Pergunta corrigida')).statusCode).toBe(200);
   });
 
+  it('is locked by a reply from a coach who is a guardian of another athlete', async () => {
+    const { member, coach, thread } = await answered();
+    await db()
+      .insert(athleteGuardians)
+      .values({
+        athleteId: await createAthlete(),
+        guardianPersonId: coach.personId,
+        relationship: 'father',
+      });
+    const id = await posted(thread, member, 'Pergunta');
+    await posted(thread, coach, 'Resposta');
+    const edited = await edit(thread, member, id, 'x');
+    expect(edited.statusCode).toBe(409);
+    expect(errorOf(edited).code).toBe('comment_locked');
+  });
+
+  it('is not locked by a staff reply in the thread of another athlete of the assignment', async () => {
+    const { member, coach, groupId, assignmentId, thread } = await answered();
+    const other = await athleteCaller();
+    await addMember(groupId, other.athleteId);
+    const answer = await call('PUT', feedbackUrl(assignmentId, other.athleteId), other, {
+      completed: true,
+    });
+    expect(answer.statusCode).toBe(200);
+    const id = await posted(thread, member, 'Pergunta');
+    await posted({ assignmentId, athleteId: other.athleteId }, coach, 'Resposta para o outro');
+    expect((await edit(thread, member, id, 'Pergunta corrigida')).statusCode).toBe(200);
+    expect((await remove(thread, member, id)).statusCode).toBe(204);
+  });
+
+  it('is not locked by a later comment of their own when the athlete also holds the coach role', async () => {
+    const { member, thread } = await answered();
+    await db().insert(userRoles).values({ userId: member.userId, role: 'coach' });
+    const id = await posted(thread, member, 'Primeira');
+    await posted(thread, member, 'Segunda');
+    expect((await edit(thread, member, id, 'Primeira, corrigida')).statusCode).toBe(200);
+    expect((await remove(thread, member, id)).statusCode).toBe(204);
+  });
+
   it('answers 409 comment_deleted to edit or delete a deleted comment', async () => {
     const { member, thread } = await answered();
     const id = await posted(thread, member, 'Oi');
