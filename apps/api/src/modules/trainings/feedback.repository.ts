@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import {
   athletes,
   people,
@@ -173,21 +174,93 @@ export async function feedbacksOfAssignment(
 
 // Comments
 
+/**
+ * The answer a comment write hangs from, locked `FOR NO KEY UPDATE` until the transaction ends
+ * (DEV-172). Every comment write (post, edit, delete) takes it first, so the writes on one thread
+ * run one after the other: an edit sees a staff reply that committed while it waited, and an edit
+ * racing a delete sees the delete. The mode does not conflict with the `FOR KEY SHARE` a comment
+ * insert takes through its foreign key. Nothing here locks the answer's content (DEV-171).
+ */
+export async function lockThread(
+  tx: DbTransaction,
+  assignmentId: string,
+  athleteId: string,
+): Promise<FeedbackRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(trainingFeedbacks)
+    .where(
+      and(
+        eq(trainingFeedbacks.assignmentId, assignmentId),
+        eq(trainingFeedbacks.athleteId, athleteId),
+      ),
+    )
+    .for('no key update');
+  return row;
+}
+
+/**
+ * Whether the athlete can log in now: a user for the athlete's person, `active` and not deleted,
+ * as the session check requires. An invited user who never accepted, a deactivated one, a deleted
+ * one, or no user at all: no (DEV-172).
+ */
+export async function athleteHasActiveLogin(db: DbExecutor, athleteId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .innerJoin(athletes, eq(athletes.personId, users.personId))
+    .where(and(eq(athletes.id, athleteId), eq(users.status, 'active'), isNull(users.deletedAt)))
+    .limit(1);
+  return row !== undefined;
+}
+
 export interface CommentRecord {
   row: CommentRow;
   authorName: string;
+  /**
+   * A later comment in the thread (oldest-first order: created_at, then id) whose author is staff
+   * on positive evidence: holds `admin`, `management` or `coach` now, or has a `coaches` row (kept
+   * for an ex-coach, M5-D4). An author who is the athlete or a linked guardian of the athlete
+   * writes as family and never counts, even with a staff role; nor does anyone without staff
+   * evidence, such as an unlinked guardian. Deleted replies still count (DEV-172).
+   */
+  staffRepliedAfter: boolean;
 }
 
-/** The thread, oldest first, with each author's name. */
+const c = alias(trainingFeedbackComments, 'c');
+
+/** A comment by a staff author (as above) after the outer comment `c` of the same thread. */
+const staffRepliedAfter = sql<boolean>`exists (
+  select 1
+  from training_feedback_comments s
+  join users su on su.id = s.author_user_id
+  join training_feedbacks sf on sf.id = s.feedback_id
+  join athletes sa on sa.id = sf.athlete_id
+  where s.feedback_id = ${c.feedbackId}
+    and (s.created_at, s.id) > (${c.createdAt}, ${c.id})
+    and (
+      exists (
+        select 1 from user_roles r
+        where r.user_id = s.author_user_id and r.role in ('admin', 'management', 'coach')
+      )
+      or exists (select 1 from coaches co where co.user_id = s.author_user_id)
+    )
+    and su.person_id <> sa.person_id
+    and not exists (
+      select 1 from athlete_guardians g
+      where g.athlete_id = sa.id and g.guardian_person_id = su.person_id
+    )
+)`;
+
+/** The thread, oldest first, with each author's name and whether staff replied after it. */
 export async function commentsOf(db: DbExecutor, feedbackId: string): Promise<CommentRecord[]> {
-  const rows = await db
-    .select({ row: trainingFeedbackComments, authorName: people.fullName })
-    .from(trainingFeedbackComments)
-    .innerJoin(users, eq(users.id, trainingFeedbackComments.authorUserId))
+  return db
+    .select({ row: c, authorName: people.fullName, staffRepliedAfter })
+    .from(c)
+    .innerJoin(users, eq(users.id, c.authorUserId))
     .innerJoin(people, eq(people.id, users.personId))
-    .where(eq(trainingFeedbackComments.feedbackId, feedbackId))
-    .orderBy(asc(trainingFeedbackComments.createdAt), asc(trainingFeedbackComments.id));
-  return rows;
+    .where(eq(c.feedbackId, feedbackId))
+    .orderBy(asc(c.createdAt), asc(c.id));
 }
 
 export async function insertComment(
@@ -197,6 +270,33 @@ export async function insertComment(
   const [row] = await tx.insert(trainingFeedbackComments).values(values).returning();
   if (!row) throw new Error('comment insert returned nothing');
   return row;
+}
+
+/** A new body; `edited_at` is the database time. */
+export async function updateCommentBody(
+  tx: DbTransaction,
+  id: string,
+  body: string,
+): Promise<void> {
+  await tx
+    .update(trainingFeedbackComments)
+    .set({ body, editedAt: sql`now()` })
+    .where(eq(trainingFeedbackComments.id, id));
+}
+
+/**
+ * Soft delete: marks the row and blanks its body, so the text survives only in the audit row
+ * written in the same transaction (DEV-172).
+ */
+export async function softDeleteComment(
+  tx: DbTransaction,
+  id: string,
+  deletedBy: string,
+): Promise<void> {
+  await tx
+    .update(trainingFeedbackComments)
+    .set({ body: '', deletedAt: sql`now()`, deletedBy })
+    .where(eq(trainingFeedbackComments.id, id));
 }
 
 // Read markers and unread counts (M5-D22)
@@ -226,8 +326,9 @@ export async function markThreadRead(
 }
 
 /**
- * Per assignment, the comments the user has not read: written by someone else,
- * newer than the user's marker on that answer. Only the answers of `athleteId` when given.
+ * Per assignment, the comments the user has not read: written by someone else, not deleted, and
+ * newer than the user's marker on that answer (an edit keeps `created_at`, so it never makes a
+ * comment unread again; DEV-172). Only the answers of `athleteId` when given.
  */
 export async function unreadByAssignment(
   db: DbExecutor,
@@ -247,6 +348,7 @@ export async function unreadByAssignment(
     )})
       ${athleteId === undefined ? sql`` : sql`and f.athlete_id = ${athleteId}`}
       and c.author_user_id <> ${userId}
+      and c.deleted_at is null
       and (r.last_read_at is null or c.created_at > r.last_read_at)
     group by f.assignment_id
   `);
@@ -266,6 +368,7 @@ export async function unreadByFeedback(
     left join feedback_comment_reads r on r.feedback_id = f.id and r.user_id = ${userId}
     where f.assignment_id = ${assignmentId}
       and c.author_user_id <> ${userId}
+      and c.deleted_at is null
       and (r.last_read_at is null or c.created_at > r.last_read_at)
     group by f.id
   `);

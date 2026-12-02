@@ -3,46 +3,55 @@ import {
   parseMark,
   type Actor,
   type CommentBody,
+  type CommentRef,
   type FeedbackBody,
   type FeedbackRef,
   type FeedbackTargetRef,
+  type ThreadRef,
 } from '@escolinha/shared';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
+import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import { athletesReachedBy, findAthlete, type FeedbackRow } from './assignments.repository.js';
 import type { feedbackSchema } from './assignments.schemas.js';
 import { assignmentNotFound, loadAssignment, managedAssignment } from './assignments.service.js';
 import {
+  athleteHasActiveLogin,
   commentsOf,
   feedbacksOfAssignment,
   findFeedback,
   insertComment,
   insertFeedback,
   lockFeedback,
+  lockThread,
   markThreadRead,
   replaceResults,
   resultsOf,
   shareLockAssignment,
   shareLockTraining,
+  softDeleteComment,
   unreadByFeedback,
+  updateCommentBody,
   updateFeedback,
+  type CommentRecord,
   type FeedbackValues,
   type ResultValues,
 } from './feedback.repository.js';
 import type {
   assignmentFeedbackListSchema,
-  feedbackCommentListSchema,
   feedbackCommentSchema,
+  feedbackCommentThreadSchema,
 } from './feedback.schemas.js';
 import { commentView, feedbackView } from './feedback.views.js';
 import { contentOf } from './trainings.repository.js';
 import { todayOf } from './trainings.service.js';
 
-// Feedback (M5 spec §5, M5-D7, D12, D13, D14, D22, D23). Pain location, the answer's comment
-// and comment bodies are health-adjacent: no error message or log line here ever carries them
-// (M5-D14). For now nothing locks the answer and comments are write-once (Mateus, 2026-12-02).
+// Feedback (M5 spec §5, M5-D7, D12, D13, D14, D22, D23, DEV-172). Pain location, the answer's
+// comment and comment bodies are health-adjacent: no error message or log line here ever carries
+// them (M5-D14). The one exception: a comment edit or delete keeps the previous text in its audit
+// row (DEV-172). For now nothing locks the answer (whether to is DEV-171).
 
 export interface FeedbackDeps {
   db: Db;
@@ -147,7 +156,7 @@ function valuesOf(actor: Actor, body: FeedbackBody): FeedbackValues {
 /**
  * `PUT /assignments/:id/feedback/:athleteId` (M5-D13): the athlete or a linked guardian creates
  * or replaces the answer and its results in one transaction, at any time from the assignment's
- * date on, comments or not (no lock for now, Mateus 2026-12-02).
+ * date on, comments or not (no lock for now, Mateus 2026-12-02; DEV-171 decides).
  *
  * Locks, in this order: the assignment and the training `FOR SHARE` (an assignment edit, delete,
  * exclusion or customize, and a content replace, lock them `FOR UPDATE` and then look for
@@ -229,57 +238,107 @@ export async function listAssignmentFeedback(
   }));
 }
 
-// Comments
+// Comments (M5-D12, DEV-172)
+
+const commentNotFound = () => notFound('comment_not_found', 'Comentário não encontrado.');
+const commentReadOnly = () =>
+  forbidden(
+    'comment_read_only',
+    'Como o(a) atleta já tem acesso ao painel, só ele(a) comenta. Você pode acompanhar a conversa.',
+  );
+const commentNotAuthor = () =>
+  forbidden('comment_not_author', 'Só quem escreveu o comentário pode alterá-lo.');
+const commentLocked = () =>
+  new HttpError(
+    409,
+    'comment_locked',
+    'A equipe já respondeu depois deste comentário. Ele não pode mais ser alterado.',
+  );
+const commentDeleted = () => new HttpError(409, 'comment_deleted', 'Este comentário foi excluído.');
+
+/** Request metadata the audit row needs. */
+export interface CommentWriteMeta {
+  ip: string | null;
+}
 
 /**
  * The answer a thread hangs from, for its participants (M5-D12): the athlete, linked guardians,
  * the assignment's managers. No answer yet, or anyone else → 404 (the thread does not exist for
- * them).
+ * them). A write locks the answer for its thread first (`lockThread`), then loads the rest, so
+ * what it checks is what holds at commit.
  */
 async function thread(
   db: DbExecutor,
   actor: Actor,
   assignmentId: string,
   athleteId: string,
-  action: 'feedbackComments.read' | 'feedbackComments.post',
-): Promise<{ feedback: FeedbackRow; ref: FeedbackRef }> {
-  const loaded = await loadAssignment(db, assignmentId);
-  const feedback = loaded && (await findFeedback(db, assignmentId, athleteId));
+  lock?: DbTransaction,
+): Promise<{ feedback: FeedbackRow; ref: ThreadRef }> {
+  const feedback = lock
+    ? await lockThread(lock, assignmentId, athleteId)
+    : await findFeedback(db, assignmentId, athleteId);
+  const loaded = feedback && (await loadAssignment(db, assignmentId));
   if (!loaded || !feedback) throw feedbackNotFound();
-  const ref: FeedbackRef = {
+  const read: FeedbackRef = {
     athleteId: feedback.athleteId,
     assignment: loaded.ref,
     feedbackId: feedback.id,
   };
-  if (!can(actor, action, ref)) throw feedbackNotFound();
-  return { feedback, ref };
+  if (!can(actor, 'feedbackComments.read', read)) throw feedbackNotFound();
+  const athleteHasLogin = await athleteHasActiveLogin(db, feedback.athleteId);
+  return { feedback, ref: { ...read, athleteHasActiveLogin: athleteHasLogin } };
+}
+
+const commentRefOf = (ref: ThreadRef, record: CommentRecord): CommentRef => ({
+  ...ref,
+  comment: {
+    authorUserId: record.row.authorUserId,
+    deleted: record.row.deletedAt !== null,
+    staffRepliedAfter: record.staffRepliedAfter,
+  },
+});
+
+/** The caller's flags on one comment: the same `can()` calls the writes make. */
+function flagsOf(actor: Actor, ref: ThreadRef, record: CommentRecord) {
+  const comment = commentRefOf(ref, record);
+  return {
+    canEdit: can(actor, 'feedbackComments.edit', comment),
+    canDelete: can(actor, 'feedbackComments.delete', comment),
+  };
+}
+
+/** Why `action` was refused on a comment the caller can read: 409 or 403, never the text. */
+function refusalOf(actor: Actor, comment: CommentRef): HttpError {
+  if (comment.comment.deleted) return commentDeleted();
+  if (comment.comment.authorUserId !== actor.userId) return commentNotAuthor();
+  if (!can(actor, 'feedbackComments.post', comment)) return commentReadOnly();
+  return commentLocked();
 }
 
 /**
- * `GET …/feedback/:athleteId/comments`: the thread, oldest first. Marks it read for the actor
- * first, so a comment arriving meanwhile is shown and still counted as unread, never missed.
+ * `GET …/feedback/:athleteId/comments`: the thread, oldest first, with what the caller may do.
+ * Marks it read for the actor first, so a comment arriving meanwhile is shown and still counted
+ * as unread, never missed.
  */
 export async function listComments(
   deps: FeedbackDeps,
   actor: Actor,
   assignmentId: string,
   athleteId: string,
-): Promise<z.input<typeof feedbackCommentListSchema>> {
-  const { feedback } = await thread(
-    deps.db,
-    actor,
-    assignmentId,
-    athleteId,
-    'feedbackComments.read',
-  );
+): Promise<z.input<typeof feedbackCommentThreadSchema>> {
+  const { feedback, ref } = await thread(deps.db, actor, assignmentId, athleteId);
   await markThreadRead(deps.db, actor.userId, feedback.id);
   const comments = await commentsOf(deps.db, feedback.id);
-  return comments.map(commentView);
+  return {
+    canPost: can(actor, 'feedbackComments.post', ref),
+    comments: comments.map((record) => commentView(record, flagsOf(actor, ref, record))),
+  };
 }
 
 /**
- * `POST …/feedback/:athleteId/comments` (M5-D12): plain text, 1 to 2000 characters, write-once
- * (no edit or delete for now, Mateus 2026-12-02). Not audited (M5-D18).
+ * `POST …/feedback/:athleteId/comments` (M5-D12, DEV-172): plain text, 1 to 2000 characters. A
+ * guardian who reads the thread but may not post (the athlete has an active login) → 403
+ * `comment_read_only`. Not audited (M5-D18).
  */
 export async function postComment(
   deps: FeedbackDeps,
@@ -289,15 +348,110 @@ export async function postComment(
   body: CommentBody,
 ): Promise<z.input<typeof feedbackCommentSchema>> {
   return deps.db.transaction(async (tx) => {
-    const { feedback } = await thread(tx, actor, assignmentId, athleteId, 'feedbackComments.post');
+    const { feedback, ref } = await thread(tx, actor, assignmentId, athleteId, tx);
+    if (!can(actor, 'feedbackComments.post', ref)) throw commentReadOnly();
     const row = await insertComment(tx, {
       feedbackId: feedback.id,
       authorUserId: actor.userId,
       body: body.body,
     });
-    const comments = await commentsOf(tx, feedback.id);
-    const created = comments.find((comment) => comment.row.id === row.id);
+    const created = (await commentsOf(tx, feedback.id)).find((record) => record.row.id === row.id);
     if (!created) throw new Error('comment insert not visible in its own transaction');
-    return commentView(created);
+    return commentView(created, flagsOf(actor, ref, created));
+  });
+}
+
+/** The locked thread and one of its comments; another thread's comment → 404. */
+async function commentForWrite(
+  tx: DbTransaction,
+  actor: Actor,
+  assignmentId: string,
+  athleteId: string,
+  commentId: string,
+): Promise<{ ref: ThreadRef; record: CommentRecord; comment: CommentRef }> {
+  const { feedback, ref } = await thread(tx, actor, assignmentId, athleteId, tx);
+  const record = (await commentsOf(tx, feedback.id)).find((entry) => entry.row.id === commentId);
+  if (!record) throw commentNotFound();
+  return { ref, record, comment: commentRefOf(ref, record) };
+}
+
+/**
+ * `PATCH …/comments/:commentId` (DEV-172): the author changes the text while they may post; the
+ * athlete or a guardian only until a coach, management or admin comment follows (409
+ * `comment_locked`). A deleted comment → 409 `comment_deleted`; someone else's → 403
+ * `comment_not_author`. Audited (`feedback_comment.update`) with the previous and the new text, in
+ * the same transaction: comment text appears in the audit log and nowhere else (M5-D14
+ * exception).
+ */
+export async function editComment(
+  deps: FeedbackDeps,
+  actor: Actor,
+  assignmentId: string,
+  athleteId: string,
+  commentId: string,
+  body: CommentBody,
+  meta: CommentWriteMeta,
+): Promise<z.input<typeof feedbackCommentSchema>> {
+  return deps.db.transaction(async (tx) => {
+    const { ref, record, comment } = await commentForWrite(
+      tx,
+      actor,
+      assignmentId,
+      athleteId,
+      commentId,
+    );
+    if (!can(actor, 'feedbackComments.edit', comment)) throw refusalOf(actor, comment);
+    if (record.row.body !== body.body) {
+      await updateCommentBody(tx, commentId, body.body);
+      await recordAudit(tx, {
+        actor,
+        action: 'feedback_comment.update',
+        entity: 'feedback_comment',
+        entityId: commentId,
+        before: { body: record.row.body },
+        after: { body: body.body },
+        ip: meta.ip,
+      });
+    }
+    const edited = (await commentsOf(tx, record.row.feedbackId)).find(
+      (entry) => entry.row.id === commentId,
+    );
+    if (!edited) throw new Error('comment vanished during its own edit');
+    return commentView(edited, flagsOf(actor, ref, edited));
+  });
+}
+
+/**
+ * `DELETE …/comments/:commentId` (DEV-172): the author, under the edit rule, or admin and
+ * management on any comment at any time. The row stays, marked deleted, its body blanked; the
+ * previous text goes to the audit row (`feedback_comment.delete`) in the same transaction.
+ */
+export async function deleteComment(
+  deps: FeedbackDeps,
+  actor: Actor,
+  assignmentId: string,
+  athleteId: string,
+  commentId: string,
+  meta: CommentWriteMeta,
+): Promise<void> {
+  await deps.db.transaction(async (tx) => {
+    const { record, comment } = await commentForWrite(
+      tx,
+      actor,
+      assignmentId,
+      athleteId,
+      commentId,
+    );
+    if (!can(actor, 'feedbackComments.delete', comment)) throw refusalOf(actor, comment);
+    await softDeleteComment(tx, commentId, actor.userId);
+    await recordAudit(tx, {
+      actor,
+      action: 'feedback_comment.delete',
+      entity: 'feedback_comment',
+      entityId: commentId,
+      before: { body: record.row.body },
+      after: { body: null },
+      ip: meta.ip,
+    });
   });
 }
