@@ -18,10 +18,10 @@ const linkClass = cn(
 /** The bottom bar holds at most five entries; past that, four stay and "Mais" opens the rest. */
 const BOTTOM_LIMIT = 5;
 
-// Icon above the label so four or five items fit in 360 px.
+// Icon above the label so four or five items fit in 360 px; a two-word label wraps, centred.
 const bottomItemClass = cn(
   linkClass,
-  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-xs',
+  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-center text-xs',
 );
 
 function NavigationLinks({
