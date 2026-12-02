@@ -41,7 +41,11 @@ function ExcludeDialog({
 }) {
   const id = useId();
   const invalidate = useInvalidateAssignments();
-  const exclude = useMutation(postApiAssignmentsByIdExclusionsMutation());
+  const exclude = useMutation({
+    ...postApiAssignmentsByIdExclusionsMutation(),
+    // Runs even when the dialog was closed while sending.
+    onSettled: () => void invalidate(),
+  });
   const [reason, setReason] = useState('');
 
   function onSubmit(event: FormEvent) {
@@ -53,13 +57,7 @@ function ExcludeDialog({
         path: { id: assignmentId },
         body: { athleteId: athlete.athleteId, ...(text !== '' && { reason: text }) },
       },
-      {
-        onSuccess: () => {
-          void invalidate();
-          onClose();
-        },
-        onError: () => void invalidate(),
-      },
+      { onSuccess: () => onClose() },
     );
   }
 

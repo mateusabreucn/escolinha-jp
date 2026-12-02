@@ -29,7 +29,11 @@ export function EditAssignmentDialog({
   onClose: () => void;
 }) {
   const invalidate = useInvalidateAssignments();
-  const update = useMutation(patchApiAssignmentsByIdMutation());
+  const update = useMutation({
+    ...patchApiAssignmentsByIdMutation(),
+    // Runs even when the dialog was closed while saving.
+    onSettled: () => void invalidate(),
+  });
   const locations = useActiveLocations();
   const [when, setWhen] = useState<WhenWhere>(() => whenWhereOf(assignment));
   const [errors, setErrors] = useState<WhenWhereErrors>({});
@@ -52,13 +56,7 @@ export function EditAssignmentDialog({
           ...(moved && { locationId: when.locationId || null }),
         },
       },
-      {
-        onSuccess: () => {
-          void invalidate();
-          onClose();
-        },
-        onError: () => void invalidate(),
-      },
+      { onSuccess: () => onClose() },
     );
   }
 

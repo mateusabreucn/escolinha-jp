@@ -76,7 +76,12 @@ export function AssignDialog({
 }) {
   const id = useId();
   const invalidate = useInvalidateAssignments();
-  const create = useMutation(postApiTrainingsByIdAssignmentsMutation());
+  const create = useMutation({
+    ...postApiTrainingsByIdAssignmentsMutation(),
+    // Here and not on `mutate`: this runs even when the dialog was closed while sending. A
+    // refusal also refetches, since it may mean the screen is stale (a group deactivated).
+    onSettled: () => void invalidate(),
+  });
   const [kind, setKind] = useState<TargetKind>(again?.target.kind ?? 'group');
   const [groupId, setGroupId] = useState(
     again?.target.kind === 'group' ? again.target.group.id : '',
@@ -128,17 +133,8 @@ export function AssignDialog({
       ...(when.endTime !== '' && { endTime: when.endTime }),
       ...(locationId !== '' && { locationId }),
     };
-    create.mutate(
-      { path: { id: trainingId }, body },
-      {
-        onSuccess: (created) => {
-          void invalidate();
-          onCreated(created);
-        },
-        // A refusal may mean the screen is stale (a group deactivated meanwhile).
-        onError: () => void invalidate(),
-      },
-    );
+    // Skipped for a closed dialog: the confirmation and the navigation belong to it.
+    create.mutate({ path: { id: trainingId }, body }, { onSuccess: onCreated });
   }
 
   return (
