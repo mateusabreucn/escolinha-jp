@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { can } from '../can.js';
-import {
-  ACTOR_USER_ID,
-  COACHES,
-  MATRIX_ACTORS,
-  matrixRows,
-  STAFF,
-} from '../testing/matrix-actors.js';
+import { COACHES, MATRIX_ACTORS, matrixRows, STAFF } from '../testing/matrix-actors.js';
 import { ASSIGNMENT_OF_COACHED_GROUP, ASSIGNMENT_OF_OTHER_GROUP } from '../testing/m5-resources.js';
 import type { Actor } from '../types.js';
+import { feedbackCommentsPolicy } from './feedback-comments.js';
 
 const check = can as (actor: Actor, action: string, resource?: unknown) => boolean;
 
@@ -47,26 +42,10 @@ describe('feedbackComments policy', () => {
     },
   );
 
-  // M5-D23: the author deletes their own while they can still reach the thread; staff any.
-  it.each(matrixRows({ 'feedbackComments.delete': THREAD_OF_MANAGED }))(
-    '$role → $action on their own comment: $allowed',
-    ({ role, action, allowed }) => {
-      const comment = { authorUserId: ACTOR_USER_ID, feedback: MANAGED };
-      expect(check(MATRIX_ACTORS[role], action, comment)).toBe(allowed);
-    },
-  );
-
-  it.each(matrixRows({ 'feedbackComments.delete': STAFF }))(
-    "$role → $action on someone else's comment: $allowed",
-    ({ role, action, allowed }) => {
-      const comment = { authorUserId: 'user-2', feedback: MANAGED };
-      expect(check(MATRIX_ACTORS[role], action, comment)).toBe(allowed);
-    },
-  );
-
-  it('denies a coach deleting their own comment once off the assignment', () => {
-    const comment = { authorUserId: ACTOR_USER_ID, feedback: UNMANAGED };
-    expect(can(MATRIX_ACTORS.coach, 'feedbackComments.delete', comment)).toBe(false);
+  // Comments are write-once for now (Mateus, 2026-12-02): no edit or delete rule.
+  it('declares only read and post', () => {
+    expect(Object.keys(feedbackCommentsPolicy.rules).sort()).toEqual(['post', 'read']);
+    expect(check(MATRIX_ACTORS.admin, 'feedbackComments.delete', MANAGED)).toBe(false);
   });
 
   it('denies every thread action, admin included, without a sent answer', () => {
@@ -78,8 +57,6 @@ describe('feedbackComments policy', () => {
     ]) {
       expect(check(MATRIX_ACTORS.admin, 'feedbackComments.read', feedback)).toBe(false);
       expect(check(MATRIX_ACTORS['athlete self'], 'feedbackComments.post', feedback)).toBe(false);
-      const comment = { authorUserId: 'user-2', feedback };
-      expect(check(MATRIX_ACTORS.admin, 'feedbackComments.delete', comment)).toBe(false);
     }
   });
 });

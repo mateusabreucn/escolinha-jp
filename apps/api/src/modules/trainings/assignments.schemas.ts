@@ -152,6 +152,8 @@ export const assignmentWeekSchema = z
         ...assignmentFields,
         reachedCount: z.number().int(),
         answeredCount: z.number().int(),
+        /** Comments under this assignment's answers the caller has not read (M5-D22). */
+        unreadComments: z.number().int(),
       }),
     ),
   })
@@ -198,6 +200,8 @@ export const athleteWeekSchema = z
         training: trainingSchema,
         /** The caller opened it already (M5-D22). */
         seen: z.boolean(),
+        /** Comments under the athlete's answer the caller has not read (M5-D22). */
+        unreadComments: z.number().int(),
         /** The athlete's answer, or null when there is none or the caller may not read it. */
         feedback: feedbackSchema.nullable(),
       }),

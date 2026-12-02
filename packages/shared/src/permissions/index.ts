@@ -2,7 +2,6 @@ export type { AthleteRef } from './athlete-access.js';
 export type {
   AssignmentRef,
   AssignmentTargetRef,
-  FeedbackCommentRef,
   FeedbackRef,
   FeedbackTargetRef,
   GroupCoachRef,

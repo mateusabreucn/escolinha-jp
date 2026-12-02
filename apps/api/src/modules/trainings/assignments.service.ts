@@ -50,9 +50,10 @@ import type {
   createAssignmentBodySchema,
   customizeResultSchema,
   excludeBodySchema,
-  feedbackSchema,
   updateAssignmentBodySchema,
 } from './assignments.schemas.js';
+import { unreadByAssignment } from './feedback.repository.js';
+import { feedbackView } from './feedback.views.js';
 import {
   duplicateIn,
   readableTraining,
@@ -73,7 +74,8 @@ const ENTITY = 'assignment';
 /** The exclusion reason customize writes (M5-D10). */
 const CUSTOMIZED = 'customized';
 
-const assignmentNotFound = () => notFound('assignment_not_found', 'Atribuição não encontrada.');
+export const assignmentNotFound = () =>
+  notFound('assignment_not_found', 'Atribuição não encontrada.');
 const groupNotFound = () => notFound('group_not_found', 'Grupo não encontrado.');
 const athleteNotFound = () => notFound('athlete_not_found', 'Atleta não encontrado.');
 const exclusionNotFound = () =>
@@ -113,7 +115,7 @@ const coachRoleRequired = () =>
 // Access
 
 /** A loaded assignment with its target as the policies want it (M5-D8). */
-interface LoadedAssignment {
+export interface LoadedAssignment {
   record: AssignmentRecord;
   coaches: GroupCoachEntry[];
   ref: AssignmentRef;
@@ -148,7 +150,10 @@ async function loadAll(db: DbExecutor, records: AssignmentRecord[]): Promise<Loa
   }));
 }
 
-async function load(db: DbExecutor, id: string): Promise<LoadedAssignment | undefined> {
+export async function loadAssignment(
+  db: DbExecutor,
+  id: string,
+): Promise<LoadedAssignment | undefined> {
   const record = await findAssignment(db, id);
   if (!record) return undefined;
   const [loaded] = await loadAll(db, [record]);
@@ -159,12 +164,12 @@ async function load(db: DbExecutor, id: string): Promise<LoadedAssignment | unde
  * Loads the assignment for one of its managers (M5-D8); 404 to anyone else, since the
  * assignment, its group's roster and its answers are theirs only.
  */
-async function managedAssignment(
+export async function managedAssignment(
   db: DbExecutor,
   actor: Actor,
   id: string,
 ): Promise<LoadedAssignment> {
-  const loaded = await load(db, id);
+  const loaded = await loadAssignment(db, id);
   if (!loaded || !can(actor, 'assignments.read', loaded.ref)) throw assignmentNotFound();
   return loaded;
 }
@@ -219,7 +224,7 @@ function viewOf(loaded: LoadedAssignment): AssignmentView {
 }
 
 async function viewById(db: DbExecutor, id: string): Promise<AssignmentView> {
-  const loaded = await load(db, id);
+  const loaded = await loadAssignment(db, id);
   if (!loaded) throw assignmentNotFound();
   return viewOf(loaded);
 }
@@ -393,9 +398,10 @@ export async function assignmentWeek(
     can(actor, 'assignments.read', item.ref),
   );
   const ids = loaded.map((item) => item.record.row.id);
-  const [reached, answered] = await Promise.all([
+  const [reached, answered, unread] = await Promise.all([
     reachedCounts(deps.db, ids, todayOf(deps)),
     answerCounts(deps.db, ids),
+    unreadByAssignment(deps.db, actor.userId, ids),
   ]);
   return {
     ...range,
@@ -403,11 +409,10 @@ export async function assignmentWeek(
       ...viewOf(item),
       reachedCount: reached.get(item.record.row.id) ?? 0,
       answeredCount: answered.get(item.record.row.id) ?? 0,
+      unreadComments: unread.get(item.record.row.id) ?? 0,
     })),
   };
 }
-
-type FeedbackView = z.input<typeof feedbackSchema>;
 
 /**
  * `GET /athletes/:id/week` (M5-D20): what reaches the athlete in the week, with the training
@@ -435,10 +440,11 @@ export async function athleteWeek(
     todayOf(deps),
   );
   const ids = reaching.map((row) => row.assignmentId);
-  const [loaded, seen, feedbacks] = await Promise.all([
+  const [loaded, seen, feedbacks, unread] = await Promise.all([
     findAssignments(deps.db, ids).then((records) => loadAll(deps.db, records)),
     seenAssignmentIds(deps.db, actor.userId, ids),
     feedbacksOf(deps.db, athlete.id, ids),
+    unreadByAssignment(deps.db, actor.userId, ids, athlete.id),
   ]);
   const trainingIds = [...new Set(loaded.map((item) => item.record.row.trainingId))];
   const trainings = new Map(
@@ -464,27 +470,10 @@ export async function athleteWeek(
           : null,
         training: trainings.get(row.trainingId) as NonNullable<ReturnType<typeof trainings.get>>,
         seen: seen.has(row.id),
-        feedback: answer && readable ? feedbackView(answer) : null,
+        unreadComments: readable ? (unread.get(row.id) ?? 0) : 0,
+        feedback: answer && readable ? feedbackView(answer.feedback, answer.results) : null,
       };
     }),
-  };
-}
-
-function feedbackView(answer: Awaited<ReturnType<typeof feedbacksOf>>[number]): FeedbackView {
-  const { feedback } = answer;
-  return {
-    completed: feedback.completed,
-    rpe: feedback.rpe,
-    mood: feedback.mood,
-    hasPain: feedback.hasPain,
-    painLocation: feedback.painLocation,
-    comment: feedback.comment,
-    results: answer.results.map((result) => ({
-      itemId: result.itemId,
-      setNumber: result.setNumber,
-      text: result.resultText,
-    })),
-    updatedAt: feedback.updatedAt.toISOString(),
   };
 }
 
@@ -681,7 +670,7 @@ export async function markAssignmentSeen(
   actor: Actor,
   id: string,
 ): Promise<void> {
-  const loaded = await load(deps.db, id);
+  const loaded = await loadAssignment(deps.db, id);
   if (!loaded) throw assignmentNotFound();
   if (!can(actor, 'assignments.read', loaded.ref)) {
     const reached = await athletesReachedBy(deps.db, id, todayOf(deps));
