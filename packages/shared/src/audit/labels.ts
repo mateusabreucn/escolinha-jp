@@ -51,6 +51,9 @@ const ACTION_LABELS: Record<string, string> = {
   'assignment.delete': 'Atribuição excluída',
   'assignment.exclude': 'Atleta excluído da atribuição',
   'assignment.restore': 'Atleta restaurado na atribuição',
+  // Comment edit and delete (DEV-172): the only audit rows that keep comment text.
+  'feedback_comment.update': 'Comentário de treino editado',
+  'feedback_comment.delete': 'Comentário de treino excluído',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes in M3 and M4 (`entity` values in apps/api). */
@@ -67,6 +70,8 @@ const ENTITY_LABELS: Record<string, string> = {
   disciplines: 'Prova',
   document_types: 'Tipo de documento',
   locations: 'Local',
+  // M5 (DEV-172); the other M5 entities are labelled in DEV-166.
+  feedback_comment: 'Comentário de treino',
 };
 
 export const AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABELS);

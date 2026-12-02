@@ -77,10 +77,15 @@ describe('audit labels', () => {
     'assignment.delete',
     'assignment.exclude',
     'assignment.restore',
+    'feedback_comment.update',
+    'feedback_comment.delete',
   ];
 
-  it('has no comment delete action: comments are write-once for now (2026-12-02)', () => {
-    expect(AUDIT_ACTIONS).not.toContain('feedback_comment.delete');
+  it('labels the comment edit and delete (DEV-172)', () => {
+    expect(auditActionLabel('feedback_comment.update')).toBe('Comentário de treino editado');
+    expect(auditActionLabel('feedback_comment.delete')).toBe('Comentário de treino excluído');
+    expect(AUDIT_ENTITIES).toContain('feedback_comment');
+    expect(auditEntityLabel('feedback_comment')).toBe('Comentário de treino');
   });
 
   it.each(M5_ACTIONS)('has a pt-BR label for the M5 action %s', (action) => {
