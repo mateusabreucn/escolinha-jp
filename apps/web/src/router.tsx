@@ -19,9 +19,11 @@ import { GroupsPage } from '@/features/groups/groups-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { AssignmentPage } from '@/features/trainings/assignment-page';
 import { NewTrainingPage } from '@/features/trainings/new-training-page';
 import { TrainingPage } from '@/features/trainings/training-page';
 import { TrainingsPage } from '@/features/trainings/trainings-page';
+import { WeekPage } from '@/features/trainings/week-page';
 import { UsersPage } from '@/features/users/users-page';
 import { HomePage } from '@/pages/home-page';
 
@@ -77,6 +79,8 @@ export const routes: RouteObject[] = [
       { path: '/treinos', element: <TrainingsPage /> },
       { path: '/treinos/novo', element: <NewTrainingPage /> },
       { path: '/treinos/:id', element: <TrainingPage /> },
+      { path: '/semana', element: <WeekPage /> },
+      { path: '/atribuicoes/:id', element: <AssignmentPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
       { path: '/minha-area/:athleteId', element: <MyAreaPage /> },

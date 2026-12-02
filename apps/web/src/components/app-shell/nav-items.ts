@@ -1,5 +1,6 @@
 import { can, type Actor } from '@escolinha/shared';
 import {
+  CalendarDays,
   ClipboardList,
   Dumbbell,
   FileCheck,
@@ -12,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
+import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
 export interface NavItem {
   label: string;
@@ -53,6 +55,13 @@ export const navItems: NavItem[] = [
     to: '/grupos',
     icon: UsersRound,
     visible: (actor) => can(actor, 'groups.list'),
+  },
+  // After "Grupos": the fifth place of a coach's bar; elsewhere it only joins "Mais".
+  {
+    label: WEEK_NAV_LABEL,
+    to: '/semana',
+    icon: CalendarDays,
+    visible: (actor) => can(actor, 'assignments.readWeek'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

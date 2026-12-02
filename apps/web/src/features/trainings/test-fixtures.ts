@@ -150,10 +150,14 @@ export function mockLibrary(answer: (url: URL) => TrainingSummary[] = () => []) 
   return urls;
 }
 
-/** `GET /api/trainings/:id` answers with the current value of `box.training`. */
+/**
+ * `GET /api/trainings/:id` answers with the current value of `box.training`, and its scheduled
+ * dates (which the training page lists) with none.
+ */
 export function mockTraining(initial: Training = training()) {
   const box = { training: initial };
   server.use(
+    http.get('*/api/trainings/:id/assignments', () => HttpResponse.json([])),
     http.get('*/api/trainings/:id', ({ params }) =>
       params.id === box.training.id
         ? HttpResponse.json(box.training)
