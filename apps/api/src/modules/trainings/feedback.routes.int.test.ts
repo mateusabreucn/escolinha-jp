@@ -2,7 +2,12 @@ import { Writable } from 'node:stream';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { errorOf, feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
+import {
+  errorOf,
+  feedbackFixtures,
+  type AthleteCaller,
+  type Caller,
+} from '../../../test/helpers/feedback-fixtures.js';
 import { testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
@@ -629,6 +634,88 @@ describe('unread comment counts in the weeks (M5-D22)', () => {
     const row = await athleteWeekRow(coach, member.athleteId, individual);
     expect(row).toMatchObject({ unreadComments: 0, feedback: null });
     expect((await athleteWeekRow(coach, member.athleteId, assignmentId))?.unreadComments).toBe(0);
+  });
+});
+
+describe('two athletes answering the same group training', () => {
+  /**
+   * Ana and Bia are both in the group; each answers with her own results, and each thread holds
+   * its own comments. Every count and list below must keep the two answers apart: per athlete,
+   * per answer, and per reader.
+   */
+  async function twoAnswers() {
+    const context = await scenario(TODAY);
+    const { member: ana, coach, assignmentId, items, groupId } = context;
+    const bia = await athleteCaller();
+    await addMember(groupId, bia.athleteId);
+    const answer = async (who: AthleteCaller, marks: string[]) => {
+      const response = await call('PUT', feedbackUrl(assignmentId, who.athleteId), who, {
+        completed: true,
+        results: marks.map((text, index) => ({ itemId: items.timed, setNumber: index + 1, text })),
+      });
+      expect(response.statusCode).toBe(200);
+    };
+    await answer(ana, ['14']);
+    await answer(bia, ['15', '16', '17']);
+    // Ana's thread: Ana, then the coach once. Bia's thread: Bia twice, then the coach twice.
+    await post(assignmentId, ana.athleteId, ana, 'Ana pergunta');
+    await post(assignmentId, ana.athleteId, coach, 'Resposta para Ana');
+    await post(assignmentId, bia.athleteId, bia, 'Bia pergunta');
+    await post(assignmentId, bia.athleteId, bia, 'Bia de novo');
+    await post(assignmentId, bia.athleteId, coach, 'Resposta 1 para Bia');
+    await post(assignmentId, bia.athleteId, coach, 'Resposta 2 para Bia');
+    return { ...context, ana, bia };
+  }
+
+  async function weekUnread(who: Caller, athleteId: string, assignmentId: string) {
+    const response = await call('GET', `/api/athletes/${athleteId}/week?week=${WEEK}`, who);
+    expect(response.statusCode).toBe(200);
+    return response
+      .json<{ assignments: { id: string; unreadComments: number }[] }>()
+      .assignments.find((row) => row.id === assignmentId)?.unreadComments;
+  }
+
+  async function answers(who: Caller, assignmentId: string) {
+    const response = await call('GET', `/api/assignments/${assignmentId}/feedback`, who);
+    expect(response.statusCode).toBe(200);
+    return response.json<{ athleteId: string; feedback: FeedbackJson; unreadComments: number }[]>();
+  }
+
+  it("counts in each athlete's week only the comments under her own answer", async () => {
+    const { ana, bia, assignmentId } = await twoAnswers();
+    expect(await weekUnread(ana, ana.athleteId, assignmentId)).toBe(1);
+    expect(await weekUnread(bia, bia.athleteId, assignmentId)).toBe(2);
+  });
+
+  it("keeps one reader's marker from clearing another reader's unread comments", async () => {
+    const { ana, bia, coach, assignmentId } = await twoAnswers();
+    // The coach reads Ana's thread: Ana has still not read the coach's reply.
+    expect((await call('GET', commentsUrl(assignmentId, ana.athleteId), coach)).statusCode).toBe(
+      200,
+    );
+    expect(await weekUnread(ana, ana.athleteId, assignmentId)).toBe(1);
+    // Ana reads it too; the coach's count on Bia's answer stays as it was.
+    await call('GET', commentsUrl(assignmentId, ana.athleteId), ana);
+    expect(await weekUnread(ana, ana.athleteId, assignmentId)).toBe(0);
+    const list = await answers(coach, assignmentId);
+    expect(list.find((row) => row.athleteId === ana.athleteId)?.unreadComments).toBe(0);
+    expect(list.find((row) => row.athleteId === bia.athleteId)?.unreadComments).toBe(2);
+  });
+
+  it('lists each answer with its own results and its own unread count for the coach', async () => {
+    const { ana, bia, coach, assignmentId } = await twoAnswers();
+    const list = await answers(coach, assignmentId);
+    const anas = list.find((row) => row.athleteId === ana.athleteId);
+    const bias = list.find((row) => row.athleteId === bia.athleteId);
+    expect(anas?.feedback.results.map((result) => result.text)).toEqual(['14']);
+    expect(bias?.feedback.results.map((result) => result.text)).toEqual(['15', '16', '17']);
+    expect(anas?.unreadComments).toBe(1);
+    expect(bias?.unreadComments).toBe(2);
+
+    await call('GET', commentsUrl(assignmentId, bia.athleteId), coach);
+    const after = await answers(coach, assignmentId);
+    expect(after.find((row) => row.athleteId === ana.athleteId)?.unreadComments).toBe(1);
+    expect(after.find((row) => row.athleteId === bia.athleteId)?.unreadComments).toBe(0);
   });
 });
 
