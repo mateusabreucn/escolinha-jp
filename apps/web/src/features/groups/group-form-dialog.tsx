@@ -49,8 +49,10 @@ export function GroupFormDialog({
   );
   const [problem, setProblem] = useState<string | null>(null);
 
-  const create = useMutation(postApiGroupsMutation());
-  const update = useMutation(patchApiGroupsByIdMutation());
+  // On the hook and not on `mutate`: this runs even when the dialog was closed while saving.
+  const refresh = { onSuccess: () => void invalidate() };
+  const create = useMutation({ ...postApiGroupsMutation(), ...refresh });
+  const update = useMutation({ ...patchApiGroupsByIdMutation(), ...refresh });
   const mutation = group ? update : create;
 
   const colorKnown = color === NO_COLOR || GROUP_COLORS.some(({ value }) => value === color);
@@ -68,8 +70,8 @@ export function GroupFormDialog({
       recommendedCategoryId: categoryId === '' ? null : categoryId,
       modalityIds,
     };
+    // Skipped for a closed dialog: opening the saved group belongs to it.
     const onSuccess = (saved: Group) => {
-      void invalidate();
       onSaved?.(saved);
       onClose();
     };

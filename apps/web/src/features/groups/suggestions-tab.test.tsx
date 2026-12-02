@@ -1,10 +1,12 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw-server';
 import { errorBody } from '@/test/api-mocks';
 import {
+  ana,
+  deferred,
   managementUser,
   mockGroupWrite,
   mockSuggestions,
@@ -117,5 +119,34 @@ describe('suggestions tab', () => {
     await openSuggestions();
     expect(await screen.findByRole('listitem', { name: 'Ana Lima' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Adicionar Ana Lima' })).not.toBeInTheDocument();
+  });
+});
+
+describe('leaving the suggestions tab while adding', () => {
+  it('shows the athlete on the roster once the add is done', async () => {
+    const today: (typeof ana)[] = [];
+    const { calls } = openGroup(managementUser, sub14, { today });
+    mockSuggestions('g-sub14', [{ id: 'athlete-ana', name: 'Ana Lima' }]);
+    const answer = deferred();
+    const writes = mockGroupWrite('post', '/g-sub14/members', {
+      status: 200,
+      body: { results: [{ athleteId: 'athlete-ana', result: 'added' }] },
+      hold: answer.promise,
+      onSuccess: () => {
+        today.push(ana);
+      },
+    });
+    const user = await openSuggestions();
+    await user.click(await screen.findByRole('button', { name: 'Adicionar Ana Lima' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    const before = calls.members.length;
+    await user.click(screen.getByRole('tab', { name: 'Atletas' }));
+    // The roster is read again on the way back, still without her.
+    await waitFor(() => expect(calls.members.length).toBeGreaterThan(before));
+    expect(await screen.findByText('Nenhum atleta no grupo hoje.')).toBeVisible();
+    answer.release();
+
+    const list = await screen.findByRole('list', { name: 'Atletas do grupo' });
+    expect(within(list).getByRole('listitem', { name: 'Ana Lima' })).toBeVisible();
   });
 });

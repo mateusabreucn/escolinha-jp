@@ -7,6 +7,7 @@ import {
   bruno,
   carla,
   CATEGORY,
+  deferred,
   LEVEL,
   managementUser,
   member,
@@ -329,5 +330,70 @@ describe('leaving the group', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(writes).toHaveLength(0);
+  });
+});
+
+describe('closing a dialog while it saves', () => {
+  async function addAndClose(close: 'Cancelar' | 'Escape') {
+    const today = [ana];
+    openGroup(managementUser, sub14, { today, picker: [pickerItem('athlete-davi', 'Davi Rocha')] });
+    const answer = deferred();
+    const writes = mockGroupWrite('post', '/g-sub14/members', {
+      status: 200,
+      body: { results: [{ athleteId: 'athlete-davi', result: 'added' }] },
+      hold: answer.promise,
+      onSuccess: () => {
+        today.push(member({ athleteId: 'athlete-davi', fullName: 'Davi Rocha' }));
+      },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Adicionar atletas' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar atletas' });
+    await user.click(await within(dialog).findByRole('checkbox', { name: /Davi Rocha/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar 1 atleta' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    if (close === 'Escape') await user.keyboard('{Escape}');
+    else await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    answer.release();
+  }
+
+  it.each(['Cancelar', 'Escape'] as const)(
+    'shows the athlete added after "%s" was used while adding',
+    async (close) => {
+      await addAndClose(close);
+      expect(await rosterItem('Davi Rocha')).toBeVisible();
+      // The outcome list belonged to the dialog that was left.
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
+
+  it('drops the athlete removed after "Cancelar" was used while removing', async () => {
+    const today = [ana, bruno];
+    openGroup(managementUser, sub14, { today });
+    const answer = deferred();
+    const writes = mockGroupWrite('post', '/g-sub14/members/athlete-ana/leave', {
+      status: 200,
+      body: { athleteId: 'athlete-ana', joinedAt: '2026-10-05', leftAt: TODAY },
+      hold: answer.promise,
+      onSuccess: () => {
+        today.splice(0, today.length, bruno);
+      },
+    });
+    const user = userEvent.setup();
+    await user.click(
+      within(await rosterItem('Ana Lima')).getByRole('button', { name: 'Remover Ana Lima' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Remover Ana Lima de Sub-14 manhã?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    answer.release();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
+    );
+    expect(await rosterItem('Bruno Souza')).toBeVisible();
   });
 });

@@ -36,8 +36,10 @@ export function GroupStatusDialog({
   onClose: () => void;
 }) {
   const invalidate = useInvalidateGroups();
-  const deactivate = useMutation(postApiGroupsByIdDeactivateMutation());
-  const reactivate = useMutation(postApiGroupsByIdReactivateMutation());
+  // On the hook and not on `mutate`: this runs even when the dialog was closed while sending.
+  const refresh = { onSuccess: () => void invalidate() };
+  const deactivate = useMutation({ ...postApiGroupsByIdDeactivateMutation(), ...refresh });
+  const reactivate = useMutation({ ...postApiGroupsByIdReactivateMutation(), ...refresh });
   const mutation = kind === 'deactivate' ? deactivate : reactivate;
   const copy = COPY[kind];
 
@@ -45,8 +47,8 @@ export function GroupStatusDialog({
     mutation.mutate(
       { path: { id: group.id } },
       {
+        // Skipped for a closed dialog: the confirmation belongs to it.
         onSuccess: () => {
-          void invalidate();
           onDone();
           onClose();
         },

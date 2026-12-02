@@ -5,7 +5,7 @@ import {
 } from '@escolinha/api-client';
 import { GROUP_COACH_ROLES, groupCoachRoleLabels, type GroupCoachRole } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -51,7 +51,14 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
   const dirty = edited !== null && !sameList(edited, saved);
 
   const available = useQuery({ ...getApiCoachesOptions(), enabled: canManage, retry: false });
-  const save = useMutation(putApiGroupsByIdCoachesMutation());
+  const reread = useRef(Promise.resolve());
+  const save = useMutation({
+    ...putApiGroupsByIdCoachesMutation(),
+    // Here and not on `mutate`: this runs even when the draft was discarded or the tab left.
+    onSuccess: () => {
+      reread.current = invalidate();
+    },
+  });
 
   function change(next: Entry[] | null) {
     setEdited(next);
@@ -87,7 +94,7 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
       {
         // The saved list shows once the group has been read again, so nothing flickers back.
         onSuccess: () => {
-          void invalidate().then(() => {
+          void reread.current.then(() => {
             setEdited(null);
             setNote('Treinadores salvos.');
           });
