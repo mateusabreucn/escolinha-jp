@@ -70,6 +70,24 @@ export interface FeedbackRef extends FeedbackTargetRef {
   feedbackId: string;
 }
 
+/**
+ * A thread as written to (DEV-172): plus whether the athlete can log in now (a `users` row for
+ * the athlete's person, `active` and not deleted). A guardian posts only when they cannot.
+ */
+export interface ThreadRef extends FeedbackRef {
+  athleteHasActiveLogin: boolean;
+}
+
+/** One comment of a thread (DEV-172), as the service loads it. */
+export interface CommentRef extends ThreadRef {
+  comment: {
+    authorUserId: string;
+    deleted: boolean;
+    /** A comment by a coach, management or admin (not family) was posted after this one. */
+    staffRepliedAfter: boolean;
+  };
+}
+
 /** The group's coach entries, or null when the resource is not a usable group. */
 function coachesOf(group: GroupRef | null | undefined): readonly GroupCoachRef[] | null {
   if (!isNonEmptyString(group?.groupId) || !isList(group.coaches)) return null;

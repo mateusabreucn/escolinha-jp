@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -8,7 +8,9 @@ import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import {
+  auditLogs,
   trainingAssignments,
+  trainingFeedbackComments,
   trainingBlocks,
   trainingFeedbacks,
   trainingItemResults,
@@ -53,6 +55,7 @@ afterEach(async () => {
   await gate.unsafe(`
     drop trigger if exists test_gate on training_feedbacks;
     drop trigger if exists test_gate on training_blocks;
+    drop trigger if exists test_gate on training_feedback_comments;
     select pg_advisory_unlock_all();
   `);
 });
@@ -65,7 +68,10 @@ afterAll(async () => {
 });
 
 /** Makes every `event` on `table` wait until the gate opens, inside the writer's transaction. */
-async function closeGate(table: string, event: 'insert or update' | 'delete' | 'insert') {
+async function closeGate(
+  table: string,
+  event: 'insert or update' | 'delete' | 'insert' | 'update',
+) {
   await gate.unsafe(
     `create trigger test_gate before ${event} on ${table}
      for each statement execute function test_gate()`,
@@ -265,6 +271,177 @@ describe('two first answers at once (the athlete and a guardian)', () => {
       expect(rows[0]?.submittedBy).toBe(guardian.userId);
       expect([rows[0]?.completed, texts]).toEqual([false, ['15', '16']]);
     }
+  });
+});
+
+describe('comment writes on one thread run one after the other (DEV-172)', () => {
+  /** The member answered; `comments` is the thread URL; the member posted one comment. */
+  async function threadWithComment() {
+    const context = await scenario(TODAY);
+    const { member, assignmentId } = context;
+    const answer = await call(
+      'PUT',
+      `/api/assignments/${assignmentId}/feedback/${member.athleteId}`,
+      member,
+      { completed: true },
+    );
+    expect(answer.statusCode).toBe(200);
+    const comments = `/api/assignments/${assignmentId}/feedback/${member.athleteId}/comments`;
+    const posted = await call('POST', comments, member, { body: 'Pergunta' });
+    expect(posted.statusCode).toBe(201);
+    return { ...context, comments, commentId: posted.json<{ id: string }>().id };
+  }
+
+  async function commentRow(id: string) {
+    const [row] = await db()
+      .select()
+      .from(trainingFeedbackComments)
+      .where(eq(trainingFeedbackComments.id, id));
+    return row;
+  }
+
+  async function auditChanges(id: string) {
+    const rows = await db()
+      .select({ action: auditLogs.action, changes: auditLogs.changes })
+      .from(auditLogs)
+      .where(and(eq(auditLogs.entity, 'feedback_comment'), eq(auditLogs.entityId, id)))
+      .orderBy(asc(auditLogs.id));
+    return rows;
+  }
+
+  it("makes the athlete's edit wait for a coach reply in progress, then refuse it (409)", async () => {
+    const { member, coach, comments, commentId } = await threadWithComment();
+    const order: string[] = [];
+    await closeGate('training_feedback_comments', 'insert');
+
+    const reply = track(call('POST', comments, coach, { body: 'Resposta' }), order, 'reply');
+    await waitForWaiters(1);
+    const edit = track(
+      call('PATCH', `${comments}/${commentId}`, member, { body: 'Outra pergunta' }),
+      order,
+      'edit',
+    );
+    await waitForWaiters(2);
+    expect(order).toEqual([]);
+    await openGate();
+
+    const [replied, edited] = await Promise.all([reply, edit]);
+    expect(replied.statusCode).toBe(201);
+    expect(edited.statusCode).toBe(409);
+    expect(errorOf(edited).code).toBe('comment_locked');
+    expect((await commentRow(commentId))?.body).toBe('Pergunta');
+    expect(await auditChanges(commentId)).toEqual([]);
+  });
+
+  it('makes a coach reply wait for an edit in progress: the edit lands before the reply', async () => {
+    const { member, coach, comments, commentId } = await threadWithComment();
+    const order: string[] = [];
+    await closeGate('training_feedback_comments', 'update');
+
+    const edit = track(
+      call('PATCH', `${comments}/${commentId}`, member, { body: 'Pergunta corrigida' }),
+      order,
+      'edit',
+    );
+    await waitForWaiters(1);
+    const reply = track(call('POST', comments, coach, { body: 'Resposta' }), order, 'reply');
+    await waitForWaiters(2);
+    expect(order).toEqual([]);
+    await openGate();
+
+    const [edited, replied] = await Promise.all([edit, reply]);
+    expect(edited.statusCode).toBe(200);
+    expect(replied.statusCode).toBe(201);
+    expect((await commentRow(commentId))?.body).toBe('Pergunta corrigida');
+  });
+
+  it('makes a delete wait for an edit in progress, then delete the edited text', async () => {
+    const { member, comments, commentId } = await threadWithComment();
+    const order: string[] = [];
+    await closeGate('training_feedback_comments', 'update');
+
+    const edit = track(
+      call('PATCH', `${comments}/${commentId}`, member, { body: 'Corrigida' }),
+      order,
+      'edit',
+    );
+    await waitForWaiters(1);
+    const remove = track(call('DELETE', `${comments}/${commentId}`, member), order, 'delete');
+    await waitForWaiters(2);
+    expect(order).toEqual([]);
+    await openGate();
+
+    const [edited, removed] = await Promise.all([edit, remove]);
+    expect([edited.statusCode, removed.statusCode]).toEqual([200, 204]);
+    expect((await commentRow(commentId))?.deletedAt).not.toBeNull();
+    expect(await auditChanges(commentId)).toEqual([
+      {
+        action: 'feedback_comment.update',
+        changes: { body: { before: 'Pergunta', after: 'Corrigida' } },
+      },
+      {
+        action: 'feedback_comment.delete',
+        changes: { body: { before: 'Corrigida', after: null } },
+      },
+    ]);
+  });
+
+  it('makes an edit wait for a delete in progress, then refuse it (409 comment_deleted)', async () => {
+    const { member, comments, commentId } = await threadWithComment();
+    const order: string[] = [];
+    await closeGate('training_feedback_comments', 'update');
+
+    const remove = track(call('DELETE', `${comments}/${commentId}`, member), order, 'delete');
+    await waitForWaiters(1);
+    const edit = track(
+      call('PATCH', `${comments}/${commentId}`, member, { body: 'Tarde demais' }),
+      order,
+      'edit',
+    );
+    await waitForWaiters(2);
+    expect(order).toEqual([]);
+    await openGate();
+
+    const [removed, edited] = await Promise.all([remove, edit]);
+    expect(removed.statusCode).toBe(204);
+    expect(edited.statusCode).toBe(409);
+    expect(errorOf(edited).code).toBe('comment_deleted');
+    expect(await auditChanges(commentId)).toHaveLength(1);
+  });
+
+  it('applies two edits one after the other: the audit chain has no gap', async () => {
+    const { member, comments, commentId } = await threadWithComment();
+    const order: string[] = [];
+    await closeGate('training_feedback_comments', 'update');
+
+    const first = track(
+      call('PATCH', `${comments}/${commentId}`, member, { body: 'Primeira' }),
+      order,
+      'first',
+    );
+    await waitForWaiters(1);
+    const second = track(
+      call('PATCH', `${comments}/${commentId}`, member, { body: 'Segunda' }),
+      order,
+      'second',
+    );
+    await waitForWaiters(2);
+    expect(order).toEqual([]);
+    await openGate();
+
+    const responses = await Promise.all([first, second]);
+    expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+    expect((await commentRow(commentId))?.body).toBe('Segunda');
+    expect(await auditChanges(commentId)).toEqual([
+      {
+        action: 'feedback_comment.update',
+        changes: { body: { before: 'Pergunta', after: 'Primeira' } },
+      },
+      {
+        action: 'feedback_comment.update',
+        changes: { body: { before: 'Primeira', after: 'Segunda' } },
+      },
+    ]);
   });
 });
 

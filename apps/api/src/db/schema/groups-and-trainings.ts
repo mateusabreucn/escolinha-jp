@@ -293,8 +293,9 @@ export const trainingItemResults = pgTable(
 );
 
 /**
- * The thread under one answer. Editing and deleting arrive with DEV-172: `edited_at` marks an
- * edited comment, `deleted_at` and `deleted_by` a soft-deleted one. Until then no route writes them.
+ * The thread under one answer (M5-D12, DEV-172). `edited_at` marks an edited comment; `deleted_at`
+ * and `deleted_by` a soft-deleted one, whose `body` is blanked. Every edit and delete writes the
+ * previous text to `audit_logs` in the same transaction.
  */
 export const trainingFeedbackComments = pgTable(
   'training_feedback_comments',

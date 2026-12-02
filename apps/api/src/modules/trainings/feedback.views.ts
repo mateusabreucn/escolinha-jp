@@ -27,13 +27,27 @@ export function feedbackView(
   };
 }
 
-/** One comment, with its author's name (M5-D12). */
-export function commentView(comment: CommentRecord): z.input<typeof feedbackCommentSchema> {
+/** What the caller may do with one comment (DEV-172). */
+export interface CommentFlags {
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+/** One comment, with its author's name (M5-D12); a deleted one without its body (DEV-172). */
+export function commentView(
+  comment: CommentRecord,
+  flags: CommentFlags,
+): z.input<typeof feedbackCommentSchema> {
   const { row } = comment;
+  const deleted = row.deletedAt !== null;
   return {
     id: row.id,
     author: { userId: row.authorUserId, name: comment.authorName },
-    body: row.body,
+    body: deleted ? null : row.body,
     createdAt: row.createdAt.toISOString(),
+    editedAt: row.editedAt?.toISOString() ?? null,
+    deletedAt: row.deletedAt?.toISOString() ?? null,
+    canEdit: flags.canEdit,
+    canDelete: flags.canDelete,
   };
 }
