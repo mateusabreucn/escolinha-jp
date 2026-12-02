@@ -28,7 +28,7 @@ const REASON_MAX = 200;
 
 /**
  * Takes one athlete off a group's training. The reason is free text that may hold health details:
- * it is sent and then forgotten, never shown or repeated by this screen.
+ * only the "Excluídos" list shows it; never repeat it in a message or log it.
  */
 function ExcludeDialog({
   assignmentId,
@@ -182,6 +182,10 @@ function AthleteRow({
   );
 }
 
+/**
+ * Who is off this date, and why: the reason is for whoever manages the training, which is the
+ * only audience the API answers on this screen (M5-D8).
+ */
 function ExcludedList({
   assignmentId,
   exclusions,
@@ -216,8 +220,13 @@ function ExcludedList({
             >
               <span className="flex min-w-0 flex-col">
                 <span className="break-words font-semibold">{exclusion.fullName}</span>
-                {exclusion.reason === CUSTOMIZED_REASON && (
-                  <span className="text-sm text-muted-foreground">{CUSTOMIZED_LABEL}</span>
+                {exclusion.reason && (
+                  // Free text, possibly one long word: it must wrap inside the card.
+                  <span className="whitespace-pre-line wrap-anywhere text-sm text-muted-foreground">
+                    {exclusion.reason === CUSTOMIZED_REASON
+                      ? CUSTOMIZED_LABEL
+                      : `Motivo: ${exclusion.reason}`}
+                  </span>
                 )}
               </span>
               {canRestore && (
