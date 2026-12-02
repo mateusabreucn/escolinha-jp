@@ -207,7 +207,7 @@ test.describe('enrollment to approval to the guardian first document', () => {
     await page.context().close();
   });
 
-  test('a coach is kept out of Inscrições and Atletas', async ({ browser }) => {
+  test('a coach is kept out of Inscrições and sees only coached athletes', async ({ browser }) => {
     const admin = await signedIn(browser, adminStatePath);
     await openFromNav(admin, 'Usuários');
     await admin.getByRole('button', { name: 'Novo usuário' }).click();
@@ -228,12 +228,13 @@ test.describe('enrollment to approval to the guardian first document', () => {
     await coach.getByRole('button', { name: 'Criar senha e entrar' }).click();
     await expect(coach.getByRole('heading', { name: 'Início' })).toBeVisible();
     await expect(coach.getByRole('link', { name: 'Inscrições' })).toHaveCount(0);
-    await expect(coach.getByRole('link', { name: 'Atletas' })).toHaveCount(0);
+    // This coach has no group yet, so "Atletas" opens on its empty state, not on the athletes.
+    await openFromNav(coach, 'Atletas');
+    await expect(coach.getByText('Você ainda não tem atletas.')).toBeVisible();
+    await expect(coach.getByText(athleteName)).toHaveCount(0);
 
-    for (const path of ['/inscricoes', '/atletas']) {
-      await coach.goto(`${panel}${path}`);
-      await expect(coach.getByText('Você não tem permissão para ver esta página.')).toBeVisible();
-    }
+    await coach.goto(`${panel}/inscricoes`);
+    await expect(coach.getByText('Você não tem permissão para ver esta página.')).toBeVisible();
     await coach.context().close();
   });
 });
