@@ -52,7 +52,7 @@ import type {
   excludeBodySchema,
   updateAssignmentBodySchema,
 } from './assignments.schemas.js';
-import { lockedFeedbackIds, unreadByAssignment } from './feedback.repository.js';
+import { unreadByAssignment } from './feedback.repository.js';
 import { feedbackView } from './feedback.views.js';
 import {
   duplicateIn,
@@ -446,10 +446,6 @@ export async function athleteWeek(
     feedbacksOf(deps.db, athlete.id, ids),
     unreadByAssignment(deps.db, actor.userId, ids, athlete.id),
   ]);
-  const locked = await lockedFeedbackIds(
-    deps.db,
-    feedbacks.map((entry) => entry.feedback),
-  );
   const trainingIds = [...new Set(loaded.map((item) => item.record.row.trainingId))];
   const trainings = new Map(
     await Promise.all(
@@ -475,10 +471,7 @@ export async function athleteWeek(
         training: trainings.get(row.trainingId) as NonNullable<ReturnType<typeof trainings.get>>,
         seen: seen.has(row.id),
         unreadComments: readable ? (unread.get(row.id) ?? 0) : 0,
-        feedback:
-          answer && readable
-            ? feedbackView(answer.feedback, answer.results, locked.has(answer.feedback.id))
-            : null,
+        feedback: answer && readable ? feedbackView(answer.feedback, answer.results) : null,
       };
     }),
   };

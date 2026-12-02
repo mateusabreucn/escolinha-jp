@@ -10,7 +10,6 @@ import {
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
-import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import { athletesReachedBy, findAthlete, type FeedbackRow } from './assignments.repository.js';
 import type { feedbackSchema } from './assignments.schemas.js';
@@ -18,22 +17,15 @@ import { assignmentNotFound, loadAssignment, managedAssignment } from './assignm
 import {
   commentsOf,
   feedbacksOfAssignment,
-  findComment,
   findFeedback,
-  findFeedbackById,
-  hasStaffComment,
   insertComment,
   insertFeedback,
-  lockComment,
-  lockedFeedbackIds,
   lockFeedback,
   markThreadRead,
   replaceResults,
   resultsOf,
   shareLockAssignment,
-  shareLockFeedback,
   shareLockTraining,
-  softDeleteComment,
   unreadByFeedback,
   updateFeedback,
   type FeedbackValues,
@@ -46,11 +38,11 @@ import type {
 } from './feedback.schemas.js';
 import { commentView, feedbackView } from './feedback.views.js';
 import { contentOf } from './trainings.repository.js';
-import { todayOf, type RequestMeta } from './trainings.service.js';
+import { todayOf } from './trainings.service.js';
 
 // Feedback (M5 spec §5, M5-D7, D12, D13, D14, D22, D23). Pain location, the answer's comment
-// and comment bodies are health-adjacent: no error message, log line or audit value here ever
-// carries them (M5-D14).
+// and comment bodies are health-adjacent: no error message or log line here ever carries them
+// (M5-D14). For now nothing locks the answer and comments are write-once (Mateus, 2026-12-02).
 
 export interface FeedbackDeps {
   db: Db;
@@ -58,10 +50,7 @@ export interface FeedbackDeps {
   now: () => Date;
 }
 
-const COMMENT_ENTITY = 'feedback_comment';
-
 const feedbackNotFound = () => notFound('feedback_not_found', 'Resposta não encontrada.');
-const commentNotFound = () => notFound('comment_not_found', 'Comentário não encontrado.');
 const familyOnly = () =>
   forbidden(
     'feedback_family_only',
@@ -72,12 +61,6 @@ const feedbackNotOpen = () =>
     409,
     'feedback_not_open',
     'A resposta a este treino abre no dia do treino. Volte nessa data para responder.',
-  );
-const feedbackLocked = () =>
-  new HttpError(
-    409,
-    'feedback_locked',
-    'A resposta já foi comentada pelo(a) treinador(a) e não pode mais ser alterada. Se precisar, escreva um comentário.',
   );
 
 const MARK_EXAMPLES = {
@@ -161,28 +144,19 @@ function valuesOf(actor: Actor, body: FeedbackBody): FeedbackValues {
   };
 }
 
-/** Updates the answer unless a coach or management already commented on it (M5-D23). */
-async function replaceIn(
-  tx: DbTransaction,
-  existing: FeedbackRow,
-  values: FeedbackValues,
-): Promise<FeedbackRow> {
-  if (await hasStaffComment(tx, existing.id, existing.athleteId)) throw feedbackLocked();
-  return updateFeedback(tx, existing.id, values);
-}
-
 /**
  * `PUT /assignments/:id/feedback/:athleteId` (M5-D13): the athlete or a linked guardian creates
- * or replaces the answer and its results in one transaction.
+ * or replaces the answer and its results in one transaction, at any time from the assignment's
+ * date on, comments or not (no lock for now, Mateus 2026-12-02).
  *
  * Locks, in this order: the assignment and the training `FOR SHARE` (an assignment edit, delete,
  * exclusion or customize, and a content replace, lock them `FOR UPDATE` and then look for
  * answers, so neither side slips in between the other's check and write, results or not); then
- * the answer `FOR UPDATE` (a comment being posted share-locks it, so the lock rule holds).
+ * the answer `FOR UPDATE`, so two writers of the same answer replace it one after the other.
  *
  * Refusals: the assignment, the athlete, or the athlete not reached (M5-D9) → 404; the
  * assignment's managers, who read but never write the answer → 403; before the date → 409
- * `feedback_not_open`; a staff comment already posted → 409 `feedback_locked`; bad results → 400.
+ * `feedback_not_open`; bad results → 400.
  */
 export async function submitFeedback(
   deps: FeedbackDeps,
@@ -211,22 +185,21 @@ export async function submitFeedback(
     const results = resultValues(await itemRules(tx, assignment.trainingId), body.results);
     const values = valuesOf(actor, body);
 
-    let row = await lockFeedback(tx, assignmentId, athlete.id);
-    if (row) {
-      row = await replaceIn(tx, row, values);
+    const existing = await lockFeedback(tx, assignmentId, athlete.id);
+    let row: FeedbackRow | undefined;
+    if (existing) {
+      row = await updateFeedback(tx, existing.id, values);
     } else {
-      const inserted = await insertFeedback(tx, { ...values, assignmentId, athleteId: athlete.id });
-      if (inserted) {
-        row = inserted;
-      } else {
-        // Another first answer committed meanwhile: replace it, under the same rules.
-        const existing = await lockFeedback(tx, assignmentId, athlete.id);
-        if (!existing) throw new Error('feedback vanished after a conflicting insert');
-        row = await replaceIn(tx, existing, values);
+      row = await insertFeedback(tx, { ...values, assignmentId, athleteId: athlete.id });
+      if (!row) {
+        // Another first answer committed meanwhile: wait for it, then replace it.
+        const winner = await lockFeedback(tx, assignmentId, athlete.id);
+        if (!winner) throw new Error('feedback vanished after a conflicting insert');
+        row = await updateFeedback(tx, winner.id, values);
       }
     }
     const stored = await replaceResults(tx, row.id, results);
-    return feedbackView(row, stored, false);
+    return feedbackView(row, stored);
   });
 }
 
@@ -241,18 +214,17 @@ export async function listAssignmentFeedback(
     can(actor, 'feedback.read', { athleteId: answer.feedback.athleteId, assignment: loaded.ref }),
   );
   const feedbacks = answers.map((answer) => answer.feedback);
-  const [results, locked, unread] = await Promise.all([
+  const [results, unread] = await Promise.all([
     resultsOf(
       deps.db,
       feedbacks.map((feedback) => feedback.id),
     ),
-    lockedFeedbackIds(deps.db, feedbacks),
     unreadByFeedback(deps.db, actor.userId, assignmentId),
   ]);
   return answers.map(({ feedback, fullName }) => ({
     athleteId: feedback.athleteId,
     fullName,
-    feedback: feedbackView(feedback, results, locked.has(feedback.id)),
+    feedback: feedbackView(feedback, results),
     unreadComments: unread.get(feedback.id) ?? 0,
   }));
 }
@@ -301,14 +273,13 @@ export async function listComments(
     'feedbackComments.read',
   );
   await markThreadRead(deps.db, actor.userId, feedback.id);
-  const comments = await commentsOf(deps.db, feedback.id, feedback.athleteId);
+  const comments = await commentsOf(deps.db, feedback.id);
   return comments.map(commentView);
 }
 
 /**
- * `POST …/feedback/:athleteId/comments` (M5-D12): plain text, 1 to 2000 characters. Not audited
- * (M5-D18). Share-locks the answer, so an answer change in progress finishes first and one
- * started after waits and then sees this comment (M5-D23).
+ * `POST …/feedback/:athleteId/comments` (M5-D12): plain text, 1 to 2000 characters, write-once
+ * (no edit or delete for now, Mateus 2026-12-02). Not audited (M5-D18).
  */
 export async function postComment(
   deps: FeedbackDeps,
@@ -319,59 +290,14 @@ export async function postComment(
 ): Promise<z.input<typeof feedbackCommentSchema>> {
   return deps.db.transaction(async (tx) => {
     const { feedback } = await thread(tx, actor, assignmentId, athleteId, 'feedbackComments.post');
-    await shareLockFeedback(tx, feedback.id);
     const row = await insertComment(tx, {
       feedbackId: feedback.id,
       authorUserId: actor.userId,
       body: body.body,
     });
-    const comments = await commentsOf(tx, feedback.id, feedback.athleteId);
+    const comments = await commentsOf(tx, feedback.id);
     const created = comments.find((comment) => comment.row.id === row.id);
     if (!created) throw new Error('comment insert not visible in its own transaction');
     return commentView(created);
-  });
-}
-
-/**
- * `DELETE /feedback-comments/:id` (M5-D23): a soft delete by the author or management. Outside
- * the thread → 404; a participant on someone else's comment → 403. Deleting twice is a no-op.
- * Audited as `feedback_comment.delete` with ids only, never the body.
- */
-export async function deleteComment(
-  deps: FeedbackDeps,
-  actor: Actor,
-  id: string,
-  meta: RequestMeta,
-): Promise<void> {
-  const comment = await findComment(deps.db, id);
-  const feedback = comment && (await findFeedbackById(deps.db, comment.feedbackId));
-  const loaded = feedback && (await loadAssignment(deps.db, feedback.assignmentId));
-  if (!comment || !feedback || !loaded) throw commentNotFound();
-  const ref: FeedbackRef = {
-    athleteId: feedback.athleteId,
-    assignment: loaded.ref,
-    feedbackId: feedback.id,
-  };
-  if (!can(actor, 'feedbackComments.read', ref)) throw commentNotFound();
-  if (
-    !can(actor, 'feedbackComments.delete', { authorUserId: comment.authorUserId, feedback: ref })
-  ) {
-    throw forbidden();
-  }
-  await deps.db.transaction(async (tx) => {
-    const row = await lockComment(tx, id);
-    if (!row || row.deletedAt !== null) return;
-    await softDeleteComment(tx, id, actor.userId);
-    const ids = { feedbackId: row.feedbackId, authorUserId: row.authorUserId };
-    await recordAudit(tx, {
-      actor,
-      action: 'feedback_comment.delete',
-      entity: COMMENT_ENTITY,
-      entityId: id,
-      before: ids,
-      after: ids,
-      keyFields: ['feedbackId', 'authorUserId'],
-      ip: meta.ip,
-    });
   });
 }

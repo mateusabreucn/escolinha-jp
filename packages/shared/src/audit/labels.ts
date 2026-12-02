@@ -51,7 +51,6 @@ const ACTION_LABELS: Record<string, string> = {
   'assignment.delete': 'Atribuição excluída',
   'assignment.exclude': 'Atleta excluído da atribuição',
   'assignment.restore': 'Atleta restaurado na atribuição',
-  'feedback_comment.delete': 'Comentário apagado',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes in M3 and M4 (`entity` values in apps/api). */

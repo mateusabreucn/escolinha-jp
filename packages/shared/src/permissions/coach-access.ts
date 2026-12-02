@@ -70,12 +70,6 @@ export interface FeedbackRef extends FeedbackTargetRef {
   feedbackId: string;
 }
 
-/** One comment in a thread, with the answer it hangs from. */
-export interface FeedbackCommentRef {
-  authorUserId: string;
-  feedback: FeedbackRef;
-}
-
 /** The group's coach entries, or null when the resource is not a usable group. */
 function coachesOf(group: GroupRef | null | undefined): readonly GroupCoachRef[] | null {
   if (!isNonEmptyString(group?.groupId) || !isList(group.coaches)) return null;

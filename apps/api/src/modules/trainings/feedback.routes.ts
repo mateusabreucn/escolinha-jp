@@ -1,19 +1,16 @@
 import { commentBodySchema, feedbackBodySchema } from '@escolinha/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { assignmentIdParamsSchema, feedbackSchema } from './assignments.schemas.js';
 import {
   assignmentFeedbackListSchema,
-  commentIdParamsSchema,
   feedbackCommentListSchema,
   feedbackCommentSchema,
   feedbackParamsSchema,
 } from './feedback.schemas.js';
 import {
-  deleteComment,
   listAssignmentFeedback,
   listComments,
   postComment,
@@ -36,7 +33,8 @@ const refusals = {
 };
 
 /**
- * Feedback and its comment threads (M5 spec §5, M5-D7, D12, D13, D14, D22, D23). Every route
+ * Feedback and its comment threads (M5 spec §5, M5-D7, D12, D13, D14, D22). Comments are
+ * write-once for now (no edit or delete, Mateus 2026-12-02). Every route
  * needs a session; the service checks `can()` on the loaded assignment, athlete and answer.
  * Someone outside the assignment or the thread gets 404. Non-GET requests pass the Origin check.
  */
@@ -53,7 +51,7 @@ export const feedbackRoutes: FastifyPluginAsyncZod<FeedbackRoutesOptions> = (app
         params: feedbackParamsSchema,
         body: feedbackBodySchema,
         // 400 codes: invalid_mark, invalid_result. 403: feedback_family_only (the assignment's
-        // managers). 409: feedback_not_open, feedback_locked (M5-D13, D23).
+        // managers). 409: feedback_not_open (M5-D13). Nothing locks the answer for now.
         response: { 200: feedbackSchema, ...refusals, 409: errorResponseSchema },
       },
     },
@@ -125,24 +123,6 @@ export const feedbackRoutes: FastifyPluginAsyncZod<FeedbackRoutesOptions> = (app
       const { actor } = sessionOf(request);
       const { id, athleteId } = request.params;
       return reply.code(201).send(await postComment(deps, actor, id, athleteId, request.body));
-    },
-  );
-
-  app.delete(
-    '/feedback-comments/:id',
-    {
-      onRequest: requireSession,
-      schema: {
-        tags,
-        summary: 'Delete a comment (soft delete): the author or management',
-        params: commentIdParamsSchema,
-        response: { 204: z.undefined().describe('No content'), ...refusals },
-      },
-    },
-    async (request, reply) => {
-      const { actor } = sessionOf(request);
-      await deleteComment(deps, actor, request.params.id, { ip: request.ip });
-      return reply.code(204).send();
     },
   );
 

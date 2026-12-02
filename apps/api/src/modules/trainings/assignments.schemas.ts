@@ -179,8 +179,6 @@ export const feedbackSchema = z
         text: z.string().nullable(),
       }),
     ),
-    /** A coach or management commented: the answer is read only (M5-D23). */
-    locked: z.boolean(),
     updatedAt: z.iso.datetime(),
   })
   .meta({ id: 'Feedback' });

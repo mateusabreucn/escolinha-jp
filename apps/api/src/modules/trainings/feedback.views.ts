@@ -8,7 +8,6 @@ import type { feedbackCommentSchema } from './feedback.schemas.js';
 export function feedbackView(
   feedback: FeedbackRow,
   results: readonly ResultRow[],
-  locked: boolean,
 ): z.input<typeof feedbackSchema> {
   return {
     completed: feedback.completed,
@@ -24,19 +23,17 @@ export function feedbackView(
         setNumber: result.setNumber,
         text: result.resultText,
       })),
-    locked,
     updatedAt: feedback.updatedAt.toISOString(),
   };
 }
 
-/** One comment; a deleted one keeps its place in the thread without its body (M5-D23). */
+/** One comment, with its author's name (M5-D12). */
 export function commentView(comment: CommentRecord): z.input<typeof feedbackCommentSchema> {
   const { row } = comment;
   return {
     id: row.id,
-    author: { userId: row.authorUserId, name: comment.authorName, role: comment.authorRole },
-    body: row.deletedAt === null ? row.body : null,
+    author: { userId: row.authorUserId, name: comment.authorName },
+    body: row.body,
     createdAt: row.createdAt.toISOString(),
-    deletedAt: row.deletedAt?.toISOString() ?? null,
   };
 }

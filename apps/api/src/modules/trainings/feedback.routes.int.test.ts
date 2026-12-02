@@ -194,7 +194,6 @@ describe('PUT /assignments/:id/feedback/:athleteId', () => {
       hasPain: true,
       painLocation: 'panturrilha',
       comment: 'Cansei no fim',
-      locked: false,
     });
     expect(body.results).toHaveLength(3);
     const [row] = await feedbackRows(assignmentId, member.athleteId);

@@ -1,11 +1,9 @@
-import { COMMENT_AUTHOR_ROLES } from '@escolinha/shared';
 import { z } from 'zod';
 import { feedbackSchema } from './assignments.schemas.js';
 
 // Requests. The bodies are the shared schemas: `feedbackBodySchema` and `commentBodySchema`.
 
 export const feedbackParamsSchema = z.object({ id: z.uuid(), athleteId: z.uuid() });
-export const commentIdParamsSchema = z.object({ id: z.uuid() });
 
 // Responses
 
@@ -22,19 +20,16 @@ export const assignmentFeedbackListSchema = z
   )
   .meta({ id: 'AssignmentFeedbackList' });
 
-/** One comment under an answer (M5-D12). A deleted one comes back with no body (M5-D23). */
+/**
+ * One comment under an answer (M5-D12): plain text, write-once for now (editing and deleting are
+ * deferred, Mateus 2026-12-02). The author by name only.
+ */
 export const feedbackCommentSchema = z
   .object({
     id: z.uuid(),
-    author: z.object({
-      userId: z.uuid(),
-      name: z.string(),
-      role: z.enum(COMMENT_AUTHOR_ROLES),
-    }),
-    /** Null once deleted: the panel shows "Mensagem apagada". */
-    body: z.string().nullable(),
+    author: z.object({ userId: z.uuid(), name: z.string() }),
+    body: z.string(),
     createdAt: z.iso.datetime(),
-    deletedAt: z.iso.datetime().nullable(),
   })
   .meta({ id: 'FeedbackComment' });
 
