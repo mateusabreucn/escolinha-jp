@@ -177,7 +177,9 @@ describe('Athlete profile for a coach', () => {
     const panel = await openTab(user, 'Responsáveis');
     const mother = await within(panel).findByRole('listitem', { name: 'Joana Souza' });
     expect(within(mother).getByText('Mãe')).toBeVisible();
-    const call = within(mother).getByRole('link', { name: 'Ligar para Joana Souza' });
+    const call = within(mother).getByRole('link', {
+      name: 'Ligar para Joana Souza, (64) 98888-7777',
+    });
     expect(call).toHaveAttribute('href', 'tel:+5564988887777');
     expect(call).toHaveTextContent('(64) 98888-7777');
     expect(call).toHaveClass('min-h-11');
