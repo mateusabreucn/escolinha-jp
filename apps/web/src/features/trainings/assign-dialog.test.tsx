@@ -20,6 +20,7 @@ import {
   TRACK,
   anaTarget,
   assignment,
+  deferred,
   locations,
   mockLocations,
   mockTrainingAssignments,
@@ -211,6 +212,32 @@ describe('assigning a training', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.body).toEqual({ athleteId: 'athlete-ana', date: TODAY });
+  });
+
+  it('refreshes the list even when the dialog is cancelled while sending', async () => {
+    const { scheduled } = openTraining();
+    const answer = deferred();
+    const created = assignment();
+    const writes = mockWrite('post', ASSIGN_PATH, {
+      status: 201,
+      body: created,
+      hold: answer.promise,
+      onSuccess: () => {
+        scheduled.assignments = [created];
+      },
+    });
+    const { user, within: dialog } = await openDialog();
+
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(dialog.getByRole('button', { name: 'Cancelar' }));
+    answer.release();
+
+    const list = await screen.findByRole('list', { name: 'Treinos agendados' });
+    expect(within(list).getByRole('link')).toHaveTextContent('Sub-14 manhã');
+    // The confirmation belonged to the dialog the coach left.
+    expect(screen.queryByText('Treino atribuído.')).not.toBeInTheDocument();
   });
 
   it('asks for a target and a valid time range before sending', async () => {

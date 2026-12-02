@@ -166,9 +166,18 @@ export function mockTrainingAssignments(initial: Assignment[] = []) {
   return box;
 }
 
+/** Holds a response back until the test releases it. */
+export function deferred() {
+  let release: () => void = () => undefined;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release: () => release() };
+}
+
 /**
  * A write endpoint under `/api` that answers as given and records its requests. `onSuccess` lets
- * a test change what the next reads answer, as the API would.
+ * a test change what the next reads answer, as the API would; `hold` delays the answer.
  */
 export function mockWrite(
   method: 'post' | 'patch' | 'delete',
@@ -179,12 +188,14 @@ export function mockWrite(
     code?: string;
     message?: string;
     onSuccess?: () => void;
+    hold?: Promise<void>;
   },
 ) {
   const calls: Recorded[] = [];
   server.use(
     http[method](`*/api${path}`, async ({ request }) => {
       calls.push(await recordOf(request));
+      await response.hold;
       if (response.code) {
         return HttpResponse.json(errorBody(response.code, response.message ?? ''), {
           status: response.status,

@@ -2,7 +2,7 @@ import type { AssignmentDetail, CurrentUser } from '@escolinha/api-client';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { athleteOnlyUser, mockGroupList, mockPicker, sub14 } from '@/features/groups/test-fixtures';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
@@ -14,6 +14,7 @@ import {
   TRACK,
   anaTarget,
   assignment,
+  deferred,
   detail,
   mockAssignment,
   mockLocations,
@@ -35,6 +36,17 @@ import {
 } from './test-fixtures';
 
 useFixedWeek();
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const CONSOLE_METHODS = ['debug', 'error', 'info', 'log', 'warn'] as const;
+
+/** Everything written to the console from now on, as one string. */
+function recordConsole() {
+  const spies = CONSOLE_METHODS.map((method) => vi.spyOn(console, method));
+  return () => JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+}
 
 const PATH = `/atribuicoes/${ASSIGNMENT_ID}`;
 const API = `/assignments/${ASSIGNMENT_ID}`;
@@ -143,6 +155,7 @@ describe('a scheduled training', () => {
 
 describe('exclusions', () => {
   it('excludes with a reason and moves the athlete to "Excluídos"', async () => {
+    const written = recordConsole();
     const { box, user } = openAssignment();
     const writes = mockWrite('post', `${API}/exclusions`, {
       status: 204,
@@ -164,14 +177,67 @@ describe('exclusions', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.body).toEqual({ athleteId: 'athlete-ana', reason: 'Dor no joelho' });
     const excluded = await screen.findByRole('list', { name: 'Excluídos' });
-    expect(within(excluded).getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+    const row = within(excluded).getByRole('listitem', { name: 'Ana Lima' });
+    expect(within(row).getByText('Motivo: Dor no joelho')).toBeInTheDocument();
     await waitFor(async () =>
       expect(
         within(await athletes()).queryByRole('listitem', { name: 'Ana Lima' }),
       ).not.toBeInTheDocument(),
     );
-    // The reason may hold health details: it stays in the form it was typed in.
-    expect(screen.queryByText('Dor no joelho')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    // The reason may hold health details: that row is the only place it appears.
+    expect(screen.getAllByText(/Dor no joelho/)).toHaveLength(1);
+    expect(written()).not.toContain('Dor no joelho');
+  });
+
+  it('refreshes the athletes even when the dialog is cancelled while sending', async () => {
+    const { box, user } = openAssignment();
+    const answer = deferred();
+    const writes = mockWrite('post', `${API}/exclusions`, {
+      status: 204,
+      hold: answer.promise,
+      onSuccess: () => {
+        box.detail = detail({
+          reached: [reachedBruno],
+          exclusions: [{ athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: null }],
+        });
+      },
+    });
+
+    await user.click(
+      within(await athleteRow('Ana Lima')).getByRole('button', { name: 'Excluir do treino' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir do treino' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    answer.release();
+
+    const excluded = await screen.findByRole('list', { name: 'Excluídos' });
+    expect(within(excluded).getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the group coach', ownerUser],
+    ['management', managementOnlyUser],
+  ])('shows %s each reason in its row, and nothing without one', async (_, actor) => {
+    openAssignment(
+      detail({
+        reached: [],
+        exclusions: [
+          { athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: 'Dor no joelho' },
+          { athleteId: 'athlete-caio', fullName: 'Caio Reis', reason: null },
+          { athleteId: 'athlete-duda', fullName: 'Duda Melo', reason: 'customized' },
+        ],
+      }),
+      actor,
+    );
+
+    const excluded = await screen.findByRole('list', { name: 'Excluídos' });
+    const row = (name: string) => within(excluded).getByRole('listitem', { name });
+    expect(within(row('Ana Lima')).getByText('Motivo: Dor no joelho')).toBeInTheDocument();
+    expect(row('Caio Reis')).toHaveTextContent(/^Caio ReisRestaurar$/);
+    expect(row('Duda Melo')).toHaveTextContent(/^Duda MeloTreino personalizadoRestaurar$/);
   });
 
   it('leaves the reason out when it is empty', async () => {
@@ -230,9 +296,12 @@ describe('exclusions', () => {
     expect(await athleteRow('Ana Lima')).toBeInTheDocument();
   });
 
-  it('shows a refused restore in Portuguese', async () => {
+  it('shows a refused restore in Portuguese, without repeating the reason', async () => {
+    const written = recordConsole();
     const { user } = openAssignment(
-      detail({ exclusions: [{ athleteId: 'athlete-caio', fullName: 'Caio Reis', reason: null }] }),
+      detail({
+        exclusions: [{ athleteId: 'athlete-caio', fullName: 'Caio Reis', reason: 'Crise de asma' }],
+      }),
     );
     mockWrite('delete', `${API}/exclusions/athlete-caio`, {
       status: 403,
@@ -243,6 +312,8 @@ describe('exclusions', () => {
     await user.click(await screen.findByRole('button', { name: 'Restaurar' }));
 
     expect(await screen.findByText('Você não tem permissão para fazer isto.')).toBeInTheDocument();
+    expect(screen.getAllByText(/Crise de asma/)).toHaveLength(1);
+    expect(written()).not.toContain('Crise de asma');
   });
 });
 
@@ -357,6 +428,31 @@ describe('assigning again', () => {
     );
   });
 
+  it('refreshes the screen, without leaving it, when cancelled while sending', async () => {
+    const { box, router, user } = openAgain(detail());
+    const answer = deferred();
+    const writes = mockWrite('post', `/trainings/${TRAINING_ID}/assignments`, {
+      status: 201,
+      body: assignment({ id: NEW_ASSIGNMENT_ID, date: '2026-12-09' }),
+      hold: answer.promise,
+      onSuccess: () => {
+        box.detail = detail({ location: GYM });
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Atribuir de novo' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Atribuir de novo' });
+    await within(dialog).findByRole('option', { name: sub14.name });
+    await within(dialog).findByRole('option', { name: GYM.name });
+    await user.click(within(dialog).getByRole('button', { name: 'Atribuir' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    answer.release();
+
+    expect(await screen.findByText(GYM.name)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(PATH);
+  });
+
   it('pre-fills the athlete and leaves out a place that is no longer active', async () => {
     const { user } = openAgain(
       detail({
@@ -422,6 +518,29 @@ describe('editing and deleting', () => {
       endTime: '20:30',
       locationId: GYM.id,
     });
+    expect(await screen.findByText('sábado, 05/12/2026')).toBeInTheDocument();
+  });
+
+  it('refreshes the screen even when the edit is cancelled while saving', async () => {
+    const { box, user } = openAssignment();
+    mockLocations();
+    const answer = deferred();
+    const writes = mockWrite('patch', API, {
+      status: 200,
+      body: assignment(),
+      hold: answer.promise,
+      onSuccess: () => {
+        box.detail = detail({ date: '2026-12-05' });
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Editar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar treino agendado' });
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    answer.release();
+
     expect(await screen.findByText('sábado, 05/12/2026')).toBeInTheDocument();
   });
 
