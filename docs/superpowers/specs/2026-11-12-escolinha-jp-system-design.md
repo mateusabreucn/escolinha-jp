@@ -144,7 +144,7 @@ Full profile (personal, health, sizes, school, image consent), several modalitie
 - Management and coaches publish: notice, news, achievement, poll.
 - Targets: everyone, a role, groups, or individual athletes. Guardians see posts aimed at their athletes.
 - Pin, mark important, publish on the homepage.
-- Everyone likes and comments; comments are soft-deleted (author or management).
+- Everyone likes and comments. Authors edit and delete their own comments; admin and management remove any comment. An edited comment shows an edit mark and a deleted one stays in place as a deletion mark, without its text; every edit and deletion keeps the earlier text in the audit log (Mateus, 2026-12-02, same rule as the training comments of M5, DEV-172).
 - Polls: single or multiple choice, closing date, one vote set per user.
 - Text: limited Markdown, sanitized on render.
 - Publishing publicly requires management and a mandatory image-authorization confirmation; public images are copied to the public bucket.
