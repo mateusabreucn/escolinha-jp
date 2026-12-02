@@ -35,3 +35,17 @@ export const moodLabels: Record<Mood, string> = {
   good: 'Bem',
   great: 'Ótimo',
 };
+
+/**
+ * Who wrote a comment under an answer, as the thread shows it (M5-D12). Derived per comment, not
+ * stored: the athlete themself, a linked guardian, management (admin included) or a coach.
+ */
+export const COMMENT_AUTHOR_ROLES = ['athlete', 'guardian', 'coach', 'management'] as const;
+export type CommentAuthorRole = (typeof COMMENT_AUTHOR_ROLES)[number];
+
+export const commentAuthorRoleLabels: Record<CommentAuthorRole, string> = {
+  athlete: 'Atleta',
+  guardian: 'Responsável',
+  coach: 'Treinador(a)',
+  management: 'Gestão',
+};

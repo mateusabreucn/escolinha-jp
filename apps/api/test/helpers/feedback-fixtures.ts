@@ -1,6 +1,6 @@
 import type { StoredRole } from '@escolinha/shared';
 import { eq } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
 import type { Db } from '../../src/db/client.js';
 import {
@@ -143,7 +143,12 @@ export function feedbackFixtures(getDb: () => Db, getApp: () => FastifyInstance,
     await getDb().insert(groupMembers).values({ groupId, athleteId, joinedAt });
   }
 
-  function call(method: string, url: string, who: Caller | null, payload?: unknown) {
+  function call(
+    method: string,
+    url: string,
+    who: Caller | null,
+    payload?: unknown,
+  ): Promise<LightMyRequestResponse> {
     const headers: Record<string, string> = {};
     if (method !== 'GET') headers.origin = TEST_APP_URL;
     return getApp().inject({

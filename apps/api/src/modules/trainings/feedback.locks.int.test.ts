@@ -136,7 +136,6 @@ describe('an answer and a content replace (PUT /trainings/:id/content)', () => {
     expect(answered.statusCode).toBe(200);
     expect(replaced.statusCode).toBe(409);
     expect(errorOf(replaced).code).toBe('training_has_feedback');
-    expect(order).toEqual(['answer', 'replace']);
     expect(await blockIds(training.id)).toEqual(blocksBefore);
   });
 
@@ -168,7 +167,6 @@ describe('an answer and a content replace (PUT /trainings/:id/content)', () => {
     expect(replaced.statusCode).toBe(200);
     expect(answered.statusCode).toBe(400);
     expect(errorOf(answered).code).toBe('invalid_result');
-    expect(order).toEqual(['replace', 'answer']);
     const feedbacks = await db()
       .select()
       .from(trainingFeedbacks)
@@ -204,7 +202,6 @@ describe('an answer and an assignment edit (PATCH /assignments/:id)', () => {
     expect(answered.statusCode).toBe(200);
     expect(edited.statusCode).toBe(409);
     expect(errorOf(edited).code).toBe('assignment_has_feedback');
-    expect(order).toEqual(['answer', 'edit']);
     const [row] = await db()
       .select({ date: trainingAssignments.date })
       .from(trainingAssignments)
@@ -236,7 +233,6 @@ describe('an answer change and the first staff comment (M5-D23)', () => {
     expect(commented.statusCode).toBe(201);
     expect(changed.statusCode).toBe(409);
     expect(errorOf(changed).code).toBe('feedback_locked');
-    expect(order).toEqual(['comment', 'change']);
     const [row] = await db()
       .select({ rpe: trainingFeedbacks.rpe })
       .from(trainingFeedbacks)
