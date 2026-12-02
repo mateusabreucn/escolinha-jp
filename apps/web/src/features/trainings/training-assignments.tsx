@@ -24,7 +24,16 @@ const linkClass =
   'flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** "Atribuir" on a training: opens the dialog and confirms what was scheduled. */
-export function AssignTraining({ actor, training }: { actor: Actor; training: Training }) {
+export function AssignTraining({
+  actor,
+  training,
+  variant,
+}: {
+  actor: Actor;
+  training: Training;
+  /** `outline` where the screen already has its primary action (the editor's "Salvar"). */
+  variant: 'default' | 'outline';
+}) {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Assignment | null>(null);
 
@@ -32,6 +41,7 @@ export function AssignTraining({ actor, training }: { actor: Actor; training: Tr
     <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
+        variant={variant}
         onClick={() => {
           setCreated(null);
           setOpen(true);

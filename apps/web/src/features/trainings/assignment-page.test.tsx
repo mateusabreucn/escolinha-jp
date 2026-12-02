@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { mockGroupList, mockPicker, sub14 } from '@/features/groups/test-fixtures';
+import { athleteOnlyUser, mockGroupList, mockPicker, sub14 } from '@/features/groups/test-fixtures';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
@@ -92,6 +92,16 @@ describe('a scheduled training', () => {
     openAssignment(detail({ reached: [] }));
 
     expect(await screen.findByText('Nenhum atleta recebe este treino.')).toBeInTheDocument();
+  });
+
+  it('shows no access to an athlete without asking the API', async () => {
+    mockSession(athleteOnlyUser);
+
+    renderRoutes(PATH);
+
+    expect(
+      await screen.findByText('Você não tem permissão para ver esta página.'),
+    ).toBeInTheDocument();
   });
 
   it('says a missing assignment was not found', async () => {
@@ -371,6 +381,9 @@ describe('assigning again', () => {
     expect(within(dialog).getByText('Selecionado: Ana Lima')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Data')).toHaveValue('2027-01-04');
     await within(dialog).findByRole('option', { name: GYM.name });
+    expect(
+      within(dialog).getByText('O local anterior está desativado. Escolha outro, se quiser.'),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Atribuir' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));

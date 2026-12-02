@@ -33,14 +33,20 @@ function BackLink() {
 function Screen({ training, actor }: { training: Training; actor: Actor }) {
   const resource = { trainingId: training.id, ownerUserId: training.owner.userId };
   const canDuplicate = can(actor, 'trainings.duplicate', resource);
+  const canUpdate = can(actor, 'trainings.update', resource);
   // Who has a week may schedule: any coach (a group of theirs or one athlete) and management.
   const schedules = can(actor, 'assignments.readWeek');
   const assign = schedules && (
-    <AssignTraining key={training.id} actor={actor} training={training} />
+    <AssignTraining
+      key={training.id}
+      actor={actor}
+      training={training}
+      variant={canUpdate ? 'outline' : 'default'}
+    />
   );
   return (
     <>
-      {can(actor, 'trainings.update', resource) ? (
+      {canUpdate ? (
         <TrainingEditor
           key={training.id}
           training={training}

@@ -6,8 +6,10 @@ import { targetName } from './assignment-labels';
 export function TargetLabel({ target }: { target: Assignment['target'] }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-      {target.kind === 'group' && <GroupSwatch color={target.group.color} />}
-      <span className="min-w-0 break-words font-medium">{targetName(target)}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        {target.kind === 'group' && <GroupSwatch color={target.group.color} />}
+        <span className="min-w-0 break-words font-medium">{targetName(target)}</span>
+      </span>
       {target.kind === 'athlete' && <span className="text-muted-foreground">Individual</span>}
     </span>
   );

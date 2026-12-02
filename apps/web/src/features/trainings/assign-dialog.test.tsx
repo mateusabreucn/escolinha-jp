@@ -277,4 +277,51 @@ describe('assigning a training', () => {
     ).toBeInTheDocument();
     expect(dialog.queryByText('stack trace')).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['groups', '*/api/groups', 'Não foi possível carregar as turmas.', 'Tentar novamente'],
+    [
+      'locations',
+      '*/api/catalogs/locations',
+      'Não foi possível carregar os locais.',
+      'Carregar os locais novamente',
+    ],
+  ])('offers a retry when the %s fail to load', async (_, path, message, retry) => {
+    openTraining();
+    let fail = true;
+    server.use(
+      http.get(path, () =>
+        fail
+          ? HttpResponse.json(errorBody('internal', 'boom'), { status: 500 })
+          : HttpResponse.json([]),
+      ),
+    );
+    const { user, within: dialog } = await openDialog();
+
+    expect(await dialog.findByText(message)).toBeInTheDocument();
+    fail = false;
+    await user.click(dialog.getByRole('button', { name: retry }));
+
+    await waitFor(() => expect(dialog.queryByText(message)).not.toBeInTheDocument());
+  });
+
+  it('shows the picker loading failure and the empty search', async () => {
+    openTraining();
+    let fail = true;
+    server.use(
+      http.get('*/api/athletes/picker', () =>
+        fail
+          ? HttpResponse.json(errorBody('internal', 'boom'), { status: 500 })
+          : HttpResponse.json({ athletes: [], page: 1, pageSize: 20, total: 0 }),
+      ),
+    );
+    const { user, within: dialog } = await openDialog();
+
+    await user.click(dialog.getByRole('radio', { name: 'Um atleta' }));
+    expect(await dialog.findByText('Não foi possível carregar os atletas.')).toBeInTheDocument();
+    fail = false;
+    await user.click(dialog.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await dialog.findByText('Nenhum atleta encontrado.')).toBeInTheDocument();
+  });
 });
