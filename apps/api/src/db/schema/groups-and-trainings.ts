@@ -292,7 +292,10 @@ export const trainingItemResults = pgTable(
   ],
 );
 
-/** The thread under one answer. Soft delete only: nothing is erased. */
+/**
+ * The thread under one answer. Comments are write-once for now: no route edits or deletes them,
+ * so `deleted_at` and `deleted_by` stay unused until DEV-172 decides editing and deleting.
+ */
 export const trainingFeedbackComments = pgTable(
   'training_feedback_comments',
   {
