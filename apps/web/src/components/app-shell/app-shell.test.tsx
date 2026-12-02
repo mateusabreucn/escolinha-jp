@@ -240,6 +240,54 @@ describe('AppShell', () => {
       expect(screen.queryByRole('link', { name: 'Treinos' })).not.toBeInTheDocument();
     });
 
+    it.each([
+      ['a coach', coachUser],
+      ['management', { ...coachUser, id: 'user-management', roles: ['management' as const] }],
+    ])('shows "Minha semana" to %s, linking to /semana', async (_, user) => {
+      mockSession(user);
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Minha semana' });
+      expect(links[0]).toHaveAttribute('href', '/semana');
+    });
+
+    it('fits "Minha semana" in the bottom bar of a coach, without "Mais"', async () => {
+      mockSession(coachUser);
+      renderShell();
+      const bottom = screen.getAllByRole('navigation', { name: 'Navegação principal' })[1];
+      expect(await within(bottom!).findByRole('link', { name: 'Minha semana' })).toBeVisible();
+      expect(within(bottom!).getAllByRole('link')).toHaveLength(5);
+      expect(within(bottom!).queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
+    });
+
+    it('puts "Minha semana" behind "Mais" for management, whose bar does not change', async () => {
+      mockSession({ ...coachUser, id: 'user-management', roles: ['management'] });
+      renderShell();
+      const user = userEvent.setup();
+      const bottom = screen.getAllByRole('navigation', { name: 'Navegação principal' })[1];
+      await user.click(await within(bottom!).findByRole('button', { name: 'Mais' }));
+      const more = await screen.findByRole('navigation', { name: 'Mais opções' });
+      expect(within(more).getByRole('link', { name: 'Minha semana' })).toHaveAttribute(
+        'href',
+        '/semana',
+      );
+      const names = within(bottom!)
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+      expect(names).toEqual(['Início', 'Inscrições', 'Atletas', 'Documentos']);
+    });
+
+    it('hides "Minha semana" from a guardian', async () => {
+      mockSession({
+        ...coachUser,
+        id: 'user-guardian',
+        roles: [],
+        derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
+      });
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Minha semana' })).not.toBeInTheDocument();
+    });
+
     it('hides the admin items from a coach but keeps "Início"', async () => {
       mockSession(coachUser);
       renderShell();
