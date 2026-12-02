@@ -6944,9 +6944,6 @@
             "nullable": true,
             "type": "boolean"
           },
-          "locked": {
-            "type": "boolean"
-          },
           "mood": {
             "enum": [
               "exhausted",
@@ -7009,7 +7006,6 @@
           "painLocation",
           "comment",
           "results",
-          "locked",
           "updatedAt"
         ],
         "type": "object"
@@ -7023,15 +7019,6 @@
               "name": {
                 "type": "string"
               },
-              "role": {
-                "enum": [
-                  "athlete",
-                  "guardian",
-                  "coach",
-                  "management"
-                ],
-                "type": "string"
-              },
               "userId": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -7040,23 +7027,15 @@
             },
             "required": [
               "userId",
-              "name",
-              "role"
+              "name"
             ],
             "type": "object"
           },
           "body": {
-            "nullable": true,
             "type": "string"
           },
           "createdAt": {
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "type": "string"
-          },
-          "deletedAt": {
-            "format": "date-time",
-            "nullable": true,
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
           },
@@ -7070,8 +7049,7 @@
           "id",
           "author",
           "body",
-          "createdAt",
-          "deletedAt"
+          "createdAt"
         ],
         "type": "object"
       },
@@ -7082,15 +7060,6 @@
               "name": {
                 "type": "string"
               },
-              "role": {
-                "enum": [
-                  "athlete",
-                  "guardian",
-                  "coach",
-                  "management"
-                ],
-                "type": "string"
-              },
               "userId": {
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -7099,23 +7068,15 @@
             },
             "required": [
               "userId",
-              "name",
-              "role"
+              "name"
             ],
             "type": "object"
           },
           "body": {
-            "nullable": true,
             "type": "string"
           },
           "createdAt": {
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "type": "string"
-          },
-          "deletedAt": {
-            "format": "date-time",
-            "nullable": true,
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
           },
@@ -7129,8 +7090,7 @@
           "id",
           "author",
           "body",
-          "createdAt",
-          "deletedAt"
+          "createdAt"
         ],
         "type": "object"
       },
@@ -7145,9 +7105,6 @@
           },
           "hasPain": {
             "nullable": true,
-            "type": "boolean"
-          },
-          "locked": {
             "type": "boolean"
           },
           "mood": {
@@ -7211,7 +7168,6 @@
           "painLocation",
           "comment",
           "results",
-          "locked",
           "updatedAt"
         ],
         "type": "object"
@@ -17386,71 +17342,6 @@
         "summary": "Start reviewing a pending enrollment",
         "tags": [
           "enrollments"
-        ]
-      }
-    },
-    "/api/feedback-comments/{id}": {
-      "delete": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No content"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Default Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Default Response"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Default Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Default Response"
-          }
-        },
-        "summary": "Delete a comment (soft delete): the author or management",
-        "tags": [
-          "feedback"
         ]
       }
     },

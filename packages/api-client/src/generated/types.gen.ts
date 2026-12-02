@@ -1444,7 +1444,6 @@ export type Feedback = {
     comment: string | null;
     completed: boolean;
     hasPain: boolean | null;
-    locked: boolean;
     mood: 'exhausted' | 'ok' | 'good' | 'great';
     painLocation: string | null;
     results: Array<{
@@ -1459,24 +1458,20 @@ export type Feedback = {
 export type FeedbackComment = {
     author: {
         name: string;
-        role: 'athlete' | 'guardian' | 'coach' | 'management';
         userId: string;
     };
-    body: string | null;
+    body: string;
     createdAt: string;
-    deletedAt: string | null;
     id: string;
 };
 
 export type FeedbackCommentInput = {
     author: {
         name: string;
-        role: 'athlete' | 'guardian' | 'coach' | 'management';
         userId: string;
     };
-    body: string | null;
+    body: string;
     createdAt: string;
-    deletedAt: string | null;
     id: string;
 };
 
@@ -1484,7 +1479,6 @@ export type FeedbackInput = {
     comment: string | null;
     completed: boolean;
     hasPain: boolean | null;
-    locked: boolean;
     mood: 'exhausted' | 'ok' | 'good' | 'great';
     painLocation: string | null;
     results: Array<{
@@ -5621,45 +5615,6 @@ export type PostApiEnrollmentsByIdStartReviewResponses = {
 };
 
 export type PostApiEnrollmentsByIdStartReviewResponse = PostApiEnrollmentsByIdStartReviewResponses[keyof PostApiEnrollmentsByIdStartReviewResponses];
-
-export type DeleteApiFeedbackCommentsByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/api/feedback-comments/{id}';
-};
-
-export type DeleteApiFeedbackCommentsByIdErrors = {
-    /**
-     * Default Response
-     */
-    400: ErrorResponse;
-    /**
-     * Default Response
-     */
-    401: ErrorResponse;
-    /**
-     * Default Response
-     */
-    403: ErrorResponse;
-    /**
-     * Default Response
-     */
-    404: ErrorResponse;
-};
-
-export type DeleteApiFeedbackCommentsByIdError = DeleteApiFeedbackCommentsByIdErrors[keyof DeleteApiFeedbackCommentsByIdErrors];
-
-export type DeleteApiFeedbackCommentsByIdResponses = {
-    /**
-     * No content
-     */
-    204: void;
-};
-
-export type DeleteApiFeedbackCommentsByIdResponse = DeleteApiFeedbackCommentsByIdResponses[keyof DeleteApiFeedbackCommentsByIdResponses];
 
 export type GetApiGroupsData = {
     body?: never;
