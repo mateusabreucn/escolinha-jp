@@ -293,8 +293,8 @@ export const trainingItemResults = pgTable(
 );
 
 /**
- * The thread under one answer. Comments are write-once for now: no route edits or deletes them,
- * so `deleted_at` and `deleted_by` stay unused until DEV-172 decides editing and deleting.
+ * The thread under one answer. Editing and deleting arrive with DEV-172: `edited_at` marks an
+ * edited comment, `deleted_at` and `deleted_by` a soft-deleted one. Until then no route writes them.
  */
 export const trainingFeedbackComments = pgTable(
   'training_feedback_comments',
@@ -308,6 +308,8 @@ export const trainingFeedbackComments = pgTable(
       .references(() => users.id),
     body: text('body').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Null until the author changes the body. */
+    editedAt: timestamp('edited_at', { withTimezone: true }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     deletedBy: uuid('deleted_by').references(() => users.id),
   },

@@ -29,6 +29,13 @@
       "when": 1796126806041,
       "tag": "0003_m5_groups_and_trainings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796219044316,
+      "tag": "0004_m5_comment_edited_at",
+      "breakpoints": true
     }
   ]
 }
