@@ -6,7 +6,7 @@ import { forbidden, HttpError, notFound, rateLimited } from '../../http/errors.j
 import { listSubjectHistory } from '../audit/audit.report.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
-import { localDay, localYear } from '../enrollments/enrollments.service.js';
+import { localDay, localYear } from '../../lib/rio-verde-date.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import { isUniqueViolation } from '../users/users.service.js';

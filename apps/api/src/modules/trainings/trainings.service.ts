@@ -13,7 +13,7 @@ import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
-import { localDay } from '../enrollments/enrollments.service.js';
+import { localDay } from '../../lib/rio-verde-date.js';
 import { athletesReachedByTraining } from './assignments.repository.js';
 import {
   coachIdOfUser,

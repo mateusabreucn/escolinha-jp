@@ -4,7 +4,7 @@ import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
-import { localDay, localYear } from '../enrollments/enrollments.service.js';
+import { localDay, localYear } from '../../lib/rio-verde-date.js';
 import {
   activeCategories,
   activeCategoryIds,

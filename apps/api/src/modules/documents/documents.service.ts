@@ -16,7 +16,7 @@ import type { AthleteRecord } from '../athletes/athletes.repository.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbTransaction } from '../auth/auth.repository.js';
 import { queueEmail } from '../email/email.service.js';
-import { localDay } from '../enrollments/enrollments.service.js';
+import { localDay } from '../../lib/rio-verde-date.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import { isUniqueViolation } from '../users/users.service.js';
