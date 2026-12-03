@@ -34,6 +34,9 @@ export default defineConfig({
         DATABASE_URL: databaseUrl,
         // The panel is served by `vite preview`; its Origin must match for non-GET API calls.
         APP_URL: 'http://localhost:4173',
+        // `vite preview` stands where Caddy does: a spec may send its own client address in
+        // X-Forwarded-For, so the per-address limits don't add up across specs (support/setup.ts).
+        TRUSTED_PROXY_CIDR: '127.0.0.1/32',
         // Keeps the invite token in email_outbox.payload so the tests can build the link (M3-D12).
         EMAIL_DRIVER: 'log',
         // Uploaded files stay on disk; the local driver is refused in staging and production.
