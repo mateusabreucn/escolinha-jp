@@ -47,10 +47,10 @@ const ACTION_LABELS: Record<string, string> = {
   'training.duplicate': 'Treino duplicado',
   'training.delete': 'Treino excluído',
   'assignment.create': 'Treino atribuído',
-  'assignment.update': 'Atribuição atualizada',
-  'assignment.delete': 'Atribuição excluída',
-  'assignment.exclude': 'Atleta excluído da atribuição',
-  'assignment.restore': 'Atleta restaurado na atribuição',
+  'assignment.update': 'Treino agendado atualizado',
+  'assignment.delete': 'Treino agendado excluído',
+  'assignment.exclude': 'Atleta excluído do treino agendado',
+  'assignment.restore': 'Atleta restaurado no treino agendado',
   // Comment edit and delete (DEV-172): the only audit rows that keep comment text.
   'feedback_comment.update': 'Comentário de treino editado',
   'feedback_comment.delete': 'Comentário de treino excluído',
@@ -73,7 +73,7 @@ const ENTITY_LABELS: Record<string, string> = {
   // M5 (DEV-166); the `entity` values of the groups and trainings modules.
   group: 'Grupo',
   training: 'Treino',
-  assignment: 'Atribuição de treino',
+  assignment: 'Treino agendado',
   // M5 (DEV-172)
   feedback_comment: 'Comentário de treino',
 };

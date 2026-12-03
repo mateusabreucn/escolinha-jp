@@ -106,6 +106,19 @@ describe('audit labels', () => {
     expect(auditActionLabel('group.member_add')).toBe('Atleta adicionado ao grupo');
   });
 
+  it('calls an assignment "treino agendado", never "atribuição" (DEV-182)', () => {
+    expect(auditActionLabel('assignment.update')).toBe('Treino agendado atualizado');
+    expect(auditActionLabel('assignment.delete')).toBe('Treino agendado excluído');
+    expect(auditActionLabel('assignment.exclude')).toBe('Atleta excluído do treino agendado');
+    expect(auditActionLabel('assignment.restore')).toBe('Atleta restaurado no treino agendado');
+    expect(auditEntityLabel('assignment')).toBe('Treino agendado');
+    const labels = [
+      ...AUDIT_ACTIONS.map(auditActionLabel),
+      ...AUDIT_ENTITIES.map(auditEntityLabel),
+    ];
+    expect(labels.filter((label) => /atribui[cç]/i.test(label))).toEqual([]);
+  });
+
   it('lists each action once', () => {
     expect(new Set(AUDIT_ACTIONS).size).toBe(AUDIT_ACTIONS.length);
   });
@@ -163,7 +176,7 @@ describe('audit labels', () => {
   it('labels the M5 entities with the glossary terms', () => {
     expect(auditEntityLabel('group')).toBe('Grupo');
     expect(auditEntityLabel('training')).toBe('Treino');
-    expect(auditEntityLabel('assignment')).toBe('Atribuição de treino');
+    expect(auditEntityLabel('assignment')).toBe('Treino agendado');
     expect(auditEntityLabel('feedback_comment')).toBe('Comentário de treino');
   });
 });
