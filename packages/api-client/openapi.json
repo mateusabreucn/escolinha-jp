@@ -947,6 +947,9 @@
             },
             "type": "array"
           },
+          "hasFeedback": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1154,7 +1157,8 @@
           "createdBy",
           "createdAt",
           "reached",
-          "exclusions"
+          "exclusions",
+          "hasFeedback"
         ],
         "type": "object"
       },
@@ -1204,6 +1208,9 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "hasFeedback": {
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -1404,7 +1411,8 @@
           "createdBy",
           "createdAt",
           "reached",
-          "exclusions"
+          "exclusions",
+          "hasFeedback"
         ],
         "type": "object"
       },
@@ -9893,6 +9901,16 @@
               }
             },
             "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
           }
         },
         "summary": "Restore an excluded athlete to a group assignment",
@@ -18010,6 +18028,88 @@
         ]
       }
     },
+    "/api/groups/{id}/assume": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Add the calling coach to a group (assume the group)",
+        "tags": [
+          "groups"
+        ]
+      }
+    },
     "/api/groups/{id}/coaches": {
       "put": {
         "parameters": [
@@ -18046,8 +18146,7 @@
                         }
                       },
                       "required": [
-                        "coachId",
-                        "role"
+                        "coachId"
                       ],
                       "type": "object"
                     },

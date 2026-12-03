@@ -229,6 +229,8 @@ function call(method: string, url: string, who: Caller | null, payload?: unknown
 
 const errorCode = (response: { json: <T>() => T }) =>
   response.json<{ error: { code: string } }>().error.code;
+const messageOf = (response: { json: <T>() => T }) =>
+  response.json<{ error: { message: string } }>().error.message;
 
 /** Every table an assignment write may touch, to prove a refusal changed nothing. */
 async function state() {
@@ -568,6 +570,56 @@ describe('GET /assignments/:id', () => {
     expect(JSON.stringify(body)).not.toContain('Dor no joelho');
   });
 
+  // DEV-181: the panel needs to know whether anyone answered, to offer edit and delete.
+  it('says hasFeedback: false while nobody answered, true once someone did', async () => {
+    const { coach, member, assignmentId } = await scenario();
+    const detail = () => call('GET', `/api/assignments/${assignmentId}`, coach);
+
+    expect((await detail()).json<{ hasFeedback: boolean }>().hasFeedback).toBe(false);
+    await answer(assignmentId, member.athleteId);
+    expect((await detail()).json<{ hasFeedback: boolean }>().hasFeedback).toBe(true);
+  });
+
+  it('counts in hasFeedback the answer of an athlete who left the group', async () => {
+    const { coach, groupId, member, assignmentId } = await scenario();
+    await answer(assignmentId, member.athleteId);
+    const left = await call(
+      'POST',
+      `/api/groups/${groupId}/members/${member.athleteId}/leave`,
+      coach,
+      {},
+    );
+    expect(left.statusCode).toBe(200);
+
+    const body = (await call('GET', `/api/assignments/${assignmentId}`, coach)).json<{
+      hasFeedback: boolean;
+      reached: { athleteId: string; answered: boolean }[];
+    }>();
+
+    expect(body.hasFeedback).toBe(true);
+    expect(body.reached).toEqual([
+      expect.objectContaining({ athleteId: member.athleteId, answered: true }),
+    ]);
+  });
+
+  it('counts in hasFeedback an answer of an athlete the assignment does not reach', async () => {
+    const { coach, member, assignmentId } = await scenario();
+    // An answer next to an exclusion: only a race can leave both; the exclusion hides the
+    // athlete, but the answer still counts.
+    await answer(assignmentId, member.athleteId);
+    await db()
+      .insert(trainingAssignmentExclusions)
+      .values({ assignmentId, athleteId: member.athleteId, reason: null });
+
+    const body = (await call('GET', `/api/assignments/${assignmentId}`, coach)).json<{
+      hasFeedback: boolean;
+      reached: unknown[];
+    }>();
+
+    expect(body.reached).toEqual([]);
+    expect(body.hasFeedback).toBe(true);
+  });
+
   it('answers 404 to a coach of another group and to the reached athlete', async () => {
     const { assignmentId, member } = await scenario();
     for (const who of [await caller(['coach']), member]) {
@@ -647,6 +699,10 @@ describe('PATCH /assignments/:id', () => {
     });
     expect(response.statusCode).toBe(409);
     expect(errorCode(response)).toBe('assignment_has_feedback');
+    // pt-BR says "treino agendado", never "atribuição" (DEV-181).
+    expect(messageOf(response)).toBe(
+      'Este treino agendado já tem respostas de atletas e não pode mais ser alterado.',
+    );
     expect(await state()).toEqual(before);
   });
 
@@ -808,6 +864,9 @@ describe('POST /assignments/:id/exclusions and DELETE …/exclusions/:athleteId'
     });
     expect(response.statusCode).toBe(409);
     expect(errorCode(response)).toBe('not_a_group_assignment');
+    expect(messageOf(response)).toBe(
+      'Só é possível excluir ou personalizar atletas de um treino agendado para um grupo.',
+    );
     expect(await state()).toEqual(before);
   });
 
@@ -842,6 +901,10 @@ describe('POST /assignments/:id/exclusions and DELETE …/exclusions/:athleteId'
     );
     expect(missing.statusCode).toBe(404);
     expect(errorCode(missing)).toBe('exclusion_not_found');
+    expect(messageOf(missing)).toBe('Este atleta não está excluído deste treino agendado.');
+    const unknown = await call('GET', `/api/assignments/${MISSING_ID}`, coach);
+    expect(errorCode(unknown)).toBe('assignment_not_found');
+    expect(messageOf(unknown)).toBe('Treino agendado não encontrado.');
   });
 
   it('answers 400 for a body without an athlete', async () => {
@@ -951,6 +1014,105 @@ describe('POST /assignments/:id/customize', () => {
     expect(answered.statusCode).toBe(409);
     expect(errorCode(answered)).toBe('assignment_has_feedback');
     expect(await state()).toEqual(before);
+  });
+
+  // DEV-181: restoring an athlete excluded by "Personalizar" while the copy is still scheduled
+  // for them would give them the group training and the copy on the same day.
+  describe('restoring a customized athlete', () => {
+    const CUSTOMIZED_MESSAGE =
+      'Este atleta tem um treino personalizado neste dia. Exclua o treino personalizado antes de devolvê-lo ao treino do grupo.';
+
+    async function customized() {
+      const context = await scenario();
+      const response = await call(
+        'POST',
+        `/api/assignments/${context.assignmentId}/customize`,
+        context.coach,
+        { athleteId: context.member.athleteId },
+      );
+      expect(response.statusCode).toBe(201);
+      const copy = response.json<{ trainingId: string; assignmentId: string }>();
+      const restore = () =>
+        call(
+          'DELETE',
+          `/api/assignments/${context.assignmentId}/exclusions/${context.member.athleteId}`,
+          context.coach,
+        );
+      return { ...context, copy, restore };
+    }
+
+    it('answers 409 customized_training_exists while the copy is scheduled that day, changing nothing', async () => {
+      const { restore } = await customized();
+      const before = await state();
+
+      const response = await restore();
+
+      expect(response.statusCode).toBe(409);
+      expect(errorCode(response)).toBe('customized_training_exists');
+      expect(response.json<{ error: { message: string } }>().error.message).toBe(
+        CUSTOMIZED_MESSAGE,
+      );
+      expect(await state()).toEqual(before);
+    });
+
+    it('restores once the personalized training was deleted', async () => {
+      const { coach, copy, restore } = await customized();
+      const deleted = await call('DELETE', `/api/assignments/${copy.assignmentId}`, coach);
+      expect(deleted.statusCode).toBe(204);
+
+      expect((await restore()).statusCode).toBe(204);
+    });
+
+    it('restores while only another athlete still has a personalized copy that day', async () => {
+      const { coach, groupId, assignmentId, copy, restore } = await customized();
+      const teammate = await athleteCaller();
+      await addMember(groupId, teammate.athleteId);
+      const other = await call('POST', `/api/assignments/${assignmentId}/customize`, coach, {
+        athleteId: teammate.athleteId,
+      });
+      expect(other.statusCode).toBe(201);
+      const deleted = await call('DELETE', `/api/assignments/${copy.assignmentId}`, coach);
+      expect(deleted.statusCode).toBe(204);
+
+      expect((await restore()).statusCode).toBe(204);
+    });
+
+    it('restores once the copy is deleted, even with another individual training that day', async () => {
+      const { coach, member, copy, restore } = await customized();
+      const deleted = await call('DELETE', `/api/assignments/${copy.assignmentId}`, coach);
+      expect(deleted.statusCode).toBe(204);
+      // Group in the morning, individual in the afternoon: unrelated to the personalized copy.
+      await insertAssignment(await createTraining(coach), { athleteId: member.athleteId });
+
+      expect((await restore()).statusCode).toBe(204);
+    });
+
+    it('restores a manual exclusion even with a copy of the training scheduled that day', async () => {
+      const { coach, member, trainingId, assignmentId } = await scenario();
+      const exclusions = `/api/assignments/${assignmentId}/exclusions`;
+      const excluded = await call('POST', exclusions, coach, {
+        athleteId: member.athleteId,
+        reason: 'Viagem',
+      });
+      expect(excluded.statusCode).toBe(204);
+      const duplicated = await call('POST', `/api/trainings/${trainingId}/duplicate`, coach);
+      expect(duplicated.statusCode).toBe(201);
+      await insertAssignment(duplicated.json<{ id: string }>().id, { athleteId: member.athleteId });
+
+      const response = await call('DELETE', `${exclusions}/${member.athleteId}`, coach);
+
+      expect(response.statusCode).toBe(204);
+    });
+
+    it('restores when the personalized training was moved to another day', async () => {
+      const { coach, copy, restore } = await customized();
+      const moved = await call('PATCH', `/api/assignments/${copy.assignmentId}`, coach, {
+        date: '2026-12-04',
+      });
+      expect(moved.statusCode).toBe(200);
+
+      expect((await restore()).statusCode).toBe(204);
+    });
   });
 
   it('rolls back the copy and the new assignment when the exclusion fails', async () => {

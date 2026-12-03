@@ -1006,6 +1006,10 @@ describe('DELETE /trainings/:id', () => {
     const response = await call('DELETE', `/api/trainings/${training.id}`, owner);
     expect(response.statusCode).toBe(409);
     expect(errorCode(response)).toBe('training_in_use');
+    // pt-BR says "treino agendado", never "atribuição" (DEV-181).
+    expect(response.json<{ error: { message: string } }>().error.message).toBe(
+      'Este treino já está agendado e não pode ser excluído. Exclua os treinos agendados antes.',
+    );
     expect(await snapshot(training.id)).toEqual(before);
   });
 

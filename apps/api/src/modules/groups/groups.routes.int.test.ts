@@ -723,29 +723,36 @@ describe('POST /api/groups/:id/deactivate and /reactivate', () => {
     expect(await snapshot()).toBe(before);
   });
 
-  it('answers 403 to an assistant and to a coach of another group, changing nothing', async () => {
+  it('answers 403 to a coach of another group, changing nothing', async () => {
+    const lead = await caller(['coach']);
+    const stranger = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach: lead }] });
+    const before = await snapshot();
+
+    expect((await call('POST', `/api/groups/${id}/deactivate`, stranger)).status).toBe(403);
+    expect(await snapshot()).toBe(before);
+
+    const dead = await createGroup({ active: false, coaches: [{ coach: lead }] });
+    const beforeDead = await snapshot();
+    expect((await call('POST', `/api/groups/${dead}/reactivate`, stranger)).status).toBe(403);
+    expect(await snapshot()).toBe(beforeDead);
+  });
+
+  it('lets an assistant deactivate and reactivate, audited (DEV-181: lead and assistant are equal)', async () => {
     const lead = await caller(['coach']);
     const assistant = await caller(['coach']);
-    const stranger = await caller(['coach']);
     const id = await createGroup({
       coaches: [{ coach: lead }, { coach: assistant, role: 'assistant' }],
     });
-    const before = await snapshot();
 
-    for (const who of [assistant, stranger]) {
-      expect((await call('POST', `/api/groups/${id}/deactivate`, who)).status).toBe(403);
-    }
-    expect(await snapshot()).toBe(before);
+    const off = await call('POST', `/api/groups/${id}/deactivate`, assistant);
+    const on = await call('POST', `/api/groups/${id}/reactivate`, assistant);
 
-    const dead = await createGroup({
-      active: false,
-      coaches: [{ coach: lead }, { coach: assistant, role: 'assistant' }],
-    });
-    const beforeDead = await snapshot();
-    for (const who of [assistant, stranger]) {
-      expect((await call('POST', `/api/groups/${dead}/reactivate`, who)).status).toBe(403);
-    }
-    expect(await snapshot()).toBe(beforeDead);
+    expect(off.status).toBe(200);
+    expect(off.body.active).toBe(false);
+    expect(on.status).toBe(200);
+    expect(on.body.active).toBe(true);
+    expect(await auditActions(id)).toEqual(['group.deactivate', 'group.reactivate']);
   });
 
   it('lets the lead and management deactivate and reactivate, and audits both', async () => {
@@ -885,18 +892,34 @@ describe('PUT /api/groups/:id/coaches', () => {
     expect(await auditActions(id)).toEqual(['group.coach_remove']);
   });
 
-  it('answers 400 lead_required when coaches are listed and none leads, changing nothing', async () => {
+  it('accepts a list where nobody leads (DEV-181: no "at least one lead" rule)', async () => {
     const management = await caller(['management']);
     const coach = await caller(['coach']);
     const keep = await caller(['coach']);
     const id = await createGroup({ coaches: [{ coach: keep }] });
-    const before = await snapshot();
 
     const response = await put(id, management, [{ coachId: coach.coachId, role: 'assistant' }]);
 
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe('lead_required');
-    expect(await snapshot()).toBe(before);
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => c.coachId)).toEqual([coach.coachId]);
+  });
+
+  it('accepts entries without a role: a new coach is added, a listed one keeps theirs', async () => {
+    const management = await caller(['management']);
+    const lead = await caller(['coach']);
+    const added = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach: lead }] });
+
+    const response = await put(id, management, [
+      { coachId: lead.coachId },
+      { coachId: added.coachId },
+    ]);
+
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => c.coachId).sort()).toEqual(
+      [lead.coachId, added.coachId].sort(),
+    );
+    expect(await auditActions(id)).toEqual(['group.coach_add']);
   });
 
   it('accepts several leads', async () => {
@@ -1010,7 +1033,7 @@ describe('PUT /api/groups/:id/coaches', () => {
     expect(await snapshot()).toBe(before);
   });
 
-  it('refuses a save whose only lead is an ex-coach (lead_required), changing nothing', async () => {
+  it('accepts a save whose only lead is an ex-coach already on the group (no lead rule)', async () => {
     const management = await caller(['management']);
     const ex = await caller(['coach']);
     const helper = await caller(['coach']);
@@ -1018,16 +1041,14 @@ describe('PUT /api/groups/:id/coaches', () => {
       coaches: [{ coach: ex }, { coach: helper, role: 'assistant' }],
     });
     await db().delete(userRoles).where(eq(userRoles.userId, ex.userId));
-    const before = await snapshot();
 
     const response = await put(id, management, [
       { coachId: ex.coachId, role: 'lead' },
       { coachId: helper.coachId, role: 'assistant' },
     ]);
 
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe('lead_required');
-    expect(await snapshot()).toBe(before);
+    expect(response.status).toBe(200);
+    expect(await auditActions(id)).toEqual([]);
   });
 
   it('accepts a save that names a new lead in place of the ex-coach lead', async () => {
@@ -1286,6 +1307,21 @@ describe('POST /api/groups/:id/members/:athleteId/leave', () => {
     expect(response.body).toEqual({ athleteId: athlete, joinedAt: '2026-03-01', leftAt: TODAY });
     expect((await membersOf(id, athlete))[0]?.leftAt).toBe(TODAY);
     expect(await auditActions(id)).toEqual(['group.member_remove']);
+  });
+
+  it('answers 400 left_in_future when leftAt is after today, changing nothing', async () => {
+    const management = await caller(['management']);
+    const id = await createGroup();
+    const athlete = await createAthlete();
+    await addMember(id, athlete, '2026-03-01');
+    const before = await snapshot();
+
+    const response = await leave(id, athlete, management, { leftAt: TOMORROW });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('left_in_future');
+    expect(response.body.error.message).toBe('A data de saída não pode estar no futuro.');
+    expect(await snapshot()).toBe(before);
   });
 
   it('accepts a given leftAt', async () => {
@@ -1761,8 +1797,8 @@ describe('group coaches and who may do what', () => {
     expect(
       (await call('POST', `/api/groups/${id}/members`, newcomer, { athleteIds: [athlete] })).status,
     ).toBe(200);
-    // Still not allowed to deactivate: an assistant is not the lead.
-    expect((await call('POST', `/api/groups/${id}/deactivate`, newcomer)).status).toBe(403);
+    // Lead and assistant are equal (DEV-181): the newcomer also deactivates the group.
+    expect((await call('POST', `/api/groups/${id}/deactivate`, newcomer)).status).toBe(200);
   });
 
   it('stops an ex-coach, who keeps old group rows, from editing the group', async () => {
@@ -1777,3 +1813,137 @@ describe('group coaches and who may do what', () => {
     expect(row).toBeDefined();
   });
 });
+
+// "Assume the group" (DEV-181)
+
+describe('POST /api/groups/:id/assume', () => {
+  const assume = (id: string, who: Caller | null) =>
+    call('POST', `/api/groups/${id}/assume`, who, {});
+
+  it('answers 401 without a session and changes nothing', async () => {
+    const id = await createGroup();
+    const before = await snapshot();
+    expect((await assume(id, null)).status).toBe(401);
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('adds a coach from outside the group, who gains access, without touching the others', async () => {
+    const lead = await caller(['coach']);
+    const assistant = await caller(['coach']);
+    const newcomer = await caller(['coach']);
+    const id = await createGroup({
+      coaches: [{ coach: lead }, { coach: assistant, role: 'assistant' }],
+    });
+    const athlete = await createAthlete();
+    await addMember(id, athlete);
+    expect((await call('GET', `/api/athletes/${athlete}`, newcomer)).status).toBe(404);
+    expect((await call('PATCH', `/api/groups/${id}`, newcomer, { name: 'Antes' })).status).toBe(
+      403,
+    );
+
+    const response = await assume(id, newcomer);
+
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => c.coachId).sort()).toEqual(
+      [lead.coachId, assistant.coachId, newcomer.coachId].sort(),
+    );
+    const roles = Object.fromEntries(response.body.coaches.map((c) => [c.coachId, c.role]));
+    expect(roles[lead.coachId!]).toBe('lead');
+    expect(roles[assistant.coachId!]).toBe('assistant');
+    expect(await auditActions(id)).toEqual(['group.coach_add']);
+    const [added] = await auditChanges(id, 'group.coach_add');
+    expect(added?.['coachId']?.after).toBe(newcomer.coachId);
+    expect((await call('GET', `/api/athletes/${athlete}`, newcomer)).status).toBe(200);
+    expect((await call('PATCH', `/api/groups/${id}`, newcomer, { name: 'Depois' })).status).toBe(
+      200,
+    );
+  });
+
+  it('lets a coach assume a group with no coach', async () => {
+    const coach = await caller(['coach']);
+    const id = await createGroup();
+    const response = await assume(id, coach);
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => c.coachId)).toEqual([coach.coachId]);
+  });
+
+  it('answers 200 and changes nothing when the caller already coaches the group', async () => {
+    const coach = await caller(['coach']);
+    const id = await createGroup({ coaches: [{ coach, role: 'assistant' }] });
+    const before = await snapshot();
+
+    const response = await assume(id, coach);
+
+    expect(response.status).toBe(200);
+    expect(response.body.coaches.map((c) => [c.coachId, c.role])).toEqual([
+      [coach.coachId, 'assistant'],
+    ]);
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('answers 403 to management and admin without the coach role, changing nothing', async () => {
+    const id = await createGroup();
+    const before = await snapshot();
+    for (const who of [await caller(['management']), await caller(['admin'])]) {
+      const response = await assume(id, who);
+      expect(response.status).toBe(403);
+    }
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('answers 404 to an athlete, a user with no role and an ex-coach, changing nothing', async () => {
+    const exCoach = await caller(['coach']);
+    await db().delete(userRoles).where(eq(userRoles.userId, exCoach.userId));
+    const athleteUser = await caller();
+    await createAthleteFor(athleteUser.personId);
+    const id = await createGroup();
+    const before = await snapshot();
+
+    for (const who of [athleteUser, await caller(), exCoach]) {
+      expect((await assume(id, who)).status).toBe(404);
+    }
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('answers 409 group_inactive for a deactivated group, changing nothing', async () => {
+    const coach = await caller(['coach']);
+    const id = await createGroup({ active: false });
+    const before = await snapshot();
+
+    const response = await assume(id, coach);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('group_inactive');
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('answers 409 coach_profile_missing for a coach without a coach profile, changing nothing', async () => {
+    const coach = await caller(['coach']);
+    await db().delete(coaches).where(eq(coaches.userId, coach.userId));
+    const id = await createGroup();
+    const before = await snapshot();
+    const profilesBefore = await db().select().from(coaches);
+
+    const response = await assume(id, coach);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('coach_profile_missing');
+    expect(await snapshot()).toBe(before);
+    expect(await db().select().from(coaches)).toEqual(profilesBefore);
+  });
+
+  it('answers 404 for an unknown group and 400 for a malformed id', async () => {
+    const coach = await caller(['coach']);
+    expect((await assume(MISSING_ID, coach)).status).toBe(404);
+    expect((await assume('not-a-uuid', coach)).status).toBe(400);
+  });
+});
+
+/** An athlete record for an existing person (a user who is an athlete). */
+async function createAthleteFor(personId: string): Promise<string> {
+  const [athlete] = await db()
+    .insert(athletes)
+    .values({ personId, registrationNumber: registration++, enrolledAt: '2026-02-01' })
+    .returning({ id: athletes.id });
+  return athlete!.id;
+}

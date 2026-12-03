@@ -88,7 +88,16 @@ export const updateGroupBodySchema = createGroupBodySchema.partial();
 
 export const putGroupCoachesBodySchema = z.object({
   coaches: z
-    .array(z.object({ coachId: z.uuid(), role: groupCoachRoleSchema }))
+    .array(
+      z.object({
+        coachId: z.uuid(),
+        /**
+         * Optional and with no effect on rights: lead and assistant no longer differ (DEV-181).
+         * Missing keeps a listed coach's stored role; a new coach is stored as assistant.
+         */
+        role: groupCoachRoleSchema.optional(),
+      }),
+    )
     .max(MAX_COACHES)
     .refine(
       (list) => new Set(list.map((entry) => entry.coachId)).size === list.length,
@@ -153,8 +162,9 @@ export const addMembersResultSchema = z
 
 export const leaveBodySchema = z.object({
   /**
-   * Today in Rio Verde when missing. Never before the day the athlete joined; the same day
-   * deletes the stay, as an undo of a wrong add (M5-D16).
+   * Today in Rio Verde when missing. Never before the day the athlete joined, never after today
+   * (400 `left_in_future`, DEV-181); the same day as joining deletes the stay, as an undo of a
+   * wrong add (M5-D16).
    */
   leftAt: z.iso.date().optional(),
 });

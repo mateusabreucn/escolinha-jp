@@ -73,7 +73,7 @@ const feedbackNotOpen = () =>
   );
 
 const MARK_EXAMPLES = {
-  time: '12"5 ou 1:05.3',
+  time: '12"5 ou 1:05,3',
   distance: '5,20',
   height: '1,45',
 } as const;

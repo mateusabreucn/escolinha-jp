@@ -222,8 +222,9 @@ export const assignmentsRoutes: FastifyPluginAsyncZod<AssignmentsRoutesOptions> 
         tags,
         summary: 'Restore an excluded athlete to a group assignment',
         params: exclusionParamsSchema,
-        // 404 codes: assignment_not_found, exclusion_not_found.
-        response: { 204: noContent, ...assignmentErrors },
+        // 404 codes: assignment_not_found, exclusion_not_found. 409: customized_training_exists
+        // (the personalized copy is still scheduled for the athlete that day, DEV-181).
+        response: { 204: noContent, ...assignmentErrors, 409: errorResponseSchema },
       },
     },
     async (request, reply) => {

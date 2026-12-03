@@ -132,6 +132,11 @@ export const assignmentDetailSchema = z
     exclusions: z.array(
       z.object({ athleteId: z.uuid(), fullName: z.string(), reason: z.string().nullable() }),
     ),
+    /**
+     * Whether any athlete answered, reached or not (DEV-181): an assignment with answers can no
+     * longer be edited or deleted (409 `assignment_has_feedback`).
+     */
+    hasFeedback: z.boolean(),
   })
   .meta({ id: 'AssignmentDetail' });
 

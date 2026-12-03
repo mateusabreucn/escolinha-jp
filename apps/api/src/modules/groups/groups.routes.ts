@@ -22,6 +22,7 @@ import {
 } from './groups.schemas.js';
 import {
   addMembers,
+  assumeGroup,
   createGroup,
   getGroup,
   leaveGroup,
@@ -222,6 +223,24 @@ export const groupsRoutes: FastifyPluginAsyncZod<GroupsRoutesOptions> = (app, { 
       const group = await putGroupCoaches(deps, actor, request.params.id, request.body, {
         ip: request.ip,
       });
+      return reply.code(200).send(group);
+    },
+  );
+
+  app.post(
+    '/groups/:id/assume',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Add the calling coach to a group (assume the group)',
+        params: groupIdParamsSchema,
+        response: { 200: groupSchema, ...groupErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const group = await assumeGroup(deps, actor, request.params.id, { ip: request.ip });
       return reply.code(200).send(group);
     },
   );

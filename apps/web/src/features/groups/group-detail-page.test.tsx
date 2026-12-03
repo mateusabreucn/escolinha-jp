@@ -133,11 +133,12 @@ describe('what each person may do on a group', () => {
     });
   });
 
-  it('lets an assistant manage the group but not deactivate it', async () => {
+  // Lead and assistant no longer differ (DEV-181).
+  it('gives an assistant every control too', async () => {
     openGroup(coachUser, assisted, { today: [ana] });
     expect(await controls()).toEqual({
       edit: true,
-      deactivate: false,
+      deactivate: true,
       reactivate: false,
       add: true,
       remove: true,
@@ -172,7 +173,7 @@ describe('what each person may do on a group', () => {
     expect(screen.getByText('Ana Lima')).toBeVisible();
   });
 
-  it('offers nothing on a deactivated group to someone who is not its lead', async () => {
+  it('offers "Reativar grupo" on a deactivated group to an assistant too (DEV-181)', async () => {
     openGroup(
       coachUser,
       { ...retired, coaches: [bia, { ...caioLead, role: 'assistant' }] },
@@ -181,7 +182,7 @@ describe('what each person may do on a group', () => {
     expect(await controls()).toEqual({
       edit: false,
       deactivate: false,
-      reactivate: false,
+      reactivate: true,
       add: false,
       remove: false,
     });

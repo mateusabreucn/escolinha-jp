@@ -28,7 +28,11 @@ type GroupCoachRole = (typeof groupCoaches.$inferSelect)['role'];
  * Every (assignment, athlete) pair the assignments matching `where` reach, as SQL: a group
  * assignment reaches each athlete with a stay in the group open on the assignment's date
  * (`joined_at ≤ date` and (`left_at` empty or `left_at > date`)), minus its exclusions; an
- * individual assignment reaches its athlete. `inactive` athletes only on dates up to `today`
+ * individual assignment reaches its athlete. An assignment also always reaches an athlete who
+ * already answered it, whatever happened to the membership afterwards (DEV-181): a leave, even
+ * backdated or undone on the day of joining, never hides an answered training. An exclusion
+ * still wins over an answer (the API refuses to exclude after an answer, so the two only meet
+ * through a race). `inactive` athletes only on dates up to `today`
  * (history, never the future); athletes whose person was deleted never. Dates are Rio Verde
  * calendar dates (`date` columns), so no time zone enters the comparison. `union` gives each
  * pair once, whatever the number of stays covering the date. `where` may only name `ta`.
@@ -52,6 +56,15 @@ function reachSql(where: SQL, today: string): SQL {
       select ta.id, ta.date, ta.athlete_id
       from training_assignments ta
       where ta.athlete_id is not null and ${where}
+      union
+      select ta.id, ta.date, fb.athlete_id
+      from training_assignments ta
+      join training_feedbacks fb on fb.assignment_id = ta.id
+      where ${where}
+        and not exists (
+          select 1 from training_assignment_exclusions x
+          where x.assignment_id = ta.id and x.athlete_id = fb.athlete_id
+        )
     ) reach
     join athletes a on a.id = reach.athlete_id
     join people p on p.id = a.person_id
@@ -351,6 +364,29 @@ export async function exclusionsOf(
     .innerJoin(people, eq(people.id, athletes.personId))
     .where(eq(trainingAssignmentExclusions.assignmentId, assignmentId))
     .orderBy(asc(people.fullName), asc(trainingAssignmentExclusions.athleteId));
+}
+
+/**
+ * Whether an individual assignment of the athlete on `date` uses a copy of `trainingId` (a
+ * training whose `source_training_id` is it), as "Personalizar" leaves behind (M5-D10).
+ */
+export async function hasPersonalizedCopy(
+  db: DbExecutor,
+  filter: { athleteId: string; date: string; trainingId: string },
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: trainingAssignments.id })
+    .from(trainingAssignments)
+    .innerJoin(trainings, eq(trainings.id, trainingAssignments.trainingId))
+    .where(
+      and(
+        eq(trainingAssignments.athleteId, filter.athleteId),
+        eq(trainingAssignments.date, filter.date),
+        eq(trainings.sourceTrainingId, filter.trainingId),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 export async function findExclusion(

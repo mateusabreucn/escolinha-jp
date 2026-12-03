@@ -92,14 +92,16 @@ const invalidCoach = () =>
     'invalid_coach',
     'Escolha apenas treinadores ativos. Algum treinador da lista não existe ou está inativo.',
   );
-const leadRequired = () =>
+const coachProfileMissing = () =>
   new HttpError(
-    400,
-    'lead_required',
-    'Escolha ao menos um treinador responsável (líder) para o grupo.',
+    409,
+    'coach_profile_missing',
+    'Seu perfil de treinador(a) não foi encontrado. Peça à coordenação para revisar seu acesso.',
   );
 const joinedInFuture = () =>
   new HttpError(400, 'joined_in_future', 'A data de entrada não pode estar no futuro.');
+const leftInFuture = () =>
+  new HttpError(400, 'left_in_future', 'A data de saída não pode estar no futuro.');
 const invalidLeftDate = () =>
   new HttpError(
     400,
@@ -431,13 +433,8 @@ export async function putGroupCoaches(
     if (wanted.some((entry) => !currentByCoach.has(entry.coachId) && !usable.has(entry.coachId))) {
       throw invalidCoach();
     }
-    // "At least one lead" counts usable leads only: an ex-coach cannot lead the group.
-    if (
-      wanted.length > 0 &&
-      !wanted.some((entry) => entry.role === 'lead' && usable.has(entry.coachId))
-    ) {
-      throw leadRequired();
-    }
+    // Lead and assistant no longer differ (DEV-181): no "at least one lead" rule. The column
+    // stays; a coach listed without a role keeps theirs, and a new one is stored as assistant.
 
     const wantedByCoach = new Map(wanted.map((entry) => [entry.coachId, entry]));
 
@@ -457,17 +454,18 @@ export async function putGroupCoaches(
     for (const entry of wanted) {
       const existing = currentByCoach.get(entry.coachId);
       if (!existing) {
-        await insertGroupCoach(tx, id, entry.coachId, entry.role);
+        const role = entry.role ?? 'assistant';
+        await insertGroupCoach(tx, id, entry.coachId, role);
         await recordAudit(tx, {
           actor,
           action: 'group.coach_add',
           entity: ENTITY,
           entityId: id,
-          after: { coachId: entry.coachId, role: entry.role },
+          after: { coachId: entry.coachId, role },
           keyFields: ['coachId'],
           ip: meta.ip,
         });
-      } else if (existing.role !== entry.role) {
+      } else if (entry.role !== undefined && existing.role !== entry.role) {
         await updateGroupCoachRole(tx, id, entry.coachId, entry.role);
         await recordAudit(tx, {
           actor,
@@ -481,6 +479,40 @@ export async function putGroupCoaches(
         });
       }
     }
+  });
+  return viewOf(deps.db, id);
+}
+
+/**
+ * `POST /groups/:id/assume` (DEV-181): a user with the coach role adds themself to an active
+ * group, for instance to replace a colleague. It never adds or removes anyone else. A caller who
+ * already coaches the group gets it back unchanged (no audit). Audited as `group.coach_add` in
+ * the same transaction. A coach with no coach profile (every grant path creates one, M5-D21)
+ * answers 409 instead of creating it here.
+ */
+export async function assumeGroup(
+  deps: GroupsDeps,
+  actor: Actor,
+  id: string,
+  meta: RequestMeta,
+): Promise<GroupView> {
+  await deps.db.transaction(async (tx) => {
+    const group = await lockedGroup(tx, actor, id);
+    if (!can(actor, 'groups.assume', group.ref)) throw forbidden();
+    if (!group.row.active) throw groupInactive();
+    if (group.coaches.some((coach) => coach.userId === actor.userId)) return;
+    const coachId = await coachIdOfUser(tx, actor.userId);
+    if (coachId === null) throw coachProfileMissing();
+    await insertGroupCoach(tx, id, coachId, 'assistant');
+    await recordAudit(tx, {
+      actor,
+      action: 'group.coach_add',
+      entity: ENTITY,
+      entityId: id,
+      after: { coachId, role: 'assistant' },
+      keyFields: ['coachId'],
+      ip: meta.ip,
+    });
   });
   return viewOf(deps.db, id);
 }
@@ -587,11 +619,13 @@ export async function leaveGroup(
   body: z.output<typeof leaveBodySchema>,
   meta: RequestMeta,
 ): Promise<z.input<typeof leaveResultSchema>> {
-  const leftAt = body.leftAt ?? localDay(deps.now());
+  const today = localDay(deps.now());
+  const leftAt = body.leftAt ?? today;
   return deps.db.transaction(async (tx) => {
     const group = await lockedGroup(tx, actor, id);
     if (!can(actor, 'groups.manageMembers', group.ref)) throw forbidden();
     if (!group.row.active) throw groupInactive();
+    if (leftAt > today) throw leftInFuture();
 
     const open = await findOpenMembership(tx, id, athleteId);
     if (!open) throw memberNotFound();

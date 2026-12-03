@@ -364,8 +364,10 @@ describe('PUT /assignments/:id/feedback/:athleteId', () => {
     expect(response.statusCode).toBe(400);
     const error = errorOf(response);
     expect(error.code).toBe('invalid_mark');
-    expect(error.message).toContain('Tiros de 100 m');
-    expect(error.message).toContain('repetição 2');
+    // The example follows `formatMark`: minutes with a comma (DEV-181).
+    expect(error.message).toBe(
+      'Marca inválida em "Tiros de 100 m", repetição 2. Escreva, por exemplo, 12"5 ou 1:05,3.',
+    );
     expect(await state()).toEqual(before);
   });
 

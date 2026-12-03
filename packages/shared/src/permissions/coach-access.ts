@@ -97,17 +97,14 @@ function coachesOf(group: GroupRef | null | undefined): readonly GroupCoachRef[]
 export const isUsableGroup = (group: GroupRef | null | undefined): boolean =>
   coachesOf(group) !== null;
 
-/** A current coach listed on the group, as lead or assistant (or only as `role` when given). */
-export function coachesGroup(
-  actor: Actor,
-  group: GroupRef | null | undefined,
-  role?: GroupCoachRole,
-): boolean {
+/**
+ * A current coach listed on the group. Lead and assistant give the same rights (DEV-181): the
+ * stored role is never read here.
+ */
+export function coachesGroup(actor: Actor, group: GroupRef | null | undefined): boolean {
   const coaches = coachesOf(group);
   if (coaches === null || !isCoach(actor)) return false;
-  return coaches.some(
-    (coach) => isActorUser(actor, coach?.userId) && (role === undefined || coach.role === role),
-  );
+  return coaches.some((coach) => isActorUser(actor, coach?.userId));
 }
 
 export const isUsableTraining = (training: TrainingRef | null | undefined): boolean =>

@@ -185,6 +185,7 @@ export type AssignmentDetail = {
         fullName: string;
         reason: string | null;
     }>;
+    hasFeedback: boolean;
     id: string;
     location: {
         id: string;
@@ -233,6 +234,7 @@ export type AssignmentDetailInput = {
         fullName: string;
         reason: string | null;
     }>;
+    hasFeedback: boolean;
     id: string;
     location: {
         id: string;
@@ -2227,6 +2229,10 @@ export type DeleteApiAssignmentsByIdExclusionsByAthleteIdErrors = {
      * Default Response
      */
     404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
 };
 
 export type DeleteApiAssignmentsByIdExclusionsByAthleteIdError = DeleteApiAssignmentsByIdExclusionsByAthleteIdErrors[keyof DeleteApiAssignmentsByIdExclusionsByAthleteIdErrors];
@@ -5886,11 +5892,54 @@ export type PatchApiGroupsByIdResponses = {
 
 export type PatchApiGroupsByIdResponse = PatchApiGroupsByIdResponses[keyof PatchApiGroupsByIdResponses];
 
+export type PostApiGroupsByIdAssumeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/groups/{id}/assume';
+};
+
+export type PostApiGroupsByIdAssumeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiGroupsByIdAssumeError = PostApiGroupsByIdAssumeErrors[keyof PostApiGroupsByIdAssumeErrors];
+
+export type PostApiGroupsByIdAssumeResponses = {
+    /**
+     * Default Response
+     */
+    200: Group;
+};
+
+export type PostApiGroupsByIdAssumeResponse = PostApiGroupsByIdAssumeResponses[keyof PostApiGroupsByIdAssumeResponses];
+
 export type PutApiGroupsByIdCoachesData = {
     body: {
         coaches: Array<{
             coachId: string;
-            role: 'lead' | 'assistant';
+            role?: 'lead' | 'assistant';
         }>;
     };
     path: {

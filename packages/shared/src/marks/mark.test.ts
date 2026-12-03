@@ -116,8 +116,11 @@ describe('formatMark', () => {
     [12500, 'time', '12"50'],
     [900, 'time', '0"90'],
     [59990, 'time', '59"99'],
-    [65300, 'time', '1:05.30'],
-    [60000, 'time', '1:00.00'],
+    // 60 s or more: minutes, then the seconds with a comma (DEV-181), as people write it here.
+    [65300, 'time', '1:05,30'],
+    [60000, 'time', '1:00,00'],
+    [59995, 'time', '1:00,00'],
+    [605010, 'time', '10:05,01'],
     [5200, 'distance', '5,20 m'],
     [1800, 'height', '1,80 m'],
     [950, 'distance', '0,95 m'],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { can } from '../can.js';
 import {
+  COACHES,
   MATRIX_ACTORS,
   matrixRows,
   STAFF,
@@ -47,8 +48,8 @@ describe('groups policy', () => {
     },
   );
 
-  // An assistant edits the group and its roster, but only the lead deactivates it (M5-D3).
-  it.each(matrixRows(rules(STAFF_AND_COACHES, STAFF)))(
+  // Lead and assistant no longer differ (DEV-181): an assistant also deactivates the group.
+  it.each(matrixRows(rules(STAFF_AND_COACHES, STAFF_AND_COACHES)))(
     '$role → $action on a group they assist: $allowed',
     ({ role, action, allowed }) => {
       expect(check(MATRIX_ACTORS[role], action, ASSISTANT_GROUP)).toBe(allowed);
@@ -69,9 +70,19 @@ describe('groups policy', () => {
     },
   );
 
+  // "Assume the group" (DEV-181): only users with the coach role, on any group, coached or not.
+  it.each([LEAD_GROUP, ASSISTANT_GROUP, OTHER_GROUP, COACHLESS_GROUP])(
+    'lets only coaches assume group %#',
+    (group) => {
+      for (const { role, allowed } of matrixRows({ 'groups.assume': COACHES })) {
+        expect(check(MATRIX_ACTORS[role], 'groups.assume', group), role).toBe(allowed);
+      }
+    },
+  );
+
   it('gives an ex-coach still listed as lead nothing on the group (M5-D4)', () => {
     const exCoach = MATRIX_ACTORS['ex-coach of athlete'];
-    for (const action of [...MANAGE, 'groups.deactivate', 'groups.read']) {
+    for (const action of [...MANAGE, 'groups.deactivate', 'groups.read', 'groups.assume']) {
       expect(check(exCoach, action, LEAD_GROUP)).toBe(false);
     }
   });
@@ -81,6 +92,7 @@ describe('groups policy', () => {
     const group = { groupId: 'group-1', coaches: [{ userId: '', role: 'lead' }] };
     expect(check(actor, 'groups.update', group)).toBe(false);
     expect(check(actor, 'groups.deactivate', group)).toBe(false);
+    expect(check(actor, 'groups.assume', { groupId: '', coaches: [] })).toBe(false);
   });
 
   it('denies every group-scoped action, admin included, without a usable group', () => {
@@ -88,6 +100,7 @@ describe('groups policy', () => {
       for (const action of [...MANAGE, 'groups.deactivate', 'groups.read']) {
         expect(check(MATRIX_ACTORS.admin, action, resource)).toBe(false);
       }
+      expect(check(MATRIX_ACTORS.coach, 'groups.assume', resource)).toBe(false);
     }
   });
 });
