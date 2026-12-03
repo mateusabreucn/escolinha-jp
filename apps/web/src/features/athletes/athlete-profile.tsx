@@ -1,6 +1,7 @@
 import { getApiAthletesByIdOptions } from '@escolinha/api-client';
 import { can, formatRegistration, isMinorOn, type Actor } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { readApiError } from '@/features/auth/api-error';
@@ -69,6 +70,14 @@ const TABS: readonly TabDefinition[] = [
   },
 ];
 
+/** A tab another screen adds to the profile, such as "Treinos" in "Minha área" (M5 spec §4.2). */
+export interface ExtraTab {
+  id: string;
+  label: string;
+  badge?: ReactNode;
+  content: ReactNode;
+}
+
 function Message({ children }: { children: string }) {
   return <p role="alert">{children}</p>;
 }
@@ -76,9 +85,16 @@ function Message({ children }: { children: string }) {
 /**
  * One athlete's profile, for whoever the API lets read it: management and admin from "Atletas",
  * the athlete and their guardians from "Minha área" (M4-15), and a coach on an athlete they coach
- * (M5-D1, the read-only coach view). It takes only the athlete id.
+ * (M5-D1, the read-only coach view). It takes the athlete id; `extraTabs` come before the
+ * profile's own, which stay the default.
  */
-export function AthleteProfile({ athleteId }: { athleteId: string }) {
+export function AthleteProfile({
+  athleteId,
+  extraTabs = [],
+}: {
+  athleteId: string;
+  extraTabs?: readonly ExtraTab[];
+}) {
   const { actor, status } = useCurrentActor();
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('aba');
@@ -113,8 +129,9 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
   if (athlete.data.view === 'coach') return <CoachProfileView profile={athlete.data} />;
   const profile = athlete.data;
   const tabs = TABS.filter((tab) => tab.visible(actor, athleteId));
+  const extra = extraTabs.find((tab) => tab.id === requested);
   // An unknown or not-allowed `?aba=` falls back to the first tab this user may see.
-  const current = tabs.find((tab) => tab.id === requested) ?? tabs[0];
+  const current = extra ?? tabs.find((tab) => tab.id === requested) ?? tabs[0];
   const canManage = can(actor, 'athletes.manageSport', { athleteId });
   const canInvite =
     can(actor, 'athletes.invite', { athleteId }) &&
@@ -145,10 +162,15 @@ export function AthleteProfile({ athleteId }: { athleteId: string }) {
         {canInvite && <AthleteInvite athleteId={athleteId} />}
       </header>
       <ProfileTabBar
-        tabs={tabs}
+        tabs={[...extraTabs, ...tabs]}
         currentId={current?.id}
         onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
       />
+      {extra && (
+        <div role="tabpanel" id={`athlete-panel-${extra.id}`} aria-label={extra.label}>
+          {extra.content}
+        </div>
+      )}
       {tabs.map((tab) => {
         const active = current?.id === tab.id;
         // "Dados" stays mounted so a half-typed form survives a visit to another tab; the others

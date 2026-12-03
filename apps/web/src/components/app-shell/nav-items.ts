@@ -20,6 +20,8 @@ export interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
+  /** Carries the count of unread comments in this week's scheduled trainings (M5-D22). */
+  showsUnreadComments?: boolean;
   /** Hides the item when it returns false. Hiding is UI only: the API checks every request. */
   visible?: (actor: Actor | null) => boolean;
 }
@@ -62,6 +64,7 @@ export const navItems: NavItem[] = [
     label: WEEK_NAV_LABEL,
     to: '/semana',
     icon: CalendarDays,
+    showsUnreadComments: true,
     visible: (actor) => can(actor, 'assignments.readWeek'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },

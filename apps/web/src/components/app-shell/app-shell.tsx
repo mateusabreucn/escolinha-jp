@@ -3,10 +3,12 @@ import { useMutation } from '@tanstack/react-query';
 import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
+import { NewsBadge, newCommentsLabel } from '@/components/news-badge';
 import { Dialog } from '@/components/ui/dialog';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
+import { useUnreadWeekComments } from '@/features/trainings/use-unread-week-comments';
 import { cn } from '@/lib/utils';
 import { visibleNavItems, type NavItem } from './nav-items';
 
@@ -24,14 +26,23 @@ const bottomItemClass = cn(
   'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-center text-xs',
 );
 
+// On the bottom bar the count sits over the icon; in a list it goes to the end of the line.
+const bottomBadgeClass = 'absolute left-1/2 top-1 ml-1';
+
+function UnreadBadge({ count, className }: { count: number; className: string }) {
+  return <NewsBadge count={count} label={newCommentsLabel(count)} className={className} />;
+}
+
 function NavigationLinks({
   items,
   orientation,
+  unread,
 }: {
   items: NavItem[];
   orientation: 'bottom' | 'side';
+  unread: number;
 }) {
-  return items.map(({ label, to, icon: Icon }) => (
+  return items.map(({ label, to, icon: Icon, showsUnreadComments }) => (
     <NavLink
       key={to}
       to={to}
@@ -53,12 +64,20 @@ function NavigationLinks({
     >
       <Icon aria-hidden className="size-5" />
       {label}
+      {showsUnreadComments && (
+        <UnreadBadge
+          count={unread}
+          className={orientation === 'side' ? 'ml-auto' : bottomBadgeClass}
+        />
+      )}
     </NavLink>
   ));
 }
 
-function MoreMenu({ items }: { items: NavItem[] }) {
+function MoreMenu({ items, unread }: { items: NavItem[]; unread: number }) {
   const [open, setOpen] = useState(false);
+  // "Mais" shows the count too when the entry that has it is behind it.
+  const hidden = items.some((item) => item.showsUnreadComments) ? unread : 0;
   return (
     <>
       <button
@@ -69,11 +88,12 @@ function MoreMenu({ items }: { items: NavItem[] }) {
       >
         <Ellipsis aria-hidden className="size-5" />
         Mais
+        <UnreadBadge count={hidden} className={bottomBadgeClass} />
       </button>
       {open && (
         <Dialog title="Mais opções" onClose={() => setOpen(false)}>
           <nav aria-label="Mais opções" className="flex flex-col gap-1">
-            {items.map(({ label, to, icon: Icon }) => (
+            {items.map(({ label, to, icon: Icon, showsUnreadComments }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -89,6 +109,7 @@ function MoreMenu({ items }: { items: NavItem[] }) {
               >
                 <Icon aria-hidden className="size-5" />
                 {label}
+                {showsUnreadComments && <UnreadBadge count={unread} className="ml-auto" />}
               </NavLink>
             ))}
           </nav>
@@ -98,7 +119,15 @@ function MoreMenu({ items }: { items: NavItem[] }) {
   );
 }
 
-function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; items: NavItem[] }) {
+function Navigation({
+  orientation,
+  items,
+  unread,
+}: {
+  orientation: 'bottom' | 'side';
+  items: NavItem[];
+  unread: number;
+}) {
   const overflow = orientation === 'bottom' && items.length > BOTTOM_LIMIT;
   return (
     <nav
@@ -112,8 +141,9 @@ function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; it
       <NavigationLinks
         items={overflow ? items.slice(0, BOTTOM_LIMIT - 1) : items}
         orientation={orientation}
+        unread={unread}
       />
-      {overflow && <MoreMenu items={items.slice(BOTTOM_LIMIT - 1)} />}
+      {overflow && <MoreMenu items={items.slice(BOTTOM_LIMIT - 1)} unread={unread} />}
     </nav>
   );
 }
@@ -121,6 +151,7 @@ function Navigation({ orientation, items }: { orientation: 'bottom' | 'side'; it
 export function AppShell({ children }: { children: ReactNode }) {
   const { actor, user } = useCurrentActor();
   const items = visibleNavItems(actor);
+  const unread = useUnreadWeekComments(actor);
   const navigate = useNavigate();
   const logout = useMutation({
     ...postApiAuthLogoutMutation(),
@@ -177,10 +208,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
         )}
       <div className="flex flex-1">
-        <Navigation orientation="side" items={items} />
+        <Navigation orientation="side" items={items} unread={unread} />
         <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">{children}</main>
       </div>
-      <Navigation orientation="bottom" items={items} />
+      <Navigation orientation="bottom" items={items} unread={unread} />
     </div>
   );
 }

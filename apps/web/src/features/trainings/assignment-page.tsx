@@ -9,6 +9,7 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { AssignDialog } from './assign-dialog';
+import { AssignmentAnswers } from './assignment-answers';
 import { assignmentRefOf } from './assignment-access';
 import { DeleteAssignmentDialog, EditAssignmentDialog } from './assignment-dialogs';
 import {
@@ -78,6 +79,8 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
           </Button>
         )}
       </div>
+
+      <AssignmentAnswers assignment={assignment} />
 
       <ReachedAthletes
         assignment={assignment}
