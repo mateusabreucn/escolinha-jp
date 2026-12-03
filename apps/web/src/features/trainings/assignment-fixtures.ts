@@ -111,7 +111,14 @@ export const reachedBruno: Reached = {
 };
 
 export function detail(overrides: Partial<AssignmentDetail> = {}): AssignmentDetail {
-  return { ...assignment(), reached: [reachedAna, reachedBruno], exclusions: [], ...overrides };
+  const reached = overrides.reached ?? [reachedAna, reachedBruno];
+  return {
+    ...assignment(),
+    reached,
+    exclusions: [],
+    hasFeedback: reached.some((athlete) => athlete.answered),
+    ...overrides,
+  };
 }
 
 export const managementCoach: CurrentUser = {

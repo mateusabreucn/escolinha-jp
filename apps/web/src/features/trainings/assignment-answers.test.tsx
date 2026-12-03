@@ -77,7 +77,7 @@ describe('the answers of a scheduled training', () => {
     expect(first).toHaveTextContent('Senti no fim');
     const sprints = within(first).getByRole('list', { name: 'Marcas em Tiros de 100 m' });
     expect(sprints).toHaveTextContent('Repetição 1: 14"20');
-    expect(sprints).toHaveTextContent('Repetição 2: 1:05.30');
+    expect(sprints).toHaveTextContent('Repetição 2: 1:05,30');
     expect(
       within(first).getByRole('list', { name: 'Marcas em Salto em distância' }),
     ).toHaveTextContent('Repetição 1: 5,20 m');

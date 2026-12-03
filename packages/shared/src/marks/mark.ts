@@ -65,7 +65,10 @@ export function parseMark(input: string, measurement: Measurement): ParsedMark {
   return { ok: true, text, value };
 }
 
-/** The pt-BR display of a stored value: `12"50`, `1:05.30`, `5,20 m`. Time rounds to the hundredth. */
+/**
+ * The pt-BR display of a stored value: `12"50`, `1:05,30`, `5,20 m`. Time rounds to the
+ * hundredth; from 60 s on it reads minutes, then seconds with a comma (DEV-181).
+ */
 export function formatMark(value: number, measurement: Measurement): string {
   if (measurement === 'time') {
     const hundredths = Math.round(value / 10);
@@ -73,7 +76,7 @@ export function formatMark(value: number, measurement: Measurement): string {
     const fraction = String(hundredths % 100).padStart(2, '0');
     if (wholeSeconds < 60) return `${wholeSeconds}"${fraction}`;
     const minutes = Math.floor(wholeSeconds / 60);
-    return `${minutes}:${String(wholeSeconds % 60).padStart(2, '0')}.${fraction}`;
+    return `${minutes}:${String(wholeSeconds % 60).padStart(2, '0')},${fraction}`;
   }
   if (measurement === 'distance' || measurement === 'height') {
     const centimetres = Math.round(value / 10);

@@ -77,7 +77,7 @@ const trainingInUse = () =>
   new HttpError(
     409,
     'training_in_use',
-    'Este treino já foi atribuído e não pode ser excluído. Exclua as atribuições antes.',
+    'Este treino já está agendado e não pode ser excluído. Exclua os treinos agendados antes.',
   );
 
 // Access

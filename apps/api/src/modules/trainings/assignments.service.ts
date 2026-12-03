@@ -28,6 +28,7 @@ import {
   findAthlete,
   findExclusion,
   hasAssignmentFeedback,
+  hasPersonalizedCopy,
   insertAssignment,
   insertExclusion,
   isActiveLocation,
@@ -75,11 +76,11 @@ const ENTITY = 'assignment';
 const CUSTOMIZED = 'customized';
 
 export const assignmentNotFound = () =>
-  notFound('assignment_not_found', 'Atribuição não encontrada.');
+  notFound('assignment_not_found', 'Treino agendado não encontrado.');
 const groupNotFound = () => notFound('group_not_found', 'Grupo não encontrado.');
 const athleteNotFound = () => notFound('athlete_not_found', 'Atleta não encontrado.');
 const exclusionNotFound = () =>
-  notFound('exclusion_not_found', 'Este atleta não está excluído desta atribuição.');
+  notFound('exclusion_not_found', 'Este atleta não está excluído deste treino agendado.');
 const groupInactive = () =>
   new HttpError(
     409,
@@ -96,15 +97,21 @@ const assignmentHasFeedback = () =>
   new HttpError(
     409,
     'assignment_has_feedback',
-    'Esta atribuição já tem respostas de atletas e não pode mais ser alterada.',
+    'Este treino agendado já tem respostas de atletas e não pode mais ser alterado.',
   );
 const athleteNotReached = () =>
   new HttpError(409, 'athlete_not_reached', 'Este treino não chega a este atleta.');
+const personalizedTrainingExists = () =>
+  new HttpError(
+    409,
+    'customized_training_exists',
+    'Este atleta tem um treino personalizado neste dia. Exclua o treino personalizado antes de devolvê-lo ao treino do grupo.',
+  );
 const notAGroupAssignment = () =>
   new HttpError(
     409,
     'not_a_group_assignment',
-    'Só é possível excluir ou personalizar atletas de um treino atribuído a um grupo.',
+    'Só é possível excluir ou personalizar atletas de um treino agendado para um grupo.',
   );
 const coachRoleRequired = () =>
   forbidden(
@@ -351,10 +358,11 @@ export async function getAssignment(
   id: string,
 ): Promise<z.input<typeof assignmentDetailSchema>> {
   const loaded = await managedAssignment(deps.db, actor, id);
-  const [reached, answers, exclusions] = await Promise.all([
+  const [reached, answers, exclusions, hasFeedback] = await Promise.all([
     athletesReachedBy(deps.db, id, todayOf(deps)),
     answeredAthletes(deps.db, [id]),
     exclusionsOf(deps.db, id),
+    hasAssignmentFeedback(deps.db, id),
   ]);
   const answered = new Set(answers.map((row) => row.athleteId));
   return {
@@ -366,6 +374,7 @@ export async function getAssignment(
       answered: answered.has(athlete.athleteId),
     })),
     exclusions,
+    hasFeedback,
   };
 }
 
@@ -587,7 +596,12 @@ export async function excludeAthlete(
   });
 }
 
-/** `DELETE /assignments/:id/exclusions/:athleteId`: the athlete is reached again (M5-D10). */
+/**
+ * `DELETE /assignments/:id/exclusions/:athleteId`: the athlete is reached again (M5-D10). An
+ * exclusion left by "Personalizar" is not restored while an individual assignment of the athlete
+ * on the same date uses a copy of this training (409 `customized_training_exists`, DEV-181): the
+ * athlete would get both trainings. Deleting the personalized one first lifts the refusal.
+ */
 export async function restoreAthlete(
   deps: AssignmentsDeps,
   actor: Actor,
@@ -596,9 +610,19 @@ export async function restoreAthlete(
   meta: RequestMeta,
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    await lockedAssignment(tx, actor, id, 'assignments.exclude');
+    const { record } = await lockedAssignment(tx, actor, id, 'assignments.exclude');
     const exclusion = await findExclusion(tx, id, athleteId);
     if (!exclusion) throw exclusionNotFound();
+    if (
+      exclusion.reason === CUSTOMIZED &&
+      (await hasPersonalizedCopy(tx, {
+        athleteId,
+        date: record.row.date,
+        trainingId: record.row.trainingId,
+      }))
+    ) {
+      throw personalizedTrainingExists();
+    }
     await deleteExclusion(tx, id, athleteId);
     await recordAudit(tx, {
       actor,

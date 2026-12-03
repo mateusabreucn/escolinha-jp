@@ -10,6 +10,7 @@ import {
   people,
   trainingAssignmentExclusions,
   trainingAssignments,
+  trainingFeedbacks,
   trainings,
 } from '../../db/schema/index.js';
 import { eq } from 'drizzle-orm';
@@ -101,6 +102,10 @@ async function assignTo(
 
 async function exclude(assignmentId: string, athleteId: string) {
   await db().insert(trainingAssignmentExclusions).values({ assignmentId, athleteId, reason: 'x' });
+}
+
+async function answer(assignmentId: string, athleteId: string) {
+  await db().insert(trainingFeedbacks).values({ assignmentId, athleteId, completed: true });
 }
 
 const reachedIds = async (assignmentId: string) =>
@@ -217,6 +222,62 @@ const cases: ReachCase[] = [
     name: 'a member on leave is reached on a future date',
     arrange: () => memberCase({ joinedAt: '2026-11-01' }, { status: 'on_leave' }),
     reached: true,
+  },
+  // DEV-181: an answer keeps the athlete reached, whatever happened to the membership after it.
+  {
+    name: 'a member who answered and then left before the date is reached',
+    arrange: async () => {
+      const arranged = await memberCase({ joinedAt: '2026-11-01' }, { date: TODAY });
+      await answer(arranged.assignmentId, arranged.athleteId);
+      await db()
+        .update(groupMembers)
+        .set({ leftAt: '2026-11-20' })
+        .where(eq(groupMembers.athleteId, arranged.athleteId));
+      return arranged;
+    },
+    reached: true,
+  },
+  {
+    name: 'a member who answered and whose stay was deleted is reached',
+    arrange: async () => {
+      const arranged = await memberCase({ joinedAt: TODAY }, { date: TODAY });
+      await answer(arranged.assignmentId, arranged.athleteId);
+      await db().delete(groupMembers).where(eq(groupMembers.athleteId, arranged.athleteId));
+      return arranged;
+    },
+    reached: true,
+  },
+  {
+    // Undecided by the spec (an exclusion never follows an answer through the API: 409): the
+    // exclusion keeps winning, as before DEV-181.
+    name: 'an excluded athlete with an answer is not reached',
+    arrange: async () => {
+      const arranged = await memberCase({ joinedAt: '2026-11-01' }, { date: TODAY });
+      await answer(arranged.assignmentId, arranged.athleteId);
+      await exclude(arranged.assignmentId, arranged.athleteId);
+      return arranged;
+    },
+    reached: false,
+  },
+  {
+    name: 'an answer to another assignment does not reach',
+    arrange: async () => {
+      const athleteId = await athlete();
+      const groupId = await group();
+      const assignmentId = await assignTo({ groupId }, TODAY);
+      await answer(await assignTo({ athleteId }, TODAY), athleteId);
+      return { athleteId, assignmentId };
+    },
+    reached: false,
+  },
+  {
+    name: 'an answer of an athlete whose person was deleted does not reach',
+    arrange: async () => {
+      const arranged = await memberCase({ joinedAt: '2026-11-01' }, { date: TODAY, deleted: true });
+      await answer(arranged.assignmentId, arranged.athleteId);
+      return arranged;
+    },
+    reached: false,
   },
   {
     name: 'a member whose person was deleted is not reached',

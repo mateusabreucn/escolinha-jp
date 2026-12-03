@@ -38,10 +38,11 @@ describe('group rules on the ref', () => {
     expect(can(coach, 'groups.deactivate', ref)).toBe(true);
   });
 
-  it('lets an assistant edit the group but not deactivate it', () => {
+  // Lead and assistant no longer differ (DEV-181).
+  it('lets an assistant edit the group and deactivate it', () => {
     const ref = groupRefOf(assisted);
     expect(can(coach, 'groups.manageMembers', ref)).toBe(true);
-    expect(can(coach, 'groups.deactivate', ref)).toBe(false);
+    expect(can(coach, 'groups.deactivate', ref)).toBe(true);
   });
 
   it('keeps a coach who is not on the group read only', () => {
