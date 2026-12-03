@@ -70,7 +70,11 @@ const ENTITY_LABELS: Record<string, string> = {
   disciplines: 'Prova',
   document_types: 'Tipo de documento',
   locations: 'Local',
-  // M5 (DEV-172); the other M5 entities are labelled in DEV-166.
+  // M5 (DEV-166); the `entity` values of the groups and trainings modules.
+  group: 'Grupo',
+  training: 'Treino',
+  assignment: 'Atribuição de treino',
+  // M5 (DEV-172)
   feedback_comment: 'Comentário de treino',
 };
 
