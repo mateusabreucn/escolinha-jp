@@ -315,6 +315,99 @@ describe('a comment thread', () => {
     expect(await screen.findByText('Nenhum comentário ainda.')).toBeVisible();
   });
 
+  it('never erases text typed while a comment is being sent', async () => {
+    const gate = deferred();
+    mockThread(thread());
+    const calls = mockWrite('post', BASE, { status: 201, body: mine, hold: gate.promise });
+    const { user } = renderThread();
+
+    const input = await screen.findByRole('textbox', { name: 'Escreva um comentário' });
+    await user.type(input, 'primeiro');
+    await user.click(screen.getByRole('button', { name: 'Enviar comentário' }));
+    await screen.findByRole('button', { name: 'Enviando…' });
+    await user.type(input, ' segundo');
+    // Whatever the box took is still there, and nothing it holds is left unsent.
+    expect(input).toHaveValue('primeiro');
+    gate.release();
+
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(calls.map((call) => call.body)).toEqual([{ body: 'primeiro' }]);
+    await user.type(input, 'segundo');
+    expect(input).toHaveValue('segundo');
+  });
+
+  it('keeps the text editable again after a send held and then failed', async () => {
+    const gate = deferred();
+    mockThread(thread());
+    mockWrite('post', BASE, { status: 500, code: 'internal_error', hold: gate.promise });
+    const { user } = renderThread();
+
+    const input = await screen.findByRole('textbox', { name: 'Escreva um comentário' });
+    await user.type(input, 'primeiro');
+    await user.click(screen.getByRole('button', { name: 'Enviar comentário' }));
+    await screen.findByRole('button', { name: 'Enviando…' });
+    gate.release();
+
+    await screen.findByRole('alert');
+    expect(input).toHaveValue('primeiro');
+    await user.type(input, ' segundo');
+    expect(input).toHaveValue('primeiro segundo');
+  });
+
+  it('never drops text typed while an edit is being saved', async () => {
+    const gate = deferred();
+    const { box } = mockThread(thread([mine]));
+    const changed = { ...mine, body: 'primeiro', editedAt: '2026-12-02T22:00:00.000Z' };
+    const calls = mockWrite('patch', `${BASE}/comment-mine`, {
+      status: 200,
+      body: changed,
+      hold: gate.promise,
+      onSuccess: () => {
+        box.thread = thread([changed]);
+      },
+    });
+    const { user } = renderThread();
+
+    await user.click(within(await itemBy('Ana Lima')).getByRole('button', { name: 'Editar' }));
+    const input = screen.getByRole('textbox', { name: 'Editar comentário' });
+    await user.clear(input);
+    await user.type(input, 'primeiro');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await screen.findByRole('button', { name: 'Salvando…' });
+    await user.type(input, ' segundo');
+    expect(input).toHaveValue('primeiro');
+    gate.release();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'Editar comentário' })).not.toBeInTheDocument(),
+    );
+    expect(calls.map((call) => call.body)).toEqual([{ body: 'primeiro' }]);
+  });
+
+  it('keeps an edit editable again after a save held and then failed', async () => {
+    const gate = deferred();
+    mockThread(thread([mine]));
+    mockWrite('patch', `${BASE}/comment-mine`, {
+      status: 500,
+      code: 'internal_error',
+      hold: gate.promise,
+    });
+    const { user } = renderThread();
+
+    await user.click(within(await itemBy('Ana Lima')).getByRole('button', { name: 'Editar' }));
+    const input = screen.getByRole('textbox', { name: 'Editar comentário' });
+    await user.clear(input);
+    await user.type(input, 'primeiro');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await screen.findByRole('button', { name: 'Salvando…' });
+    gate.release();
+
+    await screen.findByRole('alert');
+    expect(input).toHaveValue('primeiro');
+    await user.type(input, ' segundo');
+    expect(input).toHaveValue('primeiro segundo');
+  });
+
   it('shows loading, then an error that can be tried again', async () => {
     let failing = true;
     server.use(

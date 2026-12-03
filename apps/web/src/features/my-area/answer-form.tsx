@@ -245,102 +245,105 @@ export function AnswerForm({
   const answered = feedback !== null || submit.isSuccess;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      <Completed
-        value={draft.completed}
-        error={missing}
-        onChange={(completed) => {
-          setMissing(null);
-          change({ completed });
-        }}
-      />
-      {items.map((item) => (
-        <Marks
-          key={item.itemId}
-          item={item}
-          marks={draft.marks}
-          refused={refused}
-          inputId={inputId}
-          onChange={changeMark}
+    <form noValidate onSubmit={onSubmit}>
+      {/* Locked while sending: what is on screen is what was sent. */}
+      <fieldset disabled={submit.isPending} className="flex min-w-0 flex-col gap-4">
+        <Completed
+          value={draft.completed}
+          error={missing}
+          onChange={(completed) => {
+            setMissing(null);
+            change({ completed });
+          }}
         />
-      ))}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Esforço (1 a 10)">
+        {items.map((item) => (
+          <Marks
+            key={item.itemId}
+            item={item}
+            marks={draft.marks}
+            refused={refused}
+            inputId={inputId}
+            onChange={changeMark}
+          />
+        ))}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label="Esforço (1 a 10)">
+            {(id) => (
+              <Select
+                id={id}
+                value={draft.rpe}
+                onChange={(event) => change({ rpe: event.target.value })}
+              >
+                <option value="">Não informar</option>
+                {RPE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Humor">
+            {(id) => (
+              <Select
+                id={id}
+                value={draft.mood}
+                onChange={(event) => change({ mood: event.target.value as AnswerDraft['mood'] })}
+              >
+                <option value="">Não informar</option>
+                {MOODS.map((mood) => (
+                  <option key={mood} value={mood}>
+                    {moodLabels[mood]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Sentiu dor?">
+            {(id) => (
+              <Select
+                id={id}
+                value={draft.pain}
+                onChange={(event) => change({ pain: event.target.value as AnswerDraft['pain'] })}
+              >
+                <option value="">Não informar</option>
+                <option value="no">Não</option>
+                <option value="yes">Sim</option>
+              </Select>
+            )}
+          </Field>
+        </div>
+        {draft.pain === 'yes' && (
+          <Field label="Onde doeu?">
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={200}
+                autoComplete="off"
+                value={draft.painLocation}
+                onChange={(event) => change({ painLocation: event.target.value })}
+              />
+            )}
+          </Field>
+        )}
+        <Field label="Comentário">
           {(id) => (
-            <Select
+            <textarea
               id={id}
-              value={draft.rpe}
-              onChange={(event) => change({ rpe: event.target.value })}
-            >
-              <option value="">Não informar</option>
-              {RPE_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Humor">
-          {(id) => (
-            <Select
-              id={id}
-              value={draft.mood}
-              onChange={(event) => change({ mood: event.target.value as AnswerDraft['mood'] })}
-            >
-              <option value="">Não informar</option>
-              {MOODS.map((mood) => (
-                <option key={mood} value={mood}>
-                  {moodLabels[mood]}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label="Sentiu dor?">
-          {(id) => (
-            <Select
-              id={id}
-              value={draft.pain}
-              onChange={(event) => change({ pain: event.target.value as AnswerDraft['pain'] })}
-            >
-              <option value="">Não informar</option>
-              <option value="no">Não</option>
-              <option value="yes">Sim</option>
-            </Select>
-          )}
-        </Field>
-      </div>
-      {draft.pain === 'yes' && (
-        <Field label="Onde doeu?">
-          {(id) => (
-            <Input
-              id={id}
-              maxLength={200}
-              autoComplete="off"
-              value={draft.painLocation}
-              onChange={(event) => change({ painLocation: event.target.value })}
+              rows={3}
+              maxLength={MAX_COMMENT_LENGTH}
+              className={TEXTAREA_CLASS}
+              value={draft.comment}
+              onChange={(event) => change({ comment: event.target.value })}
             />
           )}
         </Field>
-      )}
-      <Field label="Comentário">
-        {(id) => (
-          <textarea
-            id={id}
-            rows={3}
-            maxLength={MAX_COMMENT_LENGTH}
-            className={TEXTAREA_CLASS}
-            value={draft.comment}
-            onChange={(event) => change({ comment: event.target.value })}
-          />
-        )}
-      </Field>
-      {problem !== null && <FormError>{problem}</FormError>}
-      {submit.isSuccess && !form.dirty && <StatusNote>Resposta enviada.</StatusNote>}
-      <Button type="submit" disabled={submit.isPending}>
-        {submit.isPending ? 'Enviando…' : answered ? 'Atualizar resposta' : 'Enviar resposta'}
-      </Button>
+        {problem !== null && <FormError>{problem}</FormError>}
+        {submit.isSuccess && !form.dirty && <StatusNote>Resposta enviada.</StatusNote>}
+        <Button type="submit">
+          {submit.isPending ? 'Enviando…' : answered ? 'Atualizar resposta' : 'Enviar resposta'}
+        </Button>
+      </fieldset>
     </form>
   );
 }

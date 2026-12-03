@@ -37,10 +37,13 @@ const isRefusal = (error: unknown) => REFUSALS.includes(readApiError(error)?.cod
 function CommentField({
   label,
   value,
+  sending,
   onChange,
 }: {
   label: string;
   value: string;
+  /** Locks the box: a success empties or closes it, so nothing may be typed meanwhile. */
+  sending: boolean;
   onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -57,6 +60,7 @@ function CommentField({
         aria-describedby={countId}
         className={TEXTAREA_CLASS}
         value={value}
+        disabled={sending}
         onChange={(event) => onChange(event.target.value)}
       />
       <p id={countId} className="self-end text-xs text-muted-foreground">
@@ -86,7 +90,7 @@ function EditForm({
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-2">
-      <CommentField label="Editar comentário" value={text} onChange={setText} />
+      <CommentField label="Editar comentário" value={text} sending={pending} onChange={setText} />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancelar
@@ -290,7 +294,12 @@ export function CommentThread({
       {problem !== null && deletingId === null && <FormError>{problem}</FormError>}
       {canPost ? (
         <form noValidate onSubmit={send} className="flex flex-col gap-2">
-          <CommentField label="Escreva um comentário" value={draft} onChange={setDraft} />
+          <CommentField
+            label="Escreva um comentário"
+            value={draft}
+            sending={post.isPending}
+            onChange={setDraft}
+          />
           <Button
             type="submit"
             variant="outline"

@@ -1,6 +1,6 @@
 import type { Feedback } from '@escolinha/api-client';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   ASSIGNMENT_ID,
@@ -412,6 +412,103 @@ describe('the answer form', () => {
         'Respondido',
       ),
     );
+  });
+});
+
+/** Each control of the answer form, with a later change someone could try to make to it. */
+const LATER_CHANGES: [string, (user: UserEvent) => Promise<void>, () => void][] = [
+  [
+    'Feito / Não feito',
+    (user) => user.click(screen.getByRole('radio', { name: 'Não feito' })),
+    () => expect(screen.getByRole('radio', { name: 'Feito' })).toBeChecked(),
+  ],
+  [
+    'the effort scale',
+    (user) => user.selectOptions(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '3'),
+    () => expect(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' })).toHaveValue('8'),
+  ],
+  [
+    'the mood',
+    (user) => user.selectOptions(screen.getByRole('combobox', { name: 'Humor' }), 'ok'),
+    () => expect(screen.getByRole('combobox', { name: 'Humor' })).toHaveValue('great'),
+  ],
+  [
+    'the pain answer',
+    (user) => user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'no'),
+    () => expect(screen.getByRole('combobox', { name: 'Sentiu dor?' })).toHaveValue('yes'),
+  ],
+  [
+    'where it hurt',
+    (user) => user.type(screen.getByRole('textbox', { name: 'Onde doeu?' }), ' direito'),
+    () => expect(screen.getByRole('textbox', { name: 'Onde doeu?' })).toHaveValue('joelho'),
+  ],
+  [
+    'a mark',
+    async (user) => user.type(field(await sprints(), 1), '9'),
+    () =>
+      expect(
+        within(screen.getByRole('group', { name: 'Tiros de 100 m' })).getByRole('textbox', {
+          name: 'Repetição 1',
+        }),
+      ).toHaveValue('14"2'),
+  ],
+  [
+    'the comment',
+    (user) => user.type(screen.getByRole('textbox', { name: 'Comentário' }), ' e depois'),
+    () => expect(screen.getByRole('textbox', { name: 'Comentário' })).toHaveValue('antes'),
+  ],
+];
+
+async function fillEverything(user: UserEvent) {
+  await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '8');
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Humor' }), 'great');
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'yes');
+  await user.type(screen.getByRole('textbox', { name: 'Onde doeu?' }), 'joelho');
+  await user.type(field(await sprints(), 1), '14"2');
+  await user.type(screen.getByRole('textbox', { name: 'Comentário' }), 'antes');
+}
+
+describe('while the answer is being sent', () => {
+  it.each(LATER_CHANGES)(
+    'never reports as sent a later change to %s',
+    async (_control, change, stillAsSent) => {
+      const gate = deferred();
+      const { user } = openTraining();
+      const bodies = mockPut({ hold: gate.promise });
+
+      await fillEverything(user);
+      await user.click(await send());
+      await screen.findByRole('button', { name: 'Enviando…' });
+      await change(user);
+      gate.release();
+
+      expect(await screen.findByText('Resposta enviada.')).toBeVisible();
+      stillAsSent();
+      expect(bodies).toHaveLength(1);
+      // Sent: the form takes changes again.
+      await change(user);
+      expect(screen.queryByText('Resposta enviada.')).not.toBeInTheDocument();
+    },
+  );
+
+  it('keeps what was typed, editable again, when the send fails', async () => {
+    const gate = deferred();
+    const { user } = openTraining();
+    mockPut({ hold: gate.promise, status: 500, code: 'internal_error' });
+
+    await fillEverything(user);
+    await user.click(await send());
+    await screen.findByRole('button', { name: 'Enviando…' });
+    gate.release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível enviar a resposta. Tente novamente.',
+    );
+    const comment = screen.getByRole('textbox', { name: 'Comentário' });
+    expect(comment).toHaveValue('antes');
+    await user.type(comment, ' e depois');
+    expect(comment).toHaveValue('antes e depois');
   });
 });
 
