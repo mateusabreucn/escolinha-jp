@@ -31,6 +31,20 @@ const sensitive = {
   ],
 };
 
+const LONG_LINK = `https://exemplo.example/${'a'.repeat(120)}`;
+const longComment = `Primeira linha do comentário.\n${LONG_LINK}\nÚltima linha.`;
+
+const commentEdit = {
+  id: 13,
+  createdAt: '2026-05-11T12:00:00.000Z',
+  action: 'feedback_comment.update',
+  entity: 'feedback_comment',
+  entityId: '44444444-4444-4444-8444-444444444444',
+  actor: { userId: 'user-admin', fullName: 'Ana Administradora' },
+  ip: null,
+  changes: [{ field: 'body', kind: 'changed', before: 'Curto.', after: longComment }],
+};
+
 const users = {
   users: [
     {
@@ -98,6 +112,28 @@ describe('/auditoria', () => {
     expect(within(item).getByText('Maria Silva')).toBeVisible();
     expect(within(item).getByText('Sistema')).toBeVisible();
     expect(within(item).getAllByText('Antes')).toHaveLength(1);
+  });
+
+  it('labels a comment edit in pt-BR: the action, the entity and the body field as "Texto"', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [commentEdit], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    const item = await screen.findByRole('listitem', { name: /Comentário de treino editado/ });
+    expect(within(item).getByText('Comentário de treino')).toBeVisible();
+    expect(within(item).getByText('Texto')).toBeVisible();
+    expect(within(item).queryByText('body')).not.toBeInTheDocument();
+  });
+
+  it('keeps the line breaks of a long comment and lets its long link wrap inside the entry', async () => {
+    mockSession(adminUser);
+    mockAudit([{ entries: [commentEdit], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    const item = await screen.findByRole('listitem', { name: /Comentário de treino editado/ });
+    const value = within(item).getByText(/Primeira linha do comentário\./);
+    expect(value.textContent).toBe(longComment);
+    expect(value).toHaveClass('whitespace-pre-wrap');
+    expect(value).toHaveClass('[overflow-wrap:anywhere]');
+    expect(within(item).getByText(LONG_LINK.slice(0, 60), { exact: false })).toBeVisible();
   });
 
   it('sends the chosen filters to the API and refetches', async () => {

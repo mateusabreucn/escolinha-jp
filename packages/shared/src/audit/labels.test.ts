@@ -149,4 +149,21 @@ describe('audit labels', () => {
     expect(auditEntityLabel('person')).toBe('Pessoa');
     expect(auditEntityLabel('unknown_entity')).toBe('unknown_entity');
   });
+
+  /** The audit entities M5 writes (the `entity` values under apps/api/src/modules/{groups,trainings}), copied here so a new one cannot be forgotten. */
+  const M5_ENTITIES = ['group', 'training', 'assignment', 'feedback_comment'];
+
+  it.each(M5_ENTITIES)('has a pt-BR label for the M5 entity %s', (entity) => {
+    expect(AUDIT_ENTITIES).toContain(entity);
+    const label = auditEntityLabel(entity);
+    expect(label).not.toBe(entity);
+    expect(label).not.toMatch(/[._]/);
+  });
+
+  it('labels the M5 entities with the glossary terms', () => {
+    expect(auditEntityLabel('group')).toBe('Grupo');
+    expect(auditEntityLabel('training')).toBe('Treino');
+    expect(auditEntityLabel('assignment')).toBe('Atribuição de treino');
+    expect(auditEntityLabel('feedback_comment')).toBe('Comentário de treino');
+  });
 });
