@@ -1063,6 +1063,20 @@ describe('POST /assignments/:id/customize', () => {
       expect((await restore()).statusCode).toBe(204);
     });
 
+    it('restores while only another athlete still has a personalized copy that day', async () => {
+      const { coach, groupId, assignmentId, copy, restore } = await customized();
+      const teammate = await athleteCaller();
+      await addMember(groupId, teammate.athleteId);
+      const other = await call('POST', `/api/assignments/${assignmentId}/customize`, coach, {
+        athleteId: teammate.athleteId,
+      });
+      expect(other.statusCode).toBe(201);
+      const deleted = await call('DELETE', `/api/assignments/${copy.assignmentId}`, coach);
+      expect(deleted.statusCode).toBe(204);
+
+      expect((await restore()).statusCode).toBe(204);
+    });
+
     it('restores when the personalized training was moved to another day', async () => {
       const { coach, copy, restore } = await customized();
       const moved = await call('PATCH', `/api/assignments/${copy.assignmentId}`, coach, {
