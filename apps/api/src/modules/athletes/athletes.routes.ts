@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
-import { localDay } from '../enrollments/enrollments.service.js';
+import { localDay } from '../../lib/rio-verde-date.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import {
   addModalityBodySchema,

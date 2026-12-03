@@ -2,7 +2,7 @@ import { isIP } from 'node:net';
 import { can, derivedRolesOf, type Actor, type DerivedRole } from '@escolinha/shared';
 import type { Db } from '../../db/client.js';
 import { notFound, rateLimited, unauthorized } from '../../http/errors.js';
-import { localDay } from '../enrollments/enrollments.service.js';
+import { localDay } from '../../lib/rio-verde-date.js';
 import {
   findAthleteNames,
   findCoachedAthleteIds,

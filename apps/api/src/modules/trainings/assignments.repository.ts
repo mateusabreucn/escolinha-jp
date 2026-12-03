@@ -14,7 +14,7 @@ import {
   trainingViews,
 } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
-import { localDay } from '../enrollments/enrollments.service.js';
+import { localDay } from '../../lib/rio-verde-date.js';
 
 export type AssignmentRow = typeof trainingAssignments.$inferSelect;
 export type AthleteStatus = (typeof athletes.$inferSelect)['status'];
