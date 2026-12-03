@@ -29,6 +29,8 @@ const FIELD_LABELS: Record<string, string> = {
   email: 'E-mail de login',
   role: 'Papel',
   status: 'Situação',
+  // M5 comment edit (DEV-172): the text of a training comment.
+  body: 'Texto',
 };
 
 interface Filters {
@@ -149,8 +151,11 @@ function Value({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
     return <span className="italic text-muted-foreground">vazio</span>;
   }
+  // Long words and links break at any character, and line breaks of a comment are kept.
   return (
-    <span className="break-words">{typeof value === 'string' ? value : JSON.stringify(value)}</span>
+    <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+      {typeof value === 'string' ? value : JSON.stringify(value)}
+    </span>
   );
 }
 
@@ -164,11 +169,11 @@ function ChangeRow({ change }: { change: AuditEntry['changes'][number] }) {
       ) : (
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt className="text-muted-foreground">Antes</dt>
-          <dd>
+          <dd className="min-w-0">
             <Value value={change.before} />
           </dd>
           <dt className="text-muted-foreground">Depois</dt>
-          <dd>
+          <dd className="min-w-0">
             <Value value={change.after} />
           </dd>
         </dl>
