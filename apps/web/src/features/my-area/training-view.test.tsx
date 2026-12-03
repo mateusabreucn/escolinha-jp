@@ -1,5 +1,5 @@
 import type { Feedback } from '@escolinha/api-client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -27,7 +27,7 @@ import { server } from '@/test/msw-server';
 import { mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { http, HttpResponse } from 'msw';
-import { MARIA_ID, derivedUser, maria, mockAthletes } from './test-fixtures';
+import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
 
 useFixedWeek();
 
@@ -113,7 +113,8 @@ describe('the opened training', () => {
     expect(
       await screen.findByRole('link', { name: 'Abrir treino.pdf (abre em uma nova aba)' }),
     ).toBeVisible();
-    expect(screen.queryByRole('button', { name: /PDF/ })).not.toBeInTheDocument();
+    // The upload control is a labelled file input, not a button.
+    expect(screen.queryByLabelText(/^(Enviar|Trocar) PDF/)).not.toBeInTheDocument();
   });
 });
 
@@ -190,6 +191,41 @@ describe('the answer form', () => {
         results: [],
       },
     ]);
+  });
+
+  it('lets a linked guardian answer for that athlete', async () => {
+    mockAthletes([pedro]);
+    mockSession(derivedUser([pedro]));
+    mockAthleteWeek((id, week) => athleteWeek(id, [athleteWeekItem()], week));
+    const bodies: { athleteId: string; body: unknown }[] = [];
+    server.use(
+      http.put('*/api/assignments/:id/feedback/:athleteId', async ({ request, params }) => {
+        bodies.push({ athleteId: String(params.athleteId), body: await request.json() });
+        return HttpResponse.json(feedback());
+      }),
+    );
+    renderRoutes(`/minha-area/${PEDRO_ID}?aba=treinos&treino=${ASSIGNMENT_ID}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.click(await send());
+
+    expect(await screen.findByText('Resposta enviada.')).toBeVisible();
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]?.athleteId).toBe(PEDRO_ID);
+    expect(bodies[0]?.body).toMatchObject({ completed: true });
+  });
+
+  it('sends pain left unanswered as null, not as "no"', async () => {
+    const { user } = openTraining();
+    const bodies = mockPut();
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    expect(screen.getByRole('combobox', { name: 'Sentiu dor?' })).toHaveValue('');
+    await user.click(await send());
+
+    await screen.findByText('Resposta enviada.');
+    expect(bodies).toEqual([expect.objectContaining({ hasPain: null, painLocation: null })]);
   });
 
   it('asks whether the training was done before sending', async () => {
@@ -412,6 +448,48 @@ describe('the answer form', () => {
         'Respondido',
       ),
     );
+  });
+});
+
+/** The same training, answered again later (another device, or another person of the family). */
+const answeredAt = (updatedAt: string, comment: string, title: string) =>
+  athleteWeekItem({
+    training: recordingTraining({ title }),
+    feedback: feedback({ comment, updatedAt }),
+  });
+
+describe('a newer answer arriving from a refetch', () => {
+  const FIRST = answeredAt('2026-12-02T20:00:00.000Z', 'primeira', 'Velocidade e saída');
+  const NEWER = answeredAt('2026-12-02T21:00:00.000Z', 'mais nova', 'Velocidade e saída (revisto)');
+
+  async function openAnswered() {
+    const rendered = openTraining(FIRST);
+    const comment = await screen.findByRole('textbox', { name: 'Comentário' });
+    expect(comment).toHaveValue('primeira');
+    /** The new title on screen shows that the refetched week was rendered. */
+    const refetchNewer = async () => {
+      rendered.box.item = NEWER;
+      await act(() => rendered.queryClient.refetchQueries());
+      await screen.findByRole('heading', { level: 2, name: 'Velocidade e saída (revisto)' });
+    };
+    return { ...rendered, comment, refetchNewer };
+  }
+
+  it('fills an untouched form', async () => {
+    const { comment, refetchNewer } = await openAnswered();
+
+    await refetchNewer();
+
+    await waitFor(() => expect(comment).toHaveValue('mais nova'));
+  });
+
+  it('does not overwrite a form being typed', async () => {
+    const { comment, refetchNewer, user } = await openAnswered();
+    await user.type(comment, ' e minha');
+
+    await refetchNewer();
+
+    expect(comment).toHaveValue('primeira e minha');
   });
 });
 
