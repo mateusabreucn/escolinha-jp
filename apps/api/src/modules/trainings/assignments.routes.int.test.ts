@@ -1077,6 +1077,33 @@ describe('POST /assignments/:id/customize', () => {
       expect((await restore()).statusCode).toBe(204);
     });
 
+    it('restores once the copy is deleted, even with another individual training that day', async () => {
+      const { coach, member, copy, restore } = await customized();
+      const deleted = await call('DELETE', `/api/assignments/${copy.assignmentId}`, coach);
+      expect(deleted.statusCode).toBe(204);
+      // Group in the morning, individual in the afternoon: unrelated to the personalized copy.
+      await insertAssignment(await createTraining(coach), { athleteId: member.athleteId });
+
+      expect((await restore()).statusCode).toBe(204);
+    });
+
+    it('restores a manual exclusion even with a copy of the training scheduled that day', async () => {
+      const { coach, member, trainingId, assignmentId } = await scenario();
+      const exclusions = `/api/assignments/${assignmentId}/exclusions`;
+      const excluded = await call('POST', exclusions, coach, {
+        athleteId: member.athleteId,
+        reason: 'Viagem',
+      });
+      expect(excluded.statusCode).toBe(204);
+      const duplicated = await call('POST', `/api/trainings/${trainingId}/duplicate`, coach);
+      expect(duplicated.statusCode).toBe(201);
+      await insertAssignment(duplicated.json<{ id: string }>().id, { athleteId: member.athleteId });
+
+      const response = await call('DELETE', `${exclusions}/${member.athleteId}`, coach);
+
+      expect(response.statusCode).toBe(204);
+    });
+
     it('restores when the personalized training was moved to another day', async () => {
       const { coach, copy, restore } = await customized();
       const moved = await call('PATCH', `/api/assignments/${copy.assignmentId}`, coach, {
