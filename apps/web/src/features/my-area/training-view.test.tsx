@@ -124,7 +124,7 @@ describe('the answer form', () => {
 
     const group = await sprints();
     expect(within(group).getAllByRole('textbox')).toHaveLength(3);
-    expect(field(group, 3)).toHaveAccessibleDescription(/12"5 ou 1:05\.3/);
+    expect(field(group, 3)).toHaveAccessibleDescription(/12"5 ou 1:05,3\./);
     const jumps = await jump();
     expect(within(jumps).getAllByRole('textbox')).toHaveLength(1);
     expect(field(jumps, 1)).toHaveAccessibleDescription(/5,20/);
@@ -241,7 +241,7 @@ describe('the answer form', () => {
   it('puts the invalid_mark message on the repetition the API names', async () => {
     const { user } = openTraining();
     const message =
-      'Marca inválida em "Tiros de 100 m", repetição 2. Escreva, por exemplo, 12"5 ou 1:05.3.';
+      'Marca inválida em "Tiros de 100 m", repetição 2. Escreva, por exemplo, 12"5 ou 1:05,3.';
     mockPut({ code: 'invalid_mark', message });
 
     await user.click(await screen.findByRole('radio', { name: 'Feito' }));
@@ -289,7 +289,7 @@ describe('the answer form', () => {
     const { user } = openTraining({ training: twice });
     mockPut({
       code: 'invalid_mark',
-      message: 'Marca inválida em "Tiros", repetição 1. Escreva, por exemplo, 12"5 ou 1:05.3.',
+      message: 'Marca inválida em "Tiros", repetição 1. Escreva, por exemplo, 12"5 ou 1:05,3.',
     });
 
     await user.click(await screen.findByRole('radio', { name: 'Feito' }));
@@ -600,5 +600,21 @@ describe('the seen marker', () => {
     openTraining({ seen: false });
 
     expect(await screen.findByRole('radio', { name: 'Feito' })).toBeVisible();
+  });
+});
+
+describe('the wording of one training (DEV-182)', () => {
+  it('calls the target "Grupo"', async () => {
+    openTraining();
+
+    const term = await screen.findByText('Grupo', { selector: 'dt' });
+
+    expect(term.nextElementSibling).toHaveTextContent('Sub-14 manhã');
+  });
+
+  it('asks "O treino foi feito?"', async () => {
+    openTraining();
+
+    expect(await screen.findByRole('group', { name: 'O treino foi feito?' })).toBeVisible();
   });
 });

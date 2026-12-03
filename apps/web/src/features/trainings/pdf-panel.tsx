@@ -22,11 +22,14 @@ export function PdfPanel({
   trainingId,
   pdf,
   canUpload,
+  modeUnsaved = false,
 }: {
   /** `null` while the training is not saved yet: the file needs a training to belong to. */
   trainingId: string | null;
   pdf: Training['pdf'];
   canUpload: boolean;
+  /** The form is in PDF mode but the saved training is not: an upload would not save the mode. */
+  modeUnsaved?: boolean;
 }) {
   const inputId = useId();
   const hintId = useId();
@@ -87,7 +90,10 @@ export function PdfPanel({
       {trainingId === null && canUpload && (
         <p className="text-sm text-muted-foreground">Salve o treino para enviar o PDF.</p>
       )}
-      {trainingId !== null && canUpload && (
+      {trainingId !== null && canUpload && modeUnsaved && (
+        <p className="text-sm font-medium">Salve o treino antes de enviar o PDF.</p>
+      )}
+      {trainingId !== null && canUpload && !modeUnsaved && (
         <>
           <p id={hintId} className="text-sm text-muted-foreground">
             {PDF_HINT}

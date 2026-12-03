@@ -80,7 +80,7 @@ export function TrainingPage() {
     body = <p>{NO_ACCESS}</p>;
   } else if (query.isError) {
     body =
-      readApiError(query.error)?.code === 'not_found' ? (
+      readApiError(query.error)?.code === 'training_not_found' ? (
         <div className="flex flex-col items-start gap-3">
           <p>Treino não encontrado.</p>
           <BackLink />

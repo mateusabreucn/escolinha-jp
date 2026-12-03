@@ -124,7 +124,7 @@ export const assisted = group({
 });
 export const retired = group({
   id: 'g-retired',
-  name: 'Turma antiga',
+  name: 'Grupo antigo',
   active: false,
   color: null,
   coaches: [caioLead],

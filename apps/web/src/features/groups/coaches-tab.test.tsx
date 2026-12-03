@@ -25,14 +25,23 @@ async function openCoachesTab(user = userEvent.setup()) {
 }
 
 describe('coaches tab', () => {
-  it('lists the lead and the assistants with their role', async () => {
+  it('lists the coaches without calling anyone lead or assistant', async () => {
     openGroup(managementUser, sub14);
     const { list } = await openCoachesTab();
-    expect(within(list).getByRole('listitem', { name: 'Caio Treinador' })).toHaveTextContent(
-      'Treinador(a) responsável',
-    );
+    expect(within(list).getByRole('listitem', { name: 'Caio Treinador' })).toBeVisible();
+    expect(within(list).getByRole('listitem', { name: 'Bia Auxiliar' })).toBeVisible();
+    expect(list).not.toHaveTextContent(/responsável|Treinador\(a\) auxiliar/);
     expect(within(list).getByRole('listitem', { name: 'Bia Auxiliar' })).toHaveTextContent(
-      'Auxiliar',
+      /^Bia AuxiliarRemover$/,
+    );
+    expect(within(list).queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('shows only the names to a coach who is not on the group', async () => {
+    openGroup(outsiderCoachUser, sub14);
+    const { list } = await openCoachesTab();
+    expect(within(list).getByRole('listitem', { name: 'Caio Treinador' })).toHaveTextContent(
+      /^Caio Treinador$/,
     );
   });
 
@@ -62,16 +71,12 @@ describe('coaches tab', () => {
 });
 
 describe('editing the coaches', () => {
-  it('adds a coach, changes a role and saves { coachId, role } for each', async () => {
+  it('adds a coach and saves { coachId } for each, with no role', async () => {
     openGroup(managementUser, sub14);
     const writes = mockGroupWrite('put', '/g-sub14/coaches', { status: 200, body: sub14 });
     const { user, list } = await openCoachesTab();
 
     expect(screen.getByRole('button', { name: 'Salvar treinadores' })).toBeDisabled();
-    await user.selectOptions(
-      within(list).getByLabelText('Função de Bia Auxiliar'),
-      'Treinador(a) responsável',
-    );
     const picker = await screen.findByLabelText('Adicionar treinador(a)');
     // Only coaches not yet on the group are offered.
     expect(
@@ -79,18 +84,12 @@ describe('editing the coaches', () => {
     ).not.toBeInTheDocument();
     await user.selectOptions(picker, 'Eva Velocista');
     await user.click(screen.getByRole('button', { name: 'Incluir' }));
-    expect(within(list).getByRole('listitem', { name: 'Eva Velocista' })).toHaveTextContent(
-      'Auxiliar',
-    );
+    expect(within(list).getByRole('listitem', { name: 'Eva Velocista' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
     await screen.findByText('Treinadores salvos.');
     expect(writes[0]?.body).toEqual({
-      coaches: [
-        { coachId: 'coach-caio', role: 'lead' },
-        { coachId: 'coach-bia', role: 'lead' },
-        { coachId: 'coach-eva', role: 'assistant' },
-      ],
+      coaches: [{ coachId: 'coach-caio' }, { coachId: 'coach-bia' }, { coachId: 'coach-eva' }],
     });
   });
 
@@ -101,38 +100,18 @@ describe('editing the coaches', () => {
     await user.click(screen.getByRole('button', { name: 'Remover Bia Auxiliar' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
     await screen.findByText('Treinadores salvos.');
-    expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-caio', role: 'lead' }] });
+    expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-caio' }] });
   });
 
-  it('refuses to save without a lead and sends nothing', async () => {
+  it('saves a list with no former lead: there is no lead rule', async () => {
     openGroup(managementUser, sub14);
     const writes = mockGroupWrite('put', '/g-sub14/coaches', { status: 200, body: sub14 });
     const { user } = await openCoachesTab();
     await user.click(screen.getByRole('button', { name: 'Remover Caio Treinador' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-    expect(
-      await screen.findByText('Escolha ao menos um(a) treinador(a) responsável ativo(a).'),
-    ).toBeVisible();
-    expect(writes).toHaveLength(0);
-  });
 
-  it('does not count a coach who lost the role as the lead', async () => {
-    openGroup(
-      managementUser,
-      group({
-        id: 'g-ghost',
-        name: 'Grupo fantasma',
-        coaches: [{ ...exCoach, role: 'lead' }, bia],
-      }),
-    );
-    const writes = mockGroupWrite('put', '/g-ghost/coaches', { status: 200, body: sub14 });
-    const { user } = await openCoachesTab();
-    await user.click(screen.getByRole('button', { name: 'Remover Bia Auxiliar' }));
-    await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-    expect(
-      await screen.findByText('Escolha ao menos um(a) treinador(a) responsável ativo(a).'),
-    ).toBeVisible();
-    expect(writes).toHaveLength(0);
+    expect(await screen.findByText('Treinadores salvos.')).toBeVisible();
+    expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-bia' }] });
   });
 
   it('keeps an ex-coach in the saved list unless it is removed', async () => {
@@ -159,16 +138,13 @@ describe('editing the coaches', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
     await screen.findByText('Treinadores salvos.');
     expect(writes[0]).toEqual({
-      coaches: [
-        { coachId: 'coach-caio', role: 'lead' },
-        { coachId: 'coach-davi', role: 'assistant' },
-      ],
+      coaches: [{ coachId: 'coach-caio' }, { coachId: 'coach-davi' }],
     });
 
     await user.click(await screen.findByRole('button', { name: 'Remover Davi Ex-treinador' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
     await waitFor(() => expect(writes).toHaveLength(2));
-    expect(writes[1]).toEqual({ coaches: [{ coachId: 'coach-caio', role: 'lead' }] });
+    expect(writes[1]).toEqual({ coaches: [{ coachId: 'coach-caio' }] });
   });
 
   it('puts the list back with "Descartar"', async () => {

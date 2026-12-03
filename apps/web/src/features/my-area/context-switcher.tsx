@@ -1,5 +1,9 @@
+import { getApiAthletesByIdWeekOptions, type ActingFor } from '@escolinha/api-client';
+import { currentIsoWeek } from '@escolinha/shared';
+import { useQueries } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useMatch, useNavigate, useSearchParams } from 'react-router';
+import { NewsBadge, newsLabel } from '@/components/news-badge';
 import { Select } from '@/components/ui/select';
 import {
   contextLabel,
@@ -7,6 +11,24 @@ import {
   rememberAthleteId,
   useActingContext,
 } from './use-acting-context';
+import { newsCount } from './use-athlete-week';
+
+/**
+ * This week's news of every area the user can open, in the order given: one week per athlete, the
+ * same query as the "Treinos" tab. Zero while loading or when it cannot be read.
+ */
+function useNewsPerArea(entries: readonly ActingFor[]): number[] {
+  const week = currentIsoWeek(new Date());
+  const weeks = useQueries({
+    queries: entries.map(({ athleteId }) => ({
+      ...getApiAthletesByIdWeekOptions({ path: { id: athleteId }, query: { week } }),
+      retry: false,
+      // The panel is left open on a phone: coming back to it asks again.
+      refetchOnWindowFocus: true,
+    })),
+  });
+  return weeks.map((query) => newsCount(query.data));
+}
 
 /**
  * Picks whose area the panel shows. Hidden when the user acts for nobody. Choosing only changes
@@ -18,9 +40,15 @@ export function ContextSwitcher() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const id = useId();
+  const news = useNewsPerArea(entries);
   if (entries.length === 0) return null;
 
   const current = entries.find((entry) => entry.athleteId === match?.params.athleteId);
+  // The closed list shows only the current area: the badge says there is more in the others.
+  const elsewhere = entries.reduce(
+    (sum, entry, index) => (entry === current ? sum : sum + (news[index] ?? 0)),
+    0,
+  );
 
   /** The same tab and week for the other athlete; an opened training belongs to this one. */
   function keptSearch() {
@@ -40,7 +68,7 @@ export function ContextSwitcher() {
       </label>
       <Select
         id={id}
-        className="max-w-xs flex-1"
+        className="min-w-0 max-w-xs flex-1"
         value={current?.athleteId ?? ''}
         onChange={(event) => {
           rememberAthleteId(event.target.value);
@@ -52,12 +80,20 @@ export function ContextSwitcher() {
             Escolher…
           </option>
         )}
-        {entries.map((entry) => (
-          <option key={entry.athleteId} value={entry.athleteId}>
-            {contextLabel(entry)}
-          </option>
-        ))}
+        {entries.map((entry, index) => {
+          const count = news[index] ?? 0;
+          return (
+            <option key={entry.athleteId} value={entry.athleteId}>
+              {count > 0 ? `${contextLabel(entry)} (${newsLabel(count)})` : contextLabel(entry)}
+            </option>
+          );
+        })}
       </Select>
+      <NewsBadge
+        count={elsewhere}
+        label={`${newsLabel(elsewhere)} em outras áreas`}
+        className="shrink-0"
+      />
     </div>
   );
 }

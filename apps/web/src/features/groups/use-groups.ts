@@ -7,7 +7,13 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-/** Refetches every cached groups query: lists, one group, its roster and its suggestions. */
+/**
+ * A group's roster and coaches decide who is reached by its trainings and which athletes a coach
+ * sees, so the weeks, the scheduled trainings and "Atletas" change with it.
+ */
+const SHOWS_GROUPS = ['getApiGroups', 'getApiAssignments', 'getApiTrainings', 'getApiAthletes'];
+
+/** Refetches every cached query that depends on a group, after any change to one. */
 export function useInvalidateGroups() {
   const queryClient = useQueryClient();
   return () =>
@@ -16,7 +22,7 @@ export function useInvalidateGroups() {
         const first: unknown = queryKey[0];
         const id =
           typeof first === 'object' && first !== null && '_id' in first ? first._id : undefined;
-        return typeof id === 'string' && id.startsWith('getApiGroups');
+        return typeof id === 'string' && SHOWS_GROUPS.some((prefix) => id.startsWith(prefix));
       },
     });
 }

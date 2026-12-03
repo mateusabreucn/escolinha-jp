@@ -171,7 +171,7 @@ describe('Minha semana', () => {
     renderRoutes('/semana');
 
     await screen.findByRole('region', { name: 'quarta-feira, 02/12' });
-    expect(screen.queryByRole('combobox', { name: 'Turma' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Grupo' })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -184,8 +184,8 @@ describe('Minha semana', () => {
     const { router } = renderRoutes('/semana');
     const user = userEvent.setup();
 
-    const filter = await screen.findByRole('combobox', { name: 'Turma' });
-    await within(filter).findByRole('option', { name: 'Turma antiga (desativada)' });
+    const filter = await screen.findByRole('combobox', { name: 'Grupo' });
+    await within(filter).findByRole('option', { name: 'Grupo antigo (desativado)' });
     await user.selectOptions(filter, sub14.id);
 
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('groupId')).toBe(sub14.id));
@@ -194,5 +194,19 @@ describe('Minha semana', () => {
 
     await user.selectOptions(filter, '');
     await waitFor(() => expect(router.state.location.search).not.toContain('groupId'));
+  });
+});
+
+describe('"Grupo" in the week filter (DEV-182)', () => {
+  it('offers "Todos os grupos" and marks a deactivated one', async () => {
+    mockSession(managementOnlyUser);
+    mockGroupList([sub14, retired]);
+    mockWeek(() => FILLED);
+    renderRoutes('/semana');
+
+    const filter = await screen.findByRole('combobox', { name: 'Grupo' });
+
+    expect(await within(filter).findByRole('option', { name: 'Todos os grupos' })).toBeVisible();
+    expect(within(filter).getByRole('option', { name: 'Grupo antigo (desativado)' })).toBeVisible();
   });
 });

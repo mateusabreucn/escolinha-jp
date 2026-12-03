@@ -13,10 +13,14 @@ export const SCHEDULED_ERROR = 'Não foi possível carregar o treino agendado.';
 export const SCHEDULED_NOT_FOUND = 'Treino agendado não encontrado.';
 export const WEEK_ERROR = 'Não foi possível carregar a semana.';
 
+/** Why "Editar" and "Excluir treino agendado" are gone once anyone answered (M5-D8, D19). */
+export const ANSWERED_LOCK =
+  'Este treino agendado já tem respostas, por isso não pode ser editado nem excluído.';
+
 export const ACTION_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
 export const FORBIDDEN_ACTION = 'Você não tem permissão para fazer isto.';
 
-export const GROUP_REQUIRED = 'Escolha uma turma.';
+export const GROUP_REQUIRED = 'Escolha um grupo.';
 export const ATHLETE_REQUIRED = 'Escolha um atleta.';
 export const DATE_REQUIRED = 'Informe a data.';
 export const END_BEFORE_START = 'O horário de término precisa ser depois do início.';
@@ -29,6 +33,7 @@ const API_MESSAGE_CODES = [
   'athlete_not_found',
   'athlete_not_reached',
   'coach_role_required',
+  'customized_training_exists',
   'exclusion_not_found',
   'group_inactive',
   'group_not_found',

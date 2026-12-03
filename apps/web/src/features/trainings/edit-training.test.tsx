@@ -223,7 +223,7 @@ describe('Editing a training as its owner', () => {
   it('shows "não encontrado" with a way back for a training that does not exist', async () => {
     server.use(
       http.get('*/api/trainings/:id', () =>
-        HttpResponse.json(errorBody('not_found', 'x'), { status: 404 }),
+        HttpResponse.json(errorBody('training_not_found', 'x'), { status: 404 }),
       ),
     );
     renderRoutes(PATH);
@@ -233,6 +233,7 @@ describe('Editing a training as its owner', () => {
       'href',
       '/treinos',
     );
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
   });
 
   it('shows an error with a retry when the training cannot be loaded', async () => {

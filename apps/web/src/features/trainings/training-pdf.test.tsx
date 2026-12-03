@@ -216,3 +216,46 @@ describe('PDF mode of the editor', () => {
     expect(screen.queryByLabelText(/^(Enviar|Trocar) PDF/)).not.toBeInTheDocument();
   });
 });
+
+describe('PDF upload while the mode is not saved (DEV-182)', () => {
+  const ASK = 'Salve o treino antes de enviar o PDF.';
+  const upload = () => screen.queryByLabelText(/^(Enviar|Trocar) PDF/);
+
+  it('asks to save the training first', async () => {
+    const user = setup();
+    mockTraining(training());
+    renderRoutes(PATH);
+
+    await user.click(await screen.findByRole('radio', { name: 'PDF' }));
+
+    expect(screen.getByText(ASK)).toBeVisible();
+    expect(upload()).not.toBeInTheDocument();
+  });
+
+  it('offers the upload once the PDF mode is saved', async () => {
+    const user = setup();
+    const box = mockTraining(training());
+    server.use(
+      http.patch('*/api/trainings/:id', () => HttpResponse.json(box.training)),
+      http.put('*/api/trainings/:id/content', () => {
+        box.training = pdfTraining();
+        return HttpResponse.json(box.training);
+      }),
+    );
+    renderRoutes(PATH);
+    await user.click(await screen.findByRole('radio', { name: 'PDF' }));
+
+    await user.click(screen.getByRole('button', { name: 'Salvar treino' }));
+
+    expect(await screen.findByLabelText('Enviar PDF')).toBeInTheDocument();
+    expect(screen.queryByText(ASK)).not.toBeInTheDocument();
+  });
+
+  it('offers the upload at once when the saved mode is already PDF', async () => {
+    mockTraining(pdfTraining());
+    renderRoutes(PATH);
+
+    expect(await uploadInput()).toBeInTheDocument();
+    expect(screen.queryByText(ASK)).not.toBeInTheDocument();
+  });
+});

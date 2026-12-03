@@ -63,7 +63,7 @@ describe('/grupos list', () => {
     mockSession(managementUser);
     const calls = mockGroupList([retired]);
     renderRoutes('/grupos');
-    await screen.findByRole('listitem', { name: 'Turma antiga' });
+    await screen.findByRole('listitem', { name: 'Grupo antigo' });
     expect(calls[0]?.url.searchParams.get('active')).toBe('true');
     expect(screen.getByText('Desativado')).toBeVisible();
 
