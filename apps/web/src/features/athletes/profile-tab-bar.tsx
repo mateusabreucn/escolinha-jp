@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface ProfileTab {
   id: string;
   label: string;
+  /** Shown after the label, such as a count of what is new. */
+  badge?: ReactNode;
 }
 
 /**
@@ -51,6 +53,7 @@ export function ProfileTabBar({
             onClick={() => onSelect(tab.id)}
           >
             {tab.label}
+            {tab.badge}
           </button>
         );
       })}

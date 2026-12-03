@@ -1,0 +1,429 @@
+import type { Feedback } from '@escolinha/api-client';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  ASSIGNMENT_ID,
+  deferred,
+  mockWrite,
+  useFixedWeek,
+} from '@/features/trainings/assignment-fixtures';
+import {
+  JUMP_ITEM,
+  SPRINT_ITEM,
+  athleteWeek,
+  athleteWeekItem,
+  comment,
+  feedback,
+  mockAthleteWeek,
+  mockSeen,
+  mockThread,
+  recordingTraining,
+  thread,
+  type WeekItem,
+} from '@/features/trainings/feedback-fixtures';
+import { block, item } from '@/features/trainings/test-fixtures';
+import { server } from '@/test/msw-server';
+import { mockSession } from '@/test/api-mocks';
+import { renderRoutes } from '@/test/render-routes';
+import { http, HttpResponse } from 'msw';
+import { MARIA_ID, derivedUser, maria, mockAthletes } from './test-fixtures';
+
+useFixedWeek();
+
+beforeEach(() => {
+  localStorage.clear();
+  mockAthletes([maria]);
+  mockSeen();
+  mockThread();
+});
+
+const PATH = `/minha-area/${MARIA_ID}?aba=treinos&treino=${ASSIGNMENT_ID}`;
+const PUT_PATH = `/assignments/${ASSIGNMENT_ID}/feedback/${MARIA_ID}`;
+
+/** The week holds one training; the returned box is what the next read answers. */
+function openTraining(initial: Partial<WeekItem> = {}) {
+  mockSession(derivedUser([maria]));
+  const box = { item: athleteWeekItem(initial) };
+  const weekCalls = mockAthleteWeek((id, week) => athleteWeek(id, [box.item], week));
+  const rendered = renderRoutes(PATH);
+  return { ...rendered, box, weekCalls, user: userEvent.setup() };
+}
+
+/** `PUT …/feedback/:athleteId`, recording the body. */
+function mockPut(
+  response: {
+    status?: number;
+    code?: string;
+    message?: string;
+    onSuccess?: () => void;
+    hold?: Promise<void>;
+  } = {},
+) {
+  const bodies: unknown[] = [];
+  server.use(
+    http.put(`*/api${PUT_PATH}`, async ({ request }) => {
+      bodies.push(await request.json());
+      await response.hold;
+      if (response.code) {
+        return HttpResponse.json(
+          { error: { code: response.code, message: response.message ?? '' } },
+          { status: response.status ?? 400 },
+        );
+      }
+      response.onSuccess?.();
+      return HttpResponse.json(feedback({ updatedAt: '2026-12-02T22:00:00.000Z' }));
+    }),
+  );
+  return bodies;
+}
+
+const sprints = () => screen.findByRole('group', { name: 'Tiros de 100 m' });
+const jump = () => screen.findByRole('group', { name: 'Salto em distância' });
+const send = () => screen.findByRole('button', { name: /^(Enviar|Atualizar) resposta$/ });
+const field = (group: HTMLElement, repetition: number) =>
+  within(group).getByRole('textbox', { name: `Repetição ${repetition}` });
+
+describe('the opened training', () => {
+  it('shows when and where, the goal and the blocks and items', async () => {
+    openTraining();
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Velocidade e saída' }),
+    ).toBeVisible();
+    expect(screen.getByText('quarta-feira, 02/12/2026')).toBeInTheDocument();
+    expect(screen.getByText('19:00 às 20:30')).toBeInTheDocument();
+    expect(screen.getByText('Pista da Prefeitura')).toBeInTheDocument();
+    expect(screen.getByText('Sub-14 manhã')).toBeInTheDocument();
+    expect(screen.getByText('Melhorar a saída dos blocos')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Itens de Parte principal' })).toHaveTextContent(
+      'Tiros de 100 m',
+    );
+  });
+
+  it('offers the PDF of a PDF training', async () => {
+    openTraining({
+      training: recordingTraining({
+        mode: 'pdf',
+        blocks: [],
+        pdf: { name: 'treino.pdf', sizeBytes: 2048 },
+      }),
+    });
+
+    expect(
+      await screen.findByRole('link', { name: 'Abrir treino.pdf (abre em uma nova aba)' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /PDF/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('the answer form', () => {
+  it('gives a recording item one field per repetition, with the measurement hint', async () => {
+    openTraining();
+
+    const group = await sprints();
+    expect(within(group).getAllByRole('textbox')).toHaveLength(3);
+    expect(field(group, 3)).toHaveAccessibleDescription(/12"5 ou 1:05\.3/);
+    const jumps = await jump();
+    expect(within(jumps).getAllByRole('textbox')).toHaveLength(1);
+    expect(field(jumps, 1)).toHaveAccessibleDescription(/5,20/);
+    expect(screen.queryByRole('group', { name: 'Corrida leve' })).not.toBeInTheDocument();
+  });
+
+  it('sends everything typed, leaving empty repetitions out', async () => {
+    const { box, user } = openTraining();
+    const bodies = mockPut({
+      onSuccess: () => {
+        box.item = athleteWeekItem({
+          feedback: feedback({ updatedAt: '2026-12-02T22:00:00.000Z' }),
+        });
+      },
+    });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '8');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Humor' }), 'great');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'yes');
+    await user.type(screen.getByRole('textbox', { name: 'Onde doeu?' }), ' joelho ');
+    await user.type(screen.getByRole('textbox', { name: 'Comentário' }), 'Cansei no fim');
+    await user.type(field(await sprints(), 1), '14"2');
+    await user.type(field(await sprints(), 3), '14,5');
+    await user.type(field(await jump(), 1), '5,20');
+    await user.click(await send());
+
+    expect(await screen.findByText('Resposta enviada.')).toBeVisible();
+    expect(bodies).toEqual([
+      {
+        completed: true,
+        rpe: 8,
+        mood: 'great',
+        hasPain: true,
+        painLocation: 'joelho',
+        comment: 'Cansei no fim',
+        results: [
+          { itemId: SPRINT_ITEM, setNumber: 1, text: '14"2' },
+          { itemId: SPRINT_ITEM, setNumber: 3, text: '14,5' },
+          { itemId: JUMP_ITEM, setNumber: 1, text: '5,20' },
+        ],
+      },
+    ]);
+    expect(await screen.findByRole('button', { name: 'Atualizar resposta' })).toBeVisible();
+  });
+
+  it('sends only what is required when nothing else is filled in', async () => {
+    const { user } = openTraining();
+    const bodies = mockPut();
+
+    await user.click(await screen.findByRole('radio', { name: 'Não feito' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'no');
+    expect(screen.queryByRole('textbox', { name: 'Onde doeu?' })).not.toBeInTheDocument();
+    await user.click(await send());
+
+    await screen.findByText('Resposta enviada.');
+    expect(bodies).toEqual([
+      {
+        completed: false,
+        rpe: null,
+        hasPain: false,
+        painLocation: null,
+        comment: null,
+        results: [],
+      },
+    ]);
+  });
+
+  it('asks whether the training was done before sending', async () => {
+    const { user } = openTraining();
+    const bodies = mockPut();
+
+    await user.click(await send());
+
+    expect(await screen.findByText('Escolha se o treino foi feito.')).toBeVisible();
+    expect(bodies).toEqual([]);
+  });
+
+  it('puts the invalid_mark message on the repetition the API names', async () => {
+    const { user } = openTraining();
+    const message =
+      'Marca inválida em "Tiros de 100 m", repetição 2. Escreva, por exemplo, 12"5 ou 1:05.3.';
+    mockPut({ code: 'invalid_mark', message });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.type(field(await sprints(), 1), '14');
+    await user.type(field(await sprints(), 2), 'rápido');
+    await user.click(await send());
+
+    const bad = field(await sprints(), 2);
+    await waitFor(() => expect(bad).toHaveAttribute('aria-invalid', 'true'));
+    expect(bad).toHaveAccessibleDescription(new RegExp('repetição 2'));
+    expect(bad).toHaveFocus();
+    expect(field(await sprints(), 1)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(field(await jump(), 1)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(bad).toHaveValue('rápido');
+
+    await user.type(bad, '1');
+    expect(bad).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it('picks the refused one of two exercises with the same name', async () => {
+    const twice = recordingTraining({
+      blocks: [
+        block({
+          kind: 'main',
+          items: [
+            item({
+              id: SPRINT_ITEM,
+              exercise: 'Tiros',
+              recordsResult: true,
+              resultMeasurement: 'time',
+            }),
+            item({
+              id: JUMP_ITEM,
+              position: 2,
+              exercise: 'Tiros',
+              recordsResult: true,
+              resultMeasurement: 'time',
+            }),
+          ],
+        }),
+      ],
+    });
+    const { user } = openTraining({ training: twice });
+    mockPut({
+      code: 'invalid_mark',
+      message: 'Marca inválida em "Tiros", repetição 1. Escreva, por exemplo, 12"5 ou 1:05.3.',
+    });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    const [first, second] = await screen.findAllByRole('textbox', { name: 'Repetição 1' });
+    await user.type(first!, '12,5');
+    await user.type(second!, 'abc');
+    await user.click(await send());
+
+    await waitFor(() => expect(second).toHaveAttribute('aria-invalid', 'true'));
+    expect(first).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps the message on the form when it names no field', async () => {
+    const { user } = openTraining();
+    mockPut({ code: 'invalid_mark', message: 'Marca inválida.' });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.type(field(await sprints(), 1), 'abc');
+    await user.click(await send());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Marca inválida.');
+  });
+
+  it('shows the API message for a result that no longer fits and reloads the training', async () => {
+    const { user, weekCalls } = openTraining();
+    mockPut({ code: 'invalid_result', message: 'Um dos resultados não pertence a este treino.' });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    const before = weekCalls.length;
+    await user.click(await send());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Um dos resultados não pertence a este treino.',
+    );
+    await waitFor(() => expect(weekCalls.length).toBeGreaterThan(before));
+  });
+
+  it.each([
+    [403, 'feedback_family_only', 'Só o(a) atleta ou um responsável pode responder a este treino.'],
+    [409, 'feedback_not_open', 'A resposta a este treino abre no dia do treino.'],
+    [404, 'assignment_not_found', 'Atribuição não encontrada.'],
+  ])('shows the API message on %i %s', async (status, code, message) => {
+    const { user } = openTraining();
+    mockPut({ status, code, message });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.click(await send());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('keeps what was typed and shows a generic message on an unexpected failure', async () => {
+    const { user } = openTraining();
+    mockPut({ status: 500, code: 'internal_error', message: 'segredo' });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.type(field(await sprints(), 1), '14');
+    await user.click(await send());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível enviar a resposta. Tente novamente.',
+    );
+    expect(screen.queryByText('segredo')).not.toBeInTheDocument();
+    expect(field(await sprints(), 1)).toHaveValue('14');
+  });
+
+  it('is filled with the sent answer and stays editable after a coach comment', async () => {
+    mockThread(thread([comment()]));
+    const { user } = openTraining({
+      feedback: feedback({
+        rpe: 5,
+        mood: 'ok',
+        hasPain: true,
+        painLocation: 'panturrilha',
+        comment: 'Foi bom',
+        results: [{ itemId: SPRINT_ITEM, setNumber: 2, text: '15"1' }],
+      }),
+    });
+    const bodies = mockPut();
+
+    expect(await screen.findByText('Boa saída!')).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Feito' })).toBeChecked();
+    expect(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' })).toHaveValue('5');
+    expect(screen.getByRole('combobox', { name: 'Humor' })).toHaveValue('ok');
+    expect(screen.getByRole('textbox', { name: 'Onde doeu?' })).toHaveValue('panturrilha');
+    expect(screen.getByRole('textbox', { name: 'Comentário' })).toHaveValue('Foi bom');
+    const second = field(await sprints(), 2);
+    expect(second).toHaveValue('15"1');
+    expect(second).toBeEnabled();
+
+    await user.clear(second);
+    await user.type(second, '14"9');
+    await user.click(await screen.findByRole('button', { name: 'Atualizar resposta' }));
+
+    await screen.findByText('Resposta enviada.');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({
+      results: [{ itemId: SPRINT_ITEM, setNumber: 2, text: '14"9' }],
+    });
+  });
+
+  it('is closed with a note before the training date', async () => {
+    openTraining({ date: '2026-12-04' });
+
+    expect(
+      await screen.findByText('A resposta abre no dia do treino, sexta-feira, 04/12/2026.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('radio', { name: 'Feito' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /resposta$/ })).not.toBeInTheDocument();
+  });
+
+  it('is open on a past training', async () => {
+    openTraining({ date: '2026-11-30' });
+
+    expect(await screen.findByRole('radio', { name: 'Feito' })).toBeEnabled();
+  });
+
+  it('opens the comments only after an answer is sent', async () => {
+    const { box, user } = openTraining();
+    const state: { sent: Feedback | null } = { sent: null };
+    mockPut({
+      onSuccess: () => {
+        state.sent = feedback({ updatedAt: '2026-12-02T22:00:00.000Z' });
+        box.item = athleteWeekItem({ feedback: state.sent });
+      },
+    });
+
+    expect(
+      await screen.findByText('Os comentários abrem depois que a resposta for enviada.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('radio', { name: 'Feito' }));
+    await user.click(await send());
+
+    expect(await screen.findByRole('textbox', { name: 'Escreva um comentário' })).toBeVisible();
+  });
+
+  it('refreshes the week even when the athlete leaves while the answer is being sent', async () => {
+    const gate = deferred();
+    const { box, user } = openTraining();
+    mockPut({
+      hold: gate.promise,
+      onSuccess: () => {
+        box.item = athleteWeekItem({ feedback: feedback() });
+      },
+    });
+
+    await user.click(await screen.findByRole('radio', { name: 'Feito' }));
+    await user.click(await send());
+    await user.click(screen.getByRole('link', { name: 'Voltar à semana' }));
+    const card = await screen.findByRole('link', { name: /Velocidade e saída/ });
+    expect(card).toHaveTextContent('Sem resposta');
+    gate.release();
+
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: /Velocidade e saída/ })).toHaveTextContent(
+        'Respondido',
+      ),
+    );
+  });
+});
+
+// Keeps the shared write helper in the picture: a seen marker that fails never blocks the screen.
+describe('the seen marker', () => {
+  it('does not break the training when it fails', async () => {
+    mockWrite('post', `/assignments/${ASSIGNMENT_ID}/seen`, {
+      status: 500,
+      code: 'internal_error',
+    });
+    openTraining({ seen: false });
+
+    expect(await screen.findByRole('radio', { name: 'Feito' })).toBeVisible();
+  });
+});
