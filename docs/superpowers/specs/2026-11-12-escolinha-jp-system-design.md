@@ -357,7 +357,7 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 
 ## 11. Open items
 
-**Client:** document list (enrollment × competition); logo in vector; prefecture socioeconomic model; validation of groups/attendance model; travel authorization template; domain transfer; weekly-email recipients; uniform return deadline (if any).
+**Client:** document list (enrollment × competition); logo in vector; prefecture socioeconomic model; validation of groups/attendance model; travel authorization template; domain transfer; uniform return deadline (if any).
 
 **During implementation:** captcha on enrollment (M4); trainer–athlete chat (M5); whether event types, stock movement reasons and guardian relationships become editable (default: fixed enums).
 

@@ -5,7 +5,7 @@ import { emailStatusEnum } from './enums.js';
 export const emailOutbox = pgTable('email_outbox', {
   id: uuid('id').primaryKey().defaultRandom(),
   toEmail: varchar('to_email').notNull(),
-  /** For example `invite`, `password_reset`, `low_attendance_weekly`. */
+  /** For example `invite`, `password_reset`, `attendance_monthly`. */
   template: varchar('template').notNull(),
   payload: jsonb('payload'),
   status: emailStatusEnum('status').notNull().default('queued'),
