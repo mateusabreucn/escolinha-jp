@@ -764,6 +764,74 @@ export type AthleteWeekInput = {
     week: string;
 };
 
+export type AttendanceJustification = {
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    canCancel: boolean;
+    canDecide: boolean;
+    decidedAt: string | null;
+    decidedBy: {
+        fullName: string;
+        userId: string;
+    } | null;
+    decisionNote: string | null;
+    file: {
+        mimeType: string;
+        originalName: string;
+        sizeBytes: number;
+    } | null;
+    fromDate: string;
+    id: string;
+    reason: string;
+    status: 'pending' | 'accepted' | 'refused' | 'cancelled';
+    submittedAt: string;
+    submittedBy: {
+        fullName: string;
+        userId: string;
+    };
+    toDate: string;
+};
+
+export type AttendanceJustificationInput = {
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    canCancel: boolean;
+    canDecide: boolean;
+    decidedAt: string | null;
+    decidedBy: {
+        fullName: string;
+        userId: string;
+    } | null;
+    decisionNote: string | null;
+    file: {
+        mimeType: string;
+        originalName: string;
+        sizeBytes: number;
+    } | null;
+    fromDate: string;
+    id: string;
+    reason: string;
+    status: 'pending' | 'accepted' | 'refused' | 'cancelled';
+    submittedAt: string;
+    submittedBy: {
+        fullName: string;
+        userId: string;
+    };
+    toDate: string;
+};
+
+export type AttendanceJustificationList = {
+    justifications: Array<AttendanceJustification>;
+};
+
+export type AttendanceJustificationListInput = {
+    justifications: Array<AttendanceJustificationInput>;
+};
+
 export type AttendanceMarksResult = {
     applied: Array<{
         athleteId: string;
@@ -2935,6 +3003,106 @@ export type PatchApiAthletesByIdResponses = {
 
 export type PatchApiAthletesByIdResponse = PatchApiAthletesByIdResponses[keyof PatchApiAthletesByIdResponses];
 
+export type GetApiAthletesByIdAttendanceJustificationsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/attendance/justifications';
+};
+
+export type GetApiAthletesByIdAttendanceJustificationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdAttendanceJustificationsError = GetApiAthletesByIdAttendanceJustificationsErrors[keyof GetApiAthletesByIdAttendanceJustificationsErrors];
+
+export type GetApiAthletesByIdAttendanceJustificationsResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceJustificationList;
+};
+
+export type GetApiAthletesByIdAttendanceJustificationsResponse = GetApiAthletesByIdAttendanceJustificationsResponses[keyof GetApiAthletesByIdAttendanceJustificationsResponses];
+
+export type PostApiAthletesByIdAttendanceJustificationsData = {
+    body: {
+        /**
+         * Optional PDF, JPEG or PNG, at most 10 MB; the type is read from the content
+         */
+        file?: Blob | File;
+        /**
+         * First day covered
+         */
+        fromDate: string;
+        reason: string;
+        /**
+         * Last day covered; the same as fromDate for one day
+         */
+        toDate: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/attendance/justifications';
+};
+
+export type PostApiAthletesByIdAttendanceJustificationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAthletesByIdAttendanceJustificationsError = PostApiAthletesByIdAttendanceJustificationsErrors[keyof PostApiAthletesByIdAttendanceJustificationsErrors];
+
+export type PostApiAthletesByIdAttendanceJustificationsResponses = {
+    /**
+     * Default Response
+     */
+    201: AttendanceJustification;
+};
+
+export type PostApiAthletesByIdAttendanceJustificationsResponse = PostApiAthletesByIdAttendanceJustificationsResponses[keyof PostApiAthletesByIdAttendanceJustificationsResponses];
+
 export type GetApiAthletesByIdDocumentsData = {
     body?: never;
     path: {
@@ -3801,6 +3969,169 @@ export type GetApiAthletesByIdWeekResponses = {
 };
 
 export type GetApiAthletesByIdWeekResponse = GetApiAthletesByIdWeekResponses[keyof GetApiAthletesByIdWeekResponses];
+
+export type GetApiAttendanceJustificationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'pending';
+    };
+    url: '/api/attendance/justifications';
+};
+
+export type GetApiAttendanceJustificationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAttendanceJustificationsError = GetApiAttendanceJustificationsErrors[keyof GetApiAttendanceJustificationsErrors];
+
+export type GetApiAttendanceJustificationsResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceJustificationList;
+};
+
+export type GetApiAttendanceJustificationsResponse = GetApiAttendanceJustificationsResponses[keyof GetApiAttendanceJustificationsResponses];
+
+export type DeleteApiAttendanceJustificationsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/attendance/justifications/{id}';
+};
+
+export type DeleteApiAttendanceJustificationsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiAttendanceJustificationsByIdError = DeleteApiAttendanceJustificationsByIdErrors[keyof DeleteApiAttendanceJustificationsByIdErrors];
+
+export type DeleteApiAttendanceJustificationsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiAttendanceJustificationsByIdResponse = DeleteApiAttendanceJustificationsByIdResponses[keyof DeleteApiAttendanceJustificationsByIdResponses];
+
+export type PostApiAttendanceJustificationsByIdDecisionData = {
+    body: {
+        decision: 'accepted' | 'refused';
+        note?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/attendance/justifications/{id}/decision';
+};
+
+export type PostApiAttendanceJustificationsByIdDecisionErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAttendanceJustificationsByIdDecisionError = PostApiAttendanceJustificationsByIdDecisionErrors[keyof PostApiAttendanceJustificationsByIdDecisionErrors];
+
+export type PostApiAttendanceJustificationsByIdDecisionResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceJustification;
+};
+
+export type PostApiAttendanceJustificationsByIdDecisionResponse = PostApiAttendanceJustificationsByIdDecisionResponses[keyof PostApiAttendanceJustificationsByIdDecisionResponses];
+
+export type GetApiAttendanceJustificationsByIdFileData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/attendance/justifications/{id}/file';
+};
+
+export type GetApiAttendanceJustificationsByIdFileErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAttendanceJustificationsByIdFileError = GetApiAttendanceJustificationsByIdFileErrors[keyof GetApiAttendanceJustificationsByIdFileErrors];
+
+export type GetApiAttendanceJustificationsByIdFileResponses = {
+    /**
+     * The attachment, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiAttendanceJustificationsByIdFileResponse = GetApiAttendanceJustificationsByIdFileResponses[keyof GetApiAttendanceJustificationsByIdFileResponses];
 
 export type PostApiAttendanceSessionsByIdAthletesData = {
     body: {

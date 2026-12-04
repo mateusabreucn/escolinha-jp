@@ -162,6 +162,20 @@ describe('POST /assignments/:id/attendance (open the roll call)', () => {
     expect(recordFor(body, s.athletes.active)?.personalized).toBe(false);
   });
 
+  it('leaves out an inactive athlete even when customized onto a copy on the same date (M6-D5)', async () => {
+    const s = await rollCall(TODAY);
+    const customized = await f.createAthlete();
+    await f.addMember(s.groupId, customized);
+    const copy = await call('POST', `/api/assignments/${s.assignmentId}/customize`, s.coach, {
+      athleteId: customized,
+    });
+    expect(copy.statusCode).toBe(201);
+    await f.setStatus(customized, 'inactive');
+
+    const body = await opened(s.assignmentId, s.coach);
+    expect(recordFor(body, customized)).toBeUndefined();
+  });
+
   it('leaves out a customized athlete whose copy is on another date', async () => {
     const s = await rollCall(TODAY);
     const customized = await f.createAthlete();

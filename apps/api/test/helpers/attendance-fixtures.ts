@@ -183,7 +183,7 @@ export function attendanceFixtures(getDb: () => Db, getApp: () => FastifyInstanc
     },
   ) {
     const decided = values.status === 'accepted' || values.status === 'refused';
-    await getDb()
+    const [row] = await getDb()
       .insert(attendanceJustifications)
       .values({
         athleteId,
@@ -194,7 +194,9 @@ export function attendanceFixtures(getDb: () => Db, getApp: () => FastifyInstanc
         submittedBy: by.userId,
         decidedBy: decided ? by.userId : null,
         decidedAt: decided ? new Date('2026-11-30T12:00:00Z') : null,
-      });
+      })
+      .returning({ id: attendanceJustifications.id });
+    return row!.id;
   }
 
   return {
