@@ -18,7 +18,9 @@ import {
   assignmentsOfTraining,
   assignmentsReaching,
   athletesReachedBy,
+  attendanceSummaries,
   coachesOfGroups,
+  customizedExclusions,
   deleteAssignment as deleteAssignmentRows,
   deleteExclusion,
   exclusionsOf,
@@ -28,10 +30,12 @@ import {
   findAthlete,
   findExclusion,
   hasAssignmentFeedback,
+  hasAttendanceSession,
   insertAssignment,
   insertExclusion,
   isActiveLocation,
   lockAssignment,
+  lockAssignmentForAttendance,
   lockAthleteForRestore,
   markSeen,
   personalizedCopies,
@@ -101,6 +105,12 @@ const assignmentHasFeedback = () =>
     409,
     'assignment_has_feedback',
     'Este treino agendado já tem respostas de atletas e não pode mais ser alterado.',
+  );
+const assignmentHasAttendance = () =>
+  new HttpError(
+    409,
+    'assignment_has_attendance',
+    'Este treino agendado já tem chamada e não pode ser excluído nem mudar de data. O horário e o local ainda podem mudar.',
   );
 const athleteNotReached = () =>
   new HttpError(409, 'athlete_not_reached', 'Este treino não chega a este atleta.');
@@ -199,6 +209,70 @@ async function lockedAssignment(
   const loaded = await managedAssignment(tx, actor, id);
   if (!can(actor, action, loaded.ref)) throw forbidden();
   return loaded;
+}
+
+// Roll call (M6)
+
+/**
+ * Locks the assignment `for no key update` and loads it, for opening its roll call (M6-D4):
+ * undefined when it does not exist. The caller checks `attendance.open` on `ref`.
+ */
+export async function lockAssignmentForRollCall(
+  tx: DbTransaction,
+  id: string,
+): Promise<LoadedAssignment | undefined> {
+  if (!(await lockAssignmentForAttendance(tx, id))) return undefined;
+  return loadAssignment(tx, id);
+}
+
+export interface ExpectedAthlete {
+  athleteId: string;
+  status: 'active' | 'on_leave';
+  /** Excused from the group assignment by "Personalizar" onto a copy on the same date. */
+  personalized: boolean;
+}
+
+/**
+ * Who a roll call opened `today` expects (M6-D5): the athletes the assignment reaches (M5-D9,
+ * `athletesReachedBy`) minus inactive ones, plus athletes excluded with reason `customized`
+ * whose personalized copy is on the same date (they train with the group), never inactive or
+ * deleted ones. By athlete id.
+ */
+export async function expectedAthletes(
+  tx: DbExecutor,
+  loaded: LoadedAssignment,
+  today: string,
+): Promise<ExpectedAthlete[]> {
+  const { row } = loaded.record;
+  const reached = await athletesReachedBy(tx, row.id, today);
+  const expected = new Map<string, ExpectedAthlete>();
+  for (const athlete of reached) {
+    if (athlete.status === 'inactive') continue;
+    expected.set(athlete.athleteId, {
+      athleteId: athlete.athleteId,
+      status: athlete.status,
+      personalized: false,
+    });
+  }
+  if (row.groupId !== null) {
+    const customized = (await customizedExclusions(tx, row.id)).flatMap((athlete) =>
+      athlete.status === 'inactive' ? [] : [{ ...athlete, status: athlete.status }],
+    );
+    const copies = await personalizedCopies(tx, {
+      athleteIds: customized.map((athlete) => athlete.athleteId),
+      date: row.date,
+      trainingId: row.trainingId,
+    });
+    for (const athlete of customized) {
+      if (!copies.get(athlete.athleteId)?.length) continue;
+      expected.set(athlete.athleteId, {
+        athleteId: athlete.athleteId,
+        status: athlete.status,
+        personalized: true,
+      });
+    }
+  }
+  return [...expected.values()].sort((a, b) => a.athleteId.localeCompare(b.athleteId));
 }
 
 // Views
@@ -449,10 +523,11 @@ export async function assignmentWeek(
     can(actor, 'assignments.read', item.ref),
   );
   const ids = loaded.map((item) => item.record.row.id);
-  const [reached, answered, unread] = await Promise.all([
+  const [reached, answered, unread, attendance] = await Promise.all([
     reachedCounts(deps.db, ids, todayOf(deps)),
     answerCounts(deps.db, ids),
     unreadByAssignment(deps.db, actor.userId, ids),
+    attendanceSummaries(deps.db, ids),
   ]);
   return {
     ...range,
@@ -461,6 +536,7 @@ export async function assignmentWeek(
       reachedCount: reached.get(item.record.row.id) ?? 0,
       answeredCount: answered.get(item.record.row.id) ?? 0,
       unreadComments: unread.get(item.record.row.id) ?? 0,
+      attendance: attendance.get(item.record.row.id) ?? null,
     })),
   };
 }
@@ -530,7 +606,11 @@ export async function athleteWeek(
 
 // Changing
 
-/** `PATCH /assignments/:id`: when and where, while nobody answered (M5-D8). */
+/**
+ * `PATCH /assignments/:id`: when and where, while nobody answered (M5-D8). Once a roll call
+ * exists the date is frozen (409 `assignment_has_attendance`, M6-D24); time and location still
+ * change.
+ */
 export async function updateAssignment(
   deps: AssignmentsDeps,
   actor: Actor,
@@ -542,6 +622,10 @@ export async function updateAssignment(
     const { record } = await lockedAssignment(tx, actor, id, 'assignments.update');
     if (await hasAssignmentFeedback(tx, id)) throw assignmentHasFeedback();
     const { row } = record;
+    // M6-D24: checked under the lock, which an opening roll call also takes.
+    if (body.date !== undefined && body.date !== row.date && (await hasAttendanceSession(tx, id))) {
+      throw assignmentHasAttendance();
+    }
     const next = {
       date: body.date ?? row.date,
       startTime: body.startTime === undefined ? hhmm(row.startTime) : body.startTime,
@@ -570,7 +654,7 @@ export async function updateAssignment(
   return viewById(deps.db, id);
 }
 
-/** `DELETE /assignments/:id`: only while nobody answered (M5-D8, D19). */
+/** `DELETE /assignments/:id`: only while nobody answered (M5-D8, D19) and with no roll call (M6-D24). */
 export async function deleteAssignment(
   deps: AssignmentsDeps,
   actor: Actor,
@@ -580,6 +664,7 @@ export async function deleteAssignment(
   await deps.db.transaction(async (tx) => {
     const { record } = await lockedAssignment(tx, actor, id, 'assignments.delete');
     if (await hasAssignmentFeedback(tx, id)) throw assignmentHasFeedback();
+    if (await hasAttendanceSession(tx, id)) throw assignmentHasAttendance();
     await deleteAssignmentRows(tx, id);
     await recordAudit(tx, {
       actor,

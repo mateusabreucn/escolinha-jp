@@ -180,6 +180,18 @@ export const assignmentWeekSchema = z
         answeredCount: z.number().int(),
         /** Comments under this assignment's answers the caller has not read (M5-D22). */
         unreadComments: z.number().int(),
+        /**
+         * The roll call (M6 §5), or null before it opens. `expected`: listed records (not
+         * removed, person not deleted); `marked`: those with a status, an athlete on leave
+         * (entered excused) included.
+         */
+        attendance: z
+          .object({
+            sessionId: z.uuid(),
+            marked: z.number().int(),
+            expected: z.number().int(),
+          })
+          .nullable(),
       }),
     ),
   })
