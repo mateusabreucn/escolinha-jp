@@ -1,8 +1,9 @@
+import type { CurrentUser, Group } from '@escolinha/api-client';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { coachUser } from '@/test/api-mocks';
+import { adminUser, coachUser } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import {
   bia,
@@ -229,5 +230,162 @@ describe('leaving the coaches draft while it saves', () => {
       ).not.toBeInTheDocument(),
     );
     expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
+  });
+});
+
+describe('removing yourself from the coaches (DEV-185)', () => {
+  const WARNING = 'Você deixará de gerenciar este grupo.';
+  const STAFF_WARNING = 'Você deixará de ser treinador(a) deste grupo.';
+  const LEFT = 'Você saiu deste grupo.';
+  const withoutCaio = { ...sub14, coaches: [bia] };
+  const confirmation = () => screen.queryByRole('alertdialog', { name: 'Sair do grupo?' });
+
+  /** Opens the tab and saves a list without Caio, whoever is signed in. */
+  async function saveWithoutCaio(user: CurrentUser, group: Group = sub14) {
+    openGroup(user, group);
+    const opened = await openCoachesTab();
+    await opened.user.click(screen.getByRole('button', { name: 'Remover Caio Treinador' }));
+    await opened.user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
+    return opened;
+  }
+
+  const confirmLeaving = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: 'Salvar e sair do grupo' }));
+
+  /** The save succeeds and the group reads without Caio from then on, as the API would. */
+  function mockSave(response: Partial<Parameters<typeof mockGroupWrite>[2]> = {}) {
+    return mockGroupWrite('put', '/g-sub14/coaches', {
+      status: 200,
+      body: withoutCaio,
+      onSuccess: () => {
+        server.use(http.get('*/api/groups/g-sub14', () => HttpResponse.json(withoutCaio)));
+      },
+      ...response,
+    });
+  }
+
+  it('asks first, and saves nothing yet', async () => {
+    const writes = mockSave();
+    await saveWithoutCaio(coachUser);
+
+    expect(confirmation()).toHaveTextContent(WARNING);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('saves nothing when cancelled, and keeps the draft', async () => {
+    const writes = mockSave();
+    const { user, list } = await saveWithoutCaio(coachUser);
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(
+      within(list).queryByRole('listitem', { name: 'Caio Treinador' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar treinadores' })).toBeEnabled();
+    expect(screen.queryByText(LEFT)).not.toBeInTheDocument();
+    expect(writes).toHaveLength(0);
+  });
+
+  it('after confirming, says so outside the manage block and offers "Assumir grupo"', async () => {
+    const reread = deferred();
+    const writes = mockSave({
+      onSuccess: () => {
+        server.use(
+          http.get('*/api/groups/g-sub14', async () => {
+            await reread.promise;
+            return HttpResponse.json(withoutCaio);
+          }),
+        );
+      },
+    });
+    const { user } = await saveWithoutCaio(coachUser);
+
+    await confirmLeaving(user);
+
+    expect(await screen.findByRole('status')).toHaveTextContent(LEFT);
+    expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-bia' }] });
+    expect(screen.getByRole('button', { name: 'Assumir grupo' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Salvar treinadores' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar grupo' })).not.toBeInTheDocument();
+    reread.release();
+    // The note is not inside the tab: it stays when the tab changes.
+    await user.click(screen.getByRole('tab', { name: 'Atletas' }));
+    expect(screen.getByText(LEFT)).toBeVisible();
+    expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
+  });
+
+  it('says so even when the tab was left while saving', async () => {
+    const answer = deferred();
+    const writes = mockSave({ hold: answer.promise });
+    const { user } = await saveWithoutCaio(coachUser);
+    await confirmLeaving(user);
+    await waitFor(() => expect(writes).toHaveLength(1));
+
+    await user.click(screen.getByRole('tab', { name: 'Atletas' }));
+    answer.release();
+
+    expect(await screen.findByText(LEFT)).toBeVisible();
+  });
+
+  it('claims nothing when the save is refused', async () => {
+    mockSave({ status: 500, code: 'internal_error' });
+    const { user } = await saveWithoutCaio(coachUser);
+
+    await confirmLeaving(user);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível concluir a ação. Tente novamente.',
+    );
+    expect(screen.queryByText(LEFT)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['management', { ...managementUser, id: caioLead.userId, roles: ['management', 'coach'] }],
+    ['an admin', { ...adminUser, id: caioLead.userId, roles: ['admin', 'coach'] }],
+  ] satisfies [string, CurrentUser][])(
+    'does not tell %s who coaches the group that they will stop managing it',
+    async (_, staff) => {
+      mockSave();
+      const { user } = await saveWithoutCaio(staff);
+
+      expect(confirmation()).toHaveTextContent(STAFF_WARNING);
+      expect(confirmation()).not.toHaveTextContent(WARNING);
+      await confirmLeaving(user);
+
+      expect(await screen.findByText(LEFT)).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Assumir grupo' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Editar grupo' })).toBeVisible();
+    },
+  );
+
+  it('drops the note at the next save of the list', async () => {
+    mockSave();
+    const staff: CurrentUser = {
+      ...managementUser,
+      id: caioLead.userId,
+      roles: ['management', 'coach'],
+    };
+    const { user } = await saveWithoutCaio(staff);
+    await confirmLeaving(user);
+    await screen.findByText(LEFT);
+
+    await user.click(await screen.findByRole('button', { name: 'Remover Bia Auxiliar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
+
+    await waitFor(() => expect(screen.queryByText(LEFT)).not.toBeInTheDocument());
+  });
+
+  it('asks nothing when removing someone else', async () => {
+    const writes = mockSave({ body: { ...sub14, coaches: [caioLead] } });
+    openGroup(coachUser, sub14);
+    const { user } = await openCoachesTab();
+
+    await user.click(screen.getByRole('button', { name: 'Remover Bia Auxiliar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(screen.queryByText(LEFT)).not.toBeInTheDocument();
   });
 });

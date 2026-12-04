@@ -337,4 +337,67 @@ test.describe('group, training, answer and comment', () => {
     await expect(page.getByText(athleteName)).toHaveCount(0);
     await page.context().close();
   });
+
+  test('a second coach opens the training the first one personalized, from the exclusion row', async ({
+    browser,
+  }) => {
+    // A new date, with nobody answering: the athlete can be taken off it.
+    const first = await signedIn(browser, coachSession, `/atribuicoes/${assignmentId}`);
+    await first.getByRole('button', { name: 'Atribuir de novo' }).click();
+    const again = first.getByRole('dialog', { name: 'Atribuir de novo' });
+    await expect(again.getByLabel('Grupo', { exact: true })).toHaveValue(/.+/);
+    await again.getByRole('button', { name: 'Atribuir', exact: true }).click();
+    await expect(first).not.toHaveURL(new RegExp(assignmentId));
+    await expect(first).toHaveURL(/\/atribuicoes\/[0-9a-f-]{36}$/);
+    const nextPath = new URL(first.url()).pathname;
+
+    await first
+      .getByRole('list', { name: 'Atletas do treino' })
+      .getByRole('listitem', { name: excludedName })
+      .getByRole('button', { name: 'Personalizar para este atleta' })
+      .click();
+    await first
+      .getByRole('dialog', { name: `Personalizar o treino para ${excludedName}?` })
+      .getByRole('button', { name: 'Personalizar', exact: true })
+      .click();
+    await expect(first).toHaveURL(/\/treinos\/[0-9a-f-]{36}$/);
+    await first.context().close();
+
+    const secondAddress = clientAddress();
+    const secondCoach = await invitedCoach(secondAddress, {
+      fullName: `Treinadora Parceira ${run}`,
+      email: `treinadora-parceira-${run}@example.org`,
+      password: coachPassword,
+    });
+    const page = await signedIn(browser, await stateOf(secondCoach));
+    await openFromNav(page, 'Grupos');
+    await page.getByRole('link', { name: containing(groupName) }).click();
+    await page.getByRole('button', { name: 'Assumir grupo' }).click();
+    await expect(page.getByText('Você agora é treinador(a) deste grupo.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Assumir grupo' })).toHaveCount(0);
+
+    await page.goto(`${panel}${nextPath}`);
+    const row = page
+      .getByRole('list', { name: 'Excluídos' })
+      .getByRole('listitem', { name: excludedName });
+    await expect(row).toContainText('Para restaurar, exclua antes o treino personalizado.');
+    await expect(row.getByRole('button', { name: 'Restaurar' })).toHaveCount(0);
+    // The row's link and hint fit a 360 px screen.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await row.getByRole('link', { name: 'Ver treino personalizado' }).click();
+
+    await expect(page).not.toHaveURL(new RegExp(nextPath));
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(trainingTitle);
+    await expect(
+      page.getByRole('list', { name: 'Atletas do treino' }).getByRole('listitem'),
+    ).toHaveText([containing(excludedName)]);
+    // Not its creator: the buttons come from the API's flags.
+    await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Excluir treino agendado' })).toBeVisible();
+    await page.context().close();
+  });
 });

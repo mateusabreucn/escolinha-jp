@@ -66,6 +66,25 @@ describe('news per child in the "Área" switcher (DEV-182)', () => {
     expect(await screen.findByText('3 novidades em outras áreas')).toBeInTheDocument();
   });
 
+  it('flags no "other areas" for someone with a single area (DEV-185)', async () => {
+    mockSession(derivedUser([maria]));
+    mockNews();
+    renderRoutes('/minha-conta');
+
+    await waitFor(async () =>
+      expect(await options()).toEqual(['Escolher…', 'Minha área (1 novidade)']),
+    );
+    expect(screen.queryByText(/em outras áreas/)).not.toBeInTheDocument();
+  });
+
+  it('counts every area when none is on screen (DEV-185)', async () => {
+    mockSession(derivedUser([maria, pedro]));
+    mockNews();
+    renderRoutes('/minha-conta');
+
+    expect(await screen.findByText('4 novidades em outras áreas')).toBeInTheDocument();
+  });
+
   it('shows no count and no badge for an area without news', async () => {
     mockSession(derivedUser([maria, pedro]));
     const calls = mockAthleteWeek((id, week) =>

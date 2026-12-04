@@ -1,14 +1,19 @@
 import {
   getApiCoachesOptions,
+  getApiGroupsByIdQueryKey,
   putApiGroupsByIdCoachesMutation,
   type Group,
 } from '@escolinha/api-client';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { can, type Actor } from '@escolinha/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { groupRefOf } from './group-ref';
 import { groupErrorMessage } from './labels';
 import { Badge, FormError, StatusNote } from './ui-parts';
 import { useInvalidateGroups } from './use-groups';
@@ -28,12 +33,67 @@ function Flag({ entry }: { entry: Entry }) {
 }
 
 /**
+ * Asked before a coach saves a list without themself. Management and admin go on managing the
+ * group afterwards, so they are told only what changes for them.
+ */
+function LeaveGroupDialog({
+  group,
+  actor,
+  coachId,
+  onConfirm,
+  onClose,
+}: {
+  group: Group;
+  actor: Actor;
+  coachId: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const without = group.coaches.filter((coach) => coach.coachId !== coachId);
+  const keepsManaging = can(
+    actor,
+    'groups.manageCoaches',
+    groupRefOf({ id: group.id, coaches: without }),
+  );
+  return (
+    <Dialog title="Sair do grupo?" role="alertdialog" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">
+          {keepsManaging
+            ? 'Você deixará de ser treinador(a) deste grupo.'
+            : 'Você deixará de gerenciar este grupo.'}
+        </p>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="button" onClick={onConfirm}>
+            Salvar e sair do grupo
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
  * The group's coaches, all with the same rights. Anyone who manages the group edits the list in
  * place and saves it as a whole (`PUT /groups/:id/coaches`). A coach who lost the role stays
- * listed and flagged; the list can be saved with or without them.
+ * listed and flagged; the list can be saved with or without them. Saving a list without oneself
+ * asks first; `onSaved` tells the page whether the signed-in coach left.
  */
-export function CoachesTab({ group, canManage }: { group: Group; canManage: boolean }) {
+export function CoachesTab({
+  group,
+  canManage,
+  onSaved,
+}: {
+  group: Group;
+  canManage: boolean;
+  onSaved: (left: boolean) => void;
+}) {
   const invalidate = useInvalidateGroups();
+  const queryClient = useQueryClient();
+  const { actor } = useCurrentActor();
   const saved: Entry[] = group.coaches.map(({ coachId, name, active }) => ({
     coachId,
     name,
@@ -44,13 +104,22 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
   const [note, setNote] = useState<string | null>(null);
   const draft = edited ?? saved;
   const dirty = edited !== null && !sameList(edited, saved);
+  const mine = group.coaches.find((coach) => coach.active && coach.userId === actor?.userId);
+  const leaving = mine !== undefined && !draft.some((entry) => entry.coachId === mine.coachId);
+  const [confirming, setConfirming] = useState(false);
+  const left = useRef(false);
 
   const available = useQuery({ ...getApiCoachesOptions(), enabled: canManage, retry: false });
   const reread = useRef(Promise.resolve());
   const save = useMutation({
     ...putApiGroupsByIdCoachesMutation(),
     // Here and not on `mutate`: this runs even when the draft was discarded or the tab left.
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // Having left, what the page offers changes: show the returned group with the note.
+      if (left.current) {
+        queryClient.setQueryData(getApiGroupsByIdQueryKey({ path: { id: group.id } }), updated);
+      }
+      onSaved(left.current);
       reread.current = invalidate();
     },
   });
@@ -70,7 +139,9 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
     setChoice('');
   }
 
-  function onSave() {
+  function send() {
+    setConfirming(false);
+    left.current = leaving;
     save.mutate(
       {
         path: { id: group.id },
@@ -81,11 +152,17 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
         onSuccess: () => {
           void reread.current.then(() => {
             setEdited(null);
-            setNote('Treinadores salvos.');
+            // The page's own note says it when the coach left.
+            if (!left.current) setNote('Treinadores salvos.');
           });
         },
       },
     );
+  }
+
+  function onSave() {
+    if (leaving) setConfirming(true);
+    else send();
   }
 
   const candidates = (available.data ?? []).filter(
@@ -173,6 +250,15 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
             )}
           </div>
         </>
+      )}
+      {confirming && actor !== null && mine !== undefined && (
+        <LeaveGroupDialog
+          group={group}
+          actor={actor}
+          coachId={mine.coachId}
+          onConfirm={send}
+          onClose={() => setConfirming(false)}
+        />
       )}
     </div>
   );

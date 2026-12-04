@@ -45,10 +45,14 @@ export function ContextSwitcher() {
 
   const current = entries.find((entry) => entry.athleteId === match?.params.athleteId);
   // The closed list shows only the current area: the badge says there is more in the others.
-  const elsewhere = entries.reduce(
-    (sum, entry, index) => (entry === current ? sum : sum + (news[index] ?? 0)),
-    0,
-  );
+  // With a single area there are no others, even on a screen outside it.
+  const elsewhere =
+    entries.length > 1
+      ? entries.reduce(
+          (sum, entry, index) => (entry === current ? sum : sum + (news[index] ?? 0)),
+          0,
+        )
+      : 0;
 
   /** The same tab and week for the other athlete; an opened training belongs to this one. */
   function keptSearch() {

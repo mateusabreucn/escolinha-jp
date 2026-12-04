@@ -71,6 +71,37 @@ describe('/grupos/:id header and tabs', () => {
     expect(await screen.findByText('Grupo não encontrado.')).toBeVisible();
   });
 
+  it.each([
+    ['a group that does not exist', 404, 'group_not_found'],
+    ['an id the API cannot read', 400, 'validation_failed'],
+  ])('leads back to "Grupos" from %s, with no retry (DEV-185)', async (_, status, code) => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/groups/g-gone', () => HttpResponse.json(errorBody(code, 'x'), { status })),
+    );
+    renderRoutes('/grupos/g-gone');
+
+    expect(await screen.findByText('Grupo não encontrado.')).toBeVisible();
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Grupos' })).toHaveAttribute(
+      'href',
+      '/grupos',
+    );
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the retry for another refused request (DEV-185)', async () => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/groups/g-gone', () =>
+        HttpResponse.json(errorBody('bad_request', 'x'), { status: 400 }),
+      ),
+    );
+    renderRoutes('/grupos/g-gone');
+
+    expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeVisible();
+    expect(screen.queryByText('Grupo não encontrado.')).not.toBeInTheDocument();
+  });
+
   it('shows a loading state, then an error with a retry', async () => {
     mockSession(managementUser);
     let fail = true;

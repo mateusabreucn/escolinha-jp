@@ -79,8 +79,10 @@ export function TrainingPage() {
   } else if (!allowed || readApiError(query.error)?.code === 'forbidden') {
     body = <p>{NO_ACCESS}</p>;
   } else if (query.isError) {
+    const code = readApiError(query.error)?.code;
+    // `validation_failed` on this read is the id in the address: it takes nothing else.
     body =
-      readApiError(query.error)?.code === 'training_not_found' ? (
+      code === 'training_not_found' || code === 'validation_failed' ? (
         <div className="flex flex-col items-start gap-3">
           <p>Treino não encontrado.</p>
           <BackLink />

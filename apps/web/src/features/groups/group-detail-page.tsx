@@ -1,10 +1,11 @@
 import {
   getApiGroupsByIdOptions,
+  getApiGroupsByIdQueryKey,
   postApiGroupsByIdAssumeMutation,
   type Group,
 } from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
@@ -81,6 +82,18 @@ function TabBar({
   );
 }
 
+function BackToGroups() {
+  return (
+    <Link
+      to="/grupos"
+      className="flex min-h-11 items-center gap-1 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <ChevronLeft aria-hidden className="size-4" />
+      {GROUPS_NAV_LABEL}
+    </Link>
+  );
+}
+
 type OpenDialog = 'edit' | 'deactivate' | 'reactivate' | null;
 
 function GroupView({ group, actor }: { group: Group; actor: Actor }) {
@@ -98,10 +111,15 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
   const canAssume = group.active && can(actor, 'groups.assume', ref) && !isMyGroup(actor, group);
 
   const invalidate = useInvalidateGroups();
+  const queryClient = useQueryClient();
   // Kept here and not by the button: a refusal stays readable when the reload takes the button away.
   const assume = useMutation({
     ...postApiGroupsByIdAssumeMutation(),
-    onSuccess: () => setNotice('Você agora é treinador(a) deste grupo.'),
+    // The returned group goes on screen with the note, without waiting for the reload.
+    onSuccess: (updated) => {
+      queryClient.setQueryData(getApiGroupsByIdQueryKey({ path: { id: group.id } }), updated);
+      setNotice('Você agora é treinador(a) deste grupo.');
+    },
     onSettled: () => void invalidate(),
   });
 
@@ -112,13 +130,7 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
 
   return (
     <>
-      <Link
-        to="/grupos"
-        className="flex min-h-11 items-center gap-1 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <ChevronLeft aria-hidden className="size-4" />
-        {GROUPS_NAV_LABEL}
-      </Link>
+      <BackToGroups />
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <GroupSwatch color={group.color} className="size-5" />
@@ -164,7 +176,14 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
       <TabBar tabs={tabs} current={current} onSelect={setSelected} />
       <div role="tabpanel" id={`group-panel-${current}`} aria-labelledby={`group-tab-${current}`}>
         {current === 'members' && <MembersTab group={group} canManage={canManageMembers} />}
-        {current === 'coaches' && <CoachesTab group={group} canManage={canManageCoaches} />}
+        {current === 'coaches' && (
+          <CoachesTab
+            group={group}
+            canManage={canManageCoaches}
+            // Shown up here: leaving may take the whole manage block of the tab away.
+            onSaved={(left) => setNotice(left ? 'Você saiu deste grupo.' : null)}
+          />
+        )}
         {current === 'suggestions' && <SuggestionsTab group={group} canManage={canManageMembers} />}
       </div>
 
@@ -189,9 +208,13 @@ function GroupLoader({ id, actor }: { id: string; actor: Actor }) {
   let body: ReactNode;
   if (query.isError) {
     const code = readApiError(query.error)?.code;
+    // `validation_failed` on this read is the id in the address: it takes nothing else.
     body =
-      code === 'group_not_found' ? (
-        <p>Grupo não encontrado.</p>
+      code === 'group_not_found' || code === 'validation_failed' ? (
+        <div className="flex flex-col items-start gap-3">
+          <p>Grupo não encontrado.</p>
+          <BackToGroups />
+        </div>
       ) : (
         <RetryNote
           message="Não foi possível carregar o grupo."
