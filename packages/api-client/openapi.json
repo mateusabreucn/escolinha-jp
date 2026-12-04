@@ -933,6 +933,25 @@
                 "fullName": {
                   "type": "string"
                 },
+                "personalized": {
+                  "additionalProperties": false,
+                  "nullable": true,
+                  "properties": {
+                    "assignmentId": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "hasFeedback": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "assignmentId",
+                    "hasFeedback"
+                  ],
+                  "type": "object"
+                },
                 "reason": {
                   "nullable": true,
                   "type": "string"
@@ -941,7 +960,8 @@
               "required": [
                 "athleteId",
                 "fullName",
-                "reason"
+                "reason",
+                "personalized"
               ],
               "type": "object"
             },
@@ -1195,6 +1215,24 @@
                 "fullName": {
                   "type": "string"
                 },
+                "personalized": {
+                  "nullable": true,
+                  "properties": {
+                    "assignmentId": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "hasFeedback": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "assignmentId",
+                    "hasFeedback"
+                  ],
+                  "type": "object"
+                },
                 "reason": {
                   "nullable": true,
                   "type": "string"
@@ -1203,7 +1241,8 @@
               "required": [
                 "athleteId",
                 "fullName",
-                "reason"
+                "reason",
+                "personalized"
               ],
               "type": "object"
             },

@@ -183,6 +183,10 @@ export type AssignmentDetail = {
     exclusions: Array<{
         athleteId: string;
         fullName: string;
+        personalized: {
+            assignmentId: string;
+            hasFeedback: boolean;
+        } | null;
         reason: string | null;
     }>;
     hasFeedback: boolean;
@@ -232,6 +236,10 @@ export type AssignmentDetailInput = {
     exclusions: Array<{
         athleteId: string;
         fullName: string;
+        personalized: {
+            assignmentId: string;
+            hasFeedback: boolean;
+        } | null;
         reason: string | null;
     }>;
     hasFeedback: boolean;
