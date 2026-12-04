@@ -179,4 +179,33 @@ describe('audit labels', () => {
     expect(auditEntityLabel('assignment')).toBe('Treino agendado');
     expect(auditEntityLabel('feedback_comment')).toBe('Comentário de treino');
   });
+
+  /** The audited actions of M6 (spec M6-D10, D12, D14, D23), copied here so a new action cannot be forgotten. */
+  const M6_ACTIONS = [
+    ['attendance.open', 'Chamada aberta'],
+    ['attendance.update', 'Marcação de presença alterada'],
+    ['attendance.athlete_add', 'Atleta incluído na chamada'],
+    ['attendance.athlete_remove', 'Atleta removido da chamada'],
+    ['attendance.month_reopen', 'Mês de frequência reaberto'],
+    ['attendance.month_close', 'Mês de frequência fechado'],
+    ['attendance_justification.submit', 'Justificativa de falta enviada'],
+    ['attendance_justification.decide', 'Justificativa de falta avaliada'],
+    ['attendance_justification.cancel', 'Justificativa de falta cancelada'],
+    ['settings.update', 'Configurações atualizadas'],
+  ] as const;
+
+  it.each(M6_ACTIONS)('labels the M6 action %s as "%s"', (action, label) => {
+    expect(AUDIT_ACTIONS).toContain(action);
+    expect(auditActionLabel(action)).toBe(label);
+  });
+
+  it.each([
+    ['attendance_session', 'Chamada'],
+    ['attendance_justification', 'Justificativa de falta'],
+    ['attendance_month', 'Mês de frequência'],
+    ['foundation_settings', 'Configurações da fundação'],
+  ])('labels the M6 entity %s as "%s"', (entity, label) => {
+    expect(AUDIT_ENTITIES).toContain(entity);
+    expect(auditEntityLabel(entity)).toBe(label);
+  });
 });

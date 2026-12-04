@@ -3,6 +3,7 @@ import { brazilianStateSchema } from '../address/states.js';
 import { isMinorOn } from '../athletes/age.js';
 import { GUARDIAN_RELATIONSHIPS, SEXES } from '../athletes/labels.js';
 import { isValidCpf } from '../cpf.js';
+import { localDay } from '../dates/rio-verde-date.js';
 
 /** Most guardians one enrollment may list (M4 spec §4.1). */
 export const MAX_ENROLLMENT_GUARDIANS = 3;
@@ -10,21 +11,6 @@ export const MAX_ENROLLMENT_GUARDIANS = 3;
 export const MAX_ENROLLMENT_MODALITIES = 20;
 
 export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
-
-const SAO_PAULO_DAY = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-/** The calendar day (`YYYY-MM-DD`) in Rio Verde at `now`, so a late-evening submission counts for its local day. */
-function localDay(now: Date): string {
-  const parts = Object.fromEntries(
-    SAO_PAULO_DAY.formatToParts(now).map((part) => [part.type, part.value]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
 
 // Postgres text cannot store the null character; reject it before it reaches the database.
 const hasNoNul = (value: string) => !value.includes('\u0000');
