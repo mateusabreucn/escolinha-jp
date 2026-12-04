@@ -80,8 +80,8 @@ export function assignment(overrides: Partial<Assignment> = {}): Assignment {
 
 type WeekAssignment = AssignmentWeek['assignments'][number];
 
-// DEV-162 adds `unreadComments` to the week: spread from here, this typechecks with and without it.
-const weekCounts = { reachedCount: 12, answeredCount: 8, unreadComments: 0 };
+// DEV-162 adds `unreadComments` to the week, DEV-190 the roll call summary: spread from here.
+const weekCounts = { reachedCount: 12, answeredCount: 8, unreadComments: 0, attendance: null };
 
 /**
  * One assignment of the week, and `weekPayload` below: the only places the tests build the week

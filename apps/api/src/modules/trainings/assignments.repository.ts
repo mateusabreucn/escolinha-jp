@@ -1,6 +1,7 @@
 import { and, asc, count, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import {
   athletes,
+  attendanceSessions,
   coaches,
   groupCoaches,
   groups,
@@ -274,6 +275,97 @@ export async function lockAssignment(tx: DbTransaction, id: string): Promise<boo
     .where(eq(trainingAssignments.id, id))
     .for('update');
   return row !== undefined;
+}
+
+/**
+ * Locks the assignment row `for no key update` while its roll call opens (M6-D4, D5): a second
+ * open waits, and so do an edit or a delete (both lock `for update`), which then see the session
+ * and refuse (M6-D24). The session's own foreign key (key share) does not conflict with it.
+ */
+export async function lockAssignmentForAttendance(tx: DbTransaction, id: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: trainingAssignments.id })
+    .from(trainingAssignments)
+    .where(eq(trainingAssignments.id, id))
+    .for('no key update');
+  return row !== undefined;
+}
+
+/** Whether the assignment has a roll call (M6-D24): its date is frozen and it cannot be deleted. */
+export async function hasAttendanceSession(db: DbExecutor, assignmentId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: attendanceSessions.id })
+    .from(attendanceSessions)
+    .where(eq(attendanceSessions.assignmentId, assignmentId));
+  return row !== undefined;
+}
+
+export interface AttendanceSummary {
+  sessionId: string;
+  /** Listed records with a status (an athlete on leave enters excused, so counts as marked). */
+  marked: number;
+  /** Listed records: not removed, person not deleted (M6-D9, D25). */
+  expected: number;
+}
+
+/** The roll call summary of each assignment that has one, in one query ("Minha semana"). */
+export async function attendanceSummaries(
+  db: DbExecutor,
+  assignmentIds: readonly string[],
+): Promise<Map<string, AttendanceSummary>> {
+  if (assignmentIds.length === 0) return new Map();
+  const rows = await db.execute<{
+    assignment_id: string;
+    session_id: string;
+    marked: number;
+    expected: number;
+  }>(sql`
+    select
+      s.assignment_id,
+      s.id as session_id,
+      count(r.athlete_id) filter (where r.status is not null)::int as marked,
+      count(r.athlete_id)::int as expected
+    from attendance_sessions s
+    left join (
+      attendance_records r
+      join athletes a on a.id = r.athlete_id
+      join people p on p.id = a.person_id and p.deleted_at is null
+    ) on r.session_id = s.id and r.removed_at is null
+    where s.assignment_id in (${sql.join(
+      assignmentIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )})
+    group by s.assignment_id, s.id
+  `);
+  return new Map(
+    rows.map((row) => [
+      row.assignment_id,
+      { sessionId: row.session_id, marked: row.marked, expected: row.expected },
+    ]),
+  );
+}
+
+/**
+ * The athletes excluded from the assignment with reason `customized` (M5-D10), with their
+ * status; athletes whose person was deleted are left out.
+ */
+export async function customizedExclusions(
+  db: DbExecutor,
+  assignmentId: string,
+): Promise<{ athleteId: string; status: AthleteStatus }[]> {
+  return db
+    .select({ athleteId: trainingAssignmentExclusions.athleteId, status: athletes.status })
+    .from(trainingAssignmentExclusions)
+    .innerJoin(athletes, eq(athletes.id, trainingAssignmentExclusions.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(
+      and(
+        eq(trainingAssignmentExclusions.assignmentId, assignmentId),
+        eq(trainingAssignmentExclusions.reason, 'customized'),
+        sql`${people.deletedAt} is null`,
+      ),
+    )
+    .orderBy(asc(trainingAssignmentExclusions.athleteId));
 }
 
 /** Any answer to the assignment, or only `athleteId`'s when given. */
