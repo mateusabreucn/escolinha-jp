@@ -12,28 +12,28 @@ Source: system spec §3.2–3.4 (`docs/superpowers/specs/2026-11-12-escolinha-jp
 | What                                                         | Path (`packages/shared/src/permissions/`) |
 | ------------------------------------------------------------ | ----------------------------------------- |
 | `StoredRole`, `DerivedRole`, `Actor`, `hasRole` (rules only) | `types.ts`                                |
-| Shared athlete rules; coach, group and assignment rules (M5) | `athlete-access.ts`, `coach-access.ts`    |
+| Athlete rules; coach, group, assignment rules (M5)           | `athlete-access.ts`, `coach-access.ts`    |
+| Roll call, justification and report refs (M6)                | `attendance-access.ts`                    |
 | `definePolicy`                                               | `define-policy.ts`                        |
 | One module's rules                                           | `policies/<module>.ts`                    |
 | The list of policies, one export line per module (M3-D14)    | `registry.ts`                             |
 | `can()`, the `Action` type                                   | `can.ts`                                  |
 | Matrix tests, one row per role × action                      | `policies/<module>.test.ts`               |
 
-Import `can`, `definePolicy`, `Actor` and the M5 `*Ref` types from `@escolinha/shared`.
+Import `can`, `definePolicy`, `Actor`, the `*Ref` types and `justificationSubmitOutcome` from
+`@escolinha/shared`.
 
 ## The one rule
 
 **The API is the authority.** Every route that is not explicitly public checks permission on the
-server, in the service layer. The front end hides buttons and screens only as a convenience; a
-hidden button is never a permission check.
+server, in the service layer. The panel hides what `can()` refuses only as a convenience (a
+hidden button is never a permission check) and still handles a 403 with a pt-BR message.
 
 ## Roles
 
 - **Stored roles** (`user_roles`): `admin`, `management`, `coach`. A user can hold several.
 - **Derived roles**, never assigned by hand: `athlete` (the user's person has an athlete record)
-  and `guardian` (the person has guardian links).
-
-What each role can do: system spec §3.2; M4's action matrix: M4 spec §4.2.
+  and `guardian` (the person has guardian links). What each does: system spec §3.2, M4 spec §4.2.
 
 One person has one login. A mother who is also an athlete switches context ("Minha área / Área da
 Maria"); the server still checks every request against the athlete it targets.
@@ -45,11 +45,9 @@ Maria"); the server still checks every request against the athlete it targets.
   `sessions.revoke`); the type system rejects unknown actions and a missing or wrong resource.
 - **Deny by default.** No actor, an action no policy declares, or a rule returning anything but
   `true` answers `false`.
-- Rules are a **matrix** (role × resource × action) plus **relationship rules**:
-  - an athlete acts on themselves;
-  - a guardian acts on athletes they are linked to;
-  - a coach acts on trainings they own, assignments they manage and athletes they coach (below);
-  - management and admin act on everything in their scope.
+- Rules are a **matrix** (role × resource × action) plus **relationship rules**: an athlete on
+  themself, a guardian on linked athletes, a coach on trainings they own, assignments they manage
+  and athletes they coach (below), management and admin on everything in their scope.
 - **Each module owns its policy file**, `packages/shared/src/permissions/policies/<module>.ts`,
   registered by one export line in `registry.ts`. Never add a module's rules to another module's
   file. Policies check roles with `hasRole`; services and screens only ever call `can()`.
@@ -60,14 +58,9 @@ Maria"); the server still checks every request against the athlete it targets.
 - Denied → 403. No session → 401. When even the existence of the resource is private (another
   family's athlete), answer 404.
 
-## Worked example: own sessions
-
-`policies/sessions.ts` declares `isOwn = (actor, owner: { userId: string }) => ...` (non-empty
-and equal to `actor.userId`) for `list` and `revoke`; the resource type then makes `can()`
-require it. The service loads the session row, then calls
-`can(actor, 'sessions.revoke', { userId: session.userId })`; denied or unknown answers 404. A rule
-with no resource (`users.list: isAdmin`) is called as `can(actor, 'users.list')`; in the panel the
-same call hides the "Usuários" menu item.
+A rule with a resource makes `can()` require it: the service loads the row, then calls
+`can(actor, 'sessions.revoke', { userId: session.userId })` (denied or unknown: 404). A rule with
+none (`users.list: isAdmin`) is `can(actor, 'users.list')`; the panel's same call hides the menu.
 
 ## Derived roles: how `actor.derived` is filled
 
@@ -95,6 +88,23 @@ switcher, plus `coachId` and `coachedAthleteCount`. Rules read `actor.derived`, 
   today (so creating one makes a coach manage the athlete's others). Owning the training gives
   nothing. They read answers and post in threads (`feedback.read`, `feedbackComments.*`).
 - `trainings.create`, `.duplicate`, `assignments.customize`: `coach` role even for staff (M5-D5, D10).
+
+## Attendance (M6 spec §4.1)
+
+- `attendance.open` (`AssignmentRef`), `.mark`, `.manageAthletes`, `.read`
+  (`AttendanceSessionRef { sessionId, assignment }`): `managesAssignment`, nothing else.
+- `attendance.readAthlete`, `attendanceJustifications.read` (`AthleteRef` or the loaded
+  justification): staff, self, linked guardian, coach of the athlete (health tier, M6-D19).
+- `attendance.report`: `{ kind: 'report' }` staff and coaches; each row
+  `{ kind: 'athlete', athleteId }` staff or a coach of that athlete. The API keeps the rows `can()`
+  allows; it never reads `coachedAthleteIds` itself.
+- `attendanceJustifications.submit` (`AthleteRef`): readers above. `justificationSubmitOutcome`
+  answers `accepted` (staff, coach of the athlete, even if also family), `pending` or `denied`;
+  the API stores that status. `decide` (`AttendanceJustificationRef`): staff and coach of the
+  athlete, never on a `cancelled` one. `cancel`: the submitter, while `pending`, and only if they
+  still read the athlete (an unlinked guardian or ex-coach cannot).
+- `attendanceMonths.reopen`, `.close`, `settings.readAttendance`, `.updateAttendance`: staff.
+- The panel gets flags for coach-of-athlete answers (`can()` says no there, M5-D1).
 
 ## Worked example: a relationship rule (athletes)
 
@@ -175,20 +185,9 @@ id, before/after diff, IP, time. Health and socioeconomic fields are logged as "
 
 ## Tests: mandatory
 
-**Every protected route has a denied-access integration test.** For each route:
-
-- no session → 401;
-- a role that must not have access → 403 (or 404), **and the database is unchanged**;
-- for relationship rules, the "wrong owner" case: a guardian on an athlete they are not linked to,
-  a coach on a group they don't coach, an athlete on another athlete;
-- for tiers: a coach's response contains no socioeconomic fields.
-
-The policy matrix itself has unit tests next to each policy
-(`packages/shared/src/permissions/policies/<module>.test.ts`): one row per role × action.
-
-## In the panel
-
-- Hide what the user can't do with the same `can()`; handle a 403 with a pt-BR message anyway.
+**Every protected route has a denied-access integration test**: no session → 401; a role without
+access → 403 (or 404) **and the database is unchanged**; the wrong owner (a guardian of another
+athlete, a coach of another group, another athlete); tiers: a coach gets no socioeconomic field.
 
 ## Checklist
 

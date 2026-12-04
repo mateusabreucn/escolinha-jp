@@ -10,6 +10,16 @@ describe('@escolinha/shared permissions exports', () => {
     expect(shared.DERIVED_ROLES).toEqual(['athlete', 'guardian']);
   });
 
+  it('exports the justification submit outcome, so the API never re-derives it (M6-D14)', () => {
+    const admin: Actor = {
+      userId: 'u',
+      personId: 'p',
+      roles: ['admin'],
+      derived: { athleteIds: [], guardianOfAthleteIds: [] },
+    };
+    expect(shared.justificationSubmitOutcome(admin, { athleteId: 'a' })).toBe('accepted');
+  });
+
   it('exports the password policy, so the API and the panel apply one rule', () => {
     expect(shared.PASSWORD_MIN_LENGTH).toBe(8);
     expect(shared.PASSWORD_MAX_LENGTH).toBe(128);

@@ -35,7 +35,7 @@ describe('can', () => {
     expect(revoke(admin, 'sessions.revoke', null)).toBe(false);
   });
 
-  it('registers every M3, M4 and M5 module exactly once', () => {
+  it('registers every M3 to M6 module exactly once', () => {
     const modules = Object.values(registry).map((policy) => policy.module);
     expect(modules.sort()).toEqual([
       'assignments',
@@ -43,6 +43,9 @@ describe('can', () => {
       'athleteSocioeconomic',
       'athleteWeek',
       'athletes',
+      'attendance',
+      'attendanceJustifications',
+      'attendanceMonths',
       'audit-logs',
       'catalogs',
       'coaches',
@@ -54,8 +57,37 @@ describe('can', () => {
       'guardians',
       'roles',
       'sessions',
+      'settings',
       'trainings',
       'users',
+    ]);
+  });
+
+  it('declares exactly the M6 actions of spec §4.1', () => {
+    const actionsOf = (policy: { module: string; rules: object }) =>
+      Object.keys(policy.rules).map((rule) => `${policy.module}.${rule}`);
+    expect(
+      [
+        registry.attendancePolicy,
+        registry.attendanceJustificationsPolicy,
+        registry.attendanceMonthsPolicy,
+        registry.settingsPolicy,
+      ].flatMap(actionsOf),
+    ).toEqual([
+      'attendance.open',
+      'attendance.mark',
+      'attendance.manageAthletes',
+      'attendance.read',
+      'attendance.readAthlete',
+      'attendance.report',
+      'attendanceJustifications.submit',
+      'attendanceJustifications.read',
+      'attendanceJustifications.decide',
+      'attendanceJustifications.cancel',
+      'attendanceMonths.reopen',
+      'attendanceMonths.close',
+      'settings.readAttendance',
+      'settings.updateAttendance',
     ]);
   });
 });
