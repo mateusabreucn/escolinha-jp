@@ -1,4 +1,11 @@
 export type { AthleteRef } from './athlete-access.js';
+export {
+  justificationSubmitOutcome,
+  type AttendanceJustificationRef,
+  type AttendanceReportRef,
+  type AttendanceSessionRef,
+  type JustificationSubmitOutcome,
+} from './attendance-access.js';
 export type {
   AssignmentRef,
   AssignmentTargetRef,
