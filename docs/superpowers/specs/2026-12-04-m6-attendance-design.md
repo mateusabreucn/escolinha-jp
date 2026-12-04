@@ -164,7 +164,7 @@ test with "database unchanged".
 | `GET /attendance/justifications?status=pending` | The decider's queue (scoped by M6-D19) |
 | `POST /attendance/justifications/:id/decision` | `{ decision: 'accepted' \| 'refused', note? }` → 200 |
 | `DELETE /attendance/justifications/:id` | Cancel own pending → 204; 409 `justification_decided` |
-| `GET /attendance/justifications/:id/file` | Signed download (files module) |
+| `GET /attendance/justifications/:id/file` | Streams the file through the API after a permission check (files module, M4-D4) |
 | `GET /settings/attendance`, `PATCH /settings/attendance` | M6-D23 |
 
 Every route declares Zod schemas for input and every response status; the client is regenerated.
