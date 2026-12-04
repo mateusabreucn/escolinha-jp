@@ -5,6 +5,7 @@ import {
 } from '@escolinha/api-client';
 import { MAX_ATTENDANCE_MARKS_PER_BATCH } from '@escolinha/shared';
 import { messageForError } from '@/features/auth/api-error';
+import { withTimeout } from '@/lib/request-timeout';
 import { clockOffsetFrom } from './clock';
 import { readMarks, type QueuedMark } from './offline-db';
 import { applyBatchResult, failBatch, notifyQueueChanged, storeClockOffset } from './offline-queue';
@@ -49,7 +50,7 @@ function wholeBatchReason(status: number, error: unknown): string | null {
  * someone else since this screen loaded (another tab). Marks go only under their own author.
  */
 async function signedInAs(userId: string): Promise<SyncOutcome | null> {
-  const me = await getApiAuthMe({ cache: 'no-store' });
+  const me = await withTimeout((signal) => getApiAuthMe({ cache: 'no-store', signal }));
   if (!me.response) return 'offline';
   if (me.response.status === 401) return 'unauthorized';
   if (!me.data) return 'server_error';
@@ -59,13 +60,22 @@ async function signedInAs(userId: string): Promise<SyncOutcome | null> {
 async function sendSession(userId: string, sessionId: string, marks: QueuedMark[]) {
   for (const batch of chunks(latestPerAthlete(marks), MAX_ATTENDANCE_MARKS_PER_BATCH)) {
     const sentAt = Date.now();
-    const answer = await putApiAttendanceSessionsByIdRecords({
-      path: { id: sessionId },
-      // `status: null` clears a mark (M6-D7); the generated type lost the `null` (see `ApiRecord`).
-      body: {
-        records: batch.map(({ athleteId, status, markedAt }) => ({ athleteId, status, markedAt })),
-      } as PutApiAttendanceSessionsByIdRecordsData['body'],
-    });
+    // A batch that timed out may have been applied anyway: resending it is safe because marks
+    // are last-write-wins on `markedAt` (M6-D7), so the queue keeps it.
+    const answer = await withTimeout((signal) =>
+      putApiAttendanceSessionsByIdRecords({
+        path: { id: sessionId },
+        // `status: null` clears a mark (M6-D7); the generated type lost the `null` (`ApiRecord`).
+        body: {
+          records: batch.map(({ athleteId, status, markedAt }) => ({
+            athleteId,
+            status,
+            markedAt,
+          })),
+        } as PutApiAttendanceSessionsByIdRecordsData['body'],
+        signal,
+      }),
+    );
     const { response } = answer;
     if (!response) return 'offline';
     const offset = clockOffsetFrom(response, sentAt, Date.now());

@@ -31,13 +31,17 @@ export function messageForError(
 }
 
 /**
- * The request never got an answer: no network, DNS, the server unreachable. `fetch` rejects with
- * a `TypeError` then (compared by name: tests and browsers may build it in another realm). A 5xx
- * or a 401 is an answer, never this.
+ * The request never got an answer: no network, DNS, the server unreachable, or no answer in time
+ * (`withTimeout`). `fetch` rejects with a `TypeError`, or with a `TimeoutError` when the time ran
+ * out (compared by name: tests and browsers may build it in another realm). A 5xx or a 401 is an
+ * answer, never this.
  */
 export function isNetworkFailure(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   return (
-    typeof error === 'object' && error !== null && 'name' in error && error.name === 'TypeError'
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error.name === 'TypeError' || error.name === 'TimeoutError')
   );
 }

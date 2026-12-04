@@ -1,7 +1,8 @@
-import { getApiAuthMeOptions, type CurrentUser } from '@escolinha/api-client';
+import { getApiAuthMe, getApiAuthMeQueryKey, type CurrentUser } from '@escolinha/api-client';
 import type { Actor } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { withTimeout } from '@/lib/request-timeout';
 import { readApiError } from './api-error';
 import { useOfflineUser } from './offline-user';
 
@@ -25,7 +26,17 @@ export type SessionStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'e
  * remembered on this phone stands in (`offline: true`); a 401 always wins over it.
  */
 export function useCurrentActor() {
-  const query = useQuery({ ...getApiAuthMeOptions(), retry: false, staleTime: 60_000 });
+  const query = useQuery({
+    queryKey: getApiAuthMeQueryKey(),
+    // A request that hangs (weak signal) ends as no network, so the roll call can fall back.
+    queryFn: ({ signal }) =>
+      withTimeout(
+        async (timed) => (await getApiAuthMe({ signal: timed, throwOnError: true })).data,
+        signal,
+      ),
+    retry: false,
+    staleTime: 60_000,
+  });
   const cached = useOfflineUser();
   const unauthorized = readApiError(query.error)?.code === 'unauthorized';
   const offline = !query.data && !unauthorized && cached !== null;

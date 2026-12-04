@@ -124,6 +124,9 @@ export function mockRollCall({
   return { batches };
 }
 
+/** A request the server never answers (weak signal): only a timeout ends it. */
+export const NEVER_ANSWERS = () => new Promise<Response>(() => undefined);
+
 /** No network at all: every request fails the way `fetch` does offline. */
 export function goOffline() {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);

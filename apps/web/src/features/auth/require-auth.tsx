@@ -11,6 +11,9 @@ import { isNetworkFailure } from './api-error';
 import { OfflineUserProvider } from './offline-user';
 import { useCurrentActor } from './use-current-actor';
 
+/** While on the cached user, `/auth/me` is asked again this often (M6-D6). */
+export const SESSION_RETRY_MS = 30_000;
+
 function LoadingSession() {
   return (
     <p role="status" className="p-4 text-sm text-muted-foreground">
@@ -42,9 +45,11 @@ function useCachedUser(enabled: boolean): CachedUser | null | undefined {
  * Route wrapper for everything behind login. Without a session the visitor goes to `/entrar` and
  * comes back to the requested page afterwards.
  *
- * `allowOffline` (the roll call route only, M6-D6): when `GET /auth/me` gets no answer at all, the
- * user remembered on this phone opens the screen, and the session is asked again as soon as the
- * signal returns. A 401 never falls back: it goes to `/entrar` as everywhere else.
+ * `allowOffline` (the roll call route only, M6-D6): when `GET /auth/me` gets no answer (no
+ * network, or none within the request timeout), the user remembered on this phone opens the
+ * screen. The session is then asked again every 30 s, on return to the foreground and on `online`
+ * (weak signal keeps `navigator.onLine` true, so `online` alone may never come), until the API
+ * answers: the confirmed user then sends the queue, a 401 goes to `/entrar` as everywhere else.
  */
 export function RequireAuth({
   children,
@@ -71,12 +76,23 @@ export function RequireAuth({
   const cached = useCachedUser(fellBack);
   const offlineUser = cached && (networkDown || (fellBack && status === 'loading')) ? cached : null;
 
+  const retrying = fellBack && (status === 'error' || status === 'loading');
   useEffect(() => {
-    if (!fellBack) return;
-    const retry = () => void refetch();
+    if (!retrying) return;
+    // A check still in flight is not cancelled by the next trigger.
+    const retry = () => void refetch({ cancelRefetch: false });
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') retry();
+    };
     window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
-  }, [fellBack, refetch]);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(retry, SESSION_RETRY_MS);
+    return () => {
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(timer);
+    };
+  }, [retrying, refetch]);
 
   if (status === 'unauthenticated') return <Navigate to={loginPathFor(location)} replace />;
   if (!offlineUser && (status === 'loading' || (networkDown && cached === undefined))) {

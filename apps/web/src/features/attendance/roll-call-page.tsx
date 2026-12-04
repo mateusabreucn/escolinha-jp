@@ -11,6 +11,7 @@ import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { isNetworkFailure, messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { withTimeout } from '@/lib/request-timeout';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
   SCHEDULED_NOT_FOUND,
@@ -78,11 +79,11 @@ async function openAndStore(
   const sentAt = Date.now();
   let opened;
   try {
-    // Both throw the API's error body, or the `TypeError` of a request that got no answer.
-    opened = await postApiAssignmentsByIdAttendance({
-      path: { id: assignmentId },
-      throwOnError: true,
-    });
+    // Both throw the API's error body, or the `TypeError` (`TimeoutError`) of a request that got
+    // no answer (in time).
+    opened = await withTimeout((signal) =>
+      postApiAssignmentsByIdAttendance({ path: { id: assignmentId }, throwOnError: true, signal }),
+    );
   } catch (error) {
     // No longer managed (or gone): the list of athletes leaves this phone; marks still queued or
     // refused stay listed on the screen with "Descartar".
@@ -92,7 +93,10 @@ async function openAndStore(
     throw error;
   }
   const receivedAt = Date.now();
-  const detail = await getApiAssignmentsById({ path: { id: assignmentId }, throwOnError: true });
+  // The header is part of the opening: a hanging read must not keep "Carregando…" either.
+  const detail = await withTimeout((signal) =>
+    getApiAssignmentsById({ path: { id: assignmentId }, throwOnError: true, signal }),
+  );
   await storeOpenedRollCall(
     userId,
     opened.data,
