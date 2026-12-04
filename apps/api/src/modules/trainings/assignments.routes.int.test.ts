@@ -721,7 +721,7 @@ describe('PATCH /assignments/:id', () => {
     expect(await state()).toEqual(before);
   });
 
-  it('lets only the creator and management manage an individual assignment', async () => {
+  it('lets the creator and management manage an individual assignment, not an unrelated coach', async () => {
     const creator = await caller(['coach']);
     const trainingId = await createTraining(creator);
     const assignmentId = await insertAssignment(

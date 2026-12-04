@@ -44,6 +44,7 @@ import {
   type AssignmentRecord,
   type AssignmentRow,
   type GroupCoachEntry,
+  type PersonalizedCopy,
 } from './assignments.repository.js';
 import type {
   assignmentDetailSchema,
@@ -382,17 +383,40 @@ export async function getAssignment(
       status: athlete.status,
       answered: answered.has(athlete.athleteId),
     })),
-    exclusions: exclusions.map((exclusion) => {
+    exclusions: exclusions.map((exclusion) => ({
+      ...exclusion,
       // Only `customized` exclusions were looked up, so any other reason finds nothing.
-      const copy = copies.get(exclusion.athleteId);
-      return {
-        ...exclusion,
-        personalized: copy
-          ? { assignmentId: copy.assignmentId, hasFeedback: copy.hasFeedback }
-          : null,
-      };
-    }),
+      personalized: linkedCopy(actor, copies.get(exclusion.athleteId) ?? []),
+    })),
+    // What the caller may do with it, from the same policy the routes apply (DEV-184): the panel
+    // has no coached list, so it cannot work these out itself. An answer still blocks both (409
+    // `assignment_has_feedback`); the panel reads `hasFeedback` for that.
+    canUpdate: can(actor, 'assignments.update', loaded.ref),
+    canDelete: can(actor, 'assignments.delete', loaded.ref),
     hasFeedback,
+  };
+}
+
+/**
+ * The copy a `customized` exclusion links to (DEV-184): the first one, earliest created, that the
+ * caller may open, else the first one with `canOpen: false` (the caller neither coaches the
+ * athlete any more nor created it). Null when no copy is left.
+ */
+function linkedCopy(actor: Actor, copies: readonly PersonalizedCopy[]) {
+  const withAccess = copies.map((copy) => ({
+    copy,
+    canOpen: can(actor, 'assignments.read', {
+      assignmentId: copy.assignmentId,
+      createdBy: copy.createdBy,
+      target: { kind: 'athlete', athleteId: copy.athleteId },
+    }),
+  }));
+  const chosen = withAccess.find((entry) => entry.canOpen) ?? withAccess[0];
+  if (!chosen) return null;
+  return {
+    assignmentId: chosen.copy.assignmentId,
+    hasFeedback: chosen.copy.hasFeedback,
+    canOpen: chosen.canOpen,
   };
 }
 

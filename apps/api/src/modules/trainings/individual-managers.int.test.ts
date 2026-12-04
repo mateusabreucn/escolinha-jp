@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   errorOf,
   feedbackFixtures,
@@ -15,10 +15,27 @@ import { createDb, type DbConnection } from '../../db/client.js';
 import {
   athletes,
   groupCoaches,
+  groupMembers,
+  trainingAssignments,
   trainingAssignmentExclusions,
   trainingFeedbacks,
   userRoles,
 } from '../../db/schema/index.js';
+
+// A switch to deny one action to one caller on one resource, so a test can prove which action,
+// caller and resource a flag of the response is computed from. Off, `can()` is the real policy.
+const policy = vi.hoisted(() => ({
+  deny: null as null | ((userId: string, action: string, resource: unknown) => boolean),
+}));
+vi.mock('@escolinha/shared', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@escolinha/shared')>();
+  const realCan = actual.can as (actor: unknown, action: string, resource?: unknown) => boolean;
+  const can = (actor: { userId: string } | null, action: string, resource?: unknown) =>
+    actor !== null && policy.deny?.(actor.userId, action, resource) === true
+      ? false
+      : realCan(actor, action, resource);
+  return { ...actual, can: can as typeof actual.can };
+});
 
 // DEV-184 (amends M5-D8, D10). Every coach who coaches the athlete today manages the athlete's
 // individual assignments, whoever created them: read, edit, delete, answers, comments, the seen
@@ -44,6 +61,10 @@ beforeAll(async () => {
   database = await startTestDatabase();
   connection = createDb(database.url);
   app = await buildApp({ config: testConfig(database.url), db: connection.db, now: () => NOW });
+});
+
+afterEach(() => {
+  policy.deny = null;
 });
 
 afterAll(async () => {
@@ -110,6 +131,14 @@ const weekIds = async (who: Caller) => {
   expect(response.statusCode).toBe(200);
   return response.json<{ assignments: { id: string }[] }>().assignments.map((row) => row.id);
 };
+
+/** Closes the athlete's open memberships: they left every group on today's date. */
+async function leaveGroups(athleteId: string) {
+  await db()
+    .update(groupMembers)
+    .set({ leftAt: '2026-12-01' })
+    .where(eq(groupMembers.athleteId, athleteId));
+}
 
 const readStatus = async (who: Caller, assignmentId: string) =>
   (await call('GET', `/api/assignments/${assignmentId}`, who)).statusCode;
@@ -455,14 +484,91 @@ describe('restoring a customized athlete counts copies against exclusions', () =
   });
 });
 
+type Detail = {
+  canUpdate: boolean;
+  canDelete: boolean;
+  hasFeedback: boolean;
+  exclusions: {
+    athleteId: string;
+    reason: string | null;
+    personalized: { assignmentId: string; hasFeedback: boolean; canOpen: boolean } | null;
+  }[];
+};
+
+const detailOf = async (who: Caller, assignmentId: string) => {
+  const response = await call('GET', `/api/assignments/${assignmentId}`, who);
+  expect(response.statusCode).toBe(200);
+  return response.json<Detail>();
+};
+
+const flagsOf = async (who: Caller, assignmentId: string) => {
+  const { canUpdate, canDelete } = await detailOf(who, assignmentId);
+  return { canUpdate, canDelete };
+};
+
+const BOTH = { canUpdate: true, canDelete: true };
+
+describe('AssignmentDetail.canUpdate and canDelete: what the caller may do with it', () => {
+  it("gives the substitute both rights on another coach's copy without answers", async () => {
+    const { substitute, copy } = await personalized();
+    expect(await flagsOf(substitute, copy.assignmentId)).toEqual(BOTH);
+  });
+
+  it('gives management both rights', async () => {
+    const { copy, groupAssignment } = await personalized();
+    const manager = await caller(['management']);
+    expect(await flagsOf(manager, copy.assignmentId)).toEqual(BOTH);
+    expect(await flagsOf(manager, groupAssignment)).toEqual(BOTH);
+  });
+
+  it('never reaches a coach of another group: the detail answers 404', async () => {
+    const { outsider, copy } = await personalized();
+    expect(await readStatus(outsider, copy.assignmentId)).toBe(404);
+  });
+
+  it('keeps the flags as the policy says after an answer; hasFeedback tells the panel', async () => {
+    const { substitute, member, copy } = await personalized();
+    await answer(copy.assignmentId, member.athleteId);
+    const detail = await detailOf(substitute, copy.assignmentId);
+    expect({ canUpdate: detail.canUpdate, canDelete: detail.canDelete }).toEqual(BOTH);
+    expect(detail.hasFeedback).toBe(true);
+    // The rule that refuses the change is unchanged (409 `assignment_has_feedback`).
+    const refused = await call('DELETE', `/api/assignments/${copy.assignmentId}`, substitute);
+    expect(refused.statusCode).toBe(409);
+    expect(errorOf(refused).code).toBe('assignment_has_feedback');
+  });
+
+  const onlyFor =
+    (userId: string, action: string, assignmentId: string) =>
+    (who: string, asked: string, resource: unknown) =>
+      who === userId &&
+      asked === action &&
+      (resource as { assignmentId?: string } | undefined)?.assignmentId === assignmentId;
+
+  it('computes canUpdate from assignments.update, for the caller, on this assignment', async () => {
+    const { creator, substitute, copy } = await personalized();
+    policy.deny = onlyFor(substitute.userId, 'assignments.update', copy.assignmentId);
+
+    expect(await flagsOf(substitute, copy.assignmentId)).toEqual({
+      canUpdate: false,
+      canDelete: true,
+    });
+    expect(await flagsOf(creator, copy.assignmentId)).toEqual(BOTH);
+  });
+
+  it('computes canDelete from assignments.delete, for the caller, on this assignment', async () => {
+    const { creator, substitute, copy } = await personalized();
+    policy.deny = onlyFor(substitute.userId, 'assignments.delete', copy.assignmentId);
+
+    expect(await flagsOf(substitute, copy.assignmentId)).toEqual({
+      canUpdate: true,
+      canDelete: false,
+    });
+    expect(await flagsOf(creator, copy.assignmentId)).toEqual(BOTH);
+  });
+});
+
 describe('AssignmentDetail.exclusions[].personalized', () => {
-  type Detail = {
-    exclusions: {
-      athleteId: string;
-      reason: string | null;
-      personalized: { assignmentId: string; hasFeedback: boolean } | null;
-    }[];
-  };
   const exclusionOf = async (who: Caller, assignmentId: string, athlete: AthleteCaller) => {
     const response = await call('GET', `/api/assignments/${assignmentId}`, who);
     expect(response.statusCode).toBe(200);
@@ -480,6 +586,7 @@ describe('AssignmentDetail.exclusions[].personalized', () => {
     expect((await exclusionOf(substitute, groupAssignment, member))?.personalized).toEqual({
       assignmentId: copy.assignmentId,
       hasFeedback: true,
+      canOpen: true,
     });
   });
 
@@ -531,6 +638,95 @@ describe('AssignmentDetail.exclusions[].personalized', () => {
     expect(await exclusionOf(creator, otherAssignment, member)).toMatchObject({
       reason: 'Viagem',
       personalized: null,
+    });
+  });
+
+  it('says the substitute can open the copy while they coach the athlete', async () => {
+    const { substitute, member, groupAssignment, copy } = await personalized();
+    expect((await exclusionOf(substitute, groupAssignment, member))?.personalized).toEqual({
+      assignmentId: copy.assignmentId,
+      hasFeedback: false,
+      canOpen: true,
+    });
+    expect(await readStatus(substitute, copy.assignmentId)).toBe(200);
+  });
+
+  it('says the substitute cannot open the copy once the athlete left the group', async () => {
+    const { creator, substitute, member, groupAssignment, copy } = await personalized();
+    await leaveGroups(member.athleteId);
+
+    expect((await exclusionOf(substitute, groupAssignment, member))?.personalized).toEqual({
+      assignmentId: copy.assignmentId,
+      hasFeedback: false,
+      canOpen: false,
+    });
+    expect(await readStatus(substitute, copy.assignmentId)).toBe(404);
+    // The creator still manages the copy they made.
+    expect((await exclusionOf(creator, groupAssignment, member))?.personalized?.canOpen).toBe(true);
+    expect(await readStatus(creator, copy.assignmentId)).toBe(200);
+  });
+
+  it('says the substitute cannot open the copy of an inactive athlete', async () => {
+    const { substitute, member, groupAssignment, copy } = await personalized();
+    await db()
+      .update(athletes)
+      .set({ status: 'inactive' })
+      .where(eq(athletes.id, member.athleteId));
+
+    expect((await exclusionOf(substitute, groupAssignment, member))?.personalized?.canOpen).toBe(
+      false,
+    );
+    expect(await readStatus(substitute, copy.assignmentId)).toBe(404);
+  });
+
+  it('computes canOpen from assignments.read on the copy, for the caller', async () => {
+    const { creator, substitute, member, groupAssignment, copy } = await personalized();
+    policy.deny = (who, action, resource) =>
+      who === substitute.userId &&
+      action === 'assignments.read' &&
+      (resource as { assignmentId?: string } | undefined)?.assignmentId === copy.assignmentId;
+
+    expect((await exclusionOf(substitute, groupAssignment, member))?.personalized?.canOpen).toBe(
+      false,
+    );
+    expect((await exclusionOf(creator, groupAssignment, member))?.personalized?.canOpen).toBe(true);
+  });
+
+  it('points at a copy the caller can open when another copy that day is closed to them', async () => {
+    // Two groups of the member get the training on a past date and both personalized it: the
+    // first copy by `creator`, the second by `substitute`. The member then left both groups, so
+    // the substitute no longer coaches them (a past copy does not count, M5-D1) and reads only
+    // the copy they created.
+    const { creator, substitute, member, training, groupAssignment, copy } = await personalized();
+    const otherGroup = await createGroup(creator);
+    await addCoach(otherGroup, substitute);
+    await addMember(otherGroup, member.athleteId);
+    const otherAssignment = await insertAssignment(
+      training.id,
+      { groupId: otherGroup },
+      { date: DATE, createdBy: creator.userId },
+    );
+    const otherCopy = await customize(substitute, otherAssignment, member.athleteId);
+    const ids = [groupAssignment, otherAssignment, copy.assignmentId, otherCopy.assignmentId];
+    for (const id of ids) {
+      await db()
+        .update(trainingAssignments)
+        .set({ date: '2026-11-30' })
+        .where(eq(trainingAssignments.id, id));
+    }
+    await leaveGroups(member.athleteId);
+    expect(await readStatus(substitute, copy.assignmentId)).toBe(404);
+    expect(await readStatus(substitute, otherCopy.assignmentId)).toBe(200);
+
+    expect((await exclusionOf(substitute, groupAssignment, member))?.personalized).toEqual({
+      assignmentId: otherCopy.assignmentId,
+      hasFeedback: false,
+      canOpen: true,
+    });
+    // Each caller is pointed at one they can open: the creator reads both, the earliest wins.
+    expect((await exclusionOf(creator, groupAssignment, member))?.personalized).toMatchObject({
+      assignmentId: copy.assignmentId,
+      canOpen: true,
     });
   });
 

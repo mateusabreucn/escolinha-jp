@@ -20,7 +20,9 @@ export interface Actor {
     /**
      * The athletes a coach coaches today (M5-D1), loaded by the API per request for users with
      * the `coach` role only. Never sent to the panel (`GET /auth/me` gives a count), so the panel
-     * leaves it out and the coach rules answer no there. Missing counts as empty.
+     * leaves it out and the coach rules answer no there; where the panel needs one of their
+     * outcomes, the API sends it as a flag (`AssignmentDetail.canUpdate`, DEV-184). Missing
+     * counts as empty.
      */
     coachedAthleteIds?: string[];
   };

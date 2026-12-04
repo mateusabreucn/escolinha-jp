@@ -128,7 +128,8 @@ export const isUsableAssignment = (assignment: AssignmentRef | null | undefined)
  * athlete handles their individual trainings, answers and comments included. Every branch needs
  * the stored `coach` role (M5-D4). Owning the training, or having created a group assignment,
  * gives nothing. The panel has no coached list (`GET /auth/me`), so there the coach-of-athlete
- * branch answers no and only the creator's rights show.
+ * branch answers no: the API sends the outcome instead (`AssignmentDetail.canUpdate`,
+ * `.canDelete`, `exclusions[].personalized.canOpen`).
  */
 export function managesAssignment(
   actor: Actor,

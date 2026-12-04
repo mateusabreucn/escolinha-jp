@@ -403,24 +403,32 @@ export async function personalizedCopiesCoverExclusions(
 export interface PersonalizedCopy {
   athleteId: string;
   assignmentId: string;
+  /** The user who created the copy: with the athlete, what the manager rule reads (M5-D8). */
+  createdBy: string | null;
   /** The athlete answered the copy: it can no longer be edited or deleted (M5-D19). */
   hasFeedback: boolean;
 }
 
 /**
- * For each athlete, one individual assignment on `date` that uses a copy of `trainingId`
- * (DEV-184): where the panel links a `customized` exclusion to. When several exist the earliest
- * created is taken; any one would do.
+ * For each athlete, every individual assignment on `date` that uses a copy of `trainingId`
+ * (DEV-184), earliest created first: the service links a `customized` exclusion to the first
+ * one the caller may open.
  */
 export async function personalizedCopies(
   db: DbExecutor,
   filter: { athleteIds: readonly string[]; date: string; trainingId: string },
-): Promise<Map<string, PersonalizedCopy>> {
-  if (filter.athleteIds.length === 0) return new Map();
-  const rows = await db.execute<{ athlete_id: string; assignment_id: string; answered: boolean }>(
+): Promise<Map<string, PersonalizedCopy[]>> {
+  const copies = new Map<string, PersonalizedCopy[]>();
+  if (filter.athleteIds.length === 0) return copies;
+  const rows = await db.execute<{
+    athlete_id: string;
+    assignment_id: string;
+    created_by: string | null;
+    answered: boolean;
+  }>(
     sql`
-      select distinct on (ta.athlete_id)
-        ta.athlete_id, ta.id as assignment_id,
+      select
+        ta.athlete_id, ta.id as assignment_id, ta.created_by,
         exists (select 1 from training_feedbacks fb where fb.assignment_id = ta.id) as answered
       from training_assignments ta
       join trainings t on t.id = ta.training_id
@@ -433,12 +441,17 @@ export async function personalizedCopies(
       order by ta.athlete_id, ta.created_at, ta.id
     `,
   );
-  return new Map(
-    rows.map((row) => [
-      row.athlete_id,
-      { athleteId: row.athlete_id, assignmentId: row.assignment_id, hasFeedback: row.answered },
-    ]),
-  );
+  for (const row of rows) {
+    const list = copies.get(row.athlete_id) ?? [];
+    list.push({
+      athleteId: row.athlete_id,
+      assignmentId: row.assignment_id,
+      createdBy: row.created_by,
+      hasFeedback: row.answered,
+    });
+    copies.set(row.athlete_id, list);
+  }
+  return copies;
 }
 
 export async function findExclusion(
