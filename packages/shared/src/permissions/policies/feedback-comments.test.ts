@@ -7,7 +7,11 @@ import {
   matrixRows,
   STAFF,
 } from '../testing/matrix-actors.js';
-import { ASSIGNMENT_OF_COACHED_GROUP, ASSIGNMENT_OF_OTHER_GROUP } from '../testing/m5-resources.js';
+import {
+  ASSIGNMENT_OF_COACHED_GROUP,
+  ASSIGNMENT_OF_OTHER_GROUP,
+  OTHERS_INDIVIDUAL_ASSIGNMENT,
+} from '../testing/m5-resources.js';
 import type { Actor } from '../types.js';
 import { feedbackCommentsPolicy } from './feedback-comments.js';
 
@@ -53,6 +57,24 @@ describe('feedbackComments policy: read', () => {
     '$role → $action on the thread of an assignment they do not manage: $allowed',
     ({ role, action, allowed }) => {
       expect(check(MATRIX_ACTORS[role], action, UNMANAGED)).toBe(allowed);
+    },
+  );
+});
+
+describe('feedbackComments policy: individual assignment of another coach (DEV-184)', () => {
+  const INDIVIDUAL = { ...MANAGED, assignment: OTHERS_INDIVIDUAL_ASSIGNMENT };
+
+  it.each(matrixRows({ 'feedbackComments.read': [...STAFF, 'coach of athlete', ...FAMILY] }))(
+    '$role → $action: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, INDIVIDUAL)).toBe(allowed);
+    },
+  );
+
+  it.each(matrixRows({ 'feedbackComments.post': [...STAFF, 'coach of athlete', 'athlete self'] }))(
+    '$role → $action when the athlete has an active login: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, withLogin(INDIVIDUAL))).toBe(allowed);
     },
   );
 });

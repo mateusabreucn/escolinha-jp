@@ -130,7 +130,17 @@ export const assignmentDetailSchema = z
       }),
     ),
     exclusions: z.array(
-      z.object({ athleteId: z.uuid(), fullName: z.string(), reason: z.string().nullable() }),
+      z.object({
+        athleteId: z.uuid(),
+        fullName: z.string(),
+        reason: z.string().nullable(),
+        /**
+         * For a `customized` exclusion (DEV-184): the athlete's individual assignment on the same
+         * date that uses a copy of this training, and whether the athlete answered it; null when
+         * none is left, and always null for any other reason. With several copies, any one.
+         */
+        personalized: z.object({ assignmentId: z.uuid(), hasFeedback: z.boolean() }).nullable(),
+      }),
     ),
     /**
      * Whether any athlete answered, reached or not (DEV-181): an assignment with answers can no

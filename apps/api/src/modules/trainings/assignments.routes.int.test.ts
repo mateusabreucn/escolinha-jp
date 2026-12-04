@@ -1275,7 +1275,8 @@ describe('GET /athletes/:id/week', () => {
     }
   });
 
-  it('hides the answer from a coach who does not manage that assignment', async () => {
+  // DEV-184 (amends M5-D8): coaching the athlete is enough for their individual trainings.
+  it("shows a coach of the athlete the answer to another coach's individual training", async () => {
     const { member, coach, trainingId } = await scenario();
     const otherCoach = await caller(['coach']);
     const individual = await insertAssignment(
@@ -1291,6 +1292,24 @@ describe('GET /athletes/:id/week', () => {
     );
     expect(response.statusCode).toBe(200);
     const row = response.json<AthleteWeekJson>().assignments.find((item) => item.id === individual);
+    expect(row?.feedback).toMatchObject({ comment: 'Senti a coxa' });
+  });
+
+  it('hides the answer to a group assignment of a group the coach does not coach', async () => {
+    const { member, coach, trainingId } = await scenario();
+    const otherGroup = await createGroup({ coach: await caller(['coach']) });
+    await addMember(otherGroup, member.athleteId);
+    const ofOtherGroup = await insertAssignment(trainingId, { groupId: otherGroup });
+    await answer(ofOtherGroup, member.athleteId, 'Senti a coxa');
+    const response = await call(
+      'GET',
+      `/api/athletes/${member.athleteId}/week?week=${WEEK}`,
+      coach,
+    );
+    expect(response.statusCode).toBe(200);
+    const row = response
+      .json<AthleteWeekJson>()
+      .assignments.find((item) => item.id === ofOtherGroup);
     expect(row?.feedback).toBeNull();
     expect(JSON.stringify(response.json())).not.toContain('Senti a coxa');
   });

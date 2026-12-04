@@ -5,6 +5,7 @@ import {
   ASSIGNMENT_OF_COACHED_GROUP,
   ASSIGNMENT_OF_OTHER_GROUP,
   GARBAGE,
+  OTHERS_INDIVIDUAL_ASSIGNMENT,
 } from '../testing/m5-resources.js';
 import type { Actor } from '../types.js';
 
@@ -36,6 +37,15 @@ describe('feedback policy', () => {
     '$role → $action on an assignment they do not manage: $allowed',
     ({ role, action, allowed }) => {
       expect(check(MATRIX_ACTORS[role], action, UNMANAGED)).toBe(allowed);
+    },
+  );
+
+  // DEV-184: a coach of the athlete manages another coach's individual assignment of theirs.
+  it.each(matrixRows({ 'feedback.read': [...STAFF, 'coach of athlete', ...FAMILY] }))(
+    "$role → $action on another coach's individual assignment: $allowed",
+    ({ role, action, allowed }) => {
+      const target = { athleteId: 'athlete-1', assignment: OTHERS_INDIVIDUAL_ASSIGNMENT };
+      expect(check(MATRIX_ACTORS[role], action, target)).toBe(allowed);
     },
   );
 

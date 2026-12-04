@@ -27,7 +27,8 @@ const customizeAssignment: Rule<AssignmentRef> = (actor, assignment) =>
  * Assignments: one training, one target, one date (M5-D8). Every rule but `create` and
  * `readWeek` takes the loaded assignment with its target, its creator and, for a group, the
  * group's coaches. "Assignment managers": staff; the group's current coaches for a group target;
- * the coach who created it for an athlete target. Owning the training gives nothing.
+ * for an athlete target, every coach who coaches the athlete today and the coach who created it
+ * (M5-D8 as amended by DEV-184). Owning the training gives nothing.
  *
  * - `create`: on the target to be (`{ kind: 'group', group }` or `{ kind: 'athlete', athleteId }`).
  * - `read`, `update`, `delete`, `exclude` (and restore): the managers.
