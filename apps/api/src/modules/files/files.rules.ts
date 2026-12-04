@@ -28,8 +28,19 @@ const TRAINING_PDF: KindRule = {
   allowedTypes: ['application/pdf'],
 };
 
+/** A justification's attachment, such as a medical certificate (M6-D14): documents' cap, no WEBP. */
+const JUSTIFICATION: KindRule = {
+  maxBytes: DOCUMENT.maxBytes,
+  allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+};
+
 /** The largest limit of any kind: the multipart parser's own cap sits just above it. */
-export const MAX_UPLOAD_BYTES = Math.max(DOCUMENT.maxBytes, PHOTO.maxBytes, TRAINING_PDF.maxBytes);
+export const MAX_UPLOAD_BYTES = Math.max(
+  DOCUMENT.maxBytes,
+  PHOTO.maxBytes,
+  TRAINING_PDF.maxBytes,
+  JUSTIFICATION.maxBytes,
+);
 
 /** Size limit and type allowlist per kind (M4-D5). */
 export function ruleFor(kind: FileKind): KindRule {
@@ -43,8 +54,7 @@ export function ruleFor(kind: FileKind): KindRule {
       // Site images go to the public bucket (M9); their rules are decided there.
       throw new Error('storeUpload has no rule for site_image uploads yet');
     case 'attendance_justification':
-      // Decided with the justifications API (M6-D14, DEV-191).
-      throw new Error('storeUpload has no rule for attendance_justification uploads yet');
+      return JUSTIFICATION;
     case 'training_pdf':
       return TRAINING_PDF;
   }

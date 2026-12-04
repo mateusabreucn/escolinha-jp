@@ -627,6 +627,22 @@ describe('adding and removing athletes (M6-D9)', () => {
     expect(errorOf(response).code).toBe('athlete_not_in_session');
   });
 
+  it('answers 404 athlete_not_in_session for the record of a deleted person, changing nothing (M6-D25)', async () => {
+    const s = await session();
+    await f.deletePersonOf(s.athletes.active);
+    clock = at(10);
+    const response = await removeAthlete(s.sessionId, s.coach, s.athletes.active, 'Saiu');
+
+    expect(response.statusCode).toBe(404);
+    expect(errorOf(response).code).toBe('athlete_not_in_session');
+    expect(await f.recordOf(s.sessionId, s.athletes.active)).toMatchObject({
+      removedAt: null,
+      removedBy: null,
+      removedReason: null,
+    });
+    expect(await audited(s.sessionId, 'attendance.athlete_remove')).toEqual([]);
+  });
+
   it('answers 204 and writes nothing when the athlete is already removed', async () => {
     const s = await session();
     await removeAthlete(s.sessionId, s.coach, s.athletes.active, 'Saiu');

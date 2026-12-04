@@ -32,8 +32,11 @@ describe('ruleFor', () => {
     expect(() => ruleFor('site_image')).toThrow(/site_image/);
   });
 
-  it('has no rule for attendance justification attachments yet', () => {
-    expect(() => ruleFor('attendance_justification')).toThrow(/attendance_justification/);
+  it('allows PDF, JPEG and PNG up to 10 MB for a justification attachment (M6-D14)', () => {
+    expect(ruleFor('attendance_justification')).toEqual({
+      maxBytes: 10 * MB,
+      allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+    });
   });
 });
 
