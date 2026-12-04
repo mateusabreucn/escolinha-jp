@@ -90,9 +90,16 @@ switcher, plus `coachId` and `coachedAthleteCount`. Rules read `actor.derived`, 
 - **Coach rows are by user id.** Services load groups with `coaches: [{ userId, role }]` and
   trainings with `ownerUserId` (`coaches.user_id`). Granting `coach` creates the `coaches` row in
   the same transaction (`grantRoles` in `users.service.ts`, M5-D21).
-- **Assignment managers (M5-D8)**, `managesAssignment`: staff; for a group target the group's
-  current coaches; for an athlete target the coach who created it. Owning the training gives
-  nothing. They read answers and post in threads (`feedback.read`, `feedbackComments.*`).
+- **Assignment managers (M5-D8, amended by DEV-184)**, `managesAssignment`: staff; for a group
+  target the group's current coaches; for an athlete target the coach who created it **and every
+  coach who coaches that athlete today** (`coachedAthleteIds`, so creating an individual
+  assignment for an athlete also makes a coach a manager of the athlete's others). Every branch
+  needs the stored `coach` role. Owning the training gives nothing. They read answers and post in
+  threads (`feedback.read`, `feedbackComments.*`).
+- **Rights the panel cannot derive** come from the API as booleans computed with `can()` for
+  the caller, like `canPost`/`canEdit`/`canDelete` on threads: `AssignmentDetail.canUpdate`,
+  `.canDelete` and `exclusions[].personalized.canOpen` (DEV-184). Add one whenever a rule reads
+  `coachedAthleteIds`.
 - `trainings.create`, `.duplicate` and `assignments.customize` need the `coach` role even for
   admin and management: the training's owner must be a coach (M5-D5, D10).
 
