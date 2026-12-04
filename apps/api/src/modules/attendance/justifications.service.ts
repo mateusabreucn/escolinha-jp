@@ -227,10 +227,11 @@ async function responseOf(
  * `POST /athletes/:id/attendance/justifications`. The permission is checked before a byte of the
  * body is read, and an upload slot is taken after it (a 429 never stands in for a 404). In one
  * transaction: the athlete is checked again, each month of the period is looked up under the
- * month gate's lock (the audit records the reopenings it goes through), the period rules answer 400 (`invalid_justification_period`) or 409
- * (`attendance_month_closed`), and only then is the file stored, so a refused request stores
- * nothing. The status comes from `justificationSubmitOutcome`: `accepted` at once, decided by
- * its author, for a decider; `pending` otherwise.
+ * month gate's lock (the audit records the reopenings it goes through), the period rules answer
+ * 400 (`invalid_justification_period`) or 409 (`attendance_month_closed`), and only then is the
+ * file stored, so a refused request stores nothing. The status comes from
+ * `justificationSubmitOutcome`: `accepted` at once, decided by its author, for a decider;
+ * `pending` otherwise.
  */
 export async function submitJustification(
   deps: JustificationsDeps,
