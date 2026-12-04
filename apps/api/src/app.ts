@@ -15,6 +15,7 @@ import { registerErrorHandling } from './http/errors.js';
 import { registerOriginCheck } from './http/origin-check.js';
 import { athletesRoutes } from './modules/athletes/athletes.routes.js';
 import { attendanceRoutes } from './modules/attendance/attendance.routes.js';
+import { justificationsRoutes } from './modules/attendance/justifications.routes.js';
 import { auditRoutes } from './modules/audit/audit.routes.js';
 import { catalogsRoutes } from './modules/catalogs/catalogs.routes.js';
 import { documentsRoutes } from './modules/documents/documents.routes.js';
@@ -151,5 +152,6 @@ export async function buildApp({
   await app.register(assignmentsRoutes, { prefix: '/api', db, now });
   await app.register(feedbackRoutes, { prefix: '/api', db, now });
   await app.register(attendanceRoutes, { prefix: '/api', db, now });
+  await app.register(justificationsRoutes, { prefix: '/api', db, now });
   return app;
 }

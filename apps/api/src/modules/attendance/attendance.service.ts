@@ -95,7 +95,7 @@ function monthLabel(month: string): string {
   return MONTH_NAME.format(new Date(Date.UTC(year, number - 1, 1)));
 }
 
-const monthClosed = (month: string) =>
+export const monthClosed = (month: string) =>
   new HttpError(
     409,
     'attendance_month_closed',
@@ -104,18 +104,37 @@ const monthClosed = (month: string) =>
 
 // Month gate (M6-D11, D12)
 
+/** Whether a month (`YYYY-MM`) takes writes now, and the reopening that lets them through. */
+export type LockedMonthState = { open: true; reopeningId: string | null } | { open: false };
+
+/**
+ * The state of `month` at `now` for a write about to happen. While the month is in its normal
+ * window nothing is read (`reopeningId: null`). After it, its reopening nobody closed is
+ * share-locked until the write commits, so "Fechar mês" (an update of that row, DEV-192) waits
+ * for writes in progress; a reopening past its `closes_at` keeps `closed_at` null and counts as
+ * closed (`isMonthOpen`).
+ */
+export async function lockedMonthState(
+  tx: DbTransaction,
+  month: string,
+  now: Date,
+): Promise<LockedMonthState> {
+  if (now < monthCloseAt(month)) return { open: true, reopeningId: null };
+  const reopening = await shareLockOpenReopening(tx, `${month}-01`);
+  if (!reopening || !isMonthOpen(month, now, reopening)) return { open: false };
+  return { open: true, reopeningId: reopening.id };
+}
+
 /**
  * Refuses a write on a roll call of `date` when its month is closed at `now`. Answers the id of
  * the reopening that lets it through (every write in it is audited, M6-D10), or null while the
- * month is still in its normal window. The reopening row stays share-locked until the write
- * commits, so "Fechar mês" (an update of that row, DEV-192) waits for writes in progress.
+ * month is still in its normal window.
  */
 async function ensureMonthOpen(tx: DbTransaction, date: string, now: Date): Promise<string | null> {
   const month = monthOf(date);
-  if (now < monthCloseAt(month)) return null;
-  const reopening = await shareLockOpenReopening(tx, `${month}-01`);
-  if (!reopening || !isMonthOpen(month, now, reopening)) throw monthClosed(month);
-  return reopening.id;
+  const state = await lockedMonthState(tx, month, now);
+  if (!state.open) throw monthClosed(month);
+  return state.reopeningId;
 }
 
 // Access
