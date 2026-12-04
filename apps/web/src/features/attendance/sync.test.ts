@@ -1,0 +1,89 @@
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { coachUser, mockSession } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import { readMarks } from './offline-db';
+import { queueTaps, storeOpenedRollCall } from './offline-queue';
+import { syncQueue } from './sync';
+import { SESSION_ID, applyAll, record, session, type SentMark } from './test-fixtures';
+
+const HEADER = {
+  title: 'Velocidade e saída',
+  targetName: 'Sub-14 manhã',
+  date: '2026-12-02',
+  startTime: null,
+  endTime: null,
+  locationName: null,
+};
+
+/** A roll call of `count` athletes stored on this phone, each with one queued tap. */
+async function queueOneTapEach(count: number) {
+  const records = Array.from({ length: count }, (_, index) =>
+    record({
+      athleteId: `0198c7a0-0000-7000-8000-${String(index).padStart(12, '0')}`,
+      fullName: `Atleta ${index}`,
+    }),
+  );
+  await storeOpenedRollCall(coachUser.id, session(records), HEADER, 0);
+  await queueTaps(
+    coachUser.id,
+    SESSION_ID,
+    records.map(({ athleteId, fullName }) => ({ athleteId, fullName, status: 'present' })),
+  );
+}
+
+describe('syncQueue', () => {
+  it('sends more than 500 queued marks in batches of at most 500', async () => {
+    mockSession(coachUser);
+    const batches: SentMark[][] = [];
+    server.use(
+      http.put('*/api/attendance/sessions/:id/records', async ({ request }) => {
+        const body = (await request.json()) as { records: SentMark[] };
+        batches.push(body.records);
+        return applyAll(body.records);
+      }),
+    );
+    await queueOneTapEach(501);
+
+    expect(await syncQueue(coachUser.id)).toBe('done');
+
+    expect(batches.map((batch) => batch.length)).toEqual([500, 1]);
+    expect(await readMarks(coachUser.id)).toEqual([]);
+  });
+
+  it('keeps the rest queued when the network drops between two batches', async () => {
+    mockSession(coachUser);
+    let calls = 0;
+    server.use(
+      http.put('*/api/attendance/sessions/:id/records', async ({ request }) => {
+        calls += 1;
+        if (calls > 1) return HttpResponse.error();
+        const body = (await request.json()) as { records: SentMark[] };
+        return applyAll(body.records);
+      }),
+    );
+    await queueOneTapEach(501);
+
+    expect(await syncQueue(coachUser.id)).toBe('offline');
+
+    const left = await readMarks(coachUser.id);
+    expect(left).toHaveLength(1);
+    expect(left[0]?.state).toBe('pending');
+  });
+
+  it('sends nothing for a user who is not the one signed in', async () => {
+    mockSession({ ...coachUser, id: 'user-other' });
+    let calls = 0;
+    server.use(
+      http.put('*/api/attendance/sessions/:id/records', () => {
+        calls += 1;
+        return HttpResponse.json({ applied: [], stale: [], rejected: [] });
+      }),
+    );
+    await queueOneTapEach(2);
+
+    expect(await syncQueue(coachUser.id)).toBe('other_user');
+    expect(calls).toBe(0);
+    expect(await readMarks(coachUser.id)).toHaveLength(2);
+  });
+});

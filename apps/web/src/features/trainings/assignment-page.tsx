@@ -23,6 +23,7 @@ import {
 } from './assignment-labels';
 import { NO_ACCESS } from './labels';
 import { ReachedAthletes } from './reached-athletes';
+import { RollCallSection } from './roll-call-section';
 import { TargetLabel } from './target-label';
 
 const linkClass =
@@ -92,6 +93,8 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
       {hasFeedback && (mayEdit || mayDelete) && (
         <p className="text-sm text-muted-foreground">{ANSWERED_LOCK}</p>
       )}
+
+      {mayEdit && <RollCallSection assignment={assignment} />}
 
       <AssignmentAnswers assignment={assignment} />
 

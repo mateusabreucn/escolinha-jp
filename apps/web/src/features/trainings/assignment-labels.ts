@@ -27,6 +27,7 @@ export const END_BEFORE_START = 'O horário de término precisa ser depois do in
 
 /** The refusals whose pt-BR message the API writes for the screen (assignments service). */
 const API_MESSAGE_CODES = [
+  'assignment_has_attendance',
   'assignment_has_feedback',
   'assignment_not_found',
   'athlete_inactive',

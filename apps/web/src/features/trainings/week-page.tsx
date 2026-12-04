@@ -23,6 +23,7 @@ import {
   timeRange,
 } from './assignment-labels';
 import { NO_ACCESS } from './labels';
+import { RollCallEntry } from './roll-call-entry';
 import { TargetLabel } from './target-label';
 import { WeekDays, WeekNavigator } from './week-view';
 
@@ -30,7 +31,7 @@ type WeekAssignment = AssignmentWeek['assignments'][number];
 
 function AssignmentCard({ assignment }: { assignment: WeekAssignment }) {
   return (
-    <li>
+    <li className="flex flex-col gap-1">
       <Link
         to={`/atribuicoes/${assignment.id}`}
         className="flex min-h-11 flex-col gap-1 rounded-lg border border-border p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -52,6 +53,15 @@ function AssignmentCard({ assignment }: { assignment: WeekAssignment }) {
           </span>
         )}
       </Link>
+      {/*
+        The week lists only the assignments the viewer manages, and opening a roll call follows
+        the same rule (M6-D3), so every card may offer it from its date on (DEV-190).
+      */}
+      <RollCallEntry
+        assignmentId={assignment.id}
+        date={assignment.date}
+        progress={assignment.attendance}
+      />
     </li>
   );
 }

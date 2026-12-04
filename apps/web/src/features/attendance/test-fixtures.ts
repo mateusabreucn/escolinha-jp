@@ -1,0 +1,153 @@
+import type { CurrentUser } from '@escolinha/api-client';
+import { http, HttpResponse } from 'msw';
+import { afterEach, beforeEach, vi } from 'vitest';
+import {
+  ASSIGNMENT_ID,
+  TODAY,
+  detail,
+  mockAssignment,
+} from '@/features/trainings/assignment-fixtures';
+import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import type { ApiRecord as AttendanceRecord, ApiSession } from './offline-db';
+
+export { ASSIGNMENT_ID, TODAY };
+export const ROLL_CALL_PATH = `/chamada/${ASSIGNMENT_ID}`;
+export const SESSION_ID = '0198c7a0-0000-7000-8000-00000000a001';
+
+/** The server's clock in these tests: midday in Rio Verde on `TODAY`. */
+export const SERVER_NOW = new Date(`${TODAY}T15:00:00.000Z`);
+export const OPENED_AT = `${TODAY}T14:55:00.000Z`;
+
+export const ANA = '0198c7a0-0000-7000-8000-000000000001';
+export const BRUNO = '0198c7a0-0000-7000-8000-000000000002';
+export const CARLA = '0198c7a0-0000-7000-8000-000000000003';
+export const DAVI = '0198c7a0-0000-7000-8000-000000000004';
+export const EVA = '0198c7a0-0000-7000-8000-000000000005';
+
+export function record(overrides: Partial<AttendanceRecord> = {}): AttendanceRecord {
+  return {
+    athleteId: ANA,
+    fullName: 'Ana Lima',
+    status: null,
+    effectiveStatus: null,
+    note: null,
+    markedAt: null,
+    markedBy: null,
+    added: false,
+    personalized: false,
+    justification: null,
+    ...overrides,
+  };
+}
+
+/** Ana unmarked; Bruno on leave (enters excused); Carla justified; Davi with a pending one. */
+export const RECORDS: AttendanceRecord[] = [
+  record(),
+  record({
+    athleteId: BRUNO,
+    fullName: 'Bruno Souza',
+    status: 'excused',
+    effectiveStatus: 'excused',
+    note: 'Afastado',
+  }),
+  record({
+    athleteId: CARLA,
+    fullName: 'Carla Dias',
+    effectiveStatus: 'excused',
+    justification: 'accepted',
+  }),
+  record({
+    athleteId: DAVI,
+    fullName: 'Davi Rocha',
+    justification: 'pending',
+    personalized: true,
+  }),
+];
+
+export function session(records: AttendanceRecord[] = RECORDS): ApiSession {
+  return {
+    id: SESSION_ID,
+    assignmentId: ASSIGNMENT_ID,
+    date: TODAY,
+    openedAt: OPENED_AT,
+    openedBy: { userId: '0198c7a0-0000-7000-8000-00000000c001', fullName: 'Caio Treinador' },
+    records,
+  };
+}
+
+/** Headers of a real network answer: the server's `Date`, which the panel reads its clock from. */
+export function serverHeaders(at: Date = SERVER_NOW) {
+  return { Date: at.toUTCString() };
+}
+
+export interface SentMark {
+  athleteId: string;
+  status: AttendanceRecord['status'];
+  markedAt: string;
+}
+
+export type MarksAnswer = (records: SentMark[]) => Response | Promise<Response>;
+
+/** Every mark applied, as a resend of what is stored or a newer tap would be. */
+export const applyAll: MarksAnswer = (records) =>
+  HttpResponse.json({ applied: records, stale: [], rejected: [] }, { headers: serverHeaders() });
+
+/**
+ * The roll call screen online: the session, the scheduled training of its header, and
+ * `PUT …/records` answered by `marks`. Returns every batch the panel sent.
+ */
+export function mockRollCall({
+  user = coachUser,
+  records = RECORDS,
+  marks = applyAll,
+  openStatus = 200,
+}: {
+  user?: CurrentUser;
+  records?: AttendanceRecord[];
+  marks?: MarksAnswer;
+  openStatus?: 200 | 201;
+} = {}) {
+  mockSession(user);
+  mockAssignment(detail());
+  const batches: SentMark[][] = [];
+  server.use(
+    http.post('*/api/assignments/:id/attendance', () =>
+      HttpResponse.json(session(records), { status: openStatus, headers: serverHeaders() }),
+    ),
+    http.put('*/api/attendance/sessions/:id/records', async ({ request }) => {
+      const body = (await request.json()) as { records: SentMark[] };
+      batches.push(body.records);
+      return marks(body.records);
+    }),
+  );
+  return { batches };
+}
+
+/** No network at all: every request fails the way `fetch` does offline. */
+export function goOffline() {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  server.use(http.all('*', () => HttpResponse.error()));
+}
+
+/** The signal is back: `navigator.onLine` and the `online` event (handlers are the test's). */
+export function comeBackOnline() {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  window.dispatchEvent(new Event('online'));
+}
+
+export function apiError(status: number, code: string, message: string) {
+  return HttpResponse.json(errorBody(code, message), { status, headers: serverHeaders() });
+}
+
+/** Freezes `Date` at `deviceNow` (the phone's clock); timers stay real. */
+export function useDeviceClock(deviceNow: () => Date = () => SERVER_NOW) {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(deviceNow());
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+}

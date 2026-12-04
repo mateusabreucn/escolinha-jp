@@ -4,7 +4,13 @@ import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { NewsBadge, newCommentsLabel } from '@/components/news-badge';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { signOutWarning } from '@/features/attendance/labels';
+import { forgetSignedOutUser } from '@/features/attendance/offline-db';
+import { PendingMarksBanner } from '@/features/attendance/pending-banner';
+import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
+import { useQueuedMarks } from '@/features/attendance/use-offline-queue';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
@@ -149,10 +155,15 @@ function Navigation({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { actor, user } = useCurrentActor();
+  const { actor, user, offline } = useCurrentActor();
   const items = visibleNavItems(actor);
   const unread = useUnreadWeekComments(actor);
   const navigate = useNavigate();
+  const userId = user?.id ?? null;
+  // Only a session the API confirmed sends roll call marks, never the user cached offline.
+  useAttendanceSync(offline ? null : userId);
+  const unsent = useQueuedMarks(userId)?.length ?? 0;
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const logout = useMutation({
     ...postApiAuthLogoutMutation(),
     onSuccess: leave,
@@ -162,9 +173,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     },
   });
 
-  // The public layout drops the cached data once the protected screens are gone.
-  function leave() {
+  // The public layout drops the cached data once the protected screens are gone. On a shared
+  // phone, the user cached for the offline roll call goes too; unsent marks stay (M6-D6).
+  async function leave() {
+    if (userId !== null) await forgetSignedOutUser(userId).catch(() => undefined);
     return navigate('/entrar', { replace: true });
+  }
+
+  function signOut() {
+    if (unsent > 0) setConfirmSignOut(true);
+    else logout.mutate({});
   }
 
   return (
@@ -189,7 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <button
           type="button"
-          onClick={() => logout.mutate({})}
+          onClick={signOut}
           disabled={logout.isPending}
           className={cn(
             'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50',
@@ -200,6 +218,30 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </header>
       <ContextSwitcher />
+      <PendingMarksBanner userId={userId} />
+      {confirmSignOut && (
+        <Dialog
+          title="Sair com marcações pendentes?"
+          role="alertdialog"
+          onClose={() => setConfirmSignOut(false)}
+        >
+          <p className="mb-4">{signOutWarning(unsent)}</p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={() => setConfirmSignOut(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setConfirmSignOut(false);
+                logout.mutate({});
+              }}
+            >
+              Sair mesmo assim
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {logout.isError &&
         !logout.isPending &&
         readApiError(logout.error)?.code !== 'unauthorized' && (
