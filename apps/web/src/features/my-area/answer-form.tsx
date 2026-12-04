@@ -39,7 +39,7 @@ const API_MESSAGE_CODES = [
 const OUTDATED_CODES = ['assignment_not_found', 'feedback_not_open', 'invalid_result'];
 
 const measurementHints: Record<ResultMeasurement, string> = {
-  time: 'Tempo, por exemplo 12"5 ou 1:05.3.',
+  time: 'Tempo, por exemplo 12"5 ou 1:05,3.',
   distance: 'Distância em metros, por exemplo 5,20.',
   height: 'Altura em metros, por exemplo 1,45.',
 };
@@ -73,7 +73,7 @@ function Completed({
   ] as const;
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1 text-sm font-medium">Você fez o treino?</legend>
+      <legend className="mb-1 text-sm font-medium">O treino foi feito?</legend>
       <div className="grid grid-cols-2 gap-2">
         {options.map((option) => (
           <label

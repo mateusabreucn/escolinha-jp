@@ -98,7 +98,7 @@ describe('/grupos/:id header and tabs', () => {
 
 describe('what each person may do on a group', () => {
   async function controls() {
-    await screen.findByRole('heading', { name: /Sub-14|Saltos|Turma antiga/ });
+    await screen.findByRole('heading', { name: /Sub-14|Saltos|Grupo antigo/ });
     const has = (name: string) => screen.queryByRole('button', { name }) !== null;
     // The roster has loaded once its list shows.
     await screen.findByRole('list', { name: 'Atletas do grupo' });
@@ -215,7 +215,7 @@ describe('deactivate and reactivate', () => {
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Reativar grupo' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Turma antiga?' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Grupo antigo?' });
     await user.click(within(dialog).getByRole('button', { name: 'Reativar' }));
     await screen.findByText('Grupo reativado.');
     expect(writes).toHaveLength(1);
@@ -322,7 +322,7 @@ describe('closing a group dialog while it saves', () => {
       active: true,
     });
     await user.click(await screen.findByRole('button', { name: 'Reativar grupo' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Turma antiga?' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Grupo antigo?' });
     await user.click(within(dialog).getByRole('button', { name: 'Reativar' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));

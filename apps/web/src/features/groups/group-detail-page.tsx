@@ -1,6 +1,10 @@
-import { getApiGroupsByIdOptions, type Group } from '@escolinha/api-client';
+import {
+  getApiGroupsByIdOptions,
+  postApiGroupsByIdAssumeMutation,
+  type Group,
+} from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
@@ -10,12 +14,13 @@ import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
 import { CoachesTab } from './coaches-tab';
 import { GroupFormDialog } from './group-form-dialog';
-import { groupRefOf } from './group-ref';
+import { groupRefOf, isMyGroup } from './group-ref';
 import { GroupStatusDialog } from './group-status-dialog';
-import { GROUPS_NAV_LABEL, NO_ACCESS } from './labels';
+import { assumeErrorMessage, GROUPS_NAV_LABEL, NO_ACCESS } from './labels';
 import { MembersTab } from './members-tab';
 import { SuggestionsTab } from './suggestions-tab';
-import { Badge, GroupSwatch, LoadingNote, RetryNote, StatusNote } from './ui-parts';
+import { Badge, FormError, GroupSwatch, LoadingNote, RetryNote, StatusNote } from './ui-parts';
+import { useInvalidateGroups } from './use-groups';
 
 type TabId = 'members' | 'coaches' | 'suggestions';
 
@@ -89,6 +94,16 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
   const canManageMembers = group.active && can(actor, 'groups.manageMembers', ref);
   const canManageCoaches = group.active && can(actor, 'groups.manageCoaches', ref);
   const canToggle = can(actor, 'groups.deactivate', ref);
+  // For a coach who is not on the group yet, to take it over (M5-D3).
+  const canAssume = group.active && can(actor, 'groups.assume', ref) && !isMyGroup(actor, group);
+
+  const invalidate = useInvalidateGroups();
+  // Kept here and not by the button: a refusal stays readable when the reload takes the button away.
+  const assume = useMutation({
+    ...postApiGroupsByIdAssumeMutation(),
+    onSuccess: () => setNotice('Você agora é treinador(a) deste grupo.'),
+    onSettled: () => void invalidate(),
+  });
 
   const tabs: TabId[] = group.active
     ? ['members', 'coaches', 'suggestions']
@@ -117,6 +132,16 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
         <p className="text-sm">Este grupo está desativado. Reative para fazer alterações.</p>
       )}
       {notice && <StatusNote>{notice}</StatusNote>}
+      {assume.isError && <FormError>{assumeErrorMessage(assume.error)}</FormError>}
+      {canAssume && (
+        <Button
+          className="w-full sm:w-auto sm:self-start"
+          disabled={assume.isPending}
+          onClick={() => assume.mutate({ path: { id: group.id } })}
+        >
+          {assume.isPending ? 'Assumindo…' : 'Assumir grupo'}
+        </Button>
+      )}
 
       {(canEdit || canToggle) && (
         <div className="flex flex-col gap-2 sm:flex-row">

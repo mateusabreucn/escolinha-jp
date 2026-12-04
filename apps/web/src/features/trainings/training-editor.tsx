@@ -209,6 +209,7 @@ export function TrainingEditor({
               trainingId={training?.id ?? null}
               pdf={training?.pdf ?? null}
               canUpload={!locked}
+              modeUnsaved={training !== null && training.mode !== mode}
             />
           ) : locked && training ? (
             <BlocksView blocks={training.blocks} />

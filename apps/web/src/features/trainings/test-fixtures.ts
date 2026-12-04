@@ -161,7 +161,9 @@ export function mockTraining(initial: Training = training()) {
     http.get('*/api/trainings/:id', ({ params }) =>
       params.id === box.training.id
         ? HttpResponse.json(box.training)
-        : HttpResponse.json(errorBody('not_found', 'Treino não encontrado.'), { status: 404 }),
+        : HttpResponse.json(errorBody('training_not_found', 'Treino não encontrado.'), {
+            status: 404,
+          }),
     ),
   );
   return box;

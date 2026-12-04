@@ -176,7 +176,7 @@ test.describe('group, training, answer and comment', () => {
 
     await page.getByRole('button', { name: 'Atribuir', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Atribuir treino' });
-    await dialog.getByLabel('Turma', { exact: true }).selectOption({ label: groupName });
+    await dialog.getByLabel('Grupo', { exact: true }).selectOption({ label: groupName });
     // The dialog proposes today in Rio Verde.
     await expect(dialog.getByLabel('Data')).toHaveValue(todayInRioVerde());
     await dialog.getByRole('button', { name: 'Atribuir', exact: true }).click();

@@ -1,16 +1,14 @@
 import type { AddGroupMembersResult } from '@escolinha/api-client';
-import { readApiError } from '@/features/auth/api-error';
+import { messageForError, readApiError } from '@/features/auth/api-error';
 
 /**
- * The glossary lists "Turma" for group (provisional); the issue asks for "Grupos". The menu entry
- * and the page title read from here, so the client's final word changes in one place.
+ * "Grupo" everywhere (Mateus, 2026-12-03). The menu entry and the page title read from here, so a
+ * change of word starts in one place.
  */
 export const GROUPS_NAV_LABEL = 'Grupos';
 
 export const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 export const GENERIC_GROUP_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
-
-export const LEAD_REQUIRED_MESSAGE = 'Escolha ao menos um(a) treinador(a) responsável ativo(a).';
 
 /** pt-BR text of the API codes the groups screens can meet. Anything else gets the generic text. */
 const groupErrorMessages: Record<string, string> = {
@@ -24,8 +22,8 @@ const groupErrorMessages: Record<string, string> = {
   invalid_modality: 'Escolha modalidades ativas da lista.',
   invalid_coach:
     'Escolha apenas treinadores(as) ativos(as). Alguém da lista não existe ou está inativo(a).',
-  lead_required: LEAD_REQUIRED_MESSAGE,
   joined_in_future: 'A data de entrada não pode estar no futuro.',
+  left_in_future: 'A data de saída não pode estar no futuro.',
   invalid_left_date: 'A data de saída não pode ser antes da entrada do atleta no grupo.',
   member_not_found: 'Este atleta não está mais no grupo. Atualize a lista.',
 };
@@ -34,6 +32,13 @@ const groupErrorMessages: Record<string, string> = {
 export function groupErrorMessage(error: unknown): string {
   const code = readApiError(error)?.code;
   return (code && groupErrorMessages[code]) || GENERIC_GROUP_ERROR;
+}
+
+/** The refusals of "Assumir grupo" whose pt-BR message the API writes for the screen. */
+const ASSUME_API_CODES = ['coach_profile_missing', 'group_inactive'];
+
+export function assumeErrorMessage(error: unknown): string {
+  return messageForError(error, ASSUME_API_CODES, groupErrorMessage(error));
 }
 
 export type AddMemberOutcome = AddGroupMembersResult['results'][number]['result'];

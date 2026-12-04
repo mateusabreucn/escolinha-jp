@@ -23,6 +23,7 @@ import {
   mockWrite,
   reachedAna,
   reachedBruno,
+  sub14Target,
   useFixedWeek,
 } from './assignment-fixtures';
 import {
@@ -406,7 +407,7 @@ describe('assigning again', () => {
     expect(within(dialog).getByLabelText('Início (opcional)')).toHaveValue('19:00');
     expect(within(dialog).getByLabelText('Término (opcional)')).toHaveValue('20:30');
     await waitFor(() =>
-      expect(within(dialog).getByRole('combobox', { name: 'Turma' })).toHaveValue(sub14.id),
+      expect(within(dialog).getByRole('combobox', { name: 'Grupo' })).toHaveValue(sub14.id),
     );
     await waitFor(() =>
       expect(within(dialog).getByRole('combobox', { name: 'Local (opcional)' })).toHaveValue(
@@ -487,15 +488,19 @@ describe('assigning again', () => {
   });
 });
 
+/** Nobody answered yet: "Editar" and "Excluir treino agendado" are offered. */
+const unanswered = (overrides: Partial<AssignmentDetail> = {}) =>
+  detail({ reached: [reachedAna], ...overrides });
+
 describe('editing and deleting', () => {
   it('changes date, time and place, clearing what was emptied', async () => {
-    const { box, user } = openAssignment();
+    const { box, user } = openAssignment(unanswered());
     mockLocations();
     const writes = mockWrite('patch', API, {
       status: 200,
       body: assignment(),
       onSuccess: () => {
-        box.detail = detail({ date: '2026-12-05', startTime: null, location: GYM });
+        box.detail = unanswered({ date: '2026-12-05', startTime: null, location: GYM });
       },
     });
 
@@ -522,7 +527,7 @@ describe('editing and deleting', () => {
   });
 
   it('refreshes the screen even when the edit is cancelled while saving', async () => {
-    const { box, user } = openAssignment();
+    const { box, user } = openAssignment(unanswered());
     mockLocations();
     const answer = deferred();
     const writes = mockWrite('patch', API, {
@@ -530,7 +535,7 @@ describe('editing and deleting', () => {
       body: assignment(),
       hold: answer.promise,
       onSuccess: () => {
-        box.detail = detail({ date: '2026-12-05' });
+        box.detail = unanswered({ date: '2026-12-05' });
       },
     });
 
@@ -546,7 +551,7 @@ describe('editing and deleting', () => {
 
   it('keeps a place that is no longer active when it is not changed', async () => {
     const old = { id: 'location-old', name: 'Quadra antiga' };
-    const { user } = openAssignment(detail({ location: old }));
+    const { user } = openAssignment(unanswered({ location: old }));
     mockLocations();
     const writes = mockWrite('patch', API, { status: 200, body: assignment() });
 
@@ -560,8 +565,8 @@ describe('editing and deleting', () => {
     expect(writes[0]?.body).toEqual({ date: '2026-12-02', startTime: '19:00', endTime: '20:30' });
   });
 
-  it('shows the API message when editing an answered training', async () => {
-    const { user } = openAssignment();
+  it('shows the API message when an answer arrived before the edit was saved', async () => {
+    const { user } = openAssignment(unanswered());
     mockLocations();
     mockWrite('patch', API, {
       status: 409,
@@ -577,7 +582,7 @@ describe('editing and deleting', () => {
   });
 
   it('deletes after a confirmation and returns to the week of that date', async () => {
-    const { router, user } = openAssignment(detail({ date: '2026-12-09' }));
+    const { router, user } = openAssignment(unanswered({ date: '2026-12-09' }));
     mockWeek();
     const writes = mockWrite('delete', API, { status: 204 });
 
@@ -593,8 +598,8 @@ describe('editing and deleting', () => {
     expect(writes).toHaveLength(1);
   });
 
-  it('shows the API message when deleting an answered training', async () => {
-    const { router, user } = openAssignment();
+  it('shows the API message when an answer arrived before the delete', async () => {
+    const { router, user } = openAssignment(unanswered());
     mockWrite('delete', API, {
       status: 409,
       code: 'assignment_has_feedback',
@@ -607,5 +612,102 @@ describe('editing and deleting', () => {
 
     expect(await within(dialog).findByText(HAS_FEEDBACK)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(PATH);
+  });
+});
+
+describe('a scheduled training with answers (DEV-182)', () => {
+  const NOTE = 'Este treino agendado já tem respostas, por isso não pode ser editado nem excluído.';
+  const edit = () => screen.queryByRole('button', { name: 'Editar' });
+  const remove = () => screen.queryByRole('button', { name: 'Excluir treino agendado' });
+
+  it('replaces "Editar" and "Excluir treino agendado" with a note saying why', async () => {
+    openAssignment(detail({ hasFeedback: true }));
+    await athletes();
+
+    expect(screen.getByText(NOTE)).toBeVisible();
+    expect(edit()).not.toBeInTheDocument();
+    expect(remove()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Atribuir de novo' })).toBeVisible();
+  });
+
+  it('trusts "hasFeedback" when the one who answered is no longer reached', async () => {
+    openAssignment(detail({ reached: [reachedAna], hasFeedback: true }));
+    await athletes();
+
+    expect(screen.getByText(NOTE)).toBeVisible();
+    expect(edit()).not.toBeInTheDocument();
+    expect(remove()).not.toBeInTheDocument();
+  });
+
+  it('keeps both buttons and shows no note while nobody answered', async () => {
+    openAssignment(detail({ reached: [reachedAna] }));
+    await athletes();
+
+    expect(edit()).toBeVisible();
+    expect(remove()).toBeVisible();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+});
+
+describe('restoring a personalized athlete (DEV-182)', () => {
+  it('shows the API message', async () => {
+    const message =
+      'Este atleta tem um treino personalizado neste dia. Exclua o treino personalizado antes de devolvê-lo ao treino do grupo.';
+    const { user } = openAssignment(
+      detail({
+        exclusions: [{ athleteId: 'athlete-duda', fullName: 'Duda Melo', reason: 'customized' }],
+      }),
+    );
+    mockWrite('delete', `${API}/exclusions/athlete-duda`, {
+      status: 409,
+      code: 'customized_training_exists',
+      message,
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Restaurar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+});
+
+describe('"Atribuir de novo" and the state of the group (DEV-182)', () => {
+  const again = () => screen.queryByRole('button', { name: 'Atribuir de novo' });
+  const inactive = { ...sub14Target, group: { ...sub14Target.group, active: false } };
+
+  it('is hidden for a deactivated group', async () => {
+    openAssignment(detail({ target: inactive }));
+    await athletes();
+
+    expect(again()).not.toBeInTheDocument();
+  });
+
+  it('is offered for an active group', async () => {
+    openAssignment(detail());
+    await athletes();
+
+    expect(again()).toBeVisible();
+  });
+
+  it('is offered for an individual training', async () => {
+    openAssignment(detail({ target: anaTarget, reached: [reachedAna] }));
+    await athletes();
+
+    expect(again()).toBeVisible();
+  });
+});
+
+describe('"Grupo" in the personalize dialog (DEV-182)', () => {
+  it('says the athlete stops receiving the group training', async () => {
+    const { user } = openAssignment();
+
+    await user.click(
+      within(await athleteRow('Ana Lima')).getByRole('button', {
+        name: 'Personalizar para este atleta',
+      }),
+    );
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'deixa de receber o treino do grupo',
+    );
   });
 });

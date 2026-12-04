@@ -125,7 +125,7 @@ function CustomizeDialog({
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <p className="text-sm">
           Criamos uma cópia do treino só para este atleta, na mesma data, horário e local. Ele deixa
-          de receber o treino da turma.
+          de receber o treino do grupo.
         </p>
         {customize.isError && <FormError>{assignmentErrorMessage(customize.error)}</FormError>}
         <DialogActions

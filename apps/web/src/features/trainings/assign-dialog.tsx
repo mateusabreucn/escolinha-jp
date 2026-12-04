@@ -35,7 +35,7 @@ type TargetKind = Assignment['target']['kind'];
 type CreateBody = PostApiTrainingsByIdAssignmentsData['body'];
 
 const TARGET_KINDS: readonly { value: TargetKind; label: string }[] = [
-  { value: 'group', label: 'Uma turma' },
+  { value: 'group', label: 'Um grupo' },
   { value: 'athlete', label: 'Um atleta' },
 ];
 
@@ -169,12 +169,12 @@ export function AssignDialog({
           <AthleteTargetPicker selected={athlete} error={errors.target} onSelect={setAthlete} />
         ) : targets.query.isError ? (
           <RetryNote
-            message="Não foi possível carregar as turmas."
+            message="Não foi possível carregar os grupos."
             onRetry={() => void targets.query.refetch()}
           />
         ) : (
           <>
-            <FormField id={`${id}-group`} label="Turma" error={errors.target}>
+            <FormField id={`${id}-group`} label="Grupo" error={errors.target}>
               {(describedBy) => (
                 <Select
                   id={`${id}-group`}
@@ -184,7 +184,7 @@ export function AssignDialog({
                   onChange={(event) => setGroupId(event.target.value)}
                 >
                   <option value="">
-                    {targets.query.isLoading ? 'Carregando…' : 'Escolha uma turma'}
+                    {targets.query.isLoading ? 'Carregando…' : 'Escolha um grupo'}
                   </option>
                   {targets.groups.map((group) => (
                     <option key={group.id} value={group.id}>
@@ -196,7 +196,7 @@ export function AssignDialog({
             </FormField>
             {targets.query.isSuccess && targets.groups.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Nenhuma turma disponível. Você ainda pode escolher um atleta.
+                Nenhum grupo disponível. Você ainda pode escolher um atleta.
               </p>
             )}
           </>

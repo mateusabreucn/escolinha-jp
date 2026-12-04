@@ -397,3 +397,22 @@ describe('closing a dialog while it saves', () => {
     expect(await rosterItem('Bruno Souza')).toBeVisible();
   });
 });
+
+describe('a leave date after today (DEV-182)', () => {
+  it('explains the refusal', async () => {
+    openGroup(managementUser, sub14, { today: [ana] });
+    mockGroupWrite('post', '/g-sub14/members/athlete-ana/leave', {
+      status: 400,
+      code: 'left_in_future',
+      message: 'other text',
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Remover Ana Lima' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Remover' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'A data de saída não pode estar no futuro.',
+    );
+  });
+});

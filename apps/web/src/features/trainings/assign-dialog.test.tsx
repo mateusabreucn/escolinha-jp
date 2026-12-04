@@ -120,7 +120,7 @@ describe('assigning a training', () => {
     });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.type(dialog.getByLabelText('Início (opcional)'), '19:00');
     await user.type(dialog.getByLabelText('Término (opcional)'), '20:30');
     await dialog.findByRole('option', { name: GYM.name });
@@ -146,7 +146,7 @@ describe('assigning a training', () => {
     const writes = mockWrite('post', ASSIGN_PATH, { status: 201, body: assignment() });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.clear(dialog.getByLabelText('Data'));
     await user.type(dialog.getByLabelText('Data'), '2026-11-20');
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
@@ -190,7 +190,7 @@ describe('assigning a training', () => {
     const { within: dialog } = await openDialog();
 
     expect(
-      await dialog.findByText('Nenhuma turma disponível. Você ainda pode escolher um atleta.'),
+      await dialog.findByText('Nenhum grupo disponível. Você ainda pode escolher um atleta.'),
     ).toBeInTheDocument();
   });
 
@@ -228,7 +228,7 @@ describe('assigning a training', () => {
     });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     await user.click(dialog.getByRole('button', { name: 'Cancelar' }));
@@ -246,15 +246,15 @@ describe('assigning a training', () => {
     const { user, within: dialog } = await openDialog();
 
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
-    expect(await dialog.findByText('Escolha uma turma.')).toBeInTheDocument();
+    expect(await dialog.findByText('Escolha um grupo.')).toBeInTheDocument();
 
     mockPicker([]);
     await user.click(dialog.getByRole('radio', { name: 'Um atleta' }));
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
     expect(await dialog.findByText('Escolha um atleta.')).toBeInTheDocument();
 
-    await user.click(dialog.getByRole('radio', { name: 'Uma turma' }));
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.click(dialog.getByRole('radio', { name: 'Um grupo' }));
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.type(dialog.getByLabelText('Início (opcional)'), '20:00');
     await user.type(dialog.getByLabelText('Término (opcional)'), '19:00');
     await user.clear(dialog.getByLabelText('Data'));
@@ -272,11 +272,11 @@ describe('assigning a training', () => {
     mockWrite('post', ASSIGN_PATH, { status: 403, code: 'forbidden', message: 'Forbidden' });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     expect(await dialog.findByText('Você não tem permissão para fazer isto.')).toBeInTheDocument();
-    expect(dialog.getByRole('combobox', { name: 'Turma' })).toHaveValue(sub14.id);
+    expect(dialog.getByRole('combobox', { name: 'Grupo' })).toHaveValue(sub14.id);
   });
 
   it('shows the API message of a 409', async () => {
@@ -285,7 +285,7 @@ describe('assigning a training', () => {
     mockWrite('post', ASSIGN_PATH, { status: 409, code: 'group_inactive', message });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     expect(await dialog.findByText(message)).toBeInTheDocument();
@@ -296,7 +296,7 @@ describe('assigning a training', () => {
     mockWrite('post', ASSIGN_PATH, { status: 500, code: 'internal', message: 'stack trace' });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Turma' }), sub14.id);
+    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     expect(
@@ -306,7 +306,7 @@ describe('assigning a training', () => {
   });
 
   it.each([
-    ['groups', '*/api/groups', 'Não foi possível carregar as turmas.', 'Tentar novamente'],
+    ['groups', '*/api/groups', 'Não foi possível carregar os grupos.', 'Tentar novamente'],
     [
       'locations',
       '*/api/catalogs/locations',

@@ -62,23 +62,23 @@ function GroupFilter({ value, onChange }: { value: string; onChange: (id: string
   const groups = useQuery({ ...getApiGroupsOptions({ query: { active: 'all' } }), retry: false });
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>Turma</Label>
+      <Label htmlFor={id}>Grupo</Label>
       <Select
         id={id}
         value={groups.data ? value : ''}
         disabled={!groups.data}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">Todas as turmas</option>
+        <option value="">Todos os grupos</option>
         {groups.data?.map((group) => (
           <option key={group.id} value={group.id}>
-            {group.active ? group.name : `${group.name} (desativada)`}
+            {group.active ? group.name : `${group.name} (desativado)`}
           </option>
         ))}
       </Select>
       {groups.isError && (
         <RetryNote
-          message="Não foi possível carregar as turmas."
+          message="Não foi possível carregar os grupos."
           onRetry={() => void groups.refetch()}
         />
       )}

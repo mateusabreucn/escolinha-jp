@@ -3,49 +3,44 @@ import {
   putApiGroupsByIdCoachesMutation,
   type Group,
 } from '@escolinha/api-client';
-import { GROUP_COACH_ROLES, groupCoachRoleLabels, type GroupCoachRole } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { groupErrorMessage, LEAD_REQUIRED_MESSAGE } from './labels';
+import { groupErrorMessage } from './labels';
 import { Badge, FormError, StatusNote } from './ui-parts';
 import { useInvalidateGroups } from './use-groups';
 
 interface Entry {
   coachId: string;
   name: string;
-  role: GroupCoachRole;
   /** False for a coach who lost the coach role: the group keeps them until someone removes them. */
   active: boolean;
 }
 
 const sameList = (a: readonly Entry[], b: readonly Entry[]) =>
-  a.length === b.length &&
-  a.every((entry, index) => entry.coachId === b[index]?.coachId && entry.role === b[index]?.role);
+  a.length === b.length && a.every((entry, index) => entry.coachId === b[index]?.coachId);
 
 function Flag({ entry }: { entry: Entry }) {
   return entry.active ? null : <Badge tone="danger">Perdeu o papel de treinador(a)</Badge>;
 }
 
 /**
- * The group's lead and assistants. Anyone who manages the group edits the list in place and saves
- * it as a whole (`PUT /groups/:id/coaches`). A coach who lost the role stays listed and flagged;
- * the list can be saved with or without them, but needs one usable lead.
+ * The group's coaches, all with the same rights. Anyone who manages the group edits the list in
+ * place and saves it as a whole (`PUT /groups/:id/coaches`). A coach who lost the role stays
+ * listed and flagged; the list can be saved with or without them.
  */
 export function CoachesTab({ group, canManage }: { group: Group; canManage: boolean }) {
   const invalidate = useInvalidateGroups();
-  const saved: Entry[] = group.coaches.map(({ coachId, name, role, active }) => ({
+  const saved: Entry[] = group.coaches.map(({ coachId, name, active }) => ({
     coachId,
     name,
-    role,
     active,
   }));
   const [edited, setEdited] = useState<Entry[] | null>(null);
   const [choice, setChoice] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const draft = edited ?? saved;
   const dirty = edited !== null && !sameList(edited, saved);
@@ -62,7 +57,6 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
 
   function change(next: Entry[] | null) {
     setEdited(next);
-    setProblem(null);
     setNote(null);
     save.reset();
   }
@@ -72,24 +66,15 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
   function include() {
     const coach = available.data?.find((candidate) => candidate.id === choice);
     if (!coach) return;
-    const hasLead = draft.some((entry) => entry.role === 'lead' && entry.active);
-    change([
-      ...draft,
-      { coachId: coach.id, name: coach.name, role: hasLead ? 'assistant' : 'lead', active: true },
-    ]);
+    change([...draft, { coachId: coach.id, name: coach.name, active: true }]);
     setChoice('');
   }
 
   function onSave() {
-    if (draft.length > 0 && !draft.some((entry) => entry.role === 'lead' && entry.active)) {
-      setProblem(LEAD_REQUIRED_MESSAGE);
-      return;
-    }
-    setProblem(null);
     save.mutate(
       {
         path: { id: group.id },
-        body: { coaches: draft.map(({ coachId, role }) => ({ coachId, role })) },
+        body: { coaches: draft.map(({ coachId }) => ({ coachId })) },
       },
       {
         // The saved list shows once the group has been read again, so nothing flickers back.
@@ -106,7 +91,7 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
   const candidates = (available.data ?? []).filter(
     (candidate) => !draft.some((entry) => entry.coachId === candidate.id),
   );
-  const message = problem ?? (save.isError ? groupErrorMessage(save.error) : null);
+  const message = save.isError ? groupErrorMessage(save.error) : null;
 
   return (
     <div className="flex flex-col gap-3 pt-3">
@@ -116,50 +101,20 @@ export function CoachesTab({ group, canManage }: { group: Group; canManage: bool
         <ul aria-label="Treinadores do grupo" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {draft.map((entry) => (
             <li key={entry.coachId} aria-label={entry.name}>
-              <Card className="flex flex-col gap-2">
-                <p className="flex flex-wrap items-center gap-2 font-semibold">
+              <Card className="flex items-center justify-between gap-2">
+                <p className="flex min-w-0 flex-wrap items-center gap-2 font-semibold">
                   <span className="min-w-0 break-words">{entry.name}</span>
                   <Flag entry={entry} />
                 </p>
-                {canManage ? (
-                  <div className="flex items-end gap-2">
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <Label htmlFor={`role-${entry.coachId}`}>Função de {entry.name}</Label>
-                      <Select
-                        id={`role-${entry.coachId}`}
-                        value={entry.role}
-                        onChange={(event) =>
-                          change(
-                            draft.map((other) =>
-                              other.coachId === entry.coachId
-                                ? { ...other, role: event.target.value as GroupCoachRole }
-                                : other,
-                            ),
-                          )
-                        }
-                      >
-                        {GROUP_COACH_ROLES.map((role) => (
-                          <option key={role} value={role}>
-                            {groupCoachRoleLabels[role]}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                    <Button
-                      variant="outline"
-                      className="shrink-0"
-                      aria-label={`Remover ${entry.name}`}
-                      onClick={() =>
-                        change(draft.filter((other) => other.coachId !== entry.coachId))
-                      }
-                    >
-                      Remover
-                    </Button>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {groupCoachRoleLabels[entry.role]}
-                  </p>
+                {canManage && (
+                  <Button
+                    variant="outline"
+                    className="shrink-0"
+                    aria-label={`Remover ${entry.name}`}
+                    onClick={() => change(draft.filter((other) => other.coachId !== entry.coachId))}
+                  >
+                    Remover
+                  </Button>
                 )}
               </Card>
             </li>

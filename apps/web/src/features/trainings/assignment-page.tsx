@@ -13,6 +13,7 @@ import { AssignmentAnswers } from './assignment-answers';
 import { assignmentRefOf } from './assignment-access';
 import { DeleteAssignmentDialog, EditAssignmentDialog } from './assignment-dialogs';
 import {
+  ANSWERED_LOCK,
   SCHEDULED_ERROR,
   SCHEDULED_NOT_FOUND,
   locationName,
@@ -41,6 +42,13 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
   const [open, setOpen] = useState<'again' | 'edit' | 'delete' | null>(null);
   const ref = assignmentRefOf(assignment);
   const close = () => setOpen(null);
+  const { target, hasFeedback } = assignment;
+  // A deactivated group gets no new trainings (M5-D16).
+  const canAssignAgain =
+    can(actor, 'assignments.create', ref.target) &&
+    !(target.kind === 'group' && !target.group.active);
+  const mayEdit = can(actor, 'assignments.update', ref);
+  const mayDelete = can(actor, 'assignments.delete', ref);
 
   return (
     <>
@@ -66,19 +74,23 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
         </Link>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        {can(actor, 'assignments.create', ref.target) && (
+        {canAssignAgain && (
           <Button type="button" onClick={() => setOpen('again')}>
             <CalendarPlus aria-hidden className="size-4" />
             Atribuir de novo
           </Button>
         )}
-        {can(actor, 'assignments.update', ref) && (
+        {mayEdit && !hasFeedback && (
           <Button type="button" variant="outline" onClick={() => setOpen('edit')}>
             <Pencil aria-hidden className="size-4" />
             Editar
           </Button>
         )}
       </div>
+
+      {hasFeedback && (mayEdit || mayDelete) && (
+        <p className="text-sm text-muted-foreground">{ANSWERED_LOCK}</p>
+      )}
 
       <AssignmentAnswers assignment={assignment} />
 
@@ -88,7 +100,7 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
         canCustomize={can(actor, 'assignments.customize', ref)}
       />
 
-      {can(actor, 'assignments.delete', ref) && (
+      {mayDelete && !hasFeedback && (
         <Button
           type="button"
           variant="outline"

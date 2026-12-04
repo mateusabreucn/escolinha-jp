@@ -102,7 +102,7 @@ export function TrainingView({
           <Fact term="Data">{longDay(assignment.date)}</Fact>
           <Fact term="Horário">{timeRange(assignment)}</Fact>
           <Fact term="Local">{locationName(assignment)}</Fact>
-          <Fact term="Turma">{groupName(assignment)}</Fact>
+          <Fact term="Grupo">{groupName(assignment)}</Fact>
         </dl>
         {training.goal && (
           <p className="whitespace-pre-line wrap-anywhere text-sm">{training.goal}</p>
