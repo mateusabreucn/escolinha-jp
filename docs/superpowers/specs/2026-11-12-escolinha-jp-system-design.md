@@ -121,15 +121,17 @@ Full profile (personal, health, sizes, school, image consent), several modalitie
 - **Who edits:** any coach creates trainings; a coach edits only their own; management edits any.
 - Trainer–athlete chat on feedback: out of scope unless decided during M5.
 
-### 4.6 Attendance [PROVISIONAL]
-- Each training assignment is a **session**; each event that counts for attendance is also a session.
-- When roll call opens, the expected list is computed once and **frozen** (group roster on that date minus exclusions, or the individual athlete, or the event's convoked athletes who did not answer "no").
+### 4.6 Attendance
+Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-attendance-design.md`](2026-12-04-m6-attendance-design.md).
+
+- Each training assignment is a **session**; each event that counts for attendance is also a session. [PROVISIONAL: events come in M7, M6-D16.]
+- When roll call opens, the expected list is computed once and **frozen** (group roster on that date minus exclusions, with the adjustments of M6-D5; or the individual athlete; plus athletes who already answered even if they left the group). For an event: the convoked athletes who did not answer "no". [PROVISIONAL: M7.]
 - Statuses: `present`, `absent`, `excused`; empty means not taken. "Mark all present" on mobile.
-- Who marks: the assignment's coach, the group's coaches, management. Later edits are allowed and audited.
-- **Daily frequency (derived):** expected if the athlete has at least one session that day; present if present in at least one; excused only if every non-present session is excused.
+- Who marks: management, admin, the group's current coaches for a group assignment, and the creator and every coach of the athlete for an individual one (M6-D3). Later edits are allowed until the month closes, and audited (M6-D10).
+- **Daily frequency (derived):** expected if the athlete has at least one session that day with an effective status; present if present in at least one; excused if none is present and every one is excused; otherwise absent. Records with no status are ignored, and the report flags the session as incomplete until the month closes (M6-D15, M6-D17).
 - **Monthly %** = present days ÷ (expected days − excused days).
-- **Justification:** athlete, guardian or coach, optional attachment, allowed after the fact, audited. Excused does not count as an absence.
-- **Weekly email** (Mondays): athletes below the threshold (default 60%) in the current month, with at least N expected days (default 3). Recipients from `notification_subscriptions` (default: management) until the client decides.
+- **Justification:** the athlete, a guardian, a coach of the athlete, management or admin submits it for a day or a period, with an optional attachment. It is allowed only for dates in an open month (M6-D11). A coach of the athlete, management or admin accepts or refuses it, and every step is audited (M6-D14). An accepted justification counts its days as excused. Excused does not count as an absence.
+- **Monthly email** (day 6 of each month, 07:00 Rio Verde time): one email for the month just closed, to the management notice email set in Configurações (§4.11). It lists the athletes below the threshold (default 60%, with at least N expected days, default 3) first (M6-D21). There is no weekly email.
 
 ### 4.7 Calendar and competitions
 - Events: external competition, foundation event, meeting, uniform delivery, other.
@@ -159,7 +161,7 @@ Full profile (personal, health, sizes, school, image consent), several modalitie
 Home, about, modalities, contact, news (public posts), upcoming events (events marked for the website), banners, quick links, privacy policy, terms. Banners and quick links managed in the panel. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
 
 ### 4.11 Settings
-No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold. Management and admin edit. Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
+No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold and the management notice email (recipient of the monthly attendance email, §4.6). Management and admin edit. Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
 
 ### 4.12 Out of scope
 - **Never:** native app (the panel is a PWA), payments and fees, enrollment link generation.
@@ -201,7 +203,7 @@ Shared Caddy (only process on 80/443) routes by host.
 - The site reads `/api/public/*` (read-only) server-side; the API calls the site's revalidation endpoint when public content changes.
 - API modules: routes, service, repository and tests together. Permission checks in the service layer.
 - **Files:** uploads go through the API (size limit, type allowlist, content sniffing, server-generated keys) into a private R2 bucket. Downloads via short-lived signed URLs after a permission check. Only site images live in the public bucket.
-- **Background jobs:** a single-instance scheduler (`node-cron`) inside the API process triggers the weekly email; an outbox loop sends queued emails with retries (`email_outbox`, `FOR UPDATE SKIP LOCKED`).
+- **Background jobs:** a single-instance scheduler (`node-cron`) inside the API process sends the monthly attendance email on day 6 (M6-D21, M6-D22); an outbox loop sends queued emails with retries (`email_outbox`, `FOR UPDATE SKIP LOCKED`).
 - Outside production, email is only sent to an allowlist of test addresses.
 
 ### 5.3 API contract (contract-first, OpenAPI)
@@ -333,7 +335,7 @@ Each milestone is a Linear project milestone made of vertical slices (API + pane
 | M3 | Identity & Access | Sat 11-14 | 9.5 | People, users, login, invite, reset, sessions, roles, RBAC, audit + report, email outbox |
 | M4 | Enrollment & Athletes | Sun 11-15 – Fri 11-20 | 12.5 | Catalogs (categories, levels, modalities, document types), public form, approval queue, athlete profile, guardians, socioeconomic, documents, file uploads, context switcher |
 | M5 | Groups & Trainings | Sat 11-21 – Fri 11-27 | 22 | Groups, rosters, trainings, assignments, exclusions, feedback with partials |
-| M6 | Attendance | Sat 11-28 – Fri 12-04 | 22 (shared with M7) | Sessions, roll call, justification, daily/monthly frequency, report, weekly email |
+| M6 | Attendance | Sat 11-28 – Fri 12-04 | 22 (shared with M7) | Sessions, roll call, justification, daily/monthly frequency, report, monthly email. Spec: [`2026-12-04-m6-attendance-design.md`](2026-12-04-m6-attendance-design.md) |
 | M7 | Calendar & Competitions | Sat 11-28 – Fri 12-04 | (above) | Events, convocations, RSVP, results, personal records, travel authorization, agenda |
 | M8 | Community & Inventory | Sat 12-05 – Fri 12-11 | 22 (shared with M9) | Feed, polls, inventory, uniform loans |
 | M9 | Public Site | Sat 12-05 – Fri 12-11 | (above) | Homepage, branding, news, events, banners, quick links, SEO, legal pages |
