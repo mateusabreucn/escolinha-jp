@@ -489,6 +489,31 @@ describe('GET /attendance/justifications?status=pending (the decider queue, M6-D
   });
 });
 
+describe('justifications of an athlete whose person was deleted (M6-D25)', () => {
+  it('leave the queue and answer 404 on file, decision and cancel, changing nothing', async () => {
+    const s = await family();
+    const kept = await family();
+    const gone = await submitted(s.athlete.athleteId, s.guardian, NOVEMBER, pdf());
+    const stays = await submitted(kept.athlete.athleteId, kept.guardian);
+    await f.deletePersonOf(s.athlete.athleteId);
+    const manager = await caller(['management']);
+    const before = await rowOf(gone.id);
+
+    const listed = (await queue(manager)).json<ListBody>().justifications.map((item) => item.id);
+    expect(listed).toContain(stays.id);
+    expect(listed).not.toContain(gone.id);
+    for (const response of [
+      await download(gone.id, manager),
+      await decide(gone.id, manager, { decision: 'accepted' }),
+      await cancel(gone.id, s.guardian),
+    ]) {
+      expect(response.statusCode).toBe(404);
+      expect(errorOf(response).code).toBe('justification_not_found');
+    }
+    expect(await rowOf(gone.id)).toEqual(before);
+  });
+});
+
 // Decide
 
 describe('POST /attendance/justifications/:id/decision', () => {
