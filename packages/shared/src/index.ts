@@ -14,3 +14,5 @@ export * from './groups/membership.js';
 export * from './trainings/labels.js';
 export * from './trainings/content.js';
 export * from './trainings/feedback.js';
+export * from './dates/rio-verde-date.js';
+export * from './attendance/index.js';

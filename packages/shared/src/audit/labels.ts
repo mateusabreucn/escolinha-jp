@@ -1,4 +1,4 @@
-/** pt-BR labels for the actions `recordAudit` writes in M3 and M4, in the order the filter lists them. */
+/** pt-BR labels for the actions `recordAudit` writes, in the order the filter lists them. */
 const ACTION_LABELS: Record<string, string> = {
   'user.invite': 'Convite enviado',
   'user.update': 'E-mail de login corrigido',
@@ -54,9 +54,20 @@ const ACTION_LABELS: Record<string, string> = {
   // Comment edit and delete (DEV-172): the only audit rows that keep comment text.
   'feedback_comment.update': 'Comentário de treino editado',
   'feedback_comment.delete': 'Comentário de treino excluído',
+  // M6 (spec M6-D10, D12, D14, D23)
+  'attendance.open': 'Chamada aberta',
+  'attendance.update': 'Marcação de presença alterada',
+  'attendance.athlete_add': 'Atleta incluído na chamada',
+  'attendance.athlete_remove': 'Atleta removido da chamada',
+  'attendance.month_reopen': 'Mês de frequência reaberto',
+  'attendance.month_close': 'Mês de frequência fechado',
+  'attendance_justification.submit': 'Justificativa de falta enviada',
+  'attendance_justification.decide': 'Justificativa de falta avaliada',
+  'attendance_justification.cancel': 'Justificativa de falta cancelada',
+  'settings.update': 'Configurações atualizadas',
 };
 
-/** pt-BR labels for the entities `recordAudit` writes in M3 and M4 (`entity` values in apps/api). */
+/** pt-BR labels for the entities `recordAudit` writes (`entity` values in apps/api). */
 const ENTITY_LABELS: Record<string, string> = {
   user: 'Usuário',
   person: 'Pessoa',
@@ -76,6 +87,11 @@ const ENTITY_LABELS: Record<string, string> = {
   assignment: 'Treino agendado',
   // M5 (DEV-172)
   feedback_comment: 'Comentário de treino',
+  // M6 (DEV-188); the `entity` values the attendance and settings modules must write.
+  attendance_session: 'Chamada',
+  attendance_justification: 'Justificativa de falta',
+  attendance_month: 'Mês de frequência',
+  foundation_settings: 'Configurações da fundação',
 };
 
 export const AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABELS);
