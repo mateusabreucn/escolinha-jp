@@ -176,6 +176,8 @@ export type Assignment = {
 };
 
 export type AssignmentDetail = {
+    canDelete: boolean;
+    canUpdate: boolean;
     createdAt: string;
     createdBy: string | null;
     date: string;
@@ -183,6 +185,11 @@ export type AssignmentDetail = {
     exclusions: Array<{
         athleteId: string;
         fullName: string;
+        personalized: {
+            assignmentId: string;
+            canOpen: boolean;
+            hasFeedback: boolean;
+        } | null;
         reason: string | null;
     }>;
     hasFeedback: boolean;
@@ -225,6 +232,8 @@ export type AssignmentDetail = {
 };
 
 export type AssignmentDetailInput = {
+    canDelete: boolean;
+    canUpdate: boolean;
     createdAt: string;
     createdBy: string | null;
     date: string;
@@ -232,6 +241,11 @@ export type AssignmentDetailInput = {
     exclusions: Array<{
         athleteId: string;
         fullName: string;
+        personalized: {
+            assignmentId: string;
+            canOpen: boolean;
+            hasFeedback: boolean;
+        } | null;
         reason: string | null;
     }>;
     hasFeedback: boolean;

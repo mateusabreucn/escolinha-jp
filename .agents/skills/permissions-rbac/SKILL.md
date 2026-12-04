@@ -82,19 +82,19 @@ switcher, plus `coachId` and `coachedAthleteCount`. Rules read `actor.derived`, 
 - **Coached athletes (M5-D1).** `actor.derived.coachedAthleteIds`, one query per request for
   `coach` users only: open memberships in active groups they coach, plus individual assignments
   they created dated today or later (Rio Verde); never an `inactive` athlete (`on_leave` counts).
-  Never sent to the panel (`/auth/me` sends the count), so there coach rules answer no. It opens
-  `athletes.read`, `athleteHealth.read`, `guardians.read` and `athleteWeek.read`, **read only**;
-  socioeconomic, documents and history never.
+  Never sent to the panel (`/auth/me` sends the count), which gets `can()` flags instead
+  (`AssignmentDetail.canUpdate`, `.canDelete`, `personalized.canOpen`). Read only: `athletes`,
+  `athleteHealth`, `guardians`, `athleteWeek`; socioeconomic, documents and history never.
 - **Every coach rule checks the stored role first** (`isCoach`). An ex-coach keeps the `coaches`
   row and old `group_coaches` rows (M5-D4) and gets nothing from them.
 - **Coach rows are by user id.** Services load groups with `coaches: [{ userId, role }]` and
   trainings with `ownerUserId` (`coaches.user_id`). Granting `coach` creates the `coaches` row in
   the same transaction (`grantRoles` in `users.service.ts`, M5-D21).
-- **Assignment managers (M5-D8)**, `managesAssignment`: staff; for a group target the group's
-  current coaches; for an athlete target the coach who created it. Owning the training gives
+- **Assignment managers (M5-D8 + DEV-184)**, `managesAssignment`: staff; for a group target its
+  current coaches; for an athlete target its creator and every coach who coaches the athlete
+  today (so creating one makes a coach manage the athlete's others). Owning the training gives
   nothing. They read answers and post in threads (`feedback.read`, `feedbackComments.*`).
-- `trainings.create`, `.duplicate` and `assignments.customize` need the `coach` role even for
-  admin and management: the training's owner must be a coach (M5-D5, D10).
+- `trainings.create`, `.duplicate`, `assignments.customize`: `coach` role even for staff (M5-D5, D10).
 
 ## Worked example: a relationship rule (athletes)
 

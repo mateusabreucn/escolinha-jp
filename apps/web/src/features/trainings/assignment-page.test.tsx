@@ -163,7 +163,14 @@ describe('exclusions', () => {
       onSuccess: () => {
         box.detail = detail({
           reached: [reachedBruno],
-          exclusions: [{ athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: 'Dor no joelho' }],
+          exclusions: [
+            {
+              athleteId: 'athlete-ana',
+              fullName: 'Ana Lima',
+              reason: 'Dor no joelho',
+              personalized: null,
+            },
+          ],
         });
       },
     });
@@ -200,7 +207,9 @@ describe('exclusions', () => {
       onSuccess: () => {
         box.detail = detail({
           reached: [reachedBruno],
-          exclusions: [{ athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: null }],
+          exclusions: [
+            { athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: null, personalized: null },
+          ],
         });
       },
     });
@@ -226,9 +235,19 @@ describe('exclusions', () => {
       detail({
         reached: [],
         exclusions: [
-          { athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: 'Dor no joelho' },
-          { athleteId: 'athlete-caio', fullName: 'Caio Reis', reason: null },
-          { athleteId: 'athlete-duda', fullName: 'Duda Melo', reason: 'customized' },
+          {
+            athleteId: 'athlete-ana',
+            fullName: 'Ana Lima',
+            reason: 'Dor no joelho',
+            personalized: null,
+          },
+          { athleteId: 'athlete-caio', fullName: 'Caio Reis', reason: null, personalized: null },
+          {
+            athleteId: 'athlete-duda',
+            fullName: 'Duda Melo',
+            reason: 'customized',
+            personalized: null,
+          },
         ],
       }),
       actor,
@@ -276,7 +295,14 @@ describe('exclusions', () => {
     const { box, user } = openAssignment(
       detail({
         reached: [reachedBruno],
-        exclusions: [{ athleteId: 'athlete-ana', fullName: 'Ana Lima', reason: 'customized' }],
+        exclusions: [
+          {
+            athleteId: 'athlete-ana',
+            fullName: 'Ana Lima',
+            reason: 'customized',
+            personalized: null,
+          },
+        ],
       }),
     );
     const writes = mockWrite('delete', `${API}/exclusions/athlete-ana`, {
@@ -301,7 +327,14 @@ describe('exclusions', () => {
     const written = recordConsole();
     const { user } = openAssignment(
       detail({
-        exclusions: [{ athleteId: 'athlete-caio', fullName: 'Caio Reis', reason: 'Crise de asma' }],
+        exclusions: [
+          {
+            athleteId: 'athlete-caio',
+            fullName: 'Caio Reis',
+            reason: 'Crise de asma',
+            personalized: null,
+          },
+        ],
       }),
     );
     mockWrite('delete', `${API}/exclusions/athlete-caio`, {
@@ -655,7 +688,14 @@ describe('restoring a personalized athlete (DEV-182)', () => {
       'Este atleta tem um treino personalizado neste dia. Exclua o treino personalizado antes de devolvê-lo ao treino do grupo.';
     const { user } = openAssignment(
       detail({
-        exclusions: [{ athleteId: 'athlete-duda', fullName: 'Duda Melo', reason: 'customized' }],
+        exclusions: [
+          {
+            athleteId: 'athlete-duda',
+            fullName: 'Duda Melo',
+            reason: 'customized',
+            personalized: null,
+          },
+        ],
       }),
     );
     mockWrite('delete', `${API}/exclusions/athlete-duda`, {

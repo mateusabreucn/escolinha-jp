@@ -1,5 +1,6 @@
 import {
   athleteIdOf,
+  coachesAthlete,
   isCoach,
   isLinkedGuardian,
   isSelf,
@@ -121,9 +122,14 @@ export const isUsableAssignment = (assignment: AssignmentRef | null | undefined)
   isNonEmptyString(assignment?.assignmentId) && isUsableTarget(assignment.target);
 
 /**
- * "Assignment managers" (M5-D8): staff on every assignment; for a group target, the group's
- * current coaches; for an athlete target, the coach who created it. Owning the training, or
- * having created a group assignment, gives nothing.
+ * "Assignment managers" (M5-D8 as amended by DEV-184): staff on every assignment; for a group
+ * target, the group's current coaches; for an athlete target, every coach who coaches that
+ * athlete today (M5-D1) and the coach who created it. Coaches are equal: whoever coaches the
+ * athlete handles their individual trainings, answers and comments included. Every branch needs
+ * the stored `coach` role (M5-D4). Owning the training, or having created a group assignment,
+ * gives nothing. The panel has no coached list (`GET /auth/me`), so there the coach-of-athlete
+ * branch answers no: the API sends the outcome instead (`AssignmentDetail.canUpdate`,
+ * `.canDelete`, `exclusions[].personalized.canOpen`).
  */
 export function managesAssignment(
   actor: Actor,
@@ -131,9 +137,11 @@ export function managesAssignment(
 ): boolean {
   if (!isUsableAssignment(assignment)) return false;
   if (isStaff(actor)) return true;
-  const { target } = assignment as AssignmentRef;
+  const { target, createdBy } = assignment as AssignmentRef;
   if (target.kind === 'group') return coachesGroup(actor, target.group);
-  return isCoach(actor) && isActorUser(actor, (assignment as AssignmentRef).createdBy);
+  return (
+    isCoach(actor) && (isActorUser(actor, createdBy) || coachesAthlete(actor, target.athleteId))
+  );
 }
 
 /** The athlete themself or a linked guardian, on a usable athlete id. */

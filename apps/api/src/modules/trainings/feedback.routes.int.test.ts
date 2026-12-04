@@ -606,8 +606,9 @@ describe('unread comment counts in the weeks (M5-D22)', () => {
     expect((await coachWeekRow(coach, assignmentId))?.unreadComments).toBe(2);
   });
 
-  it('shows zero unread and no answer to a coach who does not manage the assignment', async () => {
-    const { member, assignmentId, coach } = await answered();
+  // DEV-184: coaching the athlete is enough to manage their individual trainings.
+  it("shows a coach of the athlete the answer and unread comments of another coach's individual training", async () => {
+    const { member, coach } = await answered();
     const otherCoach = await caller(['coach']);
     const training = await f.createTraining(otherCoach);
     const individual = await f.insertAssignment(
@@ -618,6 +619,23 @@ describe('unread comment counts in the weeks (M5-D22)', () => {
     await call('PUT', feedbackUrl(individual, member.athleteId), member, { completed: true });
     await post(individual, member.athleteId, member, 'Para o outro treinador');
     const row = await athleteWeekRow(coach, member.athleteId, individual);
+    expect(row).toMatchObject({ unreadComments: 1, feedback: { completed: true } });
+  });
+
+  it('shows zero unread and no answer to a coach who does not manage the assignment', async () => {
+    const { member, assignmentId, coach } = await answered();
+    const otherCoach = await caller(['coach']);
+    const otherGroup = await f.createGroup(otherCoach);
+    await f.addMember(otherGroup, member.athleteId);
+    const training = await f.createTraining(otherCoach);
+    const ofOtherGroup = await f.insertAssignment(
+      training.id,
+      { groupId: otherGroup },
+      { date: TODAY, createdBy: otherCoach.userId },
+    );
+    await call('PUT', feedbackUrl(ofOtherGroup, member.athleteId), member, { completed: true });
+    await post(ofOtherGroup, member.athleteId, member, 'Para o outro treinador');
+    const row = await athleteWeekRow(coach, member.athleteId, ofOtherGroup);
     expect(row).toMatchObject({ unreadComments: 0, feedback: null });
     expect((await athleteWeekRow(coach, member.athleteId, assignmentId))?.unreadComments).toBe(0);
   });

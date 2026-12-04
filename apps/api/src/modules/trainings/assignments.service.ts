@@ -28,12 +28,14 @@ import {
   findAthlete,
   findExclusion,
   hasAssignmentFeedback,
-  hasPersonalizedCopy,
   insertAssignment,
   insertExclusion,
   isActiveLocation,
   lockAssignment,
+  lockAthleteForRestore,
   markSeen,
+  personalizedCopies,
+  personalizedCopiesCoverExclusions,
   reachedCounts,
   seenAssignmentIds,
   shareLockAthlete,
@@ -42,6 +44,7 @@ import {
   type AssignmentRecord,
   type AssignmentRow,
   type GroupCoachEntry,
+  type PersonalizedCopy,
 } from './assignments.repository.js';
 import type {
   assignmentDetailSchema,
@@ -365,6 +368,13 @@ export async function getAssignment(
     hasAssignmentFeedback(deps.db, id),
   ]);
   const answered = new Set(answers.map((row) => row.athleteId));
+  const copies = await personalizedCopies(deps.db, {
+    athleteIds: exclusions
+      .filter((exclusion) => exclusion.reason === CUSTOMIZED)
+      .map((exclusion) => exclusion.athleteId),
+    date: loaded.record.row.date,
+    trainingId: loaded.record.row.trainingId,
+  });
   return {
     ...viewOf(loaded),
     reached: reached.map((athlete) => ({
@@ -373,8 +383,40 @@ export async function getAssignment(
       status: athlete.status,
       answered: answered.has(athlete.athleteId),
     })),
-    exclusions,
+    exclusions: exclusions.map((exclusion) => ({
+      ...exclusion,
+      // Only `customized` exclusions were looked up, so any other reason finds nothing.
+      personalized: linkedCopy(actor, copies.get(exclusion.athleteId) ?? []),
+    })),
+    // What the caller may do with it, from the same policy the routes apply (DEV-184): the panel
+    // has no coached list, so it cannot work these out itself. An answer still blocks both (409
+    // `assignment_has_feedback`); the panel reads `hasFeedback` for that.
+    canUpdate: can(actor, 'assignments.update', loaded.ref),
+    canDelete: can(actor, 'assignments.delete', loaded.ref),
     hasFeedback,
+  };
+}
+
+/**
+ * The copy a `customized` exclusion links to (DEV-184): the first one, earliest created, that the
+ * caller may open, else the first one with `canOpen: false` (the caller neither coaches the
+ * athlete any more nor created it). Null when no copy is left.
+ */
+function linkedCopy(actor: Actor, copies: readonly PersonalizedCopy[]) {
+  const withAccess = copies.map((copy) => ({
+    copy,
+    canOpen: can(actor, 'assignments.read', {
+      assignmentId: copy.assignmentId,
+      createdBy: copy.createdBy,
+      target: { kind: 'athlete', athleteId: copy.athleteId },
+    }),
+  }));
+  const chosen = withAccess.find((entry) => entry.canOpen) ?? withAccess[0];
+  if (!chosen) return null;
+  return {
+    assignmentId: chosen.copy.assignmentId,
+    hasFeedback: chosen.copy.hasFeedback,
+    canOpen: chosen.canOpen,
   };
 }
 
@@ -598,9 +640,11 @@ export async function excludeAthlete(
 
 /**
  * `DELETE /assignments/:id/exclusions/:athleteId`: the athlete is reached again (M5-D10). An
- * exclusion left by "Personalizar" is not restored while an individual assignment of the athlete
- * on the same date uses a copy of this training (409 `customized_training_exists`, DEV-181): the
- * athlete would get both trainings. Deleting the personalized one first lifts the refusal.
+ * exclusion left by "Personalizar" is not restored while the athlete's copies of this training
+ * on that date are at least as many as their `customized` exclusions from its group assignments
+ * that day (409 `customized_training_exists`, DEV-181, DEV-184): the athlete would get a training
+ * twice. Deleting a personalized one first lifts the refusal. The athlete row is locked after the
+ * assignment's, so two restores of the same athlete from two groups count one after the other.
  */
 export async function restoreAthlete(
   deps: AssignmentsDeps,
@@ -613,9 +657,10 @@ export async function restoreAthlete(
     const { record } = await lockedAssignment(tx, actor, id, 'assignments.exclude');
     const exclusion = await findExclusion(tx, id, athleteId);
     if (!exclusion) throw exclusionNotFound();
+    if (exclusion.reason === CUSTOMIZED) await lockAthleteForRestore(tx, athleteId);
     if (
       exclusion.reason === CUSTOMIZED &&
-      (await hasPersonalizedCopy(tx, {
+      (await personalizedCopiesCoverExclusions(tx, {
         athleteId,
         date: record.row.date,
         trainingId: record.row.trainingId,

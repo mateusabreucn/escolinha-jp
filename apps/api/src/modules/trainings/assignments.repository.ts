@@ -367,26 +367,91 @@ export async function exclusionsOf(
 }
 
 /**
- * Whether an individual assignment of the athlete on `date` uses a copy of `trainingId` (a
- * training whose `source_training_id` is it), as "Personalizar" leaves behind (M5-D10).
+ * Whether restoring a `customized` exclusion would give the athlete a training twice (M5-D10 as
+ * amended by DEV-184): the athlete's individual assignments on `date` that use a copy of
+ * `trainingId` (a training whose `source_training_id` is it, as "Personalizar" leaves behind)
+ * are at least as many as the athlete's `customized` exclusions from group assignments of
+ * `trainingId` on that date, the one being restored included. Each copy stands in for one of
+ * those group assignments; which one is not recorded, so only the counts are compared.
  */
-export async function hasPersonalizedCopy(
+export async function personalizedCopiesCoverExclusions(
   db: DbExecutor,
   filter: { athleteId: string; date: string; trainingId: string },
 ): Promise<boolean> {
-  const [row] = await db
-    .select({ id: trainingAssignments.id })
-    .from(trainingAssignments)
-    .innerJoin(trainings, eq(trainings.id, trainingAssignments.trainingId))
-    .where(
-      and(
-        eq(trainingAssignments.athleteId, filter.athleteId),
-        eq(trainingAssignments.date, filter.date),
-        eq(trainings.sourceTrainingId, filter.trainingId),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
+  const [row] = await db.execute<{ covered: boolean }>(sql`
+    select
+      (select count(*)
+         from training_assignments ta
+         join trainings t on t.id = ta.training_id
+        where ta.athlete_id = ${filter.athleteId}
+          and ta.date = ${filter.date}::date
+          and t.source_training_id = ${filter.trainingId})
+      >=
+      (select count(*)
+         from training_assignment_exclusions x
+         join training_assignments ta on ta.id = x.assignment_id
+        where x.athlete_id = ${filter.athleteId}
+          and x.reason = 'customized'
+          and ta.group_id is not null
+          and ta.date = ${filter.date}::date
+          and ta.training_id = ${filter.trainingId})
+      as covered
+  `);
+  return row?.covered === true;
+}
+
+export interface PersonalizedCopy {
+  athleteId: string;
+  assignmentId: string;
+  /** The user who created the copy: with the athlete, what the manager rule reads (M5-D8). */
+  createdBy: string | null;
+  /** The athlete answered the copy: it can no longer be edited or deleted (M5-D19). */
+  hasFeedback: boolean;
+}
+
+/**
+ * For each athlete, every individual assignment on `date` that uses a copy of `trainingId`
+ * (DEV-184), earliest created first: the service links a `customized` exclusion to the first
+ * one the caller may open.
+ */
+export async function personalizedCopies(
+  db: DbExecutor,
+  filter: { athleteIds: readonly string[]; date: string; trainingId: string },
+): Promise<Map<string, PersonalizedCopy[]>> {
+  const copies = new Map<string, PersonalizedCopy[]>();
+  if (filter.athleteIds.length === 0) return copies;
+  const rows = await db.execute<{
+    athlete_id: string;
+    assignment_id: string;
+    created_by: string | null;
+    answered: boolean;
+  }>(
+    sql`
+      select
+        ta.athlete_id, ta.id as assignment_id, ta.created_by,
+        exists (select 1 from training_feedbacks fb where fb.assignment_id = ta.id) as answered
+      from training_assignments ta
+      join trainings t on t.id = ta.training_id
+      where ta.athlete_id in (${sql.join(
+        filter.athleteIds.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
+        and ta.date = ${filter.date}::date
+        and t.source_training_id = ${filter.trainingId}
+      order by ta.athlete_id, ta.created_at, ta.id
+    `,
+  );
+  for (const row of rows) {
+    const list = copies.get(row.athlete_id) ?? [];
+    list.push({
+      athleteId: row.athlete_id,
+      assignmentId: row.assignment_id,
+      createdBy: row.created_by,
+      hasFeedback: row.answered,
+    });
+    copies.set(row.athlete_id, list);
+  }
+  return copies;
 }
 
 export async function findExclusion(
@@ -456,6 +521,22 @@ export async function shareLockAthlete(
     .where(and(eq(athletes.id, id), sql`${people.deletedAt} is null`))
     .for('share', { of: athletes });
   return row;
+}
+
+/**
+ * Locks the athlete row for the rest of the transaction (`for no key update`), taken after the
+ * assignment's lock. Two restores of the same athlete from two group assignments lock different
+ * assignment rows, so without this both could count the same copy and both pass (DEV-184). It
+ * also waits for a "Personalizar" of that athlete (`shareLockAthlete`) and makes it wait, but
+ * not answers or other rows that only reference the athlete (their key-share lock does not
+ * conflict).
+ */
+export async function lockAthleteForRestore(tx: DbTransaction, id: string): Promise<void> {
+  await tx
+    .select({ id: athletes.id })
+    .from(athletes)
+    .where(eq(athletes.id, id))
+    .for('no key update');
 }
 
 /** The athlete (person not deleted), for an athlete-scoped read. */

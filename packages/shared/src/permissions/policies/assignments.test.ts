@@ -87,12 +87,42 @@ describe('assignments policy', () => {
     },
   );
 
-  it.each(matrixRows(rules(STAFF, [])))(
+  // DEV-184 (amends M5-D8): every coach who coaches the athlete today manages their individual
+  // assignments, whoever created them. A coach of another athlete and an ex-coach get nothing.
+  it.each(matrixRows(rules([...STAFF, 'coach of athlete'], ['coach of athlete'])))(
     "$role → $action on another coach's individual assignment: $allowed",
     ({ role, action, allowed }) => {
       expect(check(MATRIX_ACTORS[role], action, OTHERS_INDIVIDUAL_ASSIGNMENT)).toBe(allowed);
     },
   );
+
+  it('lets the creator keep an individual assignment of an athlete they no longer coach', () => {
+    const stopped: Actor = {
+      ...MATRIX_ACTORS.coach,
+      derived: { ...MATRIX_ACTORS.coach.derived, coachedAthleteIds: ['athlete-2'] },
+    };
+    expect(can(stopped, 'assignments.update', OWN_INDIVIDUAL_ASSIGNMENT)).toBe(true);
+    expect(can(stopped, 'assignments.update', OTHERS_INDIVIDUAL_ASSIGNMENT)).toBe(false);
+  });
+
+  it('never lets coaching the athlete reach a group assignment of a group the coach left', () => {
+    const coachOfAthlete = MATRIX_ACTORS['coach of athlete'];
+    const ofOtherGroup = { ...ASSIGNMENT_OF_OTHER_GROUP, createdBy: 'user-2' };
+    for (const action of [...MANAGE, 'assignments.customize']) {
+      expect(check(coachOfAthlete, action, ofOtherGroup)).toBe(false);
+    }
+  });
+
+  it('does not take the athlete from the coached list of another athlete', () => {
+    const forAthlete2 = {
+      ...OTHERS_INDIVIDUAL_ASSIGNMENT,
+      target: { kind: 'athlete', athleteId: 'athlete-2' },
+    } as const;
+    expect(can(MATRIX_ACTORS['coach of another athlete'], 'assignments.read', forAthlete2)).toBe(
+      true,
+    );
+    expect(can(MATRIX_ACTORS['coach of athlete'], 'assignments.read', forAthlete2)).toBe(false);
+  });
 
   it('lets management who also coach customize any assignment (M5-D10)', () => {
     const both: Actor = { ...MATRIX_ACTORS.management, roles: ['management', 'coach'] };
@@ -103,6 +133,7 @@ describe('assignments policy', () => {
   it('gives an ex-coach nothing on assignments they created or groups they led', () => {
     const exCoach = MATRIX_ACTORS['ex-coach of athlete'];
     expect(can(exCoach, 'assignments.update', OWN_INDIVIDUAL_ASSIGNMENT)).toBe(false);
+    expect(can(exCoach, 'assignments.read', OTHERS_INDIVIDUAL_ASSIGNMENT)).toBe(false);
     expect(can(exCoach, 'assignments.update', ASSIGNMENT_OF_COACHED_GROUP)).toBe(false);
     expect(can(exCoach, 'assignments.create', { kind: 'athlete', athleteId: 'athlete-1' })).toBe(
       false,

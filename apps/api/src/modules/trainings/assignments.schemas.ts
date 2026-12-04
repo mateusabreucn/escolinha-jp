@@ -130,13 +130,34 @@ export const assignmentDetailSchema = z
       }),
     ),
     exclusions: z.array(
-      z.object({ athleteId: z.uuid(), fullName: z.string(), reason: z.string().nullable() }),
+      z.object({
+        athleteId: z.uuid(),
+        fullName: z.string(),
+        reason: z.string().nullable(),
+        /**
+         * For a `customized` exclusion (DEV-184): the athlete's individual assignment on the same
+         * date that uses a copy of this training, whether the athlete answered it, and whether
+         * the caller may open it (`assignments.read`: false when they neither coach the athlete
+         * any more nor created it, and `GET /assignments/:id` answers 404). With several copies,
+         * the first the caller may open. Null when none is left, and for any other reason.
+         */
+        personalized: z
+          .object({ assignmentId: z.uuid(), hasFeedback: z.boolean(), canOpen: z.boolean() })
+          .nullable(),
+      }),
     ),
     /**
      * Whether any athlete answered, reached or not (DEV-181): an assignment with answers can no
      * longer be edited or deleted (409 `assignment_has_feedback`).
      */
     hasFeedback: z.boolean(),
+    /**
+     * Whether the caller may edit (`assignments.update`) or delete (`assignments.delete`) it,
+     * computed by the API with the same policy as the routes (DEV-184): the panel has no
+     * coached list to work them out. An answer still refuses both (409); see `hasFeedback`.
+     */
+    canUpdate: z.boolean(),
+    canDelete: z.boolean(),
   })
   .meta({ id: 'AssignmentDetail' });
 
