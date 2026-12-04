@@ -112,6 +112,12 @@ export const reachedStatusLabels: Record<AthleteStatus, string | null> = {
 export const CUSTOMIZED_REASON = 'customized';
 export const CUSTOMIZED_LABEL = 'Treino personalizado';
 
+/** The row of an athlete whose personalized copy is still scheduled: no restore until it goes. */
+export const PERSONALIZED_LINK = 'Ver treino personalizado';
+export const PERSONALIZED_DELETE_FIRST = 'Para restaurar, exclua antes o treino personalizado.';
+export const PERSONALIZED_ANSWERED = 'O atleta já respondeu o treino personalizado.';
+export const PERSONALIZED_BY_OTHER = 'Treino personalizado por outro(a) treinador(a).';
+
 export function answersCount(answered: number, reached: number): string {
   return `${answered}/${reached} respostas`;
 }

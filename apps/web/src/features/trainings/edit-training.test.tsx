@@ -236,6 +236,34 @@ describe('Editing a training as its owner', () => {
     expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
   });
 
+  it('shows "não encontrado" for an id the API cannot read (DEV-185)', async () => {
+    server.use(
+      http.get('*/api/trainings/:id', () =>
+        HttpResponse.json(errorBody('validation_failed', 'x'), { status: 400 }),
+      ),
+    );
+    renderRoutes('/treinos/8b1f3c52-3b8e');
+
+    expect(await screen.findByText('Treino não encontrado.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Voltar aos treinos' })).toHaveAttribute(
+      'href',
+      '/treinos',
+    );
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the retry for another refused request (DEV-185)', async () => {
+    server.use(
+      http.get('*/api/trainings/:id', () =>
+        HttpResponse.json(errorBody('bad_request', 'x'), { status: 400 }),
+      ),
+    );
+    renderRoutes(PATH);
+
+    expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeVisible();
+    expect(screen.queryByText('Treino não encontrado.')).not.toBeInTheDocument();
+  });
+
   it('shows an error with a retry when the training cannot be loaded', async () => {
     const user = userEvent.setup();
     server.use(

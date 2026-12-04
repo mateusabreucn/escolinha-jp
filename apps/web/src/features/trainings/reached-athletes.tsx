@@ -6,13 +6,17 @@ import {
 } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Badge, DialogActions, FormError } from '@/features/groups/ui-parts';
 import {
   CUSTOMIZED_LABEL,
   CUSTOMIZED_REASON,
+  PERSONALIZED_ANSWERED,
+  PERSONALIZED_BY_OTHER,
+  PERSONALIZED_DELETE_FIRST,
+  PERSONALIZED_LINK,
   answersCount,
   assignmentErrorMessage,
   reachedStatusLabels,
@@ -183,6 +187,77 @@ function AthleteRow({
 }
 
 /**
+ * What stands in place of "Restaurar" while the athlete's personalized copy is scheduled: the API
+ * refuses the restore until it is deleted, and an answered copy cannot be deleted (DEV-185). Only
+ * whoever may open the copy is told to delete it, and gets the link (`canOpen`, from the API).
+ */
+function PersonalizedCopy({
+  copy,
+  describedBy,
+}: {
+  copy: NonNullable<Exclusion['personalized']>;
+  describedBy: string;
+}) {
+  return (
+    <div className="flex w-full flex-col items-start text-sm">
+      {!copy.canOpen && <p>{PERSONALIZED_BY_OTHER}</p>}
+      {copy.hasFeedback && <p>{PERSONALIZED_ANSWERED}</p>}
+      {copy.canOpen && !copy.hasFeedback && <p>{PERSONALIZED_DELETE_FIRST}</p>}
+      {copy.canOpen && (
+        <Link
+          to={`/atribuicoes/${copy.assignmentId}`}
+          aria-describedby={describedBy}
+          className="flex min-h-11 items-center font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {PERSONALIZED_LINK}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function ExclusionRow({
+  exclusion,
+  onRestore,
+  restoring,
+}: {
+  exclusion: Exclusion;
+  onRestore: (() => void) | null;
+  restoring: boolean;
+}) {
+  const nameId = useId();
+  return (
+    <li
+      aria-label={exclusion.fullName}
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
+    >
+      <span className="flex min-w-0 flex-col">
+        <span id={nameId} className="break-words font-semibold">
+          {exclusion.fullName}
+        </span>
+        {exclusion.reason && (
+          // Free text, possibly one long word: it must wrap inside the card.
+          <span className="whitespace-pre-line wrap-anywhere text-sm text-muted-foreground">
+            {exclusion.reason === CUSTOMIZED_REASON
+              ? CUSTOMIZED_LABEL
+              : `Motivo: ${exclusion.reason}`}
+          </span>
+        )}
+      </span>
+      {exclusion.personalized ? (
+        <PersonalizedCopy copy={exclusion.personalized} describedBy={nameId} />
+      ) : (
+        onRestore && (
+          <Button type="button" variant="outline" disabled={restoring} onClick={onRestore}>
+            Restaurar
+          </Button>
+        )
+      )}
+    </li>
+  );
+}
+
+/**
  * Who is off this date, and why: the reason is for whoever manages the training, which is the
  * only audience the API answers on this screen (M5-D8).
  */
@@ -213,37 +288,19 @@ function ExcludedList({
       ) : (
         <ul aria-labelledby={headingId} className="flex flex-col gap-2">
           {exclusions.map((exclusion) => (
-            <li
+            <ExclusionRow
               key={exclusion.athleteId}
-              aria-label={exclusion.fullName}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="break-words font-semibold">{exclusion.fullName}</span>
-                {exclusion.reason && (
-                  // Free text, possibly one long word: it must wrap inside the card.
-                  <span className="whitespace-pre-line wrap-anywhere text-sm text-muted-foreground">
-                    {exclusion.reason === CUSTOMIZED_REASON
-                      ? CUSTOMIZED_LABEL
-                      : `Motivo: ${exclusion.reason}`}
-                  </span>
-                )}
-              </span>
-              {canRestore && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={restore.isPending}
-                  onClick={() =>
-                    restore.mutate({
-                      path: { id: assignmentId, athleteId: exclusion.athleteId },
-                    })
-                  }
-                >
-                  Restaurar
-                </Button>
-              )}
-            </li>
+              exclusion={exclusion}
+              restoring={restore.isPending}
+              onRestore={
+                canRestore
+                  ? () =>
+                      restore.mutate({
+                        path: { id: assignmentId, athleteId: exclusion.athleteId },
+                      })
+                  : null
+              }
+            />
           ))}
         </ul>
       )}
@@ -253,7 +310,8 @@ function ExcludedList({
 
 /**
  * Who the training reaches and who answered; on a group's training, the exclusions and the
- * copy for one athlete. An athlete who answered keeps the training (409 otherwise).
+ * copy for one athlete. An athlete who answered keeps the training (409 otherwise), and neither
+ * action is offered for an inactive one.
  */
 export function ReachedAthletes({
   assignment,
@@ -287,7 +345,8 @@ export function ReachedAthletes({
             </p>
             <ul aria-labelledby={headingId} className="flex flex-col gap-2">
               {reached.map((athlete) => {
-                const offered = ofGroup && !athlete.answered;
+                // An inactive athlete is only reached on past dates, and the API refuses both.
+                const offered = ofGroup && !athlete.answered && athlete.status !== 'inactive';
                 return (
                   <AthleteRow
                     key={athlete.athleteId}

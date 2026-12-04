@@ -47,8 +47,9 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
   const canAssignAgain =
     can(actor, 'assignments.create', ref.target) &&
     !(target.kind === 'group' && !target.group.active);
-  const mayEdit = can(actor, 'assignments.update', ref);
-  const mayDelete = can(actor, 'assignments.delete', ref);
+  // From the API: a coach of the athlete manages their individual training, and the panel has no
+  // coached list to work that out (DEV-184).
+  const { canUpdate: mayEdit, canDelete: mayDelete } = assignment;
 
   return (
     <>
@@ -136,6 +137,10 @@ function BackToWeek() {
   );
 }
 
+/** `validation_failed` on this read is the id in the address: it takes nothing else. */
+const isMissing = (code: string | undefined) =>
+  code === 'assignment_not_found' || code === 'validation_failed';
+
 /**
  * `/atribuicoes/:id`: one scheduled training for its managers (M5-D8). The API answers 404 to
  * anyone else, so "not found" is also what a coach sees for a group they do not coach.
@@ -155,7 +160,7 @@ export function AssignmentPage() {
     body = <LoadingNote />;
   } else if (!allowed || readApiError(query.error)?.code === 'forbidden') {
     body = <p>{NO_ACCESS}</p>;
-  } else if (readApiError(query.error)?.code === 'assignment_not_found') {
+  } else if (isMissing(readApiError(query.error)?.code)) {
     body = (
       <div className="flex flex-col items-start gap-3">
         <p>{SCHEDULED_NOT_FOUND}</p>

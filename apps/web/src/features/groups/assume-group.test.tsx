@@ -1,4 +1,9 @@
-import type { CurrentUser, Group } from '@escolinha/api-client';
+import {
+  getApiAssignmentsWeekQueryKey,
+  getApiAthletesQueryKey,
+  type CurrentUser,
+  type Group,
+} from '@escolinha/api-client';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -8,6 +13,7 @@ import { server } from '@/test/msw-server';
 import {
   ana,
   caioLead,
+  deferred,
   exCoach,
   managementUser,
   mockGroupWrite,
@@ -84,6 +90,42 @@ describe('assuming a group', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Você agora é treinador(a) deste grupo.');
     await waitFor(() => expect(assume()).not.toBeInTheDocument());
     expect(writes).toHaveLength(1);
+  });
+
+  it('drops the button and shows the controls with the note before the group is read again (DEV-185)', async () => {
+    await open(outsiderCoachUser);
+    const reread = deferred();
+    server.use(
+      http.get('*/api/groups/g-sub14', async () => {
+        await reread.promise;
+        return HttpResponse.json(assumed);
+      }),
+    );
+    mockGroupWrite('post', '/g-sub14/assume', { status: 200, body: assumed });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Assumir grupo' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Você agora é treinador(a) deste grupo.',
+    );
+    expect(assume()).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assumindo…' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar grupo' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Adicionar atletas' })).toBeVisible();
+    reread.release();
+  });
+
+  it('marks "Atletas" and "Minha semana" to be read again (DEV-185)', async () => {
+    const { queryClient } = await open(outsiderCoachUser);
+    const keys = [getApiAthletesQueryKey(), getApiAssignmentsWeekQueryKey()];
+    for (const key of keys) queryClient.setQueryData(key, {});
+    mockGroupWrite('post', '/g-sub14/assume', { status: 200, body: assumed });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Assumir grupo' }));
+
+    await waitFor(() => {
+      for (const key of keys) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    });
   });
 
   it.each([
