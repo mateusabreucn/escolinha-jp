@@ -341,6 +341,11 @@ export type AssignmentInput = {
 export type AssignmentWeek = {
     assignments: Array<{
         answeredCount: number;
+        attendance: {
+            expected: number;
+            marked: number;
+            sessionId: string;
+        } | null;
         createdAt: string;
         createdBy: string | null;
         date: string;
@@ -386,6 +391,11 @@ export type AssignmentWeek = {
 export type AssignmentWeekInput = {
     assignments: Array<{
         answeredCount: number;
+        attendance: {
+            expected: number;
+            marked: number;
+            sessionId: string;
+        } | null;
         createdAt: string;
         createdBy: string | null;
         date: string;
@@ -752,6 +762,108 @@ export type AthleteWeekInput = {
     end: string;
     start: string;
     week: string;
+};
+
+export type AttendanceMarksResult = {
+    applied: Array<{
+        athleteId: string;
+        markedAt: string;
+        status: 'present' | 'absent' | 'excused';
+    }>;
+    rejected: Array<{
+        athleteId: string;
+        code: 'athlete_not_in_session' | 'athlete_removed';
+        markedAt: string;
+        status: 'present' | 'absent' | 'excused';
+    }>;
+    stale: Array<{
+        athleteId: string;
+        current: {
+            markedAt: string | null;
+            status: 'present' | 'absent' | 'excused';
+        };
+        markedAt: string;
+        status: 'present' | 'absent' | 'excused';
+    }>;
+};
+
+export type AttendanceMarksResultInput = {
+    applied: Array<{
+        athleteId: string;
+        markedAt: string;
+        status: 'present' | 'absent' | 'excused';
+    }>;
+    rejected: Array<{
+        athleteId: string;
+        code: 'athlete_not_in_session' | 'athlete_removed';
+        markedAt: string;
+        status: 'present' | 'absent' | 'excused';
+    }>;
+    stale: Array<{
+        athleteId: string;
+        current: {
+            markedAt: string | null;
+            status: 'present' | 'absent' | 'excused';
+        };
+        markedAt: string;
+        status: 'present' | 'absent' | 'excused';
+    }>;
+};
+
+export type AttendanceRecord = {
+    added: boolean;
+    athleteId: string;
+    effectiveStatus: 'present' | 'absent' | 'excused';
+    fullName: string;
+    justification: 'accepted' | 'pending';
+    markedAt: string | null;
+    markedBy: {
+        fullName: string;
+        userId: string;
+    } | null;
+    note: string | null;
+    personalized: boolean;
+    status: 'present' | 'absent' | 'excused';
+};
+
+export type AttendanceRecordInput = {
+    added: boolean;
+    athleteId: string;
+    effectiveStatus: 'present' | 'absent' | 'excused';
+    fullName: string;
+    justification: 'accepted' | 'pending';
+    markedAt: string | null;
+    markedBy: {
+        fullName: string;
+        userId: string;
+    } | null;
+    note: string | null;
+    personalized: boolean;
+    status: 'present' | 'absent' | 'excused';
+};
+
+export type AttendanceSession = {
+    assignmentId: string;
+    date: string;
+    id: string;
+    openedAt: string;
+    openedBy: {
+        fullName: string;
+        userId: string;
+    };
+    records: Array<AttendanceRecord>;
+};
+
+export type AttendanceSessionInput = {
+    assignmentId: string;
+    date: string;
+    id: string;
+    openedAt: string;
+    openedBy: {
+        fullName: string;
+        userId: string;
+    };
+    records: Array<AttendanceRecordInput>;
 };
 
 export type AuditEntry = {
@@ -2124,6 +2236,84 @@ export type PatchApiAssignmentsByIdResponses = {
 };
 
 export type PatchApiAssignmentsByIdResponse = PatchApiAssignmentsByIdResponses[keyof PatchApiAssignmentsByIdResponses];
+
+export type GetApiAssignmentsByIdAttendanceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/attendance';
+};
+
+export type GetApiAssignmentsByIdAttendanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAssignmentsByIdAttendanceError = GetApiAssignmentsByIdAttendanceErrors[keyof GetApiAssignmentsByIdAttendanceErrors];
+
+export type GetApiAssignmentsByIdAttendanceResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceSession;
+};
+
+export type GetApiAssignmentsByIdAttendanceResponse = GetApiAssignmentsByIdAttendanceResponses[keyof GetApiAssignmentsByIdAttendanceResponses];
+
+export type PostApiAssignmentsByIdAttendanceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/assignments/{id}/attendance';
+};
+
+export type PostApiAssignmentsByIdAttendanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAssignmentsByIdAttendanceError = PostApiAssignmentsByIdAttendanceErrors[keyof PostApiAssignmentsByIdAttendanceErrors];
+
+export type PostApiAssignmentsByIdAttendanceResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceSession;
+    /**
+     * Default Response
+     */
+    201: AttendanceSession;
+};
+
+export type PostApiAssignmentsByIdAttendanceResponse = PostApiAssignmentsByIdAttendanceResponses[keyof PostApiAssignmentsByIdAttendanceResponses];
 
 export type PostApiAssignmentsByIdCustomizeData = {
     body: {
@@ -3611,6 +3801,134 @@ export type GetApiAthletesByIdWeekResponses = {
 };
 
 export type GetApiAthletesByIdWeekResponse = GetApiAthletesByIdWeekResponses[keyof GetApiAthletesByIdWeekResponses];
+
+export type PostApiAttendanceSessionsByIdAthletesData = {
+    body: {
+        athleteId: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/attendance/sessions/{id}/athletes';
+};
+
+export type PostApiAttendanceSessionsByIdAthletesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAttendanceSessionsByIdAthletesError = PostApiAttendanceSessionsByIdAthletesErrors[keyof PostApiAttendanceSessionsByIdAthletesErrors];
+
+export type PostApiAttendanceSessionsByIdAthletesResponses = {
+    /**
+     * Default Response
+     */
+    201: AttendanceRecord;
+};
+
+export type PostApiAttendanceSessionsByIdAthletesResponse = PostApiAttendanceSessionsByIdAthletesResponses[keyof PostApiAttendanceSessionsByIdAthletesResponses];
+
+export type PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveData = {
+    body: {
+        reason: string;
+    };
+    path: {
+        id: string;
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/attendance/sessions/{id}/athletes/{athleteId}/remove';
+};
+
+export type PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveError = PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveErrors[keyof PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveErrors];
+
+export type PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveResponse = PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveResponses[keyof PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveResponses];
+
+export type PutApiAttendanceSessionsByIdRecordsData = {
+    body: {
+        records: Array<{
+            athleteId: string;
+            markedAt: string;
+            status: 'present' | 'absent' | 'excused';
+        }>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/attendance/sessions/{id}/records';
+};
+
+export type PutApiAttendanceSessionsByIdRecordsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiAttendanceSessionsByIdRecordsError = PutApiAttendanceSessionsByIdRecordsErrors[keyof PutApiAttendanceSessionsByIdRecordsErrors];
+
+export type PutApiAttendanceSessionsByIdRecordsResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceMarksResult;
+};
+
+export type PutApiAttendanceSessionsByIdRecordsResponse = PutApiAttendanceSessionsByIdRecordsResponses[keyof PutApiAttendanceSessionsByIdRecordsResponses];
 
 export type GetApiAuditLogsData = {
     body?: never;
