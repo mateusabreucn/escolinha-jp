@@ -34,6 +34,8 @@ import {
   pendingCount,
 } from './labels';
 import {
+  forgetRollCall,
+  readRollCallByAssignment,
   writeCachedUser,
   type AttendanceMark,
   type QueuedMark,
@@ -70,12 +72,25 @@ async function openAndStore(
   signedIn: CurrentUserWithContexts | null,
   assignmentId: string,
 ) {
+  // What this phone knew when the request left: anything a sync, an add or a removal writes
+  // after this is newer than the answer, and is kept over it.
+  const baseRevision = (await readRollCallByAssignment(userId, assignmentId))?.revision ?? 0;
   const sentAt = Date.now();
-  // Both throw the API's error body, or the `TypeError` of a request that got no answer.
-  const opened = await postApiAssignmentsByIdAttendance({
-    path: { id: assignmentId },
-    throwOnError: true,
-  });
+  let opened;
+  try {
+    // Both throw the API's error body, or the `TypeError` of a request that got no answer.
+    opened = await postApiAssignmentsByIdAttendance({
+      path: { id: assignmentId },
+      throwOnError: true,
+    });
+  } catch (error) {
+    // No longer managed (or gone): the list of athletes leaves this phone; marks still queued or
+    // refused stay listed on the screen with "Descartar".
+    if (readApiError(error)?.code === 'assignment_not_found') {
+      await forgetRollCall(userId, assignmentId);
+    }
+    throw error;
+  }
   const receivedAt = Date.now();
   const detail = await getApiAssignmentsById({ path: { id: assignmentId }, throwOnError: true });
   await storeOpenedRollCall(
@@ -83,6 +98,7 @@ async function openAndStore(
     opened.data,
     headerOf(detail.data),
     clockOffsetFrom(opened.response, sentAt, receivedAt),
+    baseRevision,
   );
   if (signedIn) await writeCachedUser(signedIn);
   return opened.data.id;
@@ -139,6 +155,12 @@ function SaveState({ text, tone }: { text: string; tone: 'ok' | 'wait' | 'error'
   );
 }
 
+const WAITING_REASON = 'Aguardando envio.';
+
+/**
+ * "Não enviadas": refused marks with their reason, and, where the roll call cannot be shown any
+ * more, the marks still waiting too. Each can be discarded; none is dropped silently (M6-D7).
+ */
 function NotSent({ marks }: { marks: QueuedMark[] }) {
   const id = useId();
   return (
@@ -150,7 +172,7 @@ function NotSent({ marks }: { marks: QueuedMark[] }) {
         Não enviadas
       </h2>
       <p className="text-sm text-muted-foreground">
-        O servidor recusou estas marcações. Confira e marque de novo se precisar.
+        Estas marcações não chegaram ao servidor. Confira e marque de novo se precisar.
       </p>
       <ul className="flex flex-col gap-2">
         {marks.map((mark) => (
@@ -162,7 +184,9 @@ function NotSent({ marks }: { marks: QueuedMark[] }) {
               <span className="break-words font-medium">
                 {mark.fullName}: {attendanceStatusLabel(mark.status)}
               </span>
-              <span className="text-sm text-danger">{mark.reason}</span>
+              <span className={mark.state === 'failed' ? 'text-sm text-danger' : 'text-sm'}>
+                {mark.reason ?? WAITING_REASON}
+              </span>
             </div>
             <Button type="button" variant="outline" onClick={() => void discardMark(mark.id)}>
               Descartar
@@ -369,11 +393,18 @@ function RollCall({
   const refused =
     apiError !== null && (ROLL_CALL_MESSAGE_CODES as readonly string[]).includes(apiError.code);
 
+  // Marks this phone holds for this training, shown when the roll call itself cannot be.
+  const unsent = (useQueuedMarks(user.id) ?? []).filter(
+    (mark) => mark.assignmentId === assignmentId,
+  );
+  const unsentList = unsent.length > 0 ? <NotSent marks={unsent} /> : null;
+
   let body: ReactNode;
   if (apiError?.code === 'assignment_not_found') {
     body = (
       <div className="flex flex-col items-start gap-3">
         <p>{SCHEDULED_NOT_FOUND}</p>
+        {unsentList}
         <Link to="/semana" className={linkClass}>
           Voltar à semana
         </Link>
@@ -381,7 +412,10 @@ function RollCall({
     );
   } else if (refused) {
     body = (
-      <p role="alert">{messageForError(opening.error, ROLL_CALL_MESSAGE_CODES, OPEN_ERROR)}</p>
+      <>
+        <p role="alert">{messageForError(opening.error, ROLL_CALL_MESSAGE_CODES, OPEN_ERROR)}</p>
+        {unsentList}
+      </>
     );
   } else if (stored) {
     body = (
@@ -390,9 +424,19 @@ function RollCall({
   } else if (stored === undefined || opening.isPending) {
     body = <LoadingNote />;
   } else if (isNetworkFailure(opening.error)) {
-    body = <p role="alert">{NEVER_OPENED_OFFLINE}</p>;
+    body = (
+      <>
+        <p role="alert">{NEVER_OPENED_OFFLINE}</p>
+        {unsentList}
+      </>
+    );
   } else {
-    body = <RetryNote message={OPEN_ERROR} onRetry={() => void opening.refetch()} />;
+    body = (
+      <>
+        <RetryNote message={OPEN_ERROR} onRetry={() => void opening.refetch()} />
+        {unsentList}
+      </>
+    );
   }
 
   return <div className="mx-auto flex max-w-2xl flex-col gap-4">{body}</div>;

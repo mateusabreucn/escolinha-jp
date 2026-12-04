@@ -2,12 +2,13 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { deferred } from '@/features/trainings/assignment-fixtures';
+import { deferred, detail } from '@/features/trainings/assignment-fixtures';
 import { coachUser } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import {
   ANA,
+  ASSIGNMENT_ID,
   BRUNO,
   CARLA,
   DAVI,
@@ -483,5 +484,200 @@ describe('who sends the marks', () => {
     await waitFor(() => expect(checks).toBeGreaterThan(0));
     await waitFor(() => expect(saveState()).toHaveTextContent('1 pendente'));
     expect(batches).toHaveLength(0);
+  });
+});
+
+/** Opens the roll call online, marks Ana "Presente" without signal, then "closes the app". */
+async function leaveAnaPendingOffline() {
+  mockRollCall();
+  const { user } = openScreen();
+  await row('Ana Lima');
+  goOffline();
+  await tap(user, 'Ana Lima', 'Presente');
+  await waitFor(async () =>
+    expect(within(await row('Ana Lima')).getByText('pendente')).toBeVisible(),
+  );
+  cleanup();
+  server.resetHandlers();
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+}
+
+/** The scheduled training answers with a new title, so a test can see the reopen was stored. */
+const REOPENED_TITLE = 'Velocidade e saída (reaberta)';
+
+describe('an older open answer never rolls back what the sync confirmed', () => {
+  it('keeps a mark the sync confirmed while the reopen was in flight', async () => {
+    await leaveAnaPendingOffline();
+    const putAnswered = deferred();
+    mockRollCall({
+      marks: (records) => {
+        putAnswered.release();
+        return applyAll(records);
+      },
+    });
+    // The open answer (read before the batch) arrives only after the batch was applied.
+    server.use(
+      http.get('*/api/assignments/:id', async ({ params }) => {
+        if (params.id !== ASSIGNMENT_ID) return undefined;
+        await putAnswered.promise;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return HttpResponse.json(
+          detail({ training: { ...detail().training, title: REOPENED_TITLE } }),
+        );
+      }),
+    );
+    openScreen();
+
+    expect(await screen.findByText(REOPENED_TITLE)).toBeVisible();
+    await expectPressed('Ana Lima', 'Presente');
+    expect(saveState()).toHaveTextContent(/^Salvo$/);
+    expect(screen.getByRole('group', { name: 'Contagem' })).toHaveTextContent(/Presentes\s*1/);
+  });
+
+  it('keeps an athlete added while an older open answer was in flight', async () => {
+    mockRollCall();
+    openScreen();
+    await row('Ana Lima');
+    cleanup();
+
+    const hold = deferred();
+    server.use(
+      http.get('*/api/assignments/:id', async ({ params }) => {
+        if (params.id !== ASSIGNMENT_ID) return undefined;
+        await hold.promise;
+        return HttpResponse.json(
+          detail({ training: { ...detail().training, title: REOPENED_TITLE } }),
+        );
+      }),
+      http.get('*/api/athletes/picker', () =>
+        HttpResponse.json({
+          athletes: [
+            {
+              id: EVA,
+              fullName: 'Eva Martins',
+              category: null,
+              technicalLevel: null,
+              status: 'active',
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+      http.post('*/api/attendance/sessions/:id/athletes', () =>
+        HttpResponse.json(
+          record({
+            athleteId: EVA,
+            fullName: 'Eva Martins',
+            status: 'present',
+            effectiveStatus: 'present',
+            added: true,
+          }),
+          { status: 201 },
+        ),
+      ),
+    );
+    const { user } = openScreen();
+    await user.click(await screen.findByRole('button', { name: 'Incluir atleta' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Incluir atleta' });
+    await user.click(await within(dialog).findByRole('radio', { name: /Eva Martins/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Incluir' }));
+    await row('Eva Martins');
+
+    hold.release();
+    expect(await screen.findByText(REOPENED_TITLE)).toBeVisible();
+    expect(screen.getByRole('listitem', { name: 'Eva Martins' })).toBeInTheDocument();
+  });
+
+  it('keeps an athlete removed while an older open answer was in flight out of the list', async () => {
+    mockRollCall();
+    openScreen();
+    await row('Ana Lima');
+    cleanup();
+
+    const hold = deferred();
+    server.use(
+      http.get('*/api/assignments/:id', async ({ params }) => {
+        if (params.id !== ASSIGNMENT_ID) return undefined;
+        await hold.promise;
+        return HttpResponse.json(
+          detail({ training: { ...detail().training, title: REOPENED_TITLE } }),
+        );
+      }),
+      http.post(
+        '*/api/attendance/sessions/:id/athletes/:athleteId/remove',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const { user } = openScreen();
+    await user.click(
+      within(await row('Davi Rocha')).getByRole('button', { name: 'Remover da chamada' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Motivo'), 'Saiu do grupo');
+    await user.click(within(dialog).getByRole('button', { name: 'Remover' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'Davi Rocha' })).not.toBeInTheDocument(),
+    );
+
+    hold.release();
+    expect(await screen.findByText(REOPENED_TITLE)).toBeVisible();
+    expect(screen.queryByRole('listitem', { name: 'Davi Rocha' })).not.toBeInTheDocument();
+  });
+});
+
+describe('marks of a roll call whose opening is refused', () => {
+  it('stay listed with "Descartar" and the API message, without the list of athletes', async () => {
+    await leaveAnaPendingOffline();
+    mockRollCall({
+      marks: () => apiError(404, 'attendance_session_not_found', 'Chamada não encontrada.'),
+    });
+    server.use(
+      http.post('*/api/assignments/:id/attendance', () =>
+        apiError(404, 'assignment_not_found', 'Treino não encontrado.'),
+      ),
+    );
+    const { user } = openScreen();
+
+    const failed = await screen.findByRole('region', { name: 'Não enviadas' });
+    await waitFor(() =>
+      expect(within(failed).getByRole('listitem')).toHaveTextContent(
+        'Você não tem mais acesso a esta chamada.',
+      ),
+    );
+    expect(within(failed).getByRole('listitem')).toHaveTextContent('Ana Lima: Presente');
+    expect(screen.getByText('Treino agendado não encontrado.')).toBeVisible();
+    expect(screen.queryByRole('listitem', { name: 'Bruno Souza' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Marcar todos presentes' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(failed).getByRole('button', { name: 'Descartar' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Não enviadas' })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/não enviada/)).not.toBeInTheDocument();
+  });
+
+  it('stay reachable offline after the access was refused', async () => {
+    await leaveAnaPendingOffline();
+    mockRollCall({
+      marks: () => apiError(404, 'attendance_session_not_found', 'Chamada não encontrada.'),
+    });
+    server.use(
+      http.post('*/api/assignments/:id/attendance', () =>
+        apiError(404, 'assignment_not_found', 'Treino não encontrado.'),
+      ),
+    );
+    openScreen();
+    await screen.findByRole('button', { name: 'Descartar' });
+    cleanup();
+
+    goOffline();
+    openScreen();
+
+    expect(await screen.findByRole('button', { name: 'Descartar' })).toBeVisible();
+    expect(screen.queryByRole('listitem', { name: 'Bruno Souza' })).not.toBeInTheDocument();
   });
 });

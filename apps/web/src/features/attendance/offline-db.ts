@@ -45,6 +45,8 @@ export type ApiSession = Omit<AttendanceSession, 'records'> & { records: ApiReco
 export interface StoredRecord extends ApiRecord {
   /** The server kept a newer mark than this phone's (a `stale` answer): say so on the row. */
   overridden?: boolean;
+  /** The roll call's `revision` when a sync answer or an add last wrote this record. */
+  revision?: number;
 }
 
 export interface StoredRollCall {
@@ -59,6 +61,13 @@ export interface StoredRollCall {
   clockOffsetMs: number;
   /** The latest `markedAt` queued, so taps keep their order when the offset moves a little. */
   lastMarkedAt: string | null;
+  /**
+   * Bumped by every write that comes from a server answer other than the opening (a sync batch,
+   * an add, a removal), so an opening answer older than them never rolls them back.
+   */
+  revision?: number;
+  /** Athletes removed from this phone, with the revision of the removal. */
+  removedAthletes?: Record<string, number>;
 }
 
 export interface QueuedMark {
@@ -231,4 +240,24 @@ export function forgetSignedOutUser(userId: string): Promise<void> {
       }
     }
   });
+}
+
+/** Forgets the stored copy of a roll call the API no longer opens for this user. */
+export function forgetRollCall(userId: string, assignmentId: string): Promise<void> {
+  return transaction([ROLL_CALLS], 'readwrite', async (tx) => {
+    const store = tx.objectStore(ROLL_CALLS);
+    const found = (await requestResult(store.index('byAssignment').get([userId, assignmentId]))) as
+      StoredRollCall | undefined;
+    if (found) await requestResult(store.delete([found.userId, found.sessionId]));
+  });
+}
+
+/**
+ * The cached user is the last `/auth/me` answer (M6-D6): once the API confirms someone else
+ * (`keepUserId`) or answers 401 (`null`), the previous one opens nothing any more. Their queued
+ * and refused marks stay for them, as on sign out.
+ */
+export async function forgetCachedUserUnless(keepUserId: string | null): Promise<void> {
+  const cached = await readCachedUser();
+  if (cached && cached.id !== keepUserId) await forgetSignedOutUser(cached.id);
 }

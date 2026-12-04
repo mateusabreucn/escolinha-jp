@@ -1,7 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { readCachedUser, type CachedUser } from '@/features/attendance/offline-db';
+import {
+  forgetCachedUserUnless,
+  readCachedUser,
+  type CachedUser,
+} from '@/features/attendance/offline-db';
 import { loginPathFor } from '@/lib/safe-redirect';
 import { isNetworkFailure } from './api-error';
 import { OfflineUserProvider } from './offline-user';
@@ -49,8 +53,16 @@ export function RequireAuth({
   children: ReactNode;
   allowOffline?: boolean;
 }) {
-  const { status, error, refetch } = useCurrentActor();
+  const { status, error, refetch, user } = useCurrentActor();
   const location = useLocation();
+  const confirmedUserId = status === 'authenticated' ? (user?.id ?? null) : null;
+
+  // The user cached for the offline roll call is the last `/auth/me` answer: once the API confirms
+  // someone else, or answers 401, the earlier one must open nothing (M6-D6).
+  useEffect(() => {
+    if (status !== 'authenticated' && status !== 'unauthenticated') return;
+    void forgetCachedUserUnless(confirmedUserId).catch(() => undefined);
+  }, [status, confirmedUserId]);
   const networkDown = allowOffline && status === 'error' && isNetworkFailure(error);
   // Once fallen back, stay there while `/auth/me` is asked again (a retry with no data is
   // `loading`): unmounting the screen would ask again on mount, and so on.

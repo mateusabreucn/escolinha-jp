@@ -11,6 +11,7 @@ import {
   type AttendanceMark,
   type QueuedMark,
   type RollCallHeader,
+  type StoredRecord,
   type StoredRollCall,
 } from './offline-db';
 
@@ -105,7 +106,9 @@ export async function queueTaps(userId: string, sessionId: string, taps: Tap[]):
 }
 
 /**
- * Stores what `POST /assignments/:id/attendance` answered. The list is the server's; the clock
+ * Stores what `POST /assignments/:id/attendance` answered. The list is the server's, except where
+ * this phone learned something newer after the request left (`baseRevision`): a sync answer, an
+ * athlete added or removed. Those win, so an older opening answer never rolls them back. The clock
  * offset is replaced only by a real measurement and the order guard is kept.
  */
 export async function storeOpenedRollCall(
@@ -113,18 +116,44 @@ export async function storeOpenedRollCall(
   session: ApiSession,
   header: RollCallHeader,
   clockOffsetMs: number | null,
+  baseRevision = 0,
 ): Promise<void> {
   await transaction([ROLL_CALLS], 'readwrite', async (tx) => {
     const previous = await getRollCallIn(tx, userId, session.id);
+    const newer = (revision: number | undefined) => (revision ?? 0) > baseRevision;
+    const removedAthletes = previous?.removedAthletes ?? {};
+    const removedSince = new Set(
+      Object.entries(removedAthletes)
+        .filter(([, revision]) => newer(revision))
+        .map(([athleteId]) => athleteId),
+    );
+    const known = new Map(previous?.records.map((record) => [record.athleteId, record]));
+    const fromServer = new Set(session.records.map((record) => record.athleteId));
+
+    const records: StoredRecord[] = session.records
+      .filter((record) => !removedSince.has(record.athleteId))
+      .map((record) => {
+        const local = known.get(record.athleteId);
+        if (!local || !newer(local.revision)) return record;
+        const { status, markedAt, overridden, revision } = local;
+        return { ...record, status, markedAt, overridden, revision };
+      });
+    for (const local of known.values()) {
+      if (!fromServer.has(local.athleteId) && newer(local.revision)) records.push(local);
+    }
+    records.sort((a, b) => a.fullName.localeCompare(b.fullName, 'pt-BR'));
+
     const rollCall: StoredRollCall = {
       userId,
       sessionId: session.id,
       assignmentId: session.assignmentId,
       header,
       openedAt: session.openedAt,
-      records: session.records,
+      records,
       clockOffsetMs: clockOffsetMs ?? previous?.clockOffsetMs ?? 0,
       lastMarkedAt: previous?.lastMarkedAt ?? null,
+      revision: previous?.revision ?? 0,
+      removedAthletes,
     };
     await requestResult(tx.objectStore(ROLL_CALLS).put(rollCall));
   });
@@ -157,11 +186,16 @@ export async function storeAddedRecord(
   await transaction([ROLL_CALLS], 'readwrite', async (tx) => {
     const rollCall = await getRollCallIn(tx, userId, sessionId);
     if (!rollCall) return;
+    const revision = (rollCall.revision ?? 0) + 1;
     const records = [
       ...rollCall.records.filter((record) => record.athleteId !== added.athleteId),
-      added,
+      { ...added, revision },
     ].sort((a, b) => a.fullName.localeCompare(b.fullName, 'pt-BR'));
-    await requestResult(tx.objectStore(ROLL_CALLS).put({ ...rollCall, records }));
+    const removedAthletes = { ...rollCall.removedAthletes };
+    delete removedAthletes[added.athleteId];
+    await requestResult(
+      tx.objectStore(ROLL_CALLS).put({ ...rollCall, records, revision, removedAthletes }),
+    );
   });
   notifyQueueChanged();
 }
@@ -178,8 +212,12 @@ export async function storeRemovedAthlete(
   await transaction([ROLL_CALLS, MARKS], 'readwrite', async (tx) => {
     const rollCall = await getRollCallIn(tx, userId, sessionId);
     if (rollCall) {
+      const revision = (rollCall.revision ?? 0) + 1;
       const records = rollCall.records.filter((record) => record.athleteId !== athleteId);
-      await requestResult(tx.objectStore(ROLL_CALLS).put({ ...rollCall, records }));
+      const removedAthletes = { ...rollCall.removedAthletes, [athleteId]: revision };
+      await requestResult(
+        tx.objectStore(ROLL_CALLS).put({ ...rollCall, records, revision, removedAthletes }),
+      );
     }
     const marks = tx.objectStore(MARKS);
     for (const mark of await getAllMarks(tx, userId)) {
@@ -222,6 +260,7 @@ export async function applyBatchResult(
     const queue = (await getAllMarks(tx, userId)).filter((mark) => mark.sessionId === sessionId);
     const rollCall = await getRollCallIn(tx, userId, sessionId);
     const records = new Map(rollCall?.records.map((record) => [record.athleteId, record]));
+    const revision = (rollCall?.revision ?? 0) + 1;
 
     for (const mark of sent) {
       const outcome = applied.get(mark.athleteId)
@@ -256,6 +295,7 @@ export async function applyBatchResult(
           status: mark.status,
           markedAt: mark.markedAt,
           overridden: false,
+          revision,
         });
         continue;
       }
@@ -269,12 +309,13 @@ export async function applyBatchResult(
           status: current.status,
           markedAt: current.markedAt,
           overridden: true,
+          revision,
         });
       }
     }
     if (rollCall) {
       await requestResult(
-        tx.objectStore(ROLL_CALLS).put({ ...rollCall, records: [...records.values()] }),
+        tx.objectStore(ROLL_CALLS).put({ ...rollCall, records: [...records.values()], revision }),
       );
     }
   });

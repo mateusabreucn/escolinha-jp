@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, mockNoSession, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { readCachedUser } from './offline-db';
 import { ANA, ROLL_CALL_PATH, goOffline, mockRollCall, useDeviceClock } from './test-fixtures';
 
 useDeviceClock();
@@ -160,5 +161,61 @@ describe('the cached user', () => {
     renderRoutes('/semana');
 
     expect(await screen.findByText(/Não foi possível verificar sua sessão/)).toBeVisible();
+  });
+});
+
+describe('the cached user after the API answered for someone else', () => {
+  async function openAsCoachThenLeave() {
+    mockRollCall();
+    renderRoutes(ROLL_CALL_PATH);
+    await screen.findByRole('listitem', { name: 'Ana Lima' });
+    cleanup();
+    server.resetHandlers();
+  }
+
+  it('no longer opens the roll call once another user is confirmed signed in', async () => {
+    await openAsCoachThenLeave();
+    // The coach's session ended without "Sair"; someone else signed in on this phone.
+    mockSession(adminUser);
+    renderRoutes('/semana');
+    await screen.findByRole('heading', { name: 'Minha semana' });
+    await waitFor(async () => expect(await readCachedUser()).toBeUndefined());
+    cleanup();
+
+    goOffline();
+    renderRoutes(ROLL_CALL_PATH);
+
+    expect(await screen.findByText(/Não foi possível verificar sua sessão/)).toBeVisible();
+    expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument();
+  });
+
+  it('no longer opens the roll call after the API answered 401', async () => {
+    await openAsCoachThenLeave();
+    mockNoSession();
+    const { router } = renderRoutes('/semana');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
+    await waitFor(async () => expect(await readCachedUser()).toBeUndefined());
+    cleanup();
+
+    goOffline();
+    renderRoutes(ROLL_CALL_PATH);
+
+    expect(await screen.findByText(/Não foi possível verificar sua sessão/)).toBeVisible();
+  });
+
+  it('keeps the coach marks for the coach after another user signed in', async () => {
+    await leaveTwoMarksPending();
+    mockSession(adminUser);
+    renderRoutes('/semana');
+    await screen.findByRole('heading', { name: 'Minha semana' });
+    await waitFor(async () => expect(await readCachedUser()).toBeUndefined());
+    cleanup();
+    server.resetHandlers();
+
+    goOffline();
+    server.use(http.get('*/api/auth/me', () => HttpResponse.json(coachUser)));
+    renderRoutes('/semana');
+
+    expect(await screen.findByText('2 marcações aguardando internet')).toBeVisible();
   });
 });
