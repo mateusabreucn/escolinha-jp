@@ -1,4 +1,5 @@
 export * from './athletes.js';
+export * from './attendance.js';
 export * from './audit-logs.js';
 export * from './auth-sessions.js';
 export * from './catalogs.js';
@@ -9,6 +10,7 @@ export * from './files.js';
 export * from './foundation-settings.js';
 export * from './groups-and-trainings.js';
 export * from './people.js';
+export * from './scheduled-runs.js';
 export * from './sequences.js';
 export * from './user-roles.js';
 export * from './user-tokens.js';

@@ -36,7 +36,8 @@ export const measurementEnum = pgEnum('measurement', ['time', 'distance', 'heigh
 export const betterDirectionEnum = pgEnum('better_direction', ['lower', 'higher']);
 /**
  * A consistency label only. Download permission never comes from `kind`: it comes from the link
- * tables (`enrollment_files`, `athlete_documents`, `people.photo_file_id`).
+ * tables (`enrollment_files`, `athlete_documents`, `people.photo_file_id`,
+ * `attendance_justifications.file_id`).
  */
 export const fileKindEnum = pgEnum('file_kind', [
   'enrollment_document',
@@ -44,8 +45,16 @@ export const fileKindEnum = pgEnum('file_kind', [
   'athlete_photo',
   'site_image',
   'training_pdf',
+  'attendance_justification',
 ]);
 export const groupCoachRoleEnum = pgEnum('group_coach_role', ['lead', 'assistant']);
 export const trainingModeEnum = pgEnum('training_mode', ['prescribed', 'pdf']);
 export const blockKindEnum = pgEnum('block_kind', ['warmup', 'drills', 'main', 'cooldown']);
 export const moodEnum = pgEnum('mood', ['exhausted', 'ok', 'good', 'great']);
+export const attendanceStatusEnum = pgEnum('attendance_status', ['present', 'absent', 'excused']);
+export const justificationStatusEnum = pgEnum('justification_status', [
+  'pending',
+  'accepted',
+  'refused',
+  'cancelled',
+]);

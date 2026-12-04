@@ -13,6 +13,8 @@ export const foundationSettings = pgTable(
     email: varchar('email'),
     lowAttendanceThreshold: integer('low_attendance_threshold').notNull().default(60),
     lowAttendanceMinDays: integer('low_attendance_min_days').notNull().default(3),
+    /** "E-mail de avisos da gestão" (M6-D21). Empty: the monthly attendance email is not sent. */
+    noticeEmail: varchar('notice_email'),
   },
   (table) => [check('foundation_settings_single_row', sql`${table.id} = 1`)],
 );

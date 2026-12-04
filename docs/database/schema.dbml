@@ -1,4 +1,4 @@
-// Escolinha JP — Data model (v0.7 · 2026-12-01)
+// Escolinha JP — Data model (v0.8 · 2026-12-04)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
@@ -6,7 +6,22 @@
 // - Enum VALUES are English; the UI shows Portuguese labels.
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
-// - [PROVISIONAL] = agreed for now, expected to be revisited (attendance, events).
+// - [PROVISIONAL] = agreed for now, expected to be revisited (events).
+//
+// Changes from v0.7 (M6 schema, one migration):
+// - M6 tables created: `attendance_sessions`, `attendance_records`, `attendance_justifications`,
+//   `attendance_month_reopenings`, `scheduled_runs`. Attendance leaves [PROVISIONAL] (events still are).
+// - The provisional `sessions` table becomes `attendance_sessions`: one roll call per scheduled training (M6-D1);
+//   `event_id` joins in M7 (M6-D16). The justification columns of the old `attendance_records` move to
+//   `attendance_justifications`, which covers a day or a period (M6-D14).
+// - NEW enum `justification_status`; `attendance_status` is created; `file_kind` gains `attendance_justification`.
+// - NEW column `foundation_settings.notice_email` (M6-D23).
+// - CHECKs: `marked_at` and `marked_by` both null or both set; removal columns all null or all set;
+//   `to_date >= from_date` and at most 31 days; `decided_by` and `decided_at` set exactly when accepted or refused.
+// - Unique: one session per assignment; one justification per file; one open reopening per month (partial).
+// - Indexes: sessions by date, records by athlete, justifications by (athlete, period) and by status.
+// - No weekly email: only the monthly `attendance_monthly` one (M6-D21). `notification_subscriptions` is not created.
+// - No foreign key cascades and no backfill.
 //
 // Changes from v0.6 (M5 schema, one migration):
 // - M5 tables created: `coaches`, `groups`, `group_recommended_modalities`, `group_members`, `group_coaches`,
@@ -137,6 +152,12 @@ Enum attendance_status {
   absent
   excused
 }
+Enum justification_status {
+  pending
+  accepted
+  refused
+  cancelled
+}
 Enum event_type {
   external_competition
   foundation_event
@@ -202,6 +223,7 @@ Enum file_kind {
   athlete_photo
   site_image
   training_pdf
+  attendance_justification
 }
 Enum email_status {
   queued
@@ -305,7 +327,7 @@ Table files {
   mime_type varchar [not null, note: 'detected from content, not trusted from the client']
   size_bytes int [not null]
   sha256 varchar
-  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id)']
+  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id, attendance_justifications.file_id)']
   uploaded_by uuid [ref: >? users.id, note: 'null for anonymous enrollment uploads']
   is_public boolean [not null, default: false, note: 'true only for site images (banners, public posts)']
   created_at timestamptz [not null]
@@ -314,7 +336,7 @@ Table files {
 Table email_outbox {
   id uuid [pk]
   to_email varchar [not null]
-  template varchar [not null, note: 'invite, password_reset, low_attendance_weekly, ...']
+  template varchar [not null, note: 'invite, password_reset, attendance_monthly, ... The only attendance email is the monthly attendance_monthly one, sent to foundation_settings.notice_email (M6-D21)']
   payload jsonb
   status email_status [not null, default: 'queued']
   attempts int [not null, default: 0]
@@ -325,13 +347,23 @@ Table email_outbox {
   Note: 'Worker picks rows with FOR UPDATE SKIP LOCKED. Outside production, only allowlisted addresses are sent.'
 }
 
+Table scheduled_runs {
+  job varchar [not null]
+  period varchar [not null, note: 'the period covered, e.g. the month of the monthly email']
+  ran_at timestamptz [not null]
+  indexes {
+    (job, period) [pk]
+  }
+  Note: 'Ledger of the in-process scheduler: inserted in the same transaction that queues the email, so nothing is sent twice (M6-D22).'
+}
+
 Table notification_subscriptions {
   user_id uuid [ref: > users.id]
-  kind varchar [note: 'low_attendance_weekly, new_enrollment, ...']
+  kind varchar [note: 'for example new_enrollment']
   indexes {
     (user_id, kind) [pk]
   }
-  Note: 'Recipients of the weekly low-attendance email (client undecided; default: management)'
+  Note: 'NOT CREATED and unused. M6 needs no per-user recipients: its only email is the monthly attendance_monthly one, sent to foundation_settings.notice_email (M6-D21). There is no weekly email.'
 }
 
 // ─────────────────── SETTINGS (CATALOGS) ───────────────────
@@ -397,6 +429,7 @@ Table foundation_settings {
   logo_file_id uuid [ref: >? files.id]
   low_attendance_threshold int [not null, default: 60, note: '%']
   low_attendance_min_days int [not null, default: 3, note: 'minimum expected days in the month before an athlete can be flagged']
+  notice_email varchar [note: 'management notice email; receives the monthly attendance email (M6-D21). Empty: no email is sent']
 }
 
 // ─────────────────── ATHLETES AND ENROLLMENT ───────────────────
@@ -696,38 +729,68 @@ Table feedback_comment_reads {
   Note: 'How far the user has read the comment thread of one answer (unread badge, M5-D22).'
 }
 
-// ─────────────────── ATTENDANCE [PROVISIONAL] ───────────────────
+// ─────────────────── ATTENDANCE ───────────────────
 
-Table sessions {
+Table attendance_sessions {
   id uuid [pk]
-  training_assignment_id uuid [unique, ref: -? training_assignments.id]
-  event_id uuid [unique, ref: -? events.id]
-  date date [not null]
-  start_time time
-  end_time time
-  location_id uuid [ref: >? locations.id]
-  roll_call_opened_at timestamptz [note: 'expected list frozen at this moment']
-  roll_call_opened_by uuid [ref: >? users.id]
-  cancelled_at timestamptz
-  Note: 'CHECK: exactly one of training_assignment_id / event_id. Daily and monthly frequency are DERIVED (views/queries), never stored.'
+  assignment_id uuid [unique, not null, ref: - training_assignments.id, note: 'at most one roll call per scheduled training (M6-D1)']
+  date date [not null, note: 'copied from the assignment, whose date is frozen once a session exists (M6-D24)']
+  opened_by uuid [not null, ref: > users.id]
+  opened_at timestamptz [not null, note: 'expected list frozen at this moment (M6-D5)']
+  indexes {
+    date
+  }
+  Note: 'A roll call. A scheduled training without one counts for nobody. M7 adds event_id, makes assignment_id nullable and adds CHECK exactly one source (M6-D16). Daily and monthly frequency are DERIVED, never stored.'
 }
 
 Table attendance_records {
-  id uuid [pk]
-  session_id uuid [ref: > sessions.id, not null]
-  athlete_id uuid [ref: > athletes.id, not null]
-  status attendance_status [note: 'null = not taken yet']
-  note text
+  session_id uuid [not null, ref: > attendance_sessions.id]
+  athlete_id uuid [not null, ref: > athletes.id]
+  status attendance_status [note: 'null = not marked yet']
+  note text [note: 'e.g. "Afastado"']
+  marked_at timestamptz [note: 'time of the tap; the latest wins (M6-D7)']
   marked_by uuid [ref: >? users.id]
-  marked_at timestamptz
-  justification text
-  justification_file_id uuid [ref: >? files.id, note: 'e.g. medical certificate']
-  justified_by uuid [ref: >? users.id, note: 'athlete, guardian or coach']
-  justified_at timestamptz
+  added boolean [not null, default: false, note: 'added by hand after opening (M6-D9)']
+  removed_at timestamptz [note: 'soft removal: leaves every count, can be added back']
+  removed_by uuid [ref: >? users.id]
+  removed_reason text
   indexes {
-    (session_id, athlete_id) [unique]
+    (session_id, athlete_id) [pk]
+    athlete_id
   }
-  Note: 'Rows are created (frozen) when roll call opens. Excused does not count as absence.'
+  Note: 'Rows are created (frozen) when the roll call opens. CHECK: marked_at and marked_by both null or both set. CHECK: removed_at, removed_by and removed_reason all null or all set. The effective status, with accepted justifications, is derived (M6-D15).'
+}
+
+Table attendance_justifications {
+  id uuid [pk]
+  athlete_id uuid [not null, ref: > athletes.id]
+  from_date date [not null]
+  to_date date [not null]
+  reason text [not null, note: 'health tier: never logged']
+  file_id uuid [unique, ref: -? files.id, note: 'optional attachment, e.g. medical certificate; health tier']
+  status justification_status [not null, default: 'pending']
+  submitted_by uuid [not null, ref: > users.id, note: 'athlete, guardian, coach or management']
+  submitted_at timestamptz [not null]
+  decided_by uuid [ref: >? users.id]
+  decided_at timestamptz
+  decision_note text [note: 'optional; health tier']
+  indexes {
+    (athlete_id, from_date, to_date)
+    status
+  }
+  Note: 'CHECK to_date >= from_date. CHECK to_date - from_date <= 30 (at most 31 days). CHECK decided_by and decided_at set exactly when status is accepted or refused.'
+}
+
+Table attendance_month_reopenings {
+  id uuid [pk]
+  month date [not null, note: 'the first day of the month']
+  reason text [not null]
+  reopened_by uuid [not null, ref: > users.id]
+  reopened_at timestamptz [not null]
+  closes_at timestamptz [not null, note: 'a reopening lasts 7 days or until it is closed (M6-D12)']
+  closed_at timestamptz
+  closed_by uuid [ref: >? users.id]
+  Note: 'A closed month opened again. Partial unique index: one row per month with closed_at null (it stays null after closes_at passes until the row is closed).'
 }
 
 // ─────────────────── CALENDAR AND COMPETITIONS ───────────────────
@@ -969,6 +1032,7 @@ TableGroup access {
   audit_logs
   files
   email_outbox
+  scheduled_runs
   notification_subscriptions
 }
 TableGroup settings {
@@ -1005,8 +1069,10 @@ TableGroup groups_trainings {
   training_item_results
 }
 TableGroup attendance {
-  sessions
+  attendance_sessions
   attendance_records
+  attendance_justifications
+  attendance_month_reopenings
 }
 TableGroup calendar {
   events
