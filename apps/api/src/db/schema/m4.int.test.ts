@@ -174,6 +174,8 @@ describe('M4 schema', () => {
       'site_image',
       // Added by the M5 migration (M5-D15).
       'training_pdf',
+      // Added by the M6 migration (M6-D14).
+      'attendance_justification',
     ]);
   });
 

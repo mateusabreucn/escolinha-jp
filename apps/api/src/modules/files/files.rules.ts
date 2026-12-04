@@ -42,6 +42,9 @@ export function ruleFor(kind: FileKind): KindRule {
     case 'site_image':
       // Site images go to the public bucket (M9); their rules are decided there.
       throw new Error('storeUpload has no rule for site_image uploads yet');
+    case 'attendance_justification':
+      // Decided with the justifications API (M6-D14, DEV-191).
+      throw new Error('storeUpload has no rule for attendance_justification uploads yet');
     case 'training_pdf':
       return TRAINING_PDF;
   }

@@ -308,6 +308,8 @@ describe('M5 schema', () => {
       'athlete_photo',
       'site_image',
       'training_pdf',
+      // Added by the M6 migration.
+      'attendance_justification',
     ]);
   });
 

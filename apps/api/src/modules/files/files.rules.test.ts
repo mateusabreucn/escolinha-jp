@@ -31,6 +31,10 @@ describe('ruleFor', () => {
   it('has no rule for site images yet', () => {
     expect(() => ruleFor('site_image')).toThrow(/site_image/);
   });
+
+  it('has no rule for attendance justification attachments yet', () => {
+    expect(() => ruleFor('attendance_justification')).toThrow(/attendance_justification/);
+  });
 });
 
 describe('storedName', () => {
