@@ -17,7 +17,10 @@ export const MAX_CONCURRENT_JUSTIFICATION_UPLOADS = 3;
 const FIELDS = ['fromDate', 'toDate', 'reason'] as const;
 type Field = (typeof FIELDS)[number];
 
-/** A UTF-8 character takes at most 4 bytes; a reason of 1000 characters fits. */
+/**
+ * Room for a reason of 1000 characters: the length counts UTF-16 units, each at most 3 bytes in
+ * UTF-8, and a line break sent as CRLF takes 2.
+ */
 const MAX_FIELD_BYTES = MAX_JUSTIFICATION_REASON_LENGTH * 4;
 
 /** A justification read from the request: fields as sent (not yet validated) and the file, if any. */
@@ -41,10 +44,11 @@ const isField = (name: string): name is Field => (FIELDS as readonly string[]).i
  * Reads the multipart body of `POST /athletes/:id/attendance/justifications`: the text parts
  * `fromDate`, `toDate` and `reason`, each at most once, and at most one file part `file`, in any
  * order. Another part, a repeated one or a body that is not multipart is a 400
- * `invalid_justification`. The file is read into memory and refused as soon as it passes the
- * limit (10 MB), so nothing reaches the storage before the whole body has been read; its type is
- * checked afterwards, from the content, by the files module. A file part with no name and no
- * content (an empty file input) counts as no file.
+ * `invalid_justification`. Browsers send the line breaks of a text part as CRLF: they are read as
+ * `\n`, so the reason is validated and stored as the panel counts it. The file is read into memory
+ * and refused as soon as it passes the limit (10 MB), so nothing reaches the storage before the
+ * whole body has been read; its type is checked afterwards, from the content, by the files module.
+ * A file part with no name and no content (an empty file input) counts as no file.
  */
 export async function readJustification(request: FastifyRequest): Promise<JustificationUpload> {
   const fields: Partial<Record<Field, string>> = {};
@@ -68,7 +72,7 @@ export async function readJustification(request: FastifyRequest): Promise<Justif
         const name = part.fieldname;
         if (!isField(name) || fields[name] !== undefined) throw invalidJustification();
         if (part.valueTruncated || typeof part.value !== 'string') throw invalidJustification();
-        fields[name] = part.value;
+        fields[name] = part.value.replaceAll('\r\n', '\n');
       }
     }
   } catch (error) {

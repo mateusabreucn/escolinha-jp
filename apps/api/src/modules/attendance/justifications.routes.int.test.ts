@@ -1,9 +1,10 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { attendanceFixtures, type SessionBody } from '../../../test/helpers/attendance-fixtures.js';
 import { errorOf, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
@@ -14,6 +15,7 @@ import { createDb, type DbConnection } from '../../db/client.js';
 import {
   athleteGuardians,
   attendanceJustifications,
+  attendanceMonthReopenings,
   auditLogs,
   files,
   userRoles,
@@ -53,6 +55,11 @@ beforeAll(async () => {
   const config = testConfig(database.url, { storageDriver: 'local', localStorageDir: storageDir });
   app = await buildApp({ config, db: connection.db, now: () => NOW });
   laterApp = await buildApp({ config, db: connection.db, now: () => LATER });
+});
+
+// A month takes one open reopening at a time: each test makes its own.
+afterEach(async () => {
+  await db().delete(attendanceMonthReopenings);
 });
 
 afterAll(async () => {
@@ -230,6 +237,51 @@ async function snapshot(athleteId: string) {
   };
 }
 
+/** The global cap on justifications read at once (see MAX_CONCURRENT_JUSTIFICATION_UPLOADS). */
+const UPLOAD_CAPACITY = 3;
+
+/**
+ * A submission whose body stops in the middle of its file until the test releases it, as a slow
+ * phone upload would. `reading` resolves when the API starts reading the body, which it only does
+ * after the permission check and a free slot; it rejects if the API answers before reading.
+ */
+function stalledSubmission(athleteId: string, who: Caller) {
+  const { payload, headers } = multipartForm([
+    ...Object.entries(TODAY_ONLY).map(([name, value]) => ({ name, value })),
+    { name: 'file', ...pdf(), content: fixtures.pdf(2000) },
+  ]);
+  const splitAt = payload.length - 500;
+  let markStarted: () => void = () => undefined;
+  const started = new Promise<void>((resolve) => (markStarted = resolve));
+  let first = true;
+  const stream = new Readable({
+    read() {
+      if (!first) return;
+      first = false;
+      this.push(payload.subarray(0, splitAt));
+      markStarted();
+    },
+  });
+  const response = app.inject({
+    method: 'POST',
+    url: `/api/athletes/${athleteId}/attendance/justifications`,
+    headers: { ...headers, origin: TEST_APP_URL },
+    cookies: { [COOKIE]: who.cookie },
+    payload: stream,
+  });
+  const answeredEarly = response.then((early) => {
+    throw new Error(`answered ${early.statusCode} before reading the body`);
+  });
+  return {
+    reading: Promise.race([started, answeredEarly]),
+    finish() {
+      stream.push(payload.subarray(splitAt));
+      stream.push(null);
+      return response;
+    },
+  };
+}
+
 const leaks = (response: LightMyRequestResponse) => {
   for (const tracked of [REASON, NOTE, FILE_NAME, 'rastread']) {
     expect(response.body).not.toContain(tracked);
@@ -353,6 +405,40 @@ describe('POST /athletes/:id/attendance/justifications (submit, M6-D14)', () => 
     expect(await snapshot(s.athlete.athleteId)).toEqual(before);
   });
 
+  it('answers 400 file_too_large for a file over 10 MB, storing nothing', async () => {
+    const s = await family();
+    const before = await snapshot(s.athlete.athleteId);
+    const response = await submit(s.athlete.athleteId, s.guardian, TODAY_ONLY, {
+      ...pdf(),
+      content: fixtures.pdf(10 * 1024 * 1024),
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(errorOf(response)).toMatchObject({
+      code: 'file_too_large',
+      message: 'O arquivo passa do limite de 10 MB.',
+    });
+    leaks(response);
+    expect(await snapshot(s.athlete.athleteId)).toEqual(before);
+  });
+
+  it('counts a line break sent as CRLF, as browsers do, as one character and stores \\n', async () => {
+    const s = await family();
+    // 1000 characters as the panel counts them, in ten lines of the widest (3 bytes each).
+    const reason = Array.from({ length: 10 }, (_, line) => '€'.repeat(line === 9 ? 100 : 99)).join(
+      '\n',
+    );
+    expect(reason).toHaveLength(1000);
+
+    const body = await submitted(s.athlete.athleteId, s.guardian, {
+      ...TODAY_ONLY,
+      reason: reason.replaceAll('\n', '\r\n'),
+    });
+
+    expect(body.reason).toBe(reason);
+    expect((await rowOf(body.id))?.reason).toBe(reason);
+  });
+
   it('accepts a PNG and a JPEG attachment', async () => {
     const s = await family();
     for (const [content, mimeType] of [
@@ -394,6 +480,70 @@ describe('POST /athletes/:id/attendance/justifications (submit, M6-D14)', () => 
       reason: REASON,
     });
     expect(body.status).toBe('pending');
+  });
+
+  it('checks every month of the period: a closed one after a reopened one refuses it', async () => {
+    const s = await family();
+    const admin = await caller(['admin']);
+    await f.reopen('2026-09-01', admin, { closesAt: new Date('2026-12-05T15:00:00Z') });
+    const before = await snapshot(s.athlete.athleteId);
+    const response = await submit(
+      s.athlete.athleteId,
+      s.guardian,
+      { fromDate: '2026-09-30', toDate: '2026-10-02', reason: REASON },
+      pdf(),
+    );
+
+    expect(response.statusCode).toBe(409);
+    expect(errorOf(response).code).toBe('attendance_month_closed');
+    expect(errorOf(response).message).toContain('outubro de 2026');
+    leaks(response);
+    expect(await snapshot(s.athlete.athleteId)).toEqual(before);
+  });
+
+  it('audits a submission during a reopening with every reopening it goes through (M6-D10, D12)', async () => {
+    const s = await family();
+    const admin = await caller(['admin']);
+    const closesAt = new Date('2026-12-05T15:00:00Z');
+    const september = await f.reopen('2026-09-01', admin, { closesAt });
+    const october = await f.reopen('2026-10-01', admin, { closesAt });
+    const period = { fromDate: '2026-09-30', toDate: '2026-10-02', reason: REASON };
+    const accepted = await submitted(s.athlete.athleteId, admin, period);
+    const pending = await submitted(s.athlete.athleteId, s.guardian, period);
+    expect([accepted.status, pending.status]).toEqual(['accepted', 'pending']);
+
+    for (const sent of [accepted, pending]) {
+      const [row] = await auditOf(sent.id);
+      expect(row!.changes).toMatchObject({
+        reopeningIds: { before: null, after: [september, october] },
+      });
+    }
+    const normal = await submitted(s.athlete.athleteId, s.guardian, TODAY_ONLY);
+    const [row] = await auditOf(normal.id);
+    expect(row!.changes).not.toHaveProperty('reopeningIds');
+  });
+
+  it(`reads at most ${UPLOAD_CAPACITY} justifications at once and answers 429 to the next`, async () => {
+    const s = await family();
+    const stalled = Array.from({ length: UPLOAD_CAPACITY }, () =>
+      stalledSubmission(s.athlete.athleteId, s.guardian),
+    );
+    await Promise.all(stalled.map((pending) => pending.reading));
+    const before = await snapshot(s.athlete.athleteId);
+    const extra = await submit(s.athlete.athleteId, s.coach, TODAY_ONLY, pdf());
+    // The permission comes first: a caller who may not reach the athlete still gets 404.
+    const denied = await submit(s.athlete.athleteId, s.otherCoach, TODAY_ONLY, pdf());
+    const during = await snapshot(s.athlete.athleteId);
+    // Released before any assertion, so a failure leaves no request hanging.
+    const finished = await Promise.all(stalled.map((pending) => pending.finish()));
+
+    expect(extra.statusCode).toBe(429);
+    expect(errorOf(extra).code).toBe('rate_limited');
+    leaks(extra);
+    expect(denied.statusCode).toBe(404);
+    expect(during).toEqual(before);
+    expect(finished.map((response) => response.statusCode)).toEqual([201, 201, 201]);
+    expect((await submit(s.athlete.athleteId, s.guardian, TODAY_ONLY)).statusCode).toBe(201);
   });
 
   it('answers 401 without a session and 404 to outsiders, storing nothing', async () => {
@@ -440,6 +590,15 @@ describe('GET /athletes/:id/attendance/justifications', () => {
       canDecide: true,
       canCancel: false,
     });
+  });
+
+  it('answers the athlete list and the queue with cache-control no-store (health data)', async () => {
+    const s = await family();
+    await submitted(s.athlete.athleteId, s.guardian);
+    for (const response of [await listOf(s.athlete.athleteId, s.guardian), await queue(s.coach)]) {
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
   });
 
   it('answers 401 without a session and 404 to outsiders', async () => {
@@ -664,7 +823,9 @@ describe('POST /attendance/justifications/:id/decision', () => {
       toDate: '2026-11-03',
       reason: REASON,
     });
-    await f.reopen('2026-11-01', admin, { closesAt: new Date('2026-12-10T15:00:00Z') });
+    const reopeningId = await f.reopen('2026-11-01', admin, {
+      closesAt: new Date('2026-12-10T15:00:00Z'),
+    });
     const response = await callOn(
       laterApp,
       'POST',
@@ -673,6 +834,27 @@ describe('POST /attendance/justifications/:id/decision', () => {
       { decision: 'refused' },
     );
     expect(response.statusCode).toBe(200);
+    const decideRow = (await auditOf(sent.id)).at(-1)!;
+    expect(decideRow.action).toBe('attendance_justification.decide');
+    expect(decideRow.changes).toMatchObject({
+      reopeningIds: { before: null, after: [reopeningId] },
+    });
+    expect(decideRow.changes).not.toHaveProperty('afterClose');
+  });
+
+  it('offers deciding a decided one again after the close only while its month is reopened', async () => {
+    const s = await family();
+    const admin = await caller(['admin']);
+    const sent = await submitted(s.athlete.athleteId, admin, NOVEMBER);
+    const listed = async () => {
+      const url = `/api/athletes/${s.athlete.athleteId}/attendance/justifications`;
+      return (await callOn(laterApp, 'GET', url, admin)).json<ListBody>().justifications[0];
+    };
+    expect(await listed()).toMatchObject({ id: sent.id, status: 'accepted', canDecide: false });
+
+    await f.reopen('2026-11-01', admin, { closesAt: new Date('2026-12-10T15:00:00Z') });
+
+    expect(await listed()).toMatchObject({ status: 'accepted', canDecide: true });
   });
 
   it('answers 400 for an unknown decision or a note over 500 characters', async () => {

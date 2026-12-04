@@ -122,6 +122,25 @@ async function lockedReadable(
 const monthsOf = (row: Pick<JustificationRow, 'fromDate' | 'toDate'>) =>
   justificationPeriodMonths(row.fromDate, row.toDate);
 
+/**
+ * Each month's state for a write about to happen, under the month gate's lock: the closed ones, and
+ * the reopenings the write goes through, which its audit row records (M6-D10, D12).
+ */
+async function lockedMonths(
+  tx: DbTransaction,
+  months: readonly string[],
+  now: Date,
+): Promise<{ closed: string[]; reopeningIds: string[] }> {
+  const closed: string[] = [];
+  const reopeningIds: string[] = [];
+  for (const month of months) {
+    const state = await lockedMonthState(tx, month, now);
+    if (!state.open) closed.push(month);
+    else if (state.reopeningId !== null) reopeningIds.push(state.reopeningId);
+  }
+  return { closed, reopeningIds };
+}
+
 /** The months, among `months`, that take writes at `now`, without locking anything (display). */
 async function openMonthsAt(
   db: DbExecutor,
@@ -208,7 +227,7 @@ async function responseOf(
  * `POST /athletes/:id/attendance/justifications`. The permission is checked before a byte of the
  * body is read, and an upload slot is taken after it (a 429 never stands in for a 404). In one
  * transaction: the athlete is checked again, each month of the period is looked up under the
- * month gate's lock, the period rules answer 400 (`invalid_justification_period`) or 409
+ * month gate's lock (the audit records the reopenings it goes through), the period rules answer 400 (`invalid_justification_period`) or 409
  * (`attendance_month_closed`), and only then is the file stored, so a refused request stores
  * nothing. The status comes from `justificationSubmitOutcome`: `accepted` at once, decided by
  * its author, for a decider; `pending` otherwise.
@@ -260,15 +279,13 @@ async function storeJustification(
 
     const { fromDate, toDate, reason } = fields;
     const months = justificationPeriodMonths(fromDate, toDate);
-    const openMonths: string[] = [];
-    for (const month of months) {
-      if ((await lockedMonthState(tx, month, now)).open) openMonths.push(month);
-    }
+    const { closed, reopeningIds } = await lockedMonths(tx, months, now);
+    const openMonths = months.filter((month) => !closed.includes(month));
     const errors = justificationPeriodErrors(fromDate, toDate, localDay(now), openMonths);
     const periodErrors = errors.filter((error) => error !== 'month_closed');
     if (periodErrors.length > 0) throw invalidPeriod(periodErrors);
-    const closed = months.find((month) => !openMonths.includes(month));
-    if (closed !== undefined) throw monthClosed(closed);
+    const [firstClosed] = closed;
+    if (firstClosed !== undefined) throw monthClosed(firstClosed);
 
     const stored = file
       ? await deps.files.storeUpload(
@@ -295,7 +312,15 @@ async function storeJustification(
       action: 'attendance_justification.submit',
       entity: ENTITY,
       entityId: created,
-      after: { athleteId, fromDate, toDate, reason, status: outcome, fileId: stored?.id ?? null },
+      after: {
+        athleteId,
+        fromDate,
+        toDate,
+        reason,
+        status: outcome,
+        fileId: stored?.id ?? null,
+        ...(reopeningIds.length > 0 ? { reopeningIds } : {}),
+      },
       sensitiveFields: ['reason'],
       ip: meta.ip,
     });
@@ -361,13 +386,7 @@ export async function decideJustification(
     if (row.status === 'cancelled') throw justificationCancelled();
     if (!can(actor, 'attendanceJustifications.decide', refOf(row))) throw forbidden();
 
-    const closed: string[] = [];
-    const reopeningIds: string[] = [];
-    for (const month of monthsOf(row)) {
-      const state = await lockedMonthState(tx, month, now);
-      if (!state.open) closed.push(month);
-      else if (state.reopeningId !== null) reopeningIds.push(state.reopeningId);
-    }
+    const { closed, reopeningIds } = await lockedMonths(tx, monthsOf(row), now);
     const [firstClosed] = closed;
     if (firstClosed !== undefined && row.status !== 'pending') throw monthClosed(firstClosed);
 
