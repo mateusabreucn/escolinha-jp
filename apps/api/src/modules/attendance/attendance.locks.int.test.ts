@@ -12,11 +12,16 @@ import { testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
-import { attendanceMonthReopenings, trainingAssignments } from '../../db/schema/index.js';
+import {
+  attendanceJustifications,
+  attendanceMonthReopenings,
+  trainingAssignments,
+} from '../../db/schema/index.js';
 
-// Concurrency of the roll call writes (M6-D4, D7, D12, D24). Each test forces one interleaving: a
-// test-only trigger makes one transaction wait, at a chosen statement, on an advisory lock the
-// test holds; while it waits the other request starts, and the row locks must make it wait too.
+// Concurrency of the attendance writes (M6-D4, D7, D12, D14, D24). Each test forces one
+// interleaving. Either a test-only trigger makes one transaction wait, at a chosen statement, on an
+// advisory lock the test holds, or the test's own transaction holds the row; while it is held the
+// other request starts, and the row locks must make it wait too.
 
 const NOW = new Date('2026-12-01T15:00:00Z');
 const TODAY = '2026-12-01';
@@ -282,5 +287,42 @@ describe('a write and the close of the month reopening (DEV-192 must update the 
       (row) => row.action === 'attendance.update',
     );
     expect(audit).toHaveLength(1);
+  });
+});
+
+describe('a justification decided while its submitter cancels it (M6-D14)', () => {
+  it('makes the cancel wait for the decision, then refuse it with 409', async () => {
+    const s = await rollCall(TODAY);
+    const guardian = await f.guardianOf(s.athletes.active);
+    const id = await f.justify(s.athletes.active, guardian, {
+      fromDate: TODAY,
+      toDate: TODAY,
+      status: 'pending',
+    });
+    const decider = postgres(database.url, { max: 1, onnotice: () => undefined });
+    let cancelling: ReturnType<typeof call> | undefined;
+    try {
+      await decider.begin(async (tx) => {
+        await tx`select 1 from attendance_justifications where id = ${id} for update`;
+        cancelling = call('DELETE', `/api/attendance/justifications/${id}`, guardian);
+        await waitForWaiters(1);
+        await tx`
+          update attendance_justifications
+          set status = 'accepted', decided_by = ${s.coach.userId}, decided_at = now()
+          where id = ${id}
+        `;
+      });
+    } finally {
+      await decider.end({ timeout: 2 });
+    }
+
+    const response = await cancelling!;
+    expect(response.statusCode).toBe(409);
+    expect(errorOf(response).code).toBe('justification_decided');
+    const [row] = await db()
+      .select()
+      .from(attendanceJustifications)
+      .where(eq(attendanceJustifications.id, id));
+    expect(row).toMatchObject({ status: 'accepted', decidedBy: s.coach.userId });
   });
 });
