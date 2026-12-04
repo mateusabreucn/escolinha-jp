@@ -117,6 +117,9 @@ export function detail(overrides: Partial<AssignmentDetail> = {}): AssignmentDet
     reached,
     exclusions: [],
     hasFeedback: reached.some((athlete) => athlete.answered),
+    // The API's flags for the default caller, the creator (DEV-184); the panel does not read them yet.
+    canUpdate: true,
+    canDelete: true,
     ...overrides,
   };
 }

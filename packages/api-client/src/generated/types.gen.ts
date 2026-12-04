@@ -176,6 +176,8 @@ export type Assignment = {
 };
 
 export type AssignmentDetail = {
+    canDelete: boolean;
+    canUpdate: boolean;
     createdAt: string;
     createdBy: string | null;
     date: string;
@@ -185,6 +187,7 @@ export type AssignmentDetail = {
         fullName: string;
         personalized: {
             assignmentId: string;
+            canOpen: boolean;
             hasFeedback: boolean;
         } | null;
         reason: string | null;
@@ -229,6 +232,8 @@ export type AssignmentDetail = {
 };
 
 export type AssignmentDetailInput = {
+    canDelete: boolean;
+    canUpdate: boolean;
     createdAt: string;
     createdBy: string | null;
     date: string;
@@ -238,6 +243,7 @@ export type AssignmentDetailInput = {
         fullName: string;
         personalized: {
             assignmentId: string;
+            canOpen: boolean;
             hasFeedback: boolean;
         } | null;
         reason: string | null;
