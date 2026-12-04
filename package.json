@@ -24,18 +24,18 @@
     "brand:assets": "pnpm --filter @escolinha/design-tokens brand:assets"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.6",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "lefthook": "^2.2.2",
-    "lint-staged": "^17.6.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "lefthook": "^2.2.4",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
