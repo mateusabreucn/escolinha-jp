@@ -466,7 +466,10 @@ describe('A training with answers (locked content)', () => {
     await user.click(await screen.findByRole('button', { name: 'Duplicar para editar' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/treinos/${COPY_ID}`));
-    expect(await screen.findByLabelText('Título')).toHaveValue('Velocidade e saída (cópia)');
+    // The path changes before the screen re-renders: until then the original's input is still there.
+    await waitFor(() =>
+      expect(screen.getByLabelText('Título')).toHaveValue('Velocidade e saída (cópia)'),
+    );
     expect(screen.queryByText(/já tem respostas/)).not.toBeInTheDocument();
   });
 
