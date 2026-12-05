@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@escolinha/api-client';
+import type { AttendanceRecord, AttendanceSession, CurrentUser } from '@escolinha/api-client';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, vi } from 'vitest';
 import {
@@ -9,7 +9,6 @@ import {
 } from '@/features/trainings/assignment-fixtures';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import type { ApiRecord as AttendanceRecord, ApiSession } from './offline-db';
 
 export { ASSIGNMENT_ID, TODAY };
 export const ROLL_CALL_PATH = `/chamada/${ASSIGNMENT_ID}`;
@@ -65,7 +64,7 @@ export const RECORDS: AttendanceRecord[] = [
   }),
 ];
 
-export function session(records: AttendanceRecord[] = RECORDS): ApiSession {
+export function session(records: AttendanceRecord[] = RECORDS): AttendanceSession {
   return {
     id: SESSION_ID,
     assignmentId: ASSIGNMENT_ID,

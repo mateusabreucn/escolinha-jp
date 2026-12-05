@@ -54,8 +54,7 @@ export function item(overrides: Partial<TrainingItem> = {}): TrainingItem {
     rest: null,
     notes: null,
     recordsResult: false,
-    // The API sends `null` when nothing is recorded; the generated type does not say so.
-    resultMeasurement: null as unknown as TrainingItem['resultMeasurement'],
+    resultMeasurement: null,
     ...overrides,
   };
 }

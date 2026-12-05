@@ -12,6 +12,7 @@ import {
 import type { AppConfig } from './config/env.js';
 import type { Db } from './db/client.js';
 import { registerErrorHandling } from './http/errors.js';
+import { listNullInNullableEnums } from './http/openapi-nullable-enums.js';
 import { registerOriginCheck } from './http/origin-check.js';
 import { athletesRoutes } from './modules/athletes/athletes.routes.js';
 import { attendanceRoutes } from './modules/attendance/attendance.routes.js';
@@ -113,8 +114,9 @@ export async function buildApp({
       info: { title: 'Escolinha JP API', version: config.appVersion },
     },
     transform: jsonSchemaTransform,
-    // Schemas with `.meta({ id })` (the shared error body) become named components.
-    transformObject: jsonSchemaTransformObject,
+    // Schemas with `.meta({ id })` (the shared error body) become named components. Only the
+    // document changes: requests are validated and responses serialized from the Zod schemas.
+    transformObject: (document) => listNullInNullableEnums(jsonSchemaTransformObject(document)),
   });
   app.get('/api/openapi.json', { schema: { hide: true } }, () => app.swagger());
   if (config.appEnv !== 'production') {

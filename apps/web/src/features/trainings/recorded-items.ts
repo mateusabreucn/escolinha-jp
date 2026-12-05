@@ -14,7 +14,10 @@ export function recordedItems(blocks: Training['blocks']): RecordedItem[] {
   return [...blocks]
     .sort((a, b) => a.position - b.position)
     .flatMap((block) => [...block.items].sort((a, b) => a.position - b.position))
-    .filter((item) => item.recordsResult && Boolean(item.resultMeasurement))
+    .filter(
+      (item): item is typeof item & { resultMeasurement: ResultMeasurement } =>
+        item.recordsResult && Boolean(item.resultMeasurement),
+    )
     .map((item) => ({
       itemId: item.id,
       exercise: item.exercise,

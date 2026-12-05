@@ -1,4 +1,8 @@
-import type { AttendanceMarksResult } from '@escolinha/api-client';
+import type {
+  AttendanceMarksResult,
+  AttendanceRecord,
+  AttendanceSession,
+} from '@escolinha/api-client';
 import {
   MARKS,
   ROLL_CALLS,
@@ -6,8 +10,6 @@ import {
   getRollCallIn,
   requestResult,
   transaction,
-  type ApiRecord,
-  type ApiSession,
   type AttendanceMark,
   type QueuedMark,
   type RollCallHeader,
@@ -113,7 +115,7 @@ export async function queueTaps(userId: string, sessionId: string, taps: Tap[]):
  */
 export async function storeOpenedRollCall(
   userId: string,
-  session: ApiSession,
+  session: AttendanceSession,
   header: RollCallHeader,
   clockOffsetMs: number | null,
   baseRevision = 0,
@@ -181,7 +183,7 @@ export async function discardMark(id: number): Promise<void> {
 export async function storeAddedRecord(
   userId: string,
   sessionId: string,
-  added: ApiRecord,
+  added: AttendanceRecord,
 ): Promise<void> {
   await transaction([ROLL_CALLS], 'readwrite', async (tx) => {
     const rollCall = await getRollCallIn(tx, userId, sessionId);
@@ -300,9 +302,7 @@ export async function applyBatchResult(
         continue;
       }
       const newer = sameAthlete.some((queued) => queued.id > mark.id);
-      // Typed without null by the generated client; the API sends null for a cleared mark.
-      const current = stale.get(mark.athleteId)?.current as
-        { status: AttendanceMark; markedAt: string | null } | undefined;
+      const current = stale.get(mark.athleteId)?.current;
       if (!newer && current) {
         records.set(mark.athleteId, {
           ...record,

@@ -1,8 +1,4 @@
-import type {
-  AttendanceRecord,
-  AttendanceSession,
-  CurrentUserWithContexts,
-} from '@escolinha/api-client';
+import type { AttendanceRecord, CurrentUserWithContexts } from '@escolinha/api-client';
 import type { AttendanceStatus } from '@escolinha/shared';
 
 /**
@@ -20,17 +16,6 @@ const DB_VERSION = 1;
 
 export type AttendanceMark = AttendanceStatus | null;
 
-/**
- * A record as the API sends it. The generated client types `status`, `effectiveStatus` and
- * `justification` without `null` (OpenAPI 3.0 `nullable` beside an `enum` that lacks `null`), but
- * the API sends `null` for "not marked" and "no justification" (`attendance.schemas.ts`).
- */
-export type ApiRecord = Omit<AttendanceRecord, 'status' | 'effectiveStatus' | 'justification'> & {
-  status: AttendanceMark;
-  effectiveStatus: AttendanceMark;
-  justification: 'accepted' | 'pending' | null;
-};
-
 export interface RollCallHeader {
   title: string;
   targetName: string;
@@ -40,9 +25,7 @@ export interface RollCallHeader {
   locationName: string | null;
 }
 
-export type ApiSession = Omit<AttendanceSession, 'records'> & { records: ApiRecord[] };
-
-export interface StoredRecord extends ApiRecord {
+export interface StoredRecord extends AttendanceRecord {
   /** The server kept a newer mark than this phone's (a `stale` answer): say so on the row. */
   overridden?: boolean;
   /** The roll call's `revision` when a sync answer or an add last wrote this record. */

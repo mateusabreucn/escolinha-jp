@@ -2628,7 +2628,8 @@
               "AB+",
               "AB-",
               "O+",
-              "O-"
+              "O-",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -2670,7 +2671,8 @@
               "AB+",
               "AB-",
               "O+",
-              "O-"
+              "O-",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -3410,7 +3412,8 @@
           "sex": {
             "enum": [
               "female",
-              "male"
+              "male",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -3647,7 +3650,8 @@
           "sex": {
             "enum": [
               "female",
-              "male"
+              "male",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -4559,7 +4563,8 @@
                   "enum": [
                     "present",
                     "absent",
-                    "excused"
+                    "excused",
+                    null
                   ],
                   "nullable": true,
                   "type": "string"
@@ -4597,7 +4602,8 @@
                   "enum": [
                     "present",
                     "absent",
-                    "excused"
+                    "excused",
+                    null
                   ],
                   "nullable": true,
                   "type": "string"
@@ -4635,7 +4641,8 @@
                       "enum": [
                         "present",
                         "absent",
-                        "excused"
+                        "excused",
+                        null
                       ],
                       "nullable": true,
                       "type": "string"
@@ -4654,7 +4661,8 @@
                   "enum": [
                     "present",
                     "absent",
-                    "excused"
+                    "excused",
+                    null
                   ],
                   "nullable": true,
                   "type": "string"
@@ -4695,7 +4703,8 @@
                   "enum": [
                     "present",
                     "absent",
-                    "excused"
+                    "excused",
+                    null
                   ],
                   "nullable": true,
                   "type": "string"
@@ -4732,7 +4741,8 @@
                   "enum": [
                     "present",
                     "absent",
-                    "excused"
+                    "excused",
+                    null
                   ],
                   "nullable": true,
                   "type": "string"
@@ -4768,7 +4778,8 @@
                       "enum": [
                         "present",
                         "absent",
-                        "excused"
+                        "excused",
+                        null
                       ],
                       "nullable": true,
                       "type": "string"
@@ -4787,7 +4798,8 @@
                   "enum": [
                     "present",
                     "absent",
-                    "excused"
+                    "excused",
+                    null
                   ],
                   "nullable": true,
                   "type": "string"
@@ -5482,7 +5494,8 @@
             "enum": [
               "present",
               "absent",
-              "excused"
+              "excused",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -5493,7 +5506,8 @@
           "justification": {
             "enum": [
               "accepted",
-              "pending"
+              "pending",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -5534,7 +5548,8 @@
             "enum": [
               "present",
               "absent",
-              "excused"
+              "excused",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -5568,7 +5583,8 @@
             "enum": [
               "present",
               "absent",
-              "excused"
+              "excused",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -5579,7 +5595,8 @@
           "justification": {
             "enum": [
               "accepted",
-              "pending"
+              "pending",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -5619,7 +5636,8 @@
             "enum": [
               "present",
               "absent",
-              "excused"
+              "excused",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -6997,7 +7015,8 @@
           "sex": {
             "enum": [
               "female",
-              "male"
+              "male",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -7128,7 +7147,8 @@
           "sex": {
             "enum": [
               "female",
-              "male"
+              "male",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -9340,7 +9360,8 @@
               "exhausted",
               "ok",
               "good",
-              "great"
+              "great",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -9586,7 +9607,8 @@
               "exhausted",
               "ok",
               "good",
-              "great"
+              "great",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -11272,7 +11294,8 @@
             "enum": [
               "time",
               "distance",
-              "height"
+              "height",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -11341,7 +11364,8 @@
             "enum": [
               "time",
               "distance",
-              "height"
+              "height",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -12552,7 +12576,8 @@
                       "exhausted",
                       "ok",
                       "good",
-                      "great"
+                      "great",
+                      null
                     ],
                     "nullable": true,
                     "type": "string"
@@ -14706,7 +14731,8 @@
                       "AB+",
                       "AB-",
                       "O+",
-                      "O-"
+                      "O-",
+                      null
                     ],
                     "nullable": true,
                     "type": "string"
@@ -16779,7 +16805,8 @@
                           "enum": [
                             "present",
                             "absent",
-                            "excused"
+                            "excused",
+                            null
                           ],
                           "nullable": true,
                           "type": "string"
@@ -23324,7 +23351,8 @@
                                 "enum": [
                                   "time",
                                   "distance",
-                                  "height"
+                                  "height",
+                                  null
                                 ],
                                 "nullable": true,
                                 "type": "string"
@@ -23945,7 +23973,8 @@
                                 "enum": [
                                   "time",
                                   "distance",
-                                  "height"
+                                  "height",
+                                  null
                                 ],
                                 "nullable": true,
                                 "type": "string"
