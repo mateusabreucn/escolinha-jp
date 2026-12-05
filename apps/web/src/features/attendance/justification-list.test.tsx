@@ -9,6 +9,7 @@ import { renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   JUSTIFICATION_ID,
+  holdAnswer,
   justification,
   mockAttendanceMonth,
   mockJustifications,
@@ -223,5 +224,107 @@ describe('the list of justifications', () => {
       await within(section).findByText('Você não tem acesso às justificativas deste atleta.'),
     ).toBeVisible();
     expect(within(section).queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('a cancel confirmation closed before the API answered', () => {
+  const OTHER = justification({
+    id: '0198c7a0-0000-7000-8000-00000000f004',
+    fromDate: '2026-12-04',
+    toDate: '2026-12-04',
+    canCancel: true,
+  });
+
+  /** Two pending ones of the viewer; every DELETE waits for `release()`. */
+  function mockSlowCancel(answer?: () => Response) {
+    const { held, release } = holdAnswer();
+    const asked: string[] = [];
+    let answered = false;
+    const calls = mockJustifications(() => [
+      justification(answered ? { status: 'cancelled' } : { canCancel: true }),
+      OTHER,
+    ]);
+    server.use(
+      http.delete('*/api/attendance/justifications/:id', async ({ params }) => {
+        asked.push(String(params.id));
+        await held;
+        answered = true;
+        return answer?.() ?? new HttpResponse(null, { status: 204 });
+      }),
+    );
+    return { asked, release, calls };
+  }
+
+  const cancelButton = async (period: string) =>
+    within(await item(period)).getByRole('button', { name: /^Cancelar/ });
+
+  async function confirmAndLeave(
+    user: ReturnType<typeof userEvent.setup>,
+    asked: string[],
+    leave: 'Voltar' | 'Escape' = 'Voltar',
+  ) {
+    await user.click(await cancelButton('02/12/2026'));
+    const dialog = screen.getByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar justificativa' }));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    if (leave === 'Escape') await user.keyboard('{Escape}');
+    else await user.click(within(dialog).getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  }
+
+  const cancelled = () =>
+    waitFor(() =>
+      expect(screen.getByRole('listitem', { name: '02/12/2026' })).toHaveTextContent('Cancelada'),
+    );
+
+  it.each(['Voltar', 'Escape'] as const)(
+    'closed with %s: the list and the month still show what the API did',
+    async (leave) => {
+      const { asked, release } = mockSlowCancel();
+      const months = mockAttendanceMonth();
+      const user = userEvent.setup();
+      renderRoutes(AREA);
+      await confirmAndLeave(user, asked, leave);
+      const monthReads = months.asked.length;
+
+      release();
+
+      expect(await screen.findByText('Justificativa cancelada.')).toBeVisible();
+      await cancelled();
+      await waitFor(() => expect(months.asked.length).toBeGreaterThan(monthReads));
+    },
+  );
+
+  it('says why an out-of-date cancel was refused and reads the list again', async () => {
+    const message = 'Esta justificativa já foi avaliada e não pode mais ser cancelada.';
+    const { asked, release, calls } = mockSlowCancel(() =>
+      HttpResponse.json(errorBody('justification_decided', message), { status: 409 }),
+    );
+    const user = userEvent.setup();
+    renderRoutes(AREA);
+    await confirmAndLeave(user, asked);
+    const before = calls.count;
+
+    release();
+
+    expect(await screen.findByText(message)).toBeVisible();
+    await waitFor(() => expect(calls.count).toBeGreaterThan(before));
+  });
+
+  it('leaves the confirmation of another justification alone', async () => {
+    const { asked, release } = mockSlowCancel();
+    const user = userEvent.setup();
+    renderRoutes(AREA);
+    await confirmAndLeave(user, asked);
+    await user.click(await cancelButton('04/12/2026'));
+
+    release();
+
+    expect(await screen.findByText('Justificativa cancelada.')).toBeInTheDocument();
+    const other = screen.getByRole('alertdialog', {
+      name: 'Cancelar a justificativa de 04/12/2026?',
+    });
+    expect(within(other).getByRole('button', { name: 'Cancelar justificativa' })).toBeEnabled();
+    expect(asked).toEqual([JUSTIFICATION_ID]);
   });
 });

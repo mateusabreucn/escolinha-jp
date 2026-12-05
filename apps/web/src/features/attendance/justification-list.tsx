@@ -34,6 +34,19 @@ const statusTones: Record<JustificationStatus, 'neutral' | 'accent' | 'danger'> 
 /** The refusals of a cancel that say the list on screen is out of date. */
 const OUTDATED = ['justification_decided', 'justification_cancelled', 'justification_not_found'];
 
+interface Outcome {
+  ok: boolean;
+  message: string;
+}
+
+/** What a refusal says about a list that is out of date; `null` when it is worth trying again. */
+function refusalOutcome(error: unknown): Outcome | null {
+  const code = readApiError(error)?.code;
+  if (code === 'forbidden') return { ok: false, message: FORBIDDEN };
+  if (code === undefined || !OUTDATED.includes(code)) return null;
+  return { ok: false, message: messageForError(error, OUTDATED, CANCEL_ERROR) };
+}
+
 function Decision({ justification }: { justification: AttendanceJustification }) {
   const { status, decidedBy, decidedAt, decisionNote } = justification;
   if (decidedBy === null || decidedAt === null) return null;
@@ -55,30 +68,23 @@ function Decision({ justification }: { justification: AttendanceJustification })
 function CancelDialog({
   justification,
   onClose,
-  onDone,
+  onSettled,
 }: {
   justification: AttendanceJustification;
   onClose: () => void;
-  /** The list is out of date: cancelled now, or the API says why it cannot be. */
-  onDone: (outcome: { ok: boolean; message: string }) => void;
+  /** The list is out of date: that one is cancelled, or the API says why it cannot be. */
+  onSettled: (justificationId: string, outcome: Outcome) => void;
 }) {
-  const cancel = useMutation(deleteApiAttendanceJustificationsByIdMutation());
-
-  function confirm() {
-    cancel.mutate(
-      { path: { id: justification.id } },
-      {
-        onSuccess: () => onDone({ ok: true, message: CANCELLED_NOTE }),
-        onError: (error) => {
-          const code = readApiError(error)?.code;
-          if (code === 'forbidden') onDone({ ok: false, message: FORBIDDEN });
-          else if (code !== undefined && OUTDATED.includes(code)) {
-            onDone({ ok: false, message: messageForError(error, OUTDATED, CANCEL_ERROR) });
-          }
-        },
-      },
-    );
-  }
+  const cancel = useMutation({
+    ...deleteApiAttendanceJustificationsByIdMutation(),
+    // On the mutation itself, not on `mutate`: these also run when the confirmation was closed
+    // while the request was out.
+    onSuccess: (_empty, { path }) => onSettled(path.id, { ok: true, message: CANCELLED_NOTE }),
+    onError: (error, { path }) => {
+      const outcome = refusalOutcome(error);
+      if (outcome) onSettled(path.id, outcome);
+    },
+  });
 
   return (
     <Dialog
@@ -93,7 +99,11 @@ function CancelDialog({
           <Button type="button" variant="outline" onClick={onClose}>
             Voltar
           </Button>
-          <Button type="button" disabled={cancel.isPending} onClick={confirm}>
+          <Button
+            type="button"
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate({ path: { id: justification.id } })}
+          >
             {cancel.isPending ? 'Cancelando…' : 'Cancelar justificativa'}
           </Button>
         </div>
@@ -110,8 +120,15 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
     retry: false,
   });
   const [cancelling, setCancelling] = useState<AttendanceJustification | null>(null);
-  const [outcome, setOutcome] = useState<{ ok: boolean; message: string } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const invalidate = useInvalidateAttendance();
+
+  function settle(id: string, result: Outcome) {
+    // Only the confirmation of that justification closes: another one may be open by now.
+    setCancelling((open) => (open?.id === id ? null : open));
+    setOutcome(result);
+    void invalidate();
+  }
 
   let body: ReactNode;
   if (query.isError && isDenied(query.error)) {
@@ -180,11 +197,7 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
         <CancelDialog
           justification={cancelling}
           onClose={() => setCancelling(null)}
-          onDone={(result) => {
-            setCancelling(null);
-            setOutcome(result);
-            void invalidate();
-          }}
+          onSettled={settle}
         />
       )}
     </section>

@@ -167,3 +167,12 @@ export function mockQueue(current: () => AttendanceJustification[]) {
   );
   return calls;
 }
+
+/** A gate for a slow answer: the handler awaits `held`, the test calls `release()`. */
+export function holdAnswer() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { held, release: () => release() };
+}

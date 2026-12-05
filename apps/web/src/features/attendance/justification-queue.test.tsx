@@ -7,7 +7,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { ATHLETE_ID, JUSTIFICATION_ID, justification, mockQueue } from './justification-fixtures';
+import {
+  ATHLETE_ID,
+  JUSTIFICATION_ID,
+  holdAnswer,
+  justification,
+  mockQueue,
+} from './justification-fixtures';
 import { JustificationQueue } from './justification-queue';
 import { rollCallQueryKey } from './query-keys';
 
@@ -253,5 +259,112 @@ describe('the decider queue', () => {
 
     expect(await screen.findByText('Você não tem permissão para ver isto.')).toBeVisible();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('a decision dialog closed before the API answered', () => {
+  /** Every decision waits for `release()`, then answers with `answer` (200 by default). */
+  function mockSlowDecision(pending: Set<string>, answer?: () => Response) {
+    const { held, release } = holdAnswer();
+    const asked: string[] = [];
+    server.use(
+      http.post('*/api/attendance/justifications/:id/decision', async ({ params }) => {
+        asked.push(String(params.id));
+        await held;
+        pending.delete(String(params.id));
+        return answer?.() ?? HttpResponse.json(justification({ id: String(params.id) }));
+      }),
+    );
+    return { asked, release };
+  }
+
+  /** Sends "Aceitar" for Ana and leaves the dialog while the request is still out. */
+  async function acceptAndLeave(
+    user: ReturnType<typeof userEvent.setup>,
+    asked: string[],
+    leave: 'Cancelar' | 'Escape' = 'Cancelar',
+  ) {
+    const dialog = await open(user, 'Ana Lima', 'Aceitar');
+    await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    if (leave === 'Escape') await user.keyboard('{Escape}');
+    else await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }
+
+  const gone = (name: string) =>
+    waitFor(() => expect(screen.queryByRole('listitem', { name })).not.toBeInTheDocument());
+
+  it.each(['Cancelar', 'Escape'] as const)(
+    'closed with %s: the item still leaves and the month and roll call are read again',
+    async (leave) => {
+      const { pending } = mockPending();
+      const { asked, release } = mockSlowDecision(pending);
+      const user = userEvent.setup();
+      const { queryClient } = renderQueue();
+      await acceptAndLeave(user, asked, leave);
+      expect(queryClient.getQueryState(MONTH_KEY)?.isInvalidated).toBe(false);
+
+      release();
+
+      expect(await screen.findByText('Justificativa aceita.')).toBeVisible();
+      await gone('Ana Lima');
+      expect(queryClient.getQueryState(MONTH_KEY)?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(ROLL_CALL_KEY)?.isInvalidated).toBe(true);
+    },
+  );
+
+  it('says why an out-of-date decision was refused and reads the queue again', async () => {
+    const { pending, calls } = mockPending();
+    const message = 'Esta justificativa foi cancelada.';
+    const { asked, release } = mockSlowDecision(pending, () =>
+      HttpResponse.json(errorBody('justification_cancelled', message), { status: 409 }),
+    );
+    const user = userEvent.setup();
+    renderQueue();
+    await acceptAndLeave(user, asked);
+    const before = calls.count;
+
+    release();
+
+    expect(await screen.findByText(message)).toBeVisible();
+    await gone('Ana Lima');
+    expect(calls.count).toBeGreaterThan(before);
+  });
+
+  it('leaves the dialog of another item alone, with what was typed in it', async () => {
+    const { pending } = mockPending();
+    const { asked, release } = mockSlowDecision(pending);
+    const user = userEvent.setup();
+    renderQueue();
+    await acceptAndLeave(user, asked);
+    const other = await open(user, 'Davi Rocha', 'Recusar');
+    await user.type(within(other).getByLabelText('Observação (opcional)'), 'Sem comprovante.');
+
+    release();
+
+    await gone('Ana Lima');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(
+      'Recusar a justificativa de Davi Rocha?',
+    );
+    expect(within(other).getByLabelText('Observação (opcional)')).toHaveValue('Sem comprovante.');
+    expect(within(other).getByRole('button', { name: 'Recusar' })).toBeEnabled();
+    expect(screen.getByRole('listitem', { name: 'Davi Rocha', hidden: true })).toBeInTheDocument();
+    expect(asked).toEqual([ANA.id]);
+  });
+
+  it('closes a dialog opened again for the item that has just been decided', async () => {
+    const { pending } = mockPending();
+    const { asked, release } = mockSlowDecision(pending);
+    const user = userEvent.setup();
+    renderQueue();
+    await acceptAndLeave(user, asked);
+    await open(user, 'Ana Lima', 'Recusar');
+
+    release();
+
+    await gone('Ana Lima');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(asked).toEqual([ANA.id]);
   });
 });

@@ -45,45 +45,56 @@ const OUTDATED = ['justification_cancelled', 'justification_not_found', 'attenda
 
 const QUERY = { query: { status: 'pending' as const } };
 
+interface Outcome {
+  ok: boolean;
+  message: string;
+}
+
+/** What a refusal says about a queue that is out of date; `null` when it is worth trying again. */
+function refusalOutcome(error: unknown): Outcome | null {
+  const code = readApiError(error)?.code;
+  if (code === 'forbidden') return { ok: false, message: FORBIDDEN };
+  if (code === undefined || !OUTDATED.includes(code)) return null;
+  return { ok: false, message: messageForError(error, OUTDATED, DECISION_ERROR) };
+}
+
 function DecisionDialog({
   justification,
   decision,
   onClose,
-  onDone,
+  onSettled,
 }: {
   justification: AttendanceJustification;
   decision: Decision;
   onClose: () => void;
-  /** The item is no longer waiting: decided now, or the API says why it cannot be. */
-  onDone: (outcome: { ok: boolean; message: string }) => void;
+  /** That justification is no longer waiting: decided now, or the API says why it cannot be. */
+  onSettled: (justificationId: string, outcome: Outcome) => void;
 }) {
   const noteId = useId();
   const [note, setNote] = useState('');
   const [tooLong, setTooLong] = useState(false);
-  const decide = useMutation(postApiAttendanceJustificationsByIdDecisionMutation());
-  const { action, done } = decisionLabels[decision];
+  const decide = useMutation({
+    ...postApiAttendanceJustificationsByIdDecisionMutation(),
+    // On the mutation itself, not on `mutate`: these also run when the dialog was closed while
+    // the request was out. What was sent says which justification the answer is about.
+    onSuccess: (_decided, { path, body }) =>
+      onSettled(path.id, { ok: true, message: decisionLabels[body.decision].done }),
+    onError: (error, { path }) => {
+      const outcome = refusalOutcome(error);
+      if (outcome) onSettled(path.id, outcome);
+    },
+  });
+  const { action } = decisionLabels[decision];
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const text = note.trim();
     setTooLong(text.length > MAX_DECISION_NOTE_LENGTH);
     if (text.length > MAX_DECISION_NOTE_LENGTH) return;
-    decide.mutate(
-      {
-        path: { id: justification.id },
-        body: { decision, ...(text === '' ? {} : { note: text }) },
-      },
-      {
-        onSuccess: () => onDone({ ok: true, message: done }),
-        onError: (error) => {
-          const code = readApiError(error)?.code;
-          if (code === 'forbidden') onDone({ ok: false, message: FORBIDDEN });
-          else if (code !== undefined && OUTDATED.includes(code)) {
-            onDone({ ok: false, message: messageForError(error, OUTDATED, DECISION_ERROR) });
-          }
-        },
-      },
-    );
+    decide.mutate({
+      path: { id: justification.id },
+      body: { decision, ...(text === '' ? {} : { note: text }) },
+    });
   }
 
   return (
@@ -175,15 +186,22 @@ export function JustificationQueue() {
     justification: AttendanceJustification;
     decision: Decision;
   } | null>(null);
-  const [outcome, setOutcome] = useState<{ ok: boolean; message: string } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const queryClient = useQueryClient();
   const invalidate = useInvalidateAttendance();
 
-  function leave(id: string) {
-    queryClient.setQueryData<AttendanceJustificationList>(
-      getApiAttendanceJustificationsQueryKey(QUERY),
-      (list) => list && { justifications: list.justifications.filter((one) => one.id !== id) },
-    );
+  function settle(id: string, result: Outcome) {
+    if (result.ok) {
+      // It leaves at once, without waiting for the queue to be read again.
+      queryClient.setQueryData<AttendanceJustificationList>(
+        getApiAttendanceJustificationsQueryKey(QUERY),
+        (list) => list && { justifications: list.justifications.filter((one) => one.id !== id) },
+      );
+    }
+    // Only a dialog of that justification closes: another one may have been opened meanwhile.
+    setDeciding((open) => (open?.justification.id === id ? null : open));
+    setOutcome(result);
+    void invalidate();
   }
 
   let body: ReactNode;
@@ -224,16 +242,7 @@ export function JustificationQueue() {
         ))}
       {body}
       {deciding && (
-        <DecisionDialog
-          {...deciding}
-          onClose={() => setDeciding(null)}
-          onDone={(result) => {
-            if (result.ok) leave(deciding.justification.id);
-            setDeciding(null);
-            setOutcome(result);
-            void invalidate();
-          }}
-        />
+        <DecisionDialog {...deciding} onClose={() => setDeciding(null)} onSettled={settle} />
       )}
     </div>
   );
