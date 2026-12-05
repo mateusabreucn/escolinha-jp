@@ -506,7 +506,7 @@ export type AthleteAttendanceSessionInput = {
 
 export type AthleteHealth = {
     allergies: string | null;
-    bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+    bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | null;
     emergencyContactName: string | null;
     emergencyContactPhone: string | null;
     medicalNotes: string | null;
@@ -514,7 +514,7 @@ export type AthleteHealth = {
 
 export type AthleteHealthInput = {
     allergies: string | null;
-    bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+    bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | null;
     emergencyContactName: string | null;
     emergencyContactPhone: string | null;
     medicalNotes: string | null;
@@ -673,7 +673,7 @@ export type AthleteProfile = {
     rg: string | null;
     schoolGrade: string | null;
     schoolName: string | null;
-    sex: 'female' | 'male';
+    sex: 'female' | 'male' | null;
     shirtSize: string | null;
     shoeSize: number | null;
     shortsSize: string | null;
@@ -718,7 +718,7 @@ export type AthleteProfileInput = {
     rg: string | null;
     schoolGrade: string | null;
     schoolName: string | null;
-    sex: 'female' | 'male';
+    sex: 'female' | 'male' | null;
     shirtSize: string | null;
     shoeSize: number | null;
     shortsSize: string | null;
@@ -902,22 +902,22 @@ export type AttendanceMarksResult = {
     applied: Array<{
         athleteId: string;
         markedAt: string;
-        status: 'present' | 'absent' | 'excused';
+        status: 'present' | 'absent' | 'excused' | null;
     }>;
     rejected: Array<{
         athleteId: string;
         code: 'athlete_not_in_session' | 'athlete_removed';
         markedAt: string;
-        status: 'present' | 'absent' | 'excused';
+        status: 'present' | 'absent' | 'excused' | null;
     }>;
     stale: Array<{
         athleteId: string;
         current: {
             markedAt: string | null;
-            status: 'present' | 'absent' | 'excused';
+            status: 'present' | 'absent' | 'excused' | null;
         };
         markedAt: string;
-        status: 'present' | 'absent' | 'excused';
+        status: 'present' | 'absent' | 'excused' | null;
     }>;
 };
 
@@ -925,22 +925,22 @@ export type AttendanceMarksResultInput = {
     applied: Array<{
         athleteId: string;
         markedAt: string;
-        status: 'present' | 'absent' | 'excused';
+        status: 'present' | 'absent' | 'excused' | null;
     }>;
     rejected: Array<{
         athleteId: string;
         code: 'athlete_not_in_session' | 'athlete_removed';
         markedAt: string;
-        status: 'present' | 'absent' | 'excused';
+        status: 'present' | 'absent' | 'excused' | null;
     }>;
     stale: Array<{
         athleteId: string;
         current: {
             markedAt: string | null;
-            status: 'present' | 'absent' | 'excused';
+            status: 'present' | 'absent' | 'excused' | null;
         };
         markedAt: string;
-        status: 'present' | 'absent' | 'excused';
+        status: 'present' | 'absent' | 'excused' | null;
     }>;
 };
 
@@ -1065,9 +1065,9 @@ export type AttendanceMonthReopeningInput = {
 export type AttendanceRecord = {
     added: boolean;
     athleteId: string;
-    effectiveStatus: 'present' | 'absent' | 'excused';
+    effectiveStatus: 'present' | 'absent' | 'excused' | null;
     fullName: string;
-    justification: 'accepted' | 'pending';
+    justification: 'accepted' | 'pending' | null;
     markedAt: string | null;
     markedBy: {
         fullName: string;
@@ -1075,15 +1075,15 @@ export type AttendanceRecord = {
     } | null;
     note: string | null;
     personalized: boolean;
-    status: 'present' | 'absent' | 'excused';
+    status: 'present' | 'absent' | 'excused' | null;
 };
 
 export type AttendanceRecordInput = {
     added: boolean;
     athleteId: string;
-    effectiveStatus: 'present' | 'absent' | 'excused';
+    effectiveStatus: 'present' | 'absent' | 'excused' | null;
     fullName: string;
-    justification: 'accepted' | 'pending';
+    justification: 'accepted' | 'pending' | null;
     markedAt: string | null;
     markedBy: {
         fullName: string;
@@ -1091,7 +1091,7 @@ export type AttendanceRecordInput = {
     } | null;
     note: string | null;
     personalized: boolean;
-    status: 'present' | 'absent' | 'excused';
+    status: 'present' | 'absent' | 'excused' | null;
 };
 
 export type AttendanceReport = {
@@ -1389,7 +1389,7 @@ export type CoachAthleteProfile = {
         startedAt: string;
     }>;
     phone: string | null;
-    sex: 'female' | 'male';
+    sex: 'female' | 'male' | null;
     status: 'active' | 'on_leave' | 'inactive';
     technicalLevel: {
         id: string;
@@ -1414,7 +1414,7 @@ export type CoachAthleteProfileInput = {
         startedAt: string;
     }>;
     phone: string | null;
-    sex: 'female' | 'male';
+    sex: 'female' | 'male' | null;
     status: 'active' | 'on_leave' | 'inactive';
     technicalLevel: {
         id: string;
@@ -1906,7 +1906,7 @@ export type Feedback = {
     comment: string | null;
     completed: boolean;
     hasPain: boolean | null;
-    mood: 'exhausted' | 'ok' | 'good' | 'great';
+    mood: 'exhausted' | 'ok' | 'good' | 'great' | null;
     painLocation: string | null;
     results: Array<{
         itemId: string;
@@ -1959,7 +1959,7 @@ export type FeedbackInput = {
     comment: string | null;
     completed: boolean;
     hasPain: boolean | null;
-    mood: 'exhausted' | 'ok' | 'good' | 'great';
+    mood: 'exhausted' | 'ok' | 'good' | 'great' | null;
     painLocation: string | null;
     results: Array<{
         itemId: string;
@@ -2317,7 +2317,7 @@ export type TrainingItem = {
     recordsResult: boolean;
     reps: string | null;
     rest: string | null;
-    resultMeasurement: 'time' | 'distance' | 'height';
+    resultMeasurement: 'time' | 'distance' | 'height' | null;
     sets: number | null;
     target: string | null;
 };
@@ -2331,7 +2331,7 @@ export type TrainingItemInput = {
     recordsResult: boolean;
     reps: string | null;
     rest: string | null;
-    resultMeasurement: 'time' | 'distance' | 'height';
+    resultMeasurement: 'time' | 'distance' | 'height' | null;
     sets: number | null;
     target: string | null;
 };
@@ -2824,7 +2824,7 @@ export type PutApiAssignmentsByIdFeedbackByAthleteIdData = {
         comment?: string | null;
         completed: boolean;
         hasPain?: boolean | null;
-        mood?: 'exhausted' | 'ok' | 'good' | 'great';
+        mood?: 'exhausted' | 'ok' | 'good' | 'great' | null;
         painLocation?: string | null;
         results?: Array<{
             itemId: string;
@@ -3772,7 +3772,7 @@ export type GetApiAthletesByIdHealthResponse = GetApiAthletesByIdHealthResponses
 export type PutApiAthletesByIdHealthData = {
     body: {
         allergies: string | null;
-        bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+        bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | null;
         emergencyContactName: string;
         emergencyContactPhone: string;
         medicalNotes: string | null;
@@ -4729,7 +4729,7 @@ export type PutApiAttendanceSessionsByIdRecordsData = {
         records: Array<{
             athleteId: string;
             markedAt: string;
-            status: 'present' | 'absent' | 'excused';
+            status: 'present' | 'absent' | 'excused' | null;
         }>;
     };
     path: {
@@ -7675,7 +7675,7 @@ export type PostApiTrainingsData = {
                 recordsResult?: boolean;
                 reps?: string | null;
                 rest?: string | null;
-                resultMeasurement?: 'time' | 'distance' | 'height';
+                resultMeasurement?: 'time' | 'distance' | 'height' | null;
                 sets?: number | null;
                 target?: string | null;
             }>;
@@ -7941,7 +7941,7 @@ export type PutApiTrainingsByIdContentData = {
                 recordsResult?: boolean;
                 reps?: string | null;
                 rest?: string | null;
-                resultMeasurement?: 'time' | 'distance' | 'height';
+                resultMeasurement?: 'time' | 'distance' | 'height' | null;
                 sets?: number | null;
                 target?: string | null;
             }>;

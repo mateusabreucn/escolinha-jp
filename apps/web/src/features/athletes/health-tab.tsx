@@ -2,7 +2,6 @@ import {
   getApiAthletesByIdHealthOptions,
   putApiAthletesByIdHealthMutation,
   type AthleteHealth,
-  type PutApiAthletesByIdHealthData,
 } from '@escolinha/api-client';
 import { BLOOD_TYPES } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -82,14 +81,13 @@ function HealthForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!hasContact) return;
-    // The generated type drops `nullable` from enums; the API accepts null to clear the blood type.
     const body = {
       bloodType: bloodType === '' ? null : bloodType,
       allergies: allergies.trim() === '' ? null : allergies.trim(),
       medicalNotes: medicalNotes.trim() === '' ? null : medicalNotes.trim(),
       emergencyContactName: contactName,
       emergencyContactPhone: contactPhone,
-    } as PutApiAthletesByIdHealthData['body'];
+    };
     save.mutate(
       { path: { id: athleteId }, body },
       {

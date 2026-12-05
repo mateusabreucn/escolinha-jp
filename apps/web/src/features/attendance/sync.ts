@@ -1,8 +1,4 @@
-import {
-  getApiAuthMe,
-  putApiAttendanceSessionsByIdRecords,
-  type PutApiAttendanceSessionsByIdRecordsData,
-} from '@escolinha/api-client';
+import { getApiAuthMe, putApiAttendanceSessionsByIdRecords } from '@escolinha/api-client';
 import { MAX_ATTENDANCE_MARKS_PER_BATCH } from '@escolinha/shared';
 import { messageForError } from '@/features/auth/api-error';
 import { withTimeout } from '@/lib/request-timeout';
@@ -68,14 +64,14 @@ async function sendSession(userId: string, sessionId: string, marks: QueuedMark[
     const answer = await withTimeout((signal) =>
       putApiAttendanceSessionsByIdRecords({
         path: { id: sessionId },
-        // `status: null` clears a mark (M6-D7); the generated type lost the `null` (`ApiRecord`).
+        // `status: null` clears a mark (M6-D7).
         body: {
           records: batch.map(({ athleteId, status, markedAt }) => ({
             athleteId,
             status,
             markedAt,
           })),
-        } as PutApiAttendanceSessionsByIdRecordsData['body'],
+        },
         signal,
       }),
     );

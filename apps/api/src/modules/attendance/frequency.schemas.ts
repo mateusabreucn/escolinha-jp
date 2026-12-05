@@ -17,18 +17,7 @@ export const reportQuerySchema = z.object({ month: monthSchema, groupId: z.uuid(
 
 // Responses
 
-/**
- * A nullable enum whose OpenAPI 3.0 schema lists `null` among its values. With only
- * `nullable: true`, the generated client drops the `| null` from the union.
- */
-export function nullableEnum<const T extends readonly [string, ...string[]]>(values: T) {
-  return z
-    .enum(values)
-    .nullable()
-    .meta({ enum: [...values, null] });
-}
-
-const status = nullableEnum(ATTENDANCE_STATUSES);
+const status = z.enum(ATTENDANCE_STATUSES).nullable();
 
 /** One athlete's month (M6-D18): days, not sessions. */
 export const attendanceSummarySchema = z
@@ -63,7 +52,7 @@ export const athleteDaySessionSchema = z
     /** For example "Afastado" (M6-D5). */
     note: z.string().nullable(),
     /** `accepted` ("Justificado") wins over `pending` ("Justificativa pendente"). */
-    justification: nullableEnum(['accepted', 'pending']),
+    justification: z.enum(['accepted', 'pending']).nullable(),
   })
   .meta({ id: 'AthleteAttendanceSession' });
 
