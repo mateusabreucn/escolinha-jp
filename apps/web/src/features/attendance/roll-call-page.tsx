@@ -176,7 +176,7 @@ function NotSent({ marks }: { marks: QueuedMark[] }) {
         Não enviadas
       </h2>
       <p className="text-sm text-muted-foreground">
-        Estas marcações não chegaram ao servidor. Confira e marque de novo se precisar.
+        Estas marcações ainda não foram gravadas. Confira e marque de novo se precisar.
       </p>
       <ul className="flex flex-col gap-2">
         {marks.map((mark) => (
