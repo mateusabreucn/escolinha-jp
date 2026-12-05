@@ -50,7 +50,10 @@ function wholeBatchReason(status: number, error: unknown): string | null {
  * someone else since this screen loaded (another tab). Marks go only under their own author.
  */
 async function signedInAs(userId: string): Promise<SyncOutcome | null> {
-  const me = await withTimeout((signal) => getApiAuthMe({ cache: 'no-store', signal }));
+  // The header says the same as `cache` to proxies and to runtimes that ignore `cache`.
+  const me = await withTimeout((signal) =>
+    getApiAuthMe({ cache: 'no-store', headers: { 'Cache-Control': 'no-store' }, signal }),
+  );
   if (!me.response) return 'offline';
   if (me.response.status === 401) return 'unauthorized';
   if (!me.data) return 'server_error';

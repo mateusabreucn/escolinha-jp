@@ -129,14 +129,23 @@ describe('the cached user asks for the session again', () => {
 describe('a request that never answers', () => {
   it('ends the session check as no network: the cached roll call opens', async () => {
     await leaveAnaPending();
-    server.use(http.all('*', NEVER_ANSWERS));
+    let checks = 0;
+    server.use(
+      http.get('*/api/auth/me', () => {
+        checks += 1;
+        return NEVER_ANSWERS();
+      }),
+      http.all('*', NEVER_ANSWERS),
+    );
     renderRoutes(ROLL_CALL_PATH);
-    expect(await screen.findByText('Carregando…')).toBeVisible();
+    await waitFor(() => expect(checks).toBe(1));
+    expect(screen.getByText('Carregando…')).toBeInTheDocument();
+    expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument();
 
     await advance(REQUEST_TIMEOUT_MS);
 
     const ana = await row('Ana Lima');
-    expect(within(ana).getByText('pendente')).toBeVisible();
+    await waitFor(() => expect(within(ana).getByText('pendente')).toBeVisible());
     expect(saveState()).toHaveTextContent(
       'Sem internet: as marcações ficam guardadas neste aparelho',
     );
@@ -187,5 +196,45 @@ describe('a request that never answers', () => {
     await advance(SYNC_INTERVAL_MS);
     await waitFor(() => expect(saveState()).toHaveTextContent(/^Salvo$/));
     expect(batches.flat().map((mark) => mark.athleteId)).toEqual([ANA]);
+  });
+});
+
+describe('the sync of a confirmed user tries again', () => {
+  /** Marks Ana while the server fails the batch, so the mark waits for the next round. */
+  async function leaveAnaWaitingOnline() {
+    let fail = true;
+    const { batches } = mockRollCall({
+      marks: (records) =>
+        fail
+          ? HttpResponse.json({}, { status: 503 })
+          : HttpResponse.json({ applied: records, stale: [], rejected: [] }),
+    });
+    renderRoutes(ROLL_CALL_PATH);
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    const ana = await row('Ana Lima');
+    await user.click(within(ana).getByRole('button', { name: 'Presente' }));
+    await waitFor(() => expect(batches).toHaveLength(1));
+    await waitFor(() => expect(saveState()).toHaveTextContent('1 pendente'));
+    fail = false;
+    return { batches };
+  }
+
+  it('every 30 s while marks wait', async () => {
+    const { batches } = await leaveAnaWaitingOnline();
+
+    await advance(SYNC_INTERVAL_MS);
+
+    await waitFor(() => expect(saveState()).toHaveTextContent(/^Salvo$/));
+    expect(batches).toHaveLength(2);
+  });
+
+  it('when the app returns to the foreground', async () => {
+    const { batches } = await leaveAnaWaitingOnline();
+
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() => expect(saveState()).toHaveTextContent(/^Salvo$/));
+    expect(batches).toHaveLength(2);
   });
 });
