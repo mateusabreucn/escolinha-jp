@@ -1,0 +1,57 @@
+import { eq } from 'drizzle-orm';
+import { foundationSettings } from '../../db/schema/index.js';
+import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
+
+/** The single row's id (`foundation_settings_single_row`). */
+const ROW_ID = 1;
+
+export interface AttendanceSettingsRow {
+  lowAttendanceThreshold: number;
+  lowAttendanceMinDays: number;
+  noticeEmail: string | null;
+}
+
+const columns = {
+  lowAttendanceThreshold: foundationSettings.lowAttendanceThreshold,
+  lowAttendanceMinDays: foundationSettings.lowAttendanceMinDays,
+  noticeEmail: foundationSettings.noticeEmail,
+};
+
+/** The attendance columns of the foundation row; undefined when the seed never wrote it. */
+export async function findAttendanceSettings(
+  db: DbExecutor,
+): Promise<AttendanceSettingsRow | undefined> {
+  const [row] = await db
+    .select(columns)
+    .from(foundationSettings)
+    .where(eq(foundationSettings.id, ROW_ID));
+  return row;
+}
+
+/**
+ * The attendance columns, locked for update until the transaction ends. The row is created with
+ * the column defaults first when it is missing, so two updates at once never both insert.
+ */
+export async function lockAttendanceSettings(tx: DbTransaction): Promise<AttendanceSettingsRow> {
+  await tx.insert(foundationSettings).values({ id: ROW_ID }).onConflictDoNothing();
+  const [row] = await tx
+    .select(columns)
+    .from(foundationSettings)
+    .where(eq(foundationSettings.id, ROW_ID))
+    .for('update');
+  if (!row) throw new Error('foundation settings row is missing after its insert');
+  return row;
+}
+
+export async function updateAttendanceSettings(
+  tx: DbTransaction,
+  values: Partial<AttendanceSettingsRow>,
+): Promise<AttendanceSettingsRow> {
+  const [row] = await tx
+    .update(foundationSettings)
+    .set(values)
+    .where(eq(foundationSettings.id, ROW_ID))
+    .returning(columns);
+  if (!row) throw new Error('foundation settings update returned nothing');
+  return row;
+}
