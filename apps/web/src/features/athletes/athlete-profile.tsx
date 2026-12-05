@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { AthleteAttendance } from '@/features/attendance/athlete-attendance';
+import { ATTENDANCE_TAB_LABEL } from '@/features/attendance/labels';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { todayInBrazil } from '@/lib/format-day';
@@ -22,7 +24,14 @@ import { SportTab } from './sport-tab';
 import { StatusBadge } from './status-badge';
 
 type TabId =
-  'dados' | 'esporte' | 'saude' | 'socioeconomico' | 'responsaveis' | 'documentos' | 'historico';
+  | 'dados'
+  | 'esporte'
+  | 'frequencia'
+  | 'saude'
+  | 'socioeconomico'
+  | 'responsaveis'
+  | 'documentos'
+  | 'historico';
 
 interface TabDefinition {
   id: TabId;
@@ -42,6 +51,11 @@ const TABS: readonly TabDefinition[] = [
     id: 'esporte',
     label: 'Esporte',
     visible: (actor, athleteId) => can(actor, 'athletes.read', { athleteId }),
+  },
+  {
+    id: 'frequencia',
+    label: ATTENDANCE_TAB_LABEL,
+    visible: (actor, athleteId) => can(actor, 'attendance.readAthlete', { athleteId }),
   },
   {
     id: 'saude',
@@ -186,6 +200,12 @@ export function AthleteProfile({
           >
             {tab.id === 'dados' && <PersonalDataTab profile={profile} actor={actor} />}
             {tab.id === 'esporte' && <SportTab profile={profile} canManage={canManage} />}
+            {tab.id === 'frequencia' && (
+              <AthleteAttendance
+                athleteId={athleteId}
+                canSubmit={can(actor, 'attendanceJustifications.submit', { athleteId })}
+              />
+            )}
             {tab.id === 'saude' && (
               <HealthTab
                 athleteId={athleteId}

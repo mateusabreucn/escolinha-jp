@@ -1,6 +1,8 @@
 import type { CoachAthleteProfile } from '@escolinha/api-client';
 import { athleteStatusLabels, sexLabels } from '@escolinha/shared';
 import { useSearchParams } from 'react-router';
+import { AthleteAttendance } from '@/features/attendance/athlete-attendance';
+import { ATTENDANCE_TAB_LABEL } from '@/features/attendance/labels';
 import { formatDay } from '@/lib/format-day';
 import { maskPhone } from '@/lib/masks';
 import { AthleteAvatar } from './athlete-photo';
@@ -13,6 +15,7 @@ import { StatusBadge } from './status-badge';
 const TABS = [
   { id: 'dados', label: 'Dados' },
   { id: 'esporte', label: 'Esporte' },
+  { id: 'frequencia', label: ATTENDANCE_TAB_LABEL },
   { id: 'saude', label: 'Saúde' },
   { id: 'responsaveis', label: 'Responsáveis' },
 ] as const;
@@ -22,7 +25,6 @@ function DataTab({ profile }: { profile: CoachAthleteProfile }) {
     <Details>
       <Detail term="Nome">{profile.fullName}</Detail>
       <Detail term="Data de nascimento">{profile.birthDate && formatDay(profile.birthDate)}</Detail>
-      {/* The generated type drops `nullable` from enums; the API sends null for no answer. */}
       <Detail term="Sexo">{profile.sex && sexLabels[profile.sex]}</Detail>
       <Detail term="Telefone">{profile.phone && maskPhone(profile.phone)}</Detail>
       <Detail term="Situação">{athleteStatusLabels[profile.status]}</Detail>
@@ -44,9 +46,9 @@ function SportData({ profile }: { profile: CoachAthleteProfile }) {
 
 /**
  * The profile as a coach reads it (`view: coach`, M5-D1): exactly what that view carries, plus the
- * health and guardians reads it opens, all read only. It never asks for socioeconomic data,
- * documents or history. The tabs follow from the view: the panel does not know whom a coach
- * coaches, the API does.
+ * health and guardians reads it opens, all read only, and the athlete's attendance, where the coach
+ * may send a justification (M6-D19). It never asks for socioeconomic data, documents or history.
+ * The tabs follow from the view: the panel does not know whom a coach coaches, the API does.
  */
 export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -75,6 +77,9 @@ export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) 
       <div role="tabpanel" id={`athlete-panel-${current.id}`} aria-label={current.label}>
         {current.id === 'dados' && <DataTab profile={profile} />}
         {current.id === 'esporte' && <SportData profile={profile} />}
+        {/* The panel has no list of coached athletes: this view is the API saying so, and a coach
+            of the athlete may send a justification (M6-D14). */}
+        {current.id === 'frequencia' && <AthleteAttendance athleteId={profile.id} canSubmit />}
         {current.id === 'saude' && <CoachHealthTab athleteId={profile.id} />}
         {current.id === 'responsaveis' && <GuardiansTab athleteId={profile.id} canManage={false} />}
       </div>

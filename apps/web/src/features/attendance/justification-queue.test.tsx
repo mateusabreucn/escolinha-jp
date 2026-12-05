@@ -1,0 +1,257 @@
+import { getApiAthletesByIdAttendanceQueryKey } from '@escolinha/api-client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { errorBody } from '@/test/api-mocks';
+import { server } from '@/test/msw-server';
+import { ATHLETE_ID, JUSTIFICATION_ID, justification, mockQueue } from './justification-fixtures';
+import { JustificationQueue } from './justification-queue';
+import { rollCallQueryKey } from './query-keys';
+
+const ANA = justification({
+  athlete: { id: ATHLETE_ID, fullName: 'Ana Lima' },
+  reason: 'Febre desde ontem.',
+  canDecide: true,
+  file: { originalName: 'atestado.pdf', mimeType: 'application/pdf', sizeBytes: 2048 },
+});
+const DAVI = justification({
+  id: '0198c7a0-0000-7000-8000-00000000f009',
+  athlete: { id: '0198c7a0-0000-7000-8000-000000000004', fullName: 'Davi Rocha' },
+  fromDate: '2026-12-07',
+  toDate: '2026-12-08',
+  reason: 'Competição escolar.',
+  canDecide: true,
+});
+
+const MONTH_KEY = getApiAthletesByIdAttendanceQueryKey({
+  path: { id: ATHLETE_ID },
+  query: { month: '2026-12' },
+});
+const ROLL_CALL_KEY = rollCallQueryKey('user-coach', 'assignment-1');
+
+/** The queue on its own: `/frequencia` mounts it later (M6-10). */
+function renderQueue() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // What the athlete's month and the roll call left in the cache.
+  queryClient.setQueryData(MONTH_KEY, { seeded: true });
+  queryClient.setQueryData(ROLL_CALL_KEY, 'session-1');
+  const router = createMemoryRouter([{ path: '/', element: <JustificationQueue /> }]);
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return { queryClient };
+}
+
+/** `POST …/decision` answers 200 and takes the item out of `pending`. */
+function mockDecision(pending: Set<string>) {
+  const sent: { id: string; body: unknown }[] = [];
+  server.use(
+    http.post('*/api/attendance/justifications/:id/decision', async ({ request, params }) => {
+      const body = await request.json();
+      sent.push({ id: String(params.id), body });
+      pending.delete(String(params.id));
+      return HttpResponse.json(justification({ id: String(params.id), status: 'accepted' }));
+    }),
+  );
+  return sent;
+}
+
+function mockPending() {
+  const pending = new Set([ANA.id, DAVI.id]);
+  const calls = mockQueue(() => [ANA, DAVI].filter((one) => pending.has(one.id)));
+  return { pending, calls };
+}
+
+const item = (name: string) => screen.findByRole('listitem', { name });
+
+async function open(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
+  await user.click(
+    within(await item(name)).getByRole('button', { name: new RegExp(`^${action}`) }),
+  );
+  return screen.getByRole('dialog');
+}
+
+describe('the decider queue', () => {
+  it('shows each pending item with athlete, period, reason, attachment and both decisions', async () => {
+    mockPending();
+    renderQueue();
+
+    const ana = await item('Ana Lima');
+    expect(ana).toHaveTextContent('02/12/2026');
+    expect(ana).toHaveTextContent('Febre desde ontem.');
+    expect(ana).toHaveTextContent('Joana Souza');
+    expect(
+      within(ana).getByRole('link', { name: 'Abrir atestado.pdf (abre em uma nova aba)' }),
+    ).toHaveAttribute(
+      'href',
+      expect.stringContaining(`/api/attendance/justifications/${JUSTIFICATION_ID}/file`),
+    );
+    expect(within(ana).getByRole('link', { name: 'Ana Lima' })).toHaveAttribute(
+      'href',
+      `/atletas/${ATHLETE_ID}?aba=frequencia`,
+    );
+    for (const button of within(ana).getAllByRole('button')) {
+      expect(button).toHaveClass('min-h-11');
+    }
+    expect(within(ana).getByRole('button', { name: /^Aceitar/ })).toBeVisible();
+    expect(within(ana).getByRole('button', { name: /^Recusar/ })).toBeVisible();
+    expect(await item('Davi Rocha')).toHaveTextContent('07/12/2026 a 08/12/2026');
+  });
+
+  it('accepts without a note; the item leaves the queue', async () => {
+    const { pending } = mockPending();
+    const sent = mockDecision(pending);
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Ana Lima', 'Aceitar');
+    expect(dialog).toHaveAccessibleName('Aceitar a justificativa de Ana Lima?');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
+
+    expect(await screen.findByText('Justificativa aceita.')).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
+    );
+    expect(await item('Davi Rocha')).toBeVisible();
+    expect(sent).toEqual([{ id: ANA.id, body: { decision: 'accepted' } }]);
+  });
+
+  it('refuses with the optional note', async () => {
+    const { pending } = mockPending();
+    const sent = mockDecision(pending);
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Davi Rocha', 'Recusar');
+    await user.type(within(dialog).getByLabelText('Observação (opcional)'), '  Faltou o aviso.  ');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Recusar' }));
+
+    expect(await screen.findByText('Justificativa recusada.')).toBeVisible();
+    expect(sent).toEqual([{ id: DAVI.id, body: { decision: 'refused', note: 'Faltou o aviso.' } }]);
+  });
+
+  it('refuses a note longer than 500 characters before calling the API', async () => {
+    const { pending } = mockPending();
+    const sent = mockDecision(pending);
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Ana Lima', 'Recusar');
+    await user.click(within(dialog).getByLabelText('Observação (opcional)'));
+    await user.paste('a'.repeat(501));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Recusar' }));
+
+    expect(within(dialog).getByLabelText('Observação (opcional)')).toHaveAccessibleDescription(
+      'A observação pode ter até 500 caracteres.',
+    );
+    expect(sent).toHaveLength(0);
+  });
+
+  it('reads the athlete month and the roll call again after deciding', async () => {
+    const { pending } = mockPending();
+    mockDecision(pending);
+    const user = userEvent.setup();
+    const { queryClient } = renderQueue();
+    const dialog = await open(user, 'Ana Lima', 'Aceitar');
+    expect(queryClient.getQueryState(MONTH_KEY)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(ROLL_CALL_KEY)?.isInvalidated).toBe(false);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
+
+    await waitFor(() => expect(queryClient.getQueryState(MONTH_KEY)?.isInvalidated).toBe(true));
+    expect(queryClient.getQueryState(ROLL_CALL_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it.each([
+    [409, 'justification_cancelled', 'Esta justificativa foi cancelada.'],
+    [404, 'justification_not_found', 'Justificativa não encontrada.'],
+    [409, 'attendance_month_closed', 'A frequência de outubro de 2026 está fechada.'],
+  ])('says why on %i %s and reads the queue again', async (status, code, message) => {
+    const { pending, calls } = mockPending();
+    server.use(
+      http.post('*/api/attendance/justifications/:id/decision', () => {
+        pending.delete(ANA.id);
+        return HttpResponse.json(errorBody(code, message), { status });
+      }),
+    );
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Ana Lima', 'Aceitar');
+    const before = calls.count;
+
+    await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
+
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(calls.count).toBeGreaterThan(before));
+  });
+
+  it('keeps the dialog open to try again on a server error, and the item stays', async () => {
+    mockPending();
+    server.use(
+      http.post('*/api/attendance/justifications/:id/decision', () =>
+        HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Ana Lima', 'Aceitar');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
+
+    expect(
+      await within(dialog).findByText('Não foi possível salvar a decisão. Tente novamente.'),
+    ).toBeVisible();
+    expect(within(dialog).queryByText('boom')).not.toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+  });
+
+  it('has a loading state', () => {
+    server.use(http.get('*/api/attendance/justifications', () => new Promise(() => {})));
+    renderQueue();
+
+    expect(screen.getByText('Carregando…')).toBeVisible();
+  });
+
+  it('has an empty state', async () => {
+    mockQueue(() => []);
+    renderQueue();
+
+    expect(await screen.findByText('Nenhuma justificativa pendente.')).toBeVisible();
+  });
+
+  it('offers to try again after an error', async () => {
+    server.use(
+      http.get('*/api/attendance/justifications', () =>
+        HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderQueue();
+    expect(
+      await screen.findByText('Não foi possível carregar as justificativas pendentes.'),
+    ).toBeVisible();
+
+    mockPending();
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await item('Ana Lima')).toBeVisible();
+  });
+
+  it.each([403, 404])('shows a denied state when the API answers %i', async (status) => {
+    server.use(
+      http.get('*/api/attendance/justifications', () =>
+        HttpResponse.json(errorBody(status === 403 ? 'forbidden' : 'not_found', 'x'), { status }),
+      ),
+    );
+    renderQueue();
+
+    expect(await screen.findByText('Você não tem permissão para ver isto.')).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});

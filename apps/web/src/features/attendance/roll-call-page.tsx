@@ -45,6 +45,7 @@ import {
   type StoredRollCall,
 } from './offline-db';
 import { discardMark, queueTaps, storeOpenedRollCall } from './offline-queue';
+import { rollCallQueryKey } from './query-keys';
 import { RollCallRow, type RowView } from './roll-call-row';
 import { requestSync } from './sync';
 import { useOnline, useQueuedMarks, useStoredRollCall, useSyncState } from './use-offline-queue';
@@ -381,7 +382,7 @@ function RollCall({
   // Only a user the API just confirmed is remembered, never the cached one.
   const signedIn = offline ? null : user;
   const opening = useQuery({
-    queryKey: ['attendance', 'open', user.id, assignmentId],
+    queryKey: rollCallQueryKey(user.id, assignmentId),
     queryFn: () => openAndStore(user.id, signedIn, assignmentId),
     retry: false,
     // Offline the request must still be tried: its failure is what shows the stored copy.
