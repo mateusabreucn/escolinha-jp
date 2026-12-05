@@ -74,9 +74,13 @@ export function RequireAuth({
   const [fellBack, setFellBack] = useState(false);
   if (networkDown && !fellBack) setFellBack(true);
   const cached = useCachedUser(fellBack);
-  const offlineUser = cached && (networkDown || (fellBack && status === 'loading')) ? cached : null;
+  // Once fallen back, only a confirmed user or a 401 leaves the cached one: a retry answered with
+  // a 5xx (server or gateway outage) keeps the roll call on screen. A 5xx on the first check, before
+  // any fallback, still shows the session error.
+  const stillUnconfirmed = status === 'loading' || status === 'error';
+  const offlineUser = cached && (networkDown || (fellBack && stillUnconfirmed)) ? cached : null;
 
-  const retrying = fellBack && (status === 'error' || status === 'loading');
+  const retrying = fellBack && stillUnconfirmed;
   useEffect(() => {
     if (!retrying) return;
     // A check still in flight is not cancelled by the next trigger.

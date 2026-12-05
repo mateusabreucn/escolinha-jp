@@ -7,6 +7,7 @@ import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import {
   ANA,
+  DAVI,
   NEVER_ANSWERS,
   ROLL_CALL_PATH,
   SERVER_NOW,
@@ -236,5 +237,40 @@ describe('the sync of a confirmed user tries again', () => {
 
     await waitFor(() => expect(saveState()).toHaveTextContent(/^Salvo$/));
     expect(batches).toHaveLength(2);
+  });
+});
+
+describe('a retry answered with a server error', () => {
+  it('keeps the cached roll call, takes taps and sends them once the session is back', async () => {
+    await leaveAnaPending();
+    await reloadWithFailingRequests(() => HttpResponse.error());
+    const list = screen.getByRole('list', { name: 'Atletas da chamada' });
+
+    // A server or gateway outage: every request is answered, with a 503.
+    server.resetHandlers();
+    server.use(http.all('*', () => HttpResponse.json({}, { status: 503 })));
+    await advance(SESSION_RETRY_MS);
+    await advance(SESSION_RETRY_MS);
+
+    // The same list stays on screen (not remounted, no flip to the session error).
+    expect(screen.getByRole('list', { name: 'Atletas da chamada' })).toBe(list);
+    expect(screen.queryByText(/Não foi possível verificar sua sessão/)).not.toBeInTheDocument();
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    const davi = await row('Davi Rocha');
+    await user.click(within(davi).getByRole('button', { name: 'Falta' }));
+    await waitFor(() => expect(within(davi).getByText('pendente')).toBeVisible());
+    expect(screen.getByRole('list', { name: 'Atletas da chamada' })).toBe(list);
+
+    server.resetHandlers();
+    const { batches } = mockRollCall();
+    await advance(SESSION_RETRY_MS);
+
+    await waitFor(() => expect(saveState()).toHaveTextContent(/^Salvo$/));
+    expect(
+      batches
+        .flat()
+        .map((mark) => mark.athleteId)
+        .sort(),
+    ).toEqual([ANA, DAVI].sort());
   });
 });
