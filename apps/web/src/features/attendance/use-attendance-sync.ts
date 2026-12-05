@@ -1,7 +1,7 @@
 import { getApiAuthMeQueryKey } from '@escolinha/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { requestSync, setSyncUser } from './sync';
+import { getSyncState, onSyncStateChange, requestSync, setSyncUser } from './sync';
 
 /** While marks wait, the queue is tried again this often (M6-D6). */
 export const SYNC_INTERVAL_MS = 30_000;
@@ -10,8 +10,9 @@ export const SYNC_INTERVAL_MS = 30_000;
  * Sends the offline roll call queue of the signed-in user (M6-D6): when the app opens, on the
  * `online` event, when the app returns to the foreground and every 30 s (a round with nothing
  * pending reads the local database only). `userId` is null while there is no confirmed session:
- * a user known only from this phone's cache never sends. After a 401 the session query is read
- * again, so the screen goes to `/entrar` as it does for any ended session.
+ * a user known only from this phone's cache never sends. After a 401 on any sync (also one a tap
+ * started) the session query is read again, so the screen goes to `/entrar` as it does for any
+ * ended session.
  */
 export function useAttendanceSync(userId: string | null) {
   const queryClient = useQueryClient();
@@ -19,13 +20,13 @@ export function useAttendanceSync(userId: string | null) {
   useEffect(() => {
     if (userId === null) return;
     setSyncUser(userId);
-    const run = () => {
-      void requestSync().then((outcome) => {
-        if (outcome === 'unauthorized') {
-          void queryClient.invalidateQueries({ queryKey: getApiAuthMeQueryKey() });
-        }
-      });
-    };
+    const run = () => void requestSync();
+    const stopWatching = onSyncStateChange(() => {
+      const { syncing, lastOutcome } = getSyncState();
+      if (!syncing && lastOutcome === 'unauthorized') {
+        void queryClient.invalidateQueries({ queryKey: getApiAuthMeQueryKey() });
+      }
+    });
     const onVisible = () => {
       if (document.visibilityState === 'visible') run();
     };
@@ -37,6 +38,7 @@ export function useAttendanceSync(userId: string | null) {
       window.removeEventListener('online', run);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);
+      stopWatching();
       setSyncUser(null);
     };
   }, [userId, queryClient]);

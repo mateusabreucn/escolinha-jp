@@ -40,7 +40,9 @@ export function useCurrentActor() {
   const cached = useOfflineUser();
   const unauthorized = readApiError(query.error)?.code === 'unauthorized';
   const offline = !query.data && !unauthorized && cached !== null;
-  const user = query.data ?? (offline ? cached : null);
+  // A 401 on a refetch ends the session even though the previous answer is still in the cache
+  // (a sync that got 401 asks again, M6-D6).
+  const user = unauthorized ? null : (query.data ?? (offline ? cached : null));
   const actor = useMemo(() => (user ? toActor(user) : null), [user]);
 
   let status: SessionStatus;
