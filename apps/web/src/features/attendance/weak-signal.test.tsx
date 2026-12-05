@@ -1,8 +1,9 @@
+import { getApiAuthMeQueryKey } from '@escolinha/api-client';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockNoSession } from '@/test/api-mocks';
+import { coachUser, mockNoSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import {
@@ -108,6 +109,31 @@ describe('the cached user asks for the session again', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
   });
 
+  it('without cancelling a check that is still in flight', async () => {
+    await leaveAnaPending();
+    const { queryClient } = await reloadWithFailingRequests(() => HttpResponse.error());
+    const checks: AbortSignal[] = [];
+    server.use(
+      http.get('*/api/auth/me', ({ request }) => {
+        checks.push(request.signal);
+        return NEVER_ANSWERS();
+      }),
+    );
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(checks).toHaveLength(1));
+
+    // TanStack Query only ever cancels a running fetch of a query that holds data, so the cache
+    // gets an answer and the next trigger lands before the screen has heard of it.
+    await act(async () => {
+      queryClient.setQueryData(getApiAuthMeQueryKey(), coachUser);
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(checks).toHaveLength(1);
+    expect(checks[0]?.aborted).toBe(false);
+  });
+
   it('keeps asking while the API stays unreachable', async () => {
     await leaveAnaPending();
     await reloadWithFailingRequests(() => HttpResponse.error());
@@ -157,6 +183,26 @@ describe('a request that never answers', () => {
     let asked = false;
     server.use(
       http.post('*/api/assignments/:id/attendance', () => {
+        asked = true;
+        return NEVER_ANSWERS();
+      }),
+    );
+    renderRoutes(ROLL_CALL_PATH);
+    await waitFor(() => expect(asked).toBe(true));
+    expect(screen.getByText('Carregando…')).toBeVisible();
+
+    await advance(REQUEST_TIMEOUT_MS);
+
+    expect(
+      await screen.findByText(/Sem internet\. Abra a chamada com internet uma vez/),
+    ).toBeVisible();
+  });
+
+  it('ends the opening as no network when only the read of the training header hangs', async () => {
+    mockRollCall();
+    let asked = false;
+    server.use(
+      http.get('*/api/assignments/:id', () => {
         asked = true;
         return NEVER_ANSWERS();
       }),

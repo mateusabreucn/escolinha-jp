@@ -5,7 +5,8 @@ import {
 } from '@escolinha/api-client';
 import { documentFolderStatusLabels } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useState } from 'react';
+import { FileUploadButton } from '@/components/file-upload-button';
 import { messageForError } from '@/features/auth/api-error';
 import { formatFileSize, formatSubmittedDate } from '@/features/enrollments/labels';
 import { formatDay } from '@/lib/format-day';
@@ -56,11 +57,7 @@ export function FolderRow({
   const upload = useMutation(postApiAthletesByIdDocumentsMutation());
   const { documentType, current, previousVersions, status } = entry;
 
-  function choose(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    // Cleared so choosing the same file again (after a refusal) still fires `change`.
-    input.value = '';
+  function choose(file: File | undefined) {
     setProblem(null);
     setNotice(null);
     if (!file) return;
@@ -134,25 +131,19 @@ export function FolderRow({
 
       {canUpload && (
         <div className="flex flex-col items-start gap-2">
-          <label
-            htmlFor={inputId}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+          <FileUploadButton
+            id={inputId}
+            accept={ACCEPTED_TYPES}
+            describedBy={hintId}
+            disabled={upload.isPending}
+            onChoose={choose}
           >
-            <input
-              id={inputId}
-              type="file"
-              accept={ACCEPTED_TYPES}
-              className="sr-only"
-              aria-describedby={hintId}
-              disabled={upload.isPending}
-              onChange={choose}
-            />
             {upload.isPending
               ? 'Enviando…'
               : current === null
                 ? `Enviar arquivo de ${documentType.name}`
                 : `Enviar nova versão de ${documentType.name}`}
-          </label>
+          </FileUploadButton>
           {problem && (
             <p role="alert" className="text-sm font-medium text-danger">
               {problem}

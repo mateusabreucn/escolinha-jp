@@ -69,3 +69,12 @@ const day = (instant: Date) => formatDateTime(instant.toISOString()).slice(0, 10
 export function lastChangeDay(date: string): string {
   return day(new Date(monthCloseAt(monthOf(date)).getTime() - 1));
 }
+
+/** The athlete's attendance: the tab of "Minha área" and of the athlete profile (M6 spec §4.2). */
+export const ATTENDANCE_TAB_LABEL = 'Frequência';
+export const MONTH_ERROR = 'Não foi possível carregar a frequência.';
+export const MONTH_DENIED = 'Você não tem acesso à frequência deste atleta.';
+export const MONTH_EMPTY = 'Nenhuma chamada neste mês.';
+export const BELOW_THRESHOLD = 'Frequência abaixo do mínimo definido pela fundação.';
+export const INDIVIDUAL_TRAINING = 'Treino individual';
+export const PENDING_JUSTIFICATION = 'Justificativa pendente';

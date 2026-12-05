@@ -46,6 +46,7 @@ describe('Athlete profile', () => {
     ).toEqual([
       'Dados',
       'Esporte',
+      'Frequência',
       'Saúde',
       'Socioeconômico',
       'Responsáveis',
@@ -402,6 +403,7 @@ describe('Histórico tab', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Dados',
       'Esporte',
+      'Frequência',
       'Saúde',
       'Socioeconômico',
       'Responsáveis',

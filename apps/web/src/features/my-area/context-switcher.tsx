@@ -54,11 +54,11 @@ export function ContextSwitcher() {
         )
       : 0;
 
-  /** The same tab and week for the other athlete; an opened training belongs to this one. */
+  /** The same tab, week and month for the other athlete; an opened training belongs to this one. */
   function keptSearch() {
     if (match === null) return '';
     const kept = new URLSearchParams();
-    for (const name of ['aba', 'week']) {
+    for (const name of ['aba', 'week', 'mes']) {
       const value = params.get(name);
       if (value !== null) kept.set(name, value);
     }

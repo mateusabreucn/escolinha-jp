@@ -68,8 +68,7 @@ export function emptyEditorState(): EditorState {
 }
 
 export function draftFromItem(item: TrainingItem): ItemDraft {
-  // The API sends `null` when an item records nothing; the generated type does not say so.
-  const measurement: ResultMeasurement | null = item.recordsResult ? item.resultMeasurement : null;
+  const measurement = item.recordsResult ? item.resultMeasurement : null;
   return {
     key: nextKey(),
     exercise: item.exercise,

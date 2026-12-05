@@ -48,7 +48,7 @@ export function MyAreaPage() {
     if (athleteId !== undefined && known) rememberAthleteId(athleteId);
   }, [athleteId, known]);
 
-  // The documents tab (M4-17, DEV-136) joins the profile tabs, so it shows here with no change.
+  // The documents (M4-17) and attendance (M6-9) tabs are profile tabs, so they show here too.
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       {athleteId !== undefined && (
