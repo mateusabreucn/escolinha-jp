@@ -4,7 +4,7 @@ import {
   monthReopenBodySchema as sharedReopenBody,
 } from '@escolinha/shared';
 import { z } from 'zod';
-import { monthSchema } from './frequency.schemas.js';
+import { monthSchema, nullableEnum } from './frequency.schemas.js';
 
 // Requests
 
@@ -17,8 +17,8 @@ export const monthReopenBodySchema = sharedReopenBody;
 
 const person = z.object({ userId: z.uuid(), fullName: z.string() });
 const athlete = z.object({ id: z.uuid(), fullName: z.string() });
-const attendanceStatus = z.enum(ATTENDANCE_STATUSES).nullable();
-const justificationStatus = z.enum(JUSTIFICATION_STATUSES).nullable();
+const attendanceStatus = nullableEnum(ATTENDANCE_STATUSES);
+const justificationStatus = nullableEnum(JUSTIFICATION_STATUSES);
 
 /**
  * One write in a month while it was reopened, or a decision made after its close (M6-D12): who,

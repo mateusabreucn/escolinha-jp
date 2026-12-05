@@ -415,14 +415,12 @@ describe('GET /attendance/report', () => {
     const t = await team(1);
     const [stayed] = t.members as [string];
     const left = await f.createAthlete();
-    await db()
-      .insert(groupMembers)
-      .values({
-        groupId: t.groupId,
-        athleteId: left,
-        joinedAt: '2026-09-01',
-        leftAt: '2026-10-15',
-      });
+    await db().insert(groupMembers).values({
+      groupId: t.groupId,
+      athleteId: left,
+      joinedAt: '2026-09-01',
+      leftAt: '2026-10-15',
+    });
     const body = await reportOf(t.coach, `?month=${MONTH}&groupId=${t.groupId}`);
     expect(rowOf(body, stayed)).toBeDefined();
     expect(rowOf(body, left)).toBeUndefined();
