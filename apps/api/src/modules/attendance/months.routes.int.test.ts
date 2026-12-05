@@ -348,6 +348,18 @@ describe('POST /attendance/months/:month/close', () => {
     expect(errorOf(await closeMonth(admin)).code).toBe('attendance_month_not_reopened');
   });
 
+  it('closes only its own month when two months are reopened at once', async () => {
+    const admin = await caller(['admin']);
+    expect((await reopen(admin, undefined, '2026-10')).statusCode).toBe(201);
+    await reopened(admin);
+
+    expect((await closeMonth(admin)).statusCode).toBe(204);
+    expect((await statusOf(admin)).status).toBe('closed');
+    const october = await statusOf(admin, '2026-10');
+    expect(october.status).toBe('reopened');
+    expect(october.reopenings[0]).toMatchObject({ active: true, closedAt: null });
+  });
+
   it('refuses a coach with 403 and leaves the reopening active', async () => {
     const admin = await caller(['admin']);
     const { reopenings } = await reopened(admin);
@@ -437,6 +449,29 @@ describe('the changes of a reopening', () => {
       fromDate: '2026-11-19',
       toDate: '2026-11-19',
     });
+  });
+
+  it('lists under each reopening of the same month only the writes made during it', async () => {
+    const s = await novemberRollCall();
+    const admin = await caller(['admin']);
+    await reopened(admin);
+    await mark(s.sessionId, s.coach, [
+      { athleteId: s.athlete, status: 'absent', markedAt: '2026-12-08T15:00:00Z' },
+    ]);
+    clock = new Date(CLOSED.getTime() + 60_000);
+    expect((await closeMonth(admin)).statusCode).toBe(204);
+    clock = new Date(CLOSED.getTime() + 2 * 60_000);
+    expect((await reopen(admin, { reason: 'Segunda correção' })).statusCode).toBe(201);
+    clock = new Date(CLOSED.getTime() + 3 * 60_000);
+    await mark(s.sessionId, s.coach, [
+      { athleteId: s.athlete, status: 'present', markedAt: '2026-12-08T15:03:00Z' },
+    ]);
+
+    const { reopenings } = await statusOf(admin);
+    expect(reopenings).toHaveLength(2);
+    expect(reopenings.map((r) => r.changes.map((change) => [change.before, change.after]))).toEqual(
+      [[[null, 'absent']], [['absent', 'present']]],
+    );
   });
 
   it('shows a coach only the changes of athletes they coach', async () => {

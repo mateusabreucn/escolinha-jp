@@ -12,6 +12,7 @@ import {
   attendanceMonthReopenings,
   foundationSettings,
   groupMembers,
+  groups,
   people,
 } from '../../db/schema/index.js';
 
@@ -281,6 +282,19 @@ describe('GET /athletes/:id/attendance', () => {
     expect(body.summary).toMatchObject({ expectedDays: 1, percentage: 100 });
   });
 
+  it('leaves a session of the next month out of the numbers and the days', async () => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    const november = await session(t, '2026-11-30');
+    const december = await session(t, '2026-12-01');
+    await marks(november, t.coach, '2026-11-30', { [athlete]: 'present' });
+    await marks(december, t.coach, '2026-12-01', { [athlete]: 'absent' });
+
+    const body = await monthOf(athlete, t.coach);
+    expect(body.summary).toMatchObject({ present: 1, absent: 0, expectedDays: 1, percentage: 100 });
+    expect(body.days.map((day) => day.date)).toEqual(['2026-11-30']);
+  });
+
   it('turns an absence into excused only for an accepted justification (M6-D15)', async () => {
     const t = await team(4);
     const [accepted, refused, pending, cancelled] = t.members as [string, string, string, string];
@@ -426,6 +440,48 @@ describe('GET /attendance/report', () => {
     expect(rowOf(body, left)).toBeUndefined();
   });
 
+  it('leaves out an athlete who left the group on the first day of the month (M5-D9)', async () => {
+    const t = await team(1);
+    const leftOnFirst = await f.createAthlete();
+    await db().insert(groupMembers).values({
+      groupId: t.groupId,
+      athleteId: leftOnFirst,
+      joinedAt: '2026-09-01',
+      leftAt: '2026-11-01',
+    });
+    // Management sees every athlete: only the month rule can leave this one out.
+    const manager = await caller(['management']);
+    const body = await reportOf(manager, `?month=${MONTH}&groupId=${t.groupId}`);
+    expect(rowOf(body, t.members[0]!)).toBeDefined();
+    expect(rowOf(body, leftOnFirst)).toBeUndefined();
+  });
+
+  it('leaves out, without a group, an athlete whose only record of the month was removed', async () => {
+    const t = await team(0);
+    const outsider = await f.createAthlete();
+    const id = await session(t, '2026-11-12');
+    clock = new Date('2026-11-12T15:20:00Z');
+    expect((await f.addAthlete(id, t.coach, outsider)).statusCode).toBe(201);
+    expect((await f.removeAthlete(id, t.coach, outsider, 'Adicionado por engano')).statusCode).toBe(
+      204,
+    );
+    clock = READ_AT;
+
+    const manager = await caller(['management']);
+    expect(rowOf(await reportOf(manager), outsider)).toBeUndefined();
+  });
+
+  it('leaves out, without a group, an athlete who only trained in the next month', async () => {
+    const t = await team(0);
+    const newcomer = await f.createAthlete();
+    await f.addMember(t.groupId, newcomer, '2026-12-01');
+    const id = await session(t, '2026-12-01');
+    await marks(id, t.coach, '2026-12-01', { [newcomer]: 'present' });
+
+    const manager = await caller(['management']);
+    expect(rowOf(await reportOf(manager), newcomer)).toBeUndefined();
+  });
+
   it('never gives a coach a row of an athlete they do not coach, with or without a group', async () => {
     const coach = await caller(['coach']);
     const own = await team(1, coach);
@@ -508,6 +564,19 @@ describe('GET /attendance/report', () => {
     });
   });
 
+  it('does not count an unmarked session covered by an accepted justification as incomplete', async () => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    await session(t, '2026-11-11');
+    await f.justify(athlete, t.coach, {
+      fromDate: '2026-11-10',
+      toDate: '2026-11-12',
+      status: 'accepted',
+    });
+    const body = await reportOf(t.coach, `?month=${MONTH}&groupId=${t.groupId}`);
+    expect(rowOf(body, athlete)).toMatchObject({ excused: 1, incompleteSessions: 0 });
+  });
+
   it('sorts below the threshold first, then by name, with the settings it used', async () => {
     await settings({ threshold: 60, minDays: 1 });
     const t = await team(3);
@@ -578,6 +647,15 @@ describe('GET /attendance/report.csv', () => {
     const line = csv.split('\r\n')[1]!;
     expect(line.startsWith(`"'=HYPERLINK(""http://x"";""y"")"`)).toBe(true);
     expect(line).toContain(';—;');
+  });
+
+  it('neutralizes a group name that a spreadsheet would run as a formula', async () => {
+    const t = await team(1);
+    await db().update(groups).set({ name: '=cmd|calc' }).where(eq(groups.id, t.groupId));
+
+    const csv = (await reportCsv(t.coach, `?month=${MONTH}&groupId=${t.groupId}`)).body;
+    const cells = csv.split('\r\n')[1]!.split(';');
+    expect(cells[1]).toBe(`'=cmd|calc`);
   });
 });
 

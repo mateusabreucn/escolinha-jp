@@ -1,6 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import postgres from 'postgres';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
@@ -14,7 +15,11 @@ import { auditLogs, foundationSettings } from '../../db/schema/index.js';
 let database: TestDatabase;
 let connection: DbConnection;
 let app: FastifyInstance;
+let gate: postgres.Sql;
 const db = () => connection.db;
+
+/** The advisory lock a test-only trigger waits on (see `attendance.locks.int.test.ts`). */
+const GATE = 4344;
 
 const f = feedbackFixtures(db, () => app, 'settings');
 const { call, caller } = f;
@@ -27,14 +32,27 @@ beforeAll(async () => {
     db: connection.db,
     now: () => new Date('2026-12-04T15:00:00Z'),
   });
+  gate = postgres(database.url, { max: 1, onnotice: () => undefined });
+  await gate.unsafe(`
+    create function test_gate() returns trigger language plpgsql as $$
+    begin
+      perform pg_advisory_xact_lock_shared(${GATE});
+      return null;
+    end $$;
+  `);
 });
 
 afterEach(async () => {
+  await gate.unsafe(`
+    drop trigger if exists test_gate on foundation_settings;
+    select pg_advisory_unlock_all();
+  `);
   await db().delete(foundationSettings);
 });
 
 afterAll(async () => {
   await app.close();
+  await gate.end({ timeout: 2 });
   await connection.close();
   await database.stop();
 });
@@ -181,5 +199,47 @@ describe('PATCH /settings/attendance', () => {
   it('is never stored by a cache', async () => {
     const admin = await caller(['admin']);
     expect((await read(admin)).headers['cache-control']).toBe('no-store');
+  });
+});
+
+/** Waits until `count` backends of this database wait on a lock (the gate or a row lock). */
+async function waitForWaiters(count: number) {
+  await vi.waitFor(
+    async () => {
+      const [row] = await gate<{ n: number }[]>`
+        select count(*)::int as n from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'
+      `;
+      expect(row?.n).toBe(count);
+    },
+    { timeout: 5000, interval: 20 },
+  );
+}
+
+describe('PATCH /settings/attendance at once', () => {
+  it('makes the second update wait for the first: each audit starts where the last ended', async () => {
+    await db().insert(foundationSettings).values({ id: 1 });
+    const manager = await caller(['management']);
+    // The first update holds the row and waits, at its UPDATE, on the gate the test holds.
+    await gate.unsafe(
+      `create trigger test_gate before update on foundation_settings
+       for each statement execute function test_gate()`,
+    );
+    await gate`select pg_advisory_lock(${GATE})`;
+
+    const first = update(manager, { lowAttendanceThreshold: 70 });
+    await waitForWaiters(1);
+    const second = update(manager, { lowAttendanceThreshold: 80 });
+    await waitForWaiters(2);
+    await gate`select pg_advisory_unlock(${GATE})`;
+
+    const results = await Promise.all([first, second]);
+    expect(results.map((response) => response.statusCode)).toEqual([200, 200]);
+    expect((await storedRow())!.lowAttendanceThreshold).toBe(80);
+    const audit = await settingsAudit(manager);
+    expect(audit.map((entry) => entry.changes)).toEqual([
+      { lowAttendanceThreshold: { before: 60, after: 70 } },
+      { lowAttendanceThreshold: { before: 70, after: 80 } },
+    ]);
   });
 });
