@@ -1,11 +1,19 @@
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { REQUEST_TIMEOUT_MS } from '@/lib/request-timeout';
 import { coachUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { readMarks } from './offline-db';
 import { queueTaps, storeOpenedRollCall } from './offline-queue';
 import { syncQueue } from './sync';
-import { SESSION_ID, applyAll, record, session, type SentMark } from './test-fixtures';
+import {
+  NEVER_ANSWERS,
+  SESSION_ID,
+  applyAll,
+  record,
+  session,
+  type SentMark,
+} from './test-fixtures';
 
 const HEADER = {
   title: 'Velocidade e saída',
@@ -33,6 +41,40 @@ async function queueOneTapEach(count: number) {
 }
 
 describe('syncQueue', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('gives up on a session check that never answers, so the queue is not stuck', async () => {
+    await queueOneTapEach(1);
+    let checks = 0;
+    server.use(
+      http.get('*/api/auth/me', () => {
+        checks += 1;
+        return NEVER_ANSWERS();
+      }),
+    );
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+
+    const first = syncQueue(coachUser.id);
+    await vi.waitFor(() => expect(checks).toBe(1));
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+    expect(await first).toBe('offline');
+    expect(await readMarks(coachUser.id)).toHaveLength(1);
+
+    // The next round runs: nothing holds the queue.
+    mockSession(coachUser);
+    server.use(
+      http.put('*/api/attendance/sessions/:id/records', async ({ request }) => {
+        const body = (await request.json()) as { records: SentMark[] };
+        return applyAll(body.records);
+      }),
+    );
+    expect(await syncQueue(coachUser.id)).toBe('done');
+    expect(await readMarks(coachUser.id)).toEqual([]);
+  });
+
   it('sends more than 500 queued marks in batches of at most 500', async () => {
     mockSession(coachUser);
     const batches: SentMark[][] = [];

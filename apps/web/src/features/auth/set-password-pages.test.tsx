@@ -280,7 +280,11 @@ describe('after setting the password', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/minha-area/${pedro.athleteId}`),
     );
-    expect(await screen.findByRole('combobox', { name: 'Área' })).toHaveValue(pedro.athleteId);
+    // The router moves before the screen does: the switcher of the previous screen, with no area
+    // chosen yet, may still be there. So the value is waited for, not only the element.
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Área' })).toHaveValue(pedro.athleteId),
+    );
   });
 
   it('invite: logs the user in and lands on the home page', async () => {
