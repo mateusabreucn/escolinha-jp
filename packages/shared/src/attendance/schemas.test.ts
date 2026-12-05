@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_ATTENDANCE_MARKS_PER_BATCH,
   MAX_JUSTIFICATION_REASON_LENGTH,
+  MAX_MONTH_REOPEN_REASON_LENGTH,
   attendanceJustificationBodySchema,
+  attendanceSettingsBodySchema,
+  monthReopenBodySchema,
   attendanceMarkSchema,
   attendanceMarksBodySchema,
 } from './schemas.js';
@@ -85,5 +88,56 @@ describe('attendanceJustificationBodySchema (M6-D14)', () => {
     ['reason', undefined],
   ])('refuses %s = %j', (field, value) => {
     expect(accepts({ [field]: value })).toBe(false);
+  });
+});
+
+describe('monthReopenBodySchema (M6-D12)', () => {
+  it('trims and accepts a reason of up to 500 characters', () => {
+    expect(monthReopenBodySchema.parse({ reason: '  Correção  ' }).reason).toBe('Correção');
+    expect(
+      monthReopenBodySchema.parse({ reason: 'x'.repeat(MAX_MONTH_REOPEN_REASON_LENGTH) }),
+    ).toBeTruthy();
+  });
+
+  it.each([{}, { reason: '' }, { reason: '   ' }, { reason: 'x'.repeat(501) }])(
+    'refuses %o',
+    (body) => {
+      expect(monthReopenBodySchema.safeParse(body).success).toBe(false);
+    },
+  );
+});
+
+describe('attendanceSettingsBodySchema (M6-D23)', () => {
+  it.each([
+    [{ lowAttendanceThreshold: 1 }],
+    [{ lowAttendanceThreshold: 100 }],
+    [{ lowAttendanceMinDays: 1 }],
+    [{ lowAttendanceMinDays: 31 }],
+    [{ noticeEmail: 'gestao@example.org' }],
+    [{ noticeEmail: null }],
+  ])('accepts %o', (body) => {
+    expect(attendanceSettingsBodySchema.safeParse(body).success).toBe(true);
+  });
+
+  it('turns an empty or blank notice email into none', () => {
+    expect(attendanceSettingsBodySchema.parse({ noticeEmail: '' }).noticeEmail).toBeNull();
+    expect(attendanceSettingsBodySchema.parse({ noticeEmail: '  ' }).noticeEmail).toBeNull();
+    expect(attendanceSettingsBodySchema.parse({ noticeEmail: ' a@b.org ' }).noticeEmail).toBe(
+      'a@b.org',
+    );
+  });
+
+  it.each([
+    [{}],
+    [{ lowAttendanceThreshold: 0 }],
+    [{ lowAttendanceThreshold: 101 }],
+    [{ lowAttendanceThreshold: 50.5 }],
+    [{ lowAttendanceMinDays: 0 }],
+    [{ lowAttendanceMinDays: 32 }],
+    [{ noticeEmail: 'não é email' }],
+    [{ noticeEmail: `${'a'.repeat(250)}@example.org` }],
+    [{ other: 1 }],
+  ])('refuses %o', (body) => {
+    expect(attendanceSettingsBodySchema.safeParse(body).success).toBe(false);
   });
 });
