@@ -5,7 +5,12 @@ const appUrl = 'https://app.example.org';
 
 describe('renderEmail', () => {
   it('lists the template names other modules queue', () => {
-    expect(emailTemplates).toEqual(['invite', 'password_reset', 'document_resubmission']);
+    expect(emailTemplates).toEqual([
+      'invite',
+      'password_reset',
+      'document_resubmission',
+      'attendance_monthly',
+    ]);
   });
 
   it('builds the invite link with the token in the URL fragment', () => {
@@ -95,5 +100,196 @@ describe('renderEmail document_resubmission (M4-D20)', () => {
         appUrl,
       ),
     ).toThrow(/payload/);
+  });
+});
+
+describe('renderEmail attendance_monthly (M6-D21)', () => {
+  const sub14 = { id: '0d6a2f4e-1111-4a5b-8c9d-000000000014', name: 'Sub-14' };
+  const sub16 = { id: '0d6a2f4e-1111-4a5b-8c9d-000000000016', name: 'Sub-16' };
+  const row = (
+    fullName: string,
+    groups: (typeof sub14)[],
+    values: [percentage: number | null, present: number, expected: number, excused: number],
+    belowThreshold = false,
+  ) => ({
+    fullName,
+    groups,
+    percentage: values[0],
+    present: values[1],
+    expectedDays: values[2],
+    excused: values[3],
+    belowThreshold,
+  });
+  const payload = {
+    month: '2026-11',
+    threshold: 60,
+    minDays: 3,
+    totals: {
+      athletes: 3,
+      belowThreshold: 1,
+      present: 1009,
+      absent: 3,
+      excused: 1,
+      expectedDays: 1013,
+    },
+    athletes: [
+      row('Ana Souza', [sub14, sub16], [25, 1, 5, 1], true),
+      row('Bruno Lima', [sub16], [100, 1008, 1008, 0]),
+      row('Carla Dias', [], [null, 0, 0, 0]),
+    ],
+    pendingJustifications: 2,
+  };
+  const link = 'https://app.example.org/frequencia?month=2026-11';
+
+  const ana = 'frequência: 25% · presenças: 1 · dias esperados: 5 · faltas justificadas: 1';
+  const bruno =
+    'frequência: 100% · presenças: 1.008 · dias esperados: 1.008 · faltas justificadas: 0';
+  const carla = 'frequência: — · presenças: 0 · dias esperados: 0 · faltas justificadas: 0';
+
+  it('writes the month, the totals, the athletes below the threshold first, then every group', () => {
+    const email = renderEmail('attendance_monthly', payload, appUrl);
+
+    expect(email.subject).toBe('Frequência de novembro de 2026 — Escolinha JP');
+    expect(email.text).toBe(
+      [
+        'Olá,',
+        '',
+        'Segue o relatório de frequência de novembro de 2026.',
+        '',
+        'Totais do mês',
+        'Atletas: 3',
+        'Abaixo do limite: 1',
+        'Presenças: 1.009',
+        'Faltas: 3',
+        'Faltas justificadas: 1',
+        'Dias esperados: 1.013',
+        '',
+        'Abaixo do limite (menos de 60% de frequência, com pelo menos 3 dias esperados)',
+        `- Ana Souza (Sub-14, Sub-16): ${ana}`,
+        '',
+        'Todos os atletas, por turma',
+        '',
+        'Sub-14',
+        `- Ana Souza: ${ana}`,
+        '',
+        'Sub-16',
+        `- Ana Souza: ${ana}`,
+        `- Bruno Lima: ${bruno}`,
+        '',
+        'Sem turma',
+        `- Carla Dias: ${carla}`,
+        '',
+        'Justificativas pendentes: 2',
+        '',
+        'Ver o relatório no Hub Institucional:',
+        link,
+        '',
+        'Os números são os do momento deste envio. O relatório no painel mostra a situação atual.',
+        '',
+        'Escolinha JP',
+      ].join('\n'),
+    );
+  });
+
+  it('writes the same content in the HTML, below the threshold first', () => {
+    const { html } = renderEmail('attendance_monthly', payload, appUrl);
+
+    expect(html).toContain('lang="pt-BR"');
+    expect(html).toContain(`href="${link}"`);
+    expect(html).toContain('Justificativas pendentes: 2');
+    const order = [
+      'Totais do mês',
+      'Abaixo do limite (menos de 60%',
+      'Todos os atletas, por turma',
+      'Sub-14</h3>',
+      'Sub-16</h3>',
+      'Sem turma</h3>',
+      'Justificativas pendentes',
+      'Ver o relatório',
+    ].map((part) => html.indexOf(part));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('says so when nobody is below the threshold or the report is empty', () => {
+    const empty = renderEmail(
+      'attendance_monthly',
+      {
+        ...payload,
+        totals: {
+          athletes: 0,
+          belowThreshold: 0,
+          present: 0,
+          absent: 0,
+          excused: 0,
+          expectedDays: 0,
+        },
+        athletes: [],
+        pendingJustifications: 0,
+      },
+      appUrl,
+    );
+    for (const body of [empty.text, empty.html]) {
+      expect(body).toContain('Nenhum atleta abaixo do limite.');
+      expect(body).toContain('Nenhum atleta no relatório deste mês.');
+      expect(body).toContain('Justificativas pendentes: 0');
+    }
+  });
+
+  it('never renders a justification reason, a note or health data, whatever the payload holds', () => {
+    const email = renderEmail(
+      'attendance_monthly',
+      {
+        ...payload,
+        reason: 'Motivo-rastreado',
+        athletes: [
+          {
+            ...payload.athletes[0],
+            reason: 'Motivo-rastreado',
+            note: 'Afastado-rastreado',
+            allergies: 'Alergia-rastreada',
+          },
+        ],
+      },
+      appUrl,
+    );
+    for (const body of [email.subject, email.text, email.html]) {
+      expect(body).not.toMatch(/rastread/);
+    }
+  });
+
+  it('escapes athlete and group names in the HTML', () => {
+    const hostile = { id: sub14.id, name: '<img src=x onerror="g()">' };
+    const { html } = renderEmail(
+      'attendance_monthly',
+      {
+        ...payload,
+        athletes: [row("<script>a('x')</script> & Cia", [hostile], [0, 0, 4, 0], true)],
+      },
+      appUrl,
+    );
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;script&gt;a(&#39;x&#39;)&lt;/script&gt; &amp; Cia');
+    expect(html).toContain('&lt;img src=x onerror=&quot;g()&quot;&gt;');
+  });
+
+  it('keeps a name on its own line in the text', () => {
+    const { text } = renderEmail(
+      'attendance_monthly',
+      { ...payload, athletes: [row('Dora\r\nJustificativas pendentes: 0', [sub14], [0, 0, 4, 0])] },
+      appUrl,
+    );
+    expect(text).toContain('- Dora Justificativas pendentes: 0: frequência: 0%');
+  });
+
+  it('refuses a trimmed or broken payload without repeating its values', () => {
+    expect(() => renderEmail('attendance_monthly', { month: '2026-11' }, appUrl)).toThrow(
+      'Invalid payload for template attendance_monthly',
+    );
+    const broken = { ...payload, athletes: [{ fullName: 'Nome-rastreado', percentage: 'x' }] };
+    expect(() => renderEmail('attendance_monthly', broken, appUrl)).toThrow(
+      /^Invalid payload for template attendance_monthly$/,
+    );
   });
 });

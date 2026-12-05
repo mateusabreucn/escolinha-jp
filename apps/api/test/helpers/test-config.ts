@@ -24,6 +24,7 @@ export function testConfig(databaseUrl: string, overrides: Partial<AppConfig> = 
     storageDriver: 'local',
     localStorageDir: '.data/test-files',
     r2: null,
+    schedulerEnabled: false,
     ...overrides,
   };
 }

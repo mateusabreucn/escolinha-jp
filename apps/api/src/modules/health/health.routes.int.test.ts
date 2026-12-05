@@ -26,6 +26,7 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   storageDriver: 'local',
   localStorageDir: '.data/test-files',
   r2: null,
+  schedulerEnabled: false,
 });
 
 describe('GET /api/health', () => {

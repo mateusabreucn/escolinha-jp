@@ -104,6 +104,7 @@ const envSchema = z.object({
       )
       .optional(),
   ),
+  SCHEDULER_ENABLED: z.preprocess(blankAsUnset, z.enum(['true', 'false']).optional()),
 });
 
 const R2_VARIABLES = [
@@ -153,6 +154,11 @@ export interface AppConfig {
   localStorageDir: string;
   /** Set when `storageDriver` is `r2`. Holds secrets; never log it. */
   r2: R2Config | null;
+  /**
+   * M6-D22: the in-process scheduler (the monthly attendance email). Unset, it is on in staging and
+   * production and off in development (`pnpm dev`) and test.
+   */
+  schedulerEnabled: boolean;
 }
 
 // Same relative path works from src/config (dev, tests) and dist/config (image): ../../package.json.
@@ -263,5 +269,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     storageDriver: values.STORAGE_DRIVER,
     localStorageDir: values.LOCAL_STORAGE_DIR,
     r2: r2Config(values),
+    schedulerEnabled:
+      values.SCHEDULER_ENABLED === undefined ? deployed : values.SCHEDULER_ENABLED === 'true',
   };
 }

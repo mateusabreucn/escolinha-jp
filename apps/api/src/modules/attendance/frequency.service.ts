@@ -145,22 +145,16 @@ export async function athleteMonth(
 
 // The report (M6-D19, D20)
 
-/**
- * The report rows `actor` may see, for the monthly email too (M6-7). Opening it is
- * `attendance.report { kind: 'report' }`; each row is then kept only when
- * `attendance.report { kind: 'athlete' }` allows it, so a coach gets the athletes they coach and
- * nothing else, also with a group (M6-D19). Below the threshold first, then by name.
- */
-export async function attendanceReport(
+/** The report rows of the athletes `lists` keeps, below the threshold first, then by name. */
+async function buildReport(
   db: DbExecutor,
-  actor: Actor,
   month: string,
   groupId: string | undefined,
+  lists: (athleteId: string) => boolean,
 ): Promise<AttendanceReportView> {
-  if (!can(actor, 'attendance.report', { kind: 'report' })) throw forbidden();
   const bounds = monthBounds(month);
   const athletes = (await reportAthletes(db, bounds, groupId)).filter((athlete) =>
-    can(actor, 'attendance.report', { kind: 'athlete', athleteId: athlete.id }),
+    lists(athlete.id),
   );
   const ids = athletes.map((athlete) => athlete.id);
   const [records, periods, memberships, settings] = await Promise.all([
@@ -198,6 +192,34 @@ export async function attendanceReport(
     minDays: settings.lowAttendanceMinDays,
     rows,
   };
+}
+
+/**
+ * The report rows `actor` may see. Opening it is `attendance.report { kind: 'report' }`; each row
+ * is then kept only when `attendance.report { kind: 'athlete' }` allows it, so a coach gets the
+ * athletes they coach and nothing else, also with a group (M6-D19).
+ */
+export async function attendanceReport(
+  db: DbExecutor,
+  actor: Actor,
+  month: string,
+  groupId: string | undefined,
+): Promise<AttendanceReportView> {
+  if (!can(actor, 'attendance.report', { kind: 'report' })) throw forbidden();
+  return buildReport(db, month, groupId, (athleteId) =>
+    can(actor, 'attendance.report', { kind: 'athlete', athleteId }),
+  );
+}
+
+/**
+ * The whole foundation's report, with no permission check, for a job that has no user: the monthly
+ * email to the management notice address (M6-D21). Never call it to answer a request.
+ */
+export function foundationAttendanceReport(
+  db: DbExecutor,
+  month: string,
+): Promise<AttendanceReportView> {
+  return buildReport(db, month, undefined, () => true);
 }
 
 const CSV_HEADERS = [

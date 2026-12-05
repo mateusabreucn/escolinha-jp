@@ -18,6 +18,10 @@ import { athletesRoutes } from './modules/athletes/athletes.routes.js';
 import { attendanceRoutes } from './modules/attendance/attendance.routes.js';
 import { frequencyRoutes } from './modules/attendance/frequency.routes.js';
 import { monthsRoutes } from './modules/attendance/months.routes.js';
+import {
+  monthlyEmailPlugin,
+  type CronEngine,
+} from './modules/attendance/monthly-email.scheduler.js';
 import { justificationsRoutes } from './modules/attendance/justifications.routes.js';
 import { auditRoutes } from './modules/audit/audit.routes.js';
 import { catalogsRoutes } from './modules/catalogs/catalogs.routes.js';
@@ -55,9 +59,11 @@ export interface AppDeps {
    * Production never sets it.
    */
   email?: { driver?: EmailDriver; intervalMs?: number; worker?: boolean };
+  /** Tests only: a fake cron engine, so a test fires the scheduler's ticks itself. */
+  scheduler?: { cron: CronEngine };
   /** Tests only: where the logger writes, so a test can check what reaches the log. */
   logStream?: NodeJS.WritableStream;
-  /** Tests only: a fixed clock for the enrollment protocol year and the form's date rules. */
+  /** Tests only: a fixed clock for the date rules and the scheduler. */
   now?: () => Date;
   /** Tests only: a shorter request timeout than REQUEST_TIMEOUT_MS. */
   requestTimeoutMs?: number;
@@ -70,6 +76,7 @@ export async function buildApp({
   config,
   db,
   email,
+  scheduler,
   logStream,
   now = () => new Date(),
   requestTimeoutMs = REQUEST_TIMEOUT_MS,
@@ -138,6 +145,12 @@ export async function buildApp({
     startWorker: email?.worker,
   });
   await app.register(filesPlugin, { db, config });
+  await app.register(monthlyEmailPlugin, {
+    db,
+    enabled: config.schedulerEnabled,
+    now,
+    cron: scheduler?.cron,
+  });
 
   await app.register(healthRoutes, {
     prefix: '/api',
