@@ -35,3 +35,39 @@ export const attendanceJustificationBodySchema = z.object({
   reason: requiredText(MAX_JUSTIFICATION_REASON_LENGTH),
 });
 export type AttendanceJustificationBody = z.infer<typeof attendanceJustificationBodySchema>;
+
+/** Most characters of the reason of a month reopening (M6-D12). */
+export const MAX_MONTH_REOPEN_REASON_LENGTH = 500;
+
+/** The body of `POST /attendance/months/:month/reopen`: the reason is mandatory (M6-D12). */
+export const monthReopenBodySchema = z.object({
+  reason: requiredText(MAX_MONTH_REOPEN_REASON_LENGTH),
+});
+export type MonthReopenBody = z.infer<typeof monthReopenBodySchema>;
+
+/** Most characters of an email address (RFC 5321 path limit). */
+const MAX_EMAIL_LENGTH = 254;
+
+/**
+ * The body of `PATCH /settings/attendance` (M6-D23): any of the three fields, at least one. An
+ * empty notice email means none (the monthly report is then not sent, M6-D21).
+ */
+export const attendanceSettingsBodySchema = z
+  .strictObject({
+    lowAttendanceThreshold: z.number().int().min(1).max(100).optional(),
+    lowAttendanceMinDays: z.number().int().min(1).max(31).optional(),
+    noticeEmail: z
+      .union([
+        z.literal('').transform(() => null),
+        z
+          .string()
+          .trim()
+          .max(MAX_EMAIL_LENGTH)
+          .pipe(z.union([z.literal(''), z.email()])),
+        z.null(),
+      ])
+      .transform((value) => (value === '' ? null : value))
+      .optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { message: 'Informe ao menos um campo.' });
+export type AttendanceSettingsBody = z.infer<typeof attendanceSettingsBodySchema>;

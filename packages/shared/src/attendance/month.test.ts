@@ -5,6 +5,9 @@ import {
   isValidMonth,
   monthCloseAt,
   monthOf,
+  monthBounds,
+  monthLastOpenDay,
+  monthStatus,
   type MonthReopening,
 } from './month.js';
 
@@ -112,5 +115,58 @@ describe('isMonthOpen (M6-D11, M6-D12)', () => {
   it('stays open before the close whatever the reopening says', () => {
     const closed = { ...reopening, closedAt: at('2026-12-01T00:00:00Z') };
     expect(isMonthOpen('2026-11', at('2026-12-02T12:00:00Z'), closed)).toBe(true);
+  });
+});
+
+describe('monthLastOpenDay', () => {
+  it.each([
+    ['2026-11', '2026-12-05'],
+    ['2026-12', '2027-01-05'],
+    ['2027-02', '2027-03-05'],
+  ])('%s takes marks until %s', (month, day) => {
+    expect(monthLastOpenDay(month)).toBe(day);
+  });
+
+  it('throws for anything but YYYY-MM', () => {
+    expect(() => monthLastOpenDay('2026-11-01')).toThrow();
+  });
+});
+
+describe('monthBounds', () => {
+  it.each([
+    ['2026-11', '2026-11-01', '2026-11-30'],
+    ['2026-12', '2026-12-01', '2026-12-31'],
+    ['2028-02', '2028-02-01', '2028-02-29'],
+    ['2027-02', '2027-02-01', '2027-02-28'],
+  ])('%s runs from %s to %s', (month, first, last) => {
+    expect(monthBounds(month)).toEqual({ firstDay: first, lastDay: last });
+  });
+});
+
+describe('monthStatus (M6-D11, D12)', () => {
+  const reopening = (closesAt: string, closedAt: string | null = null) => ({
+    month: '2026-11-01',
+    closesAt,
+    closedAt,
+  });
+
+  it('is open until the end of day 5 of the next month in Rio Verde', () => {
+    expect(monthStatus('2026-11', new Date('2026-12-06T02:59:59.999Z'), null)).toBe('open');
+    expect(monthStatus('2026-11', new Date('2026-12-06T03:00:00Z'), null)).toBe('closed');
+  });
+
+  it('is reopened while a reopening is active, and closed once it ends', () => {
+    const now = new Date('2026-12-08T15:00:00Z');
+    expect(monthStatus('2026-11', now, reopening('2026-12-15T15:00:00Z'))).toBe('reopened');
+    expect(monthStatus('2026-11', now, reopening('2026-12-08T15:00:00Z'))).toBe('closed');
+    expect(
+      monthStatus('2026-11', now, reopening('2026-12-15T15:00:00Z', '2026-12-08T14:00:00Z')),
+    ).toBe('closed');
+  });
+
+  it('ignores a reopening of another month', () => {
+    const now = new Date('2026-12-08T15:00:00Z');
+    const october = { month: '2026-10-01', closesAt: '2026-12-15T15:00:00Z', closedAt: null };
+    expect(monthStatus('2026-11', now, october)).toBe('closed');
   });
 });

@@ -158,7 +158,7 @@ test with "database unchanged".
 | `GET /attendance/report?month=&groupId=` | M6-D20; `GET /attendance/report.csv` same query |
 | `GET /attendance/months/:month` | Status (open, closed, reopened), close date, reopenings with their changes |
 | `POST /attendance/months/:month/reopen` | `{ reason }` → 201 (M6-D12); 409 `attendance_month_open`, `attendance_month_already_reopened` |
-| `POST /attendance/months/:month/close` | Close an active reopening → 204 |
+| `POST /attendance/months/:month/close` | Close an active reopening → 204; 409 `attendance_month_not_reopened` when the month has no active reopening |
 | `POST /athletes/:id/attendance/justifications` | Multipart like athlete documents: fields + optional file → 201 (M6-D14); 409 `attendance_month_closed`; 400 period rules |
 | `GET /athletes/:id/attendance/justifications` | The athlete's justifications, newest first |
 | `GET /attendance/justifications?status=pending` | The decider's queue (scoped by M6-D19) |

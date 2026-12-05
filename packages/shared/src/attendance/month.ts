@@ -52,3 +52,35 @@ export function isMonthOpen(
   if (!activeReopening || monthOf(activeReopening.month) !== month) return false;
   return activeReopening.closedAt === null && new Date(activeReopening.closesAt) > now;
 }
+
+/** What the month screen shows (M6-D11, D12). */
+export type AttendanceMonthStatus = 'open' | 'closed' | 'reopened';
+
+/**
+ * `open` until the month closes; afterwards `reopened` while `activeReopening` (the one of this
+ * month nobody closed) is still ahead of its `closesAt`, `closed` otherwise.
+ */
+export function monthStatus(
+  month: string,
+  now: Date,
+  activeReopening: MonthReopening | null,
+): AttendanceMonthStatus {
+  if (now < monthCloseAt(month)) return 'open';
+  return isMonthOpen(month, now, activeReopening) ? 'reopened' : 'closed';
+}
+
+/** The last calendar day (`YYYY-MM-DD`) a month (`YYYY-MM`) takes marks: day 5 of the next one. */
+export function monthLastOpenDay(month: string): string {
+  if (!isValidMonth(month)) throw new Error(`Invalid month, expected YYYY-MM: ${month}`);
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(year, number, ATTENDANCE_CLOSE_DAY)).toISOString().slice(0, 10);
+}
+
+/** The first and last calendar days (`YYYY-MM-DD`) of a month (`YYYY-MM`). */
+export function monthBounds(month: string): { firstDay: string; lastDay: string } {
+  if (!isValidMonth(month)) throw new Error(`Invalid month, expected YYYY-MM: ${month}`);
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  // Day 0 of the next month is the last day of this one.
+  const lastDay = new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
+  return { firstDay: `${month}-01`, lastDay };
+}
