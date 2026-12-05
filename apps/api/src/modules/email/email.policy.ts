@@ -1,3 +1,4 @@
+import { isValidMonth } from '@escolinha/shared';
 import type { AppConfig } from '../../config/env.js';
 
 /** A row is tried this many times; the last failure marks it `failed`. */
@@ -32,4 +33,14 @@ export function stripToken(payload: unknown): Record<string, unknown> | null {
   const rest = { ...(payload as Record<string, unknown>) };
   delete rest.token;
   return rest;
+}
+
+/**
+ * What an `attendance_monthly` row keeps once it is done: the month, never a copy of the report
+ * (M6-D21).
+ */
+export function stripReport(payload: unknown): { month: string } | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const { month } = payload as { month?: unknown };
+  return typeof month === 'string' && isValidMonth(month) ? { month } : null;
 }

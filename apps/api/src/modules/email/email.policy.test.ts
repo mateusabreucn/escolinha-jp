@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isSuppressed, maxAttempts, retryDelayMs, stripToken } from './email.policy.js';
+import {
+  isSuppressed,
+  maxAttempts,
+  retryDelayMs,
+  stripReport,
+  stripToken,
+} from './email.policy.js';
 
 describe('isSuppressed', () => {
   const allowlist = ['team@example.org'];
@@ -51,5 +57,20 @@ describe('stripToken', () => {
   it('leaves a payload without a token, or no payload, alone', () => {
     expect(stripToken({ a: 1 })).toEqual({ a: 1 });
     expect(stripToken(null)).toBeNull();
+  });
+});
+
+describe('stripReport (M6-D21)', () => {
+  it('keeps only the month', () => {
+    expect(
+      stripReport({ month: '2026-11', athletes: [{ fullName: 'Maria' }], totals: {} }),
+    ).toEqual({ month: '2026-11' });
+  });
+
+  it('keeps nothing when there is no readable month', () => {
+    expect(stripReport({ month: 'Maria', athletes: [] })).toBeNull();
+    expect(stripReport({ athletes: [] })).toBeNull();
+    expect(stripReport(null)).toBeNull();
+    expect(stripReport('2026-11')).toBeNull();
   });
 });

@@ -3,7 +3,13 @@ import type { AppConfig } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
 import { emailOutbox } from '../../db/schema/index.js';
 import type { EmailDriver } from './email.drivers.js';
-import { isSuppressed, maxAttempts, retryDelayMs, stripToken } from './email.policy.js';
+import {
+  isSuppressed,
+  maxAttempts,
+  retryDelayMs,
+  stripReport,
+  stripToken,
+} from './email.policy.js';
 import { renderEmail } from './email.templates.js';
 
 export type EmailWorkerConfig = Pick<
@@ -23,6 +29,16 @@ const maxErrorLength = 500;
 function describeError(error: unknown): string {
   const message = error instanceof Error ? error.message : 'unknown error';
   return message.slice(0, maxErrorLength);
+}
+
+/**
+ * What the row keeps once the email is delivered, suppressed or has failed for good. A report is
+ * cut to its month with every driver (M6-D21). A token is removed, except with `log`, which keeps
+ * the payload so the E2E test can read the link from the row (M3-D12).
+ */
+function donePayload(template: string, payload: unknown, driver: EmailWorkerConfig['emailDriver']) {
+  if (template === 'attendance_monthly') return stripReport(payload);
+  return driver === 'log' ? payload : stripToken(payload);
 }
 
 /**
@@ -49,8 +65,7 @@ export async function processNextEmail(
       .for('update', { skipLocked: true });
     if (!row) return false;
 
-    // `log` keeps the payload so the E2E test can read the link from the row (M3-D12).
-    const finalPayload = config.emailDriver === 'log' ? row.payload : stripToken(row.payload);
+    const finalPayload = donePayload(row.template, row.payload, config.emailDriver);
     const attempts = row.attempts + 1;
     const update = (values: Partial<typeof emailOutbox.$inferInsert>) =>
       tx.update(emailOutbox).set(values).where(eq(emailOutbox.id, row.id));
@@ -147,7 +162,8 @@ export function startEmailWorker({
         // Keep going until nothing is due.
       }
     } catch (error) {
-      // Query errors can carry parameters (the payload holds a token): log only the kind of failure.
+      // Query errors can carry parameters (the payload holds a token or a report): log only the kind
+      // of failure.
       const code = (error as { cause?: { code?: unknown } }).cause?.code;
       log.error({ code: typeof code === 'string' ? code : undefined }, 'email worker tick failed');
     }

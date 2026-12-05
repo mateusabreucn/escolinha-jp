@@ -310,6 +310,109 @@ describe('email outbox', () => {
     });
   });
 
+  describe('attendance_monthly payload (M6-D21)', () => {
+    const payload = {
+      month: '2026-11',
+      threshold: 60,
+      minDays: 3,
+      totals: {
+        athletes: 1,
+        belowThreshold: 1,
+        present: 1,
+        absent: 3,
+        excused: 0,
+        expectedDays: 4,
+      },
+      athletes: [
+        {
+          fullName: 'Maria Atleta',
+          groups: [{ id: '0d6a2f4e-1111-4a5b-8c9d-000000000014', name: 'Sub-14' }],
+          percentage: 25,
+          present: 1,
+          expectedDays: 4,
+          excused: 0,
+          belowThreshold: true,
+        },
+      ],
+      pendingJustifications: 0,
+    };
+
+    const queueReport = () =>
+      queueEmail(connection.db, {
+        to: 'gestao@example.org',
+        template: 'attendance_monthly',
+        payload,
+      });
+
+    it.each<[string, Partial<EmailWorkerConfig>]>([
+      ['resend', {}],
+      ['log', { appEnv: 'test', emailDriver: 'log' }],
+    ])('is replaced by the month once delivered (%s driver)', async (_name, overrides) => {
+      await queueReport();
+      const driver = recordingDriver();
+      await processNextEmail(connection.db, { config: resendConfig(overrides), driver });
+
+      expect(driver.sent[0]!.text).toContain('Maria Atleta');
+      expect(driver.sent[0]!.text).toContain('https://app.example.org/frequencia?month=2026-11');
+      const row = await onlyRow();
+      expect(row.status).toBe('sent');
+      expect(row.payload).toEqual({ month: '2026-11' });
+    });
+
+    it('stays whole while retrying, every try sends the report, and a final failure trims it', async () => {
+      await queueReport();
+      const sent: EmailMessage[] = [];
+      const driver: EmailDriver = {
+        send: (message) => {
+          sent.push(message);
+          return Promise.reject(new Error('smtp 550'));
+        },
+      };
+      let clock = new Date('2026-12-06T10:00:00Z').getTime();
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        await processNextEmail(connection.db, {
+          config: resendConfig(),
+          driver,
+          now: () => new Date(clock),
+        });
+        const row = await onlyRow();
+        expect(row.payload).toEqual(attempt < 5 ? payload : { month: '2026-11' });
+        expect(row.error).not.toContain('Maria');
+        clock += 24 * 60 * 60 * 1000;
+      }
+      expect((await onlyRow()).status).toBe('failed');
+      expect(sent).toHaveLength(5);
+      expect(sent.every((message) => message.text === sent[0]!.text)).toBe(true);
+      expect(sent[0]!.text).toContain('Maria Atleta');
+    });
+
+    it('is trimmed when the recipient is suppressed', async () => {
+      await queueReport();
+      const driver = recordingDriver();
+      await processNextEmail(connection.db, {
+        config: resendConfig({ appEnv: 'staging' }),
+        driver,
+      });
+      expect(driver.sent).toHaveLength(0);
+      const row = await onlyRow();
+      expect(row.status).toBe('suppressed');
+      expect(row.payload).toEqual({ month: '2026-11' });
+    });
+
+    it('is trimmed when it can never be rendered, with no value in the error', async () => {
+      await connection.db.insert(emailOutbox).values({
+        toEmail: 'gestao@example.org',
+        template: 'attendance_monthly',
+        payload: { month: '2026-11', athletes: [{ fullName: 'Maria Atleta' }] },
+      });
+      await processNextEmail(connection.db, { config: resendConfig(), driver: recordingDriver() });
+      const row = await onlyRow();
+      expect(row.status).toBe('failed');
+      expect(row.payload).toEqual({ month: '2026-11' });
+      expect(row.error).toBe('Invalid payload for template attendance_monthly');
+    });
+  });
+
   describe('worker in the app', () => {
     const appConfig = (overrides: Partial<AppConfig> = {}) => testConfig(database.url, overrides);
 

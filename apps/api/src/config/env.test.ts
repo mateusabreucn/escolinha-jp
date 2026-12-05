@@ -316,6 +316,40 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('SCHEDULER_ENABLED (M6-D22)', () => {
+    const base = { DATABASE_URL: databaseUrl };
+    const deployed = (appEnv: string) => ({
+      ...base,
+      ...emailResend,
+      ...storageR2,
+      APP_ENV: appEnv,
+      APP_URL: appUrl,
+      TRUSTED_PROXY_CIDR: '172.18.0.0/16',
+    });
+
+    it.each(['staging', 'production'])('is on by default in %s', (appEnv) => {
+      expect(loadConfig(deployed(appEnv)).schedulerEnabled).toBe(true);
+    });
+
+    it.each([{}, { APP_ENV: 'development' }, { APP_ENV: 'test' }, { SCHEDULER_ENABLED: ' ' }])(
+      'is off by default in development and test (%o)',
+      (env) => {
+        expect(loadConfig({ ...base, ...env }).schedulerEnabled).toBe(false);
+      },
+    );
+
+    it('is turned on or off by the variable', () => {
+      expect(loadConfig({ ...base, SCHEDULER_ENABLED: 'true' }).schedulerEnabled).toBe(true);
+      expect(
+        loadConfig({ ...deployed('production'), SCHEDULER_ENABLED: 'false' }).schedulerEnabled,
+      ).toBe(false);
+    });
+
+    it.each(['1', 'yes', 'TRUE'])('rejects %s', (value) => {
+      expect(() => loadConfig({ ...base, SCHEDULER_ENABLED: value })).toThrow(/SCHEDULER_ENABLED/);
+    });
+  });
+
   describe('one error for every problem (DEV-113)', () => {
     const message = (env: NodeJS.ProcessEnv): string => {
       try {
