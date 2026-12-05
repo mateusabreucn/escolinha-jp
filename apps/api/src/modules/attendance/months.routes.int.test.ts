@@ -21,6 +21,7 @@ const DAY_MS = 86_400_000;
 
 const REASON = 'Motivo-rastreado cirurgia no joelho';
 const NOTE = 'Nota-rastreada atestado ilegível';
+const REMOVAL = 'Remoção-rastreada suspeita de fratura';
 
 /** Any string, typed for object literals (`expect.any` returns `any`). */
 const anyString: string = expect.any(String) as string;
@@ -386,7 +387,8 @@ describe('the changes of a reopening', () => {
     const admin = await caller(['admin']);
     await reopened(admin);
 
-    // A first mark, then a change of it, an athlete added, a justification submitted and one decided.
+    // A first mark, then a change of it, an athlete added and removed, a justification submitted
+    // and one decided.
     await mark(s.sessionId, s.coach, [
       { athleteId: s.athlete, status: 'absent', markedAt: '2026-12-08T15:00:00Z' },
     ]);
@@ -395,6 +397,7 @@ describe('the changes of a reopening', () => {
       { athleteId: s.athlete, status: 'present', markedAt: '2026-12-08T15:01:00Z' },
     ]);
     expect((await f.addAthlete(s.sessionId, s.coach, other)).statusCode).toBe(201);
+    expect((await f.removeAthlete(s.sessionId, s.coach, other, REMOVAL)).statusCode).toBe(204);
     const submitted = await f.submitJustification(s.athlete, s.coach, {
       fromDate: '2026-11-19',
       toDate: '2026-11-19',
@@ -408,6 +411,9 @@ describe('the changes of a reopening', () => {
     const response = await monthStatus(admin);
     expect(response.body).not.toContain(REASON);
     expect(response.body).not.toContain(NOTE);
+    expect(response.body).not.toContain(REMOVAL);
+    // The change list names athletes: never kept by a browser or proxy cache.
+    expect(response.headers['cache-control']).toBe('no-store');
     const { reopenings } = response.json<MonthBody>();
     const changes = reopenings[0]!.changes;
     expect(
@@ -416,6 +422,7 @@ describe('the changes of a reopening', () => {
       ['attendance.update', s.athlete, null, 'absent'],
       ['attendance.update', s.athlete, 'absent', 'present'],
       ['attendance.athlete_add', other, null, 'present'],
+      ['attendance.athlete_remove', other, null, null],
       ['attendance_justification.submit', s.athlete, null, 'accepted'],
       ['attendance_justification.decide', s.athlete, 'pending', 'accepted'],
     ]);
@@ -425,7 +432,7 @@ describe('the changes of a reopening', () => {
       author: { userId: s.coach.userId, fullName: anyString },
       at: anyString,
     });
-    expect(changes[3]).toMatchObject({
+    expect(changes[4]).toMatchObject({
       kind: 'justification',
       fromDate: '2026-11-19',
       toDate: '2026-11-19',
