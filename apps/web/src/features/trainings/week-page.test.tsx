@@ -45,7 +45,7 @@ describe('Minha semana', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Minha semana' })).toBeVisible();
     expect(screen.getByText('30/11/2026 a 06/12/2026')).toBeInTheDocument();
     const wednesday = await screen.findByRole('region', { name: 'quarta-feira, 02/12' });
-    const group = within(wednesday).getByRole('link');
+    const group = within(wednesday).getByRole('link', { name: /Velocidade e saída/ });
     expect(group).toHaveAttribute('href', `/atribuicoes/${ASSIGNMENT_ID}`);
     expect(group).toHaveTextContent('Velocidade e saída');
     expect(group).toHaveTextContent('Sub-14 manhã');
@@ -53,7 +53,7 @@ describe('Minha semana', () => {
     expect(group).toHaveTextContent('Pista da Prefeitura');
     expect(group).toHaveTextContent('8/12 respostas');
     const friday = screen.getByRole('region', { name: 'sexta-feira, 04/12' });
-    const athlete = within(friday).getByRole('link');
+    const athlete = within(friday).getByRole('link', { name: /Ana Lima/ });
     expect(athlete).toHaveTextContent('Ana Lima');
     expect(athlete).toHaveTextContent('Individual');
     expect(athlete).toHaveTextContent('Sem horário');

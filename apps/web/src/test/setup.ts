@@ -1,7 +1,9 @@
+import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { client } from '@escolinha/api-client';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { server } from './msw-server';
 
 beforeAll(() => {
@@ -9,6 +11,10 @@ beforeAll(() => {
   // jsdom has no layout, so it does not implement `scrollIntoView`.
   Element.prototype.scrollIntoView = () => undefined;
   server.listen({ onUnhandledFrame: 'error' });
+});
+// jsdom has no IndexedDB: every test starts with an empty fake one (the offline roll call).
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
 });
 afterEach(() => {
   cleanup();

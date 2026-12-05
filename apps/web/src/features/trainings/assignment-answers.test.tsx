@@ -149,6 +149,8 @@ describe('unread comments in Minha semana', () => {
     renderRoutes('/semana');
 
     const region = await screen.findByRole('region', { name: 'quarta-feira, 02/12' });
-    expect(within(region).getByRole('link')).toHaveTextContent('3 comentários novos');
+    expect(within(region).getByRole('link', { name: /Velocidade/ })).toHaveTextContent(
+      '3 comentários novos',
+    );
   });
 });
