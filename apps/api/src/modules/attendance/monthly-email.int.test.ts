@@ -395,6 +395,26 @@ describe('runMonthlyAttendanceEmail', () => {
     expect(await outbox()).toHaveLength(1);
   });
 
+  it('leaves no email behind when the run cannot be committed (one transaction)', async () => {
+    await noticeEmail(NOTICE_EMAIL);
+    // Deferred to the commit, so it fails after the email was already queued.
+    await db().execute(sql`
+      create function fail_run() returns trigger language plpgsql as
+        'begin raise exception ''commit refused''; end'`);
+    await db().execute(sql`
+      create constraint trigger fail_run after insert on scheduled_runs
+        deferrable initially deferred for each row execute function fail_run()`);
+    try {
+      await expect(run(DUE)).rejects.toThrow();
+    } finally {
+      await db().execute(sql`drop trigger fail_run on scheduled_runs`);
+      await db().execute(sql`drop function fail_run()`);
+    }
+
+    expect(await runs()).toHaveLength(0);
+    expect(await outbox()).toHaveLength(0);
+  });
+
   it('is delivered with the report and leaves only the month in the outbox', async () => {
     await noticeEmail(NOTICE_EMAIL);
     await run(DUE);

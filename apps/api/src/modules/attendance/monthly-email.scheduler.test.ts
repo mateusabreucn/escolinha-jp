@@ -143,7 +143,8 @@ describe('startMonthlyEmailScheduler', () => {
 
     let stopped = false;
     const stopping = scheduler.stop().then(() => (stopped = true));
-    await Promise.resolve();
+    // A whole turn of the event loop: one microtask passes even when stop waits for nothing.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(stopped).toBe(false);
     gate.resolve();
     await stopping;
