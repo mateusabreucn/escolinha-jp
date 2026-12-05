@@ -438,6 +438,72 @@ export type AssignmentWeekInput = {
     week: string;
 };
 
+export type AthleteAttendanceMonth = {
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    days: Array<{
+        date: string;
+        sessions: Array<AthleteAttendanceSession>;
+        status: 'present' | 'absent' | 'excused' | null;
+    }>;
+    month: string;
+    summary: AttendanceSummary;
+};
+
+export type AthleteAttendanceMonthInput = {
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    days: Array<{
+        date: string;
+        sessions: Array<AthleteAttendanceSessionInput>;
+        status: 'present' | 'absent' | 'excused' | null;
+    }>;
+    month: string;
+    summary: AttendanceSummaryInput;
+};
+
+export type AthleteAttendanceSession = {
+    assignmentId: string;
+    effectiveStatus: 'present' | 'absent' | 'excused' | null;
+    endTime: string | null;
+    group: {
+        id: string;
+        name: string;
+    } | null;
+    justification: 'accepted' | 'pending' | null;
+    note: string | null;
+    sessionId: string;
+    startTime: string | null;
+    status: 'present' | 'absent' | 'excused' | null;
+    training: {
+        id: string;
+        title: string;
+    };
+};
+
+export type AthleteAttendanceSessionInput = {
+    assignmentId: string;
+    effectiveStatus: 'present' | 'absent' | 'excused' | null;
+    endTime: string | null;
+    group: {
+        id: string;
+        name: string;
+    } | null;
+    justification: 'accepted' | 'pending' | null;
+    note: string | null;
+    sessionId: string;
+    startTime: string | null;
+    status: 'present' | 'absent' | 'excused' | null;
+    training: {
+        id: string;
+        title: string;
+    };
+};
+
 export type AthleteHealth = {
     allergies: string | null;
     bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
@@ -878,6 +944,124 @@ export type AttendanceMarksResultInput = {
     }>;
 };
 
+export type AttendanceMonth = {
+    closeDate: string;
+    decidedAfterClose: Array<AttendanceMonthChange>;
+    month: string;
+    reopenings: Array<AttendanceMonthReopening>;
+    status: 'open' | 'closed' | 'reopened';
+};
+
+export type AttendanceMonthChange = {
+    action: 'attendance.update' | 'attendance.athlete_add' | 'attendance.athlete_remove';
+    after: 'present' | 'absent' | 'excused' | null;
+    at: string;
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    author: {
+        fullName: string;
+        userId: string;
+    } | null;
+    before: 'present' | 'absent' | 'excused' | null;
+    date: string;
+    kind: 'attendance';
+} | {
+    action: 'attendance_justification.submit' | 'attendance_justification.decide';
+    after: 'pending' | 'accepted' | 'refused' | 'cancelled' | null;
+    at: string;
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    author: {
+        fullName: string;
+        userId: string;
+    } | null;
+    before: 'pending' | 'accepted' | 'refused' | 'cancelled' | null;
+    fromDate: string;
+    kind: 'justification';
+    toDate: string;
+};
+
+export type AttendanceMonthChangeInput = {
+    action: 'attendance.update' | 'attendance.athlete_add' | 'attendance.athlete_remove';
+    after: 'present' | 'absent' | 'excused' | null;
+    at: string;
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    author: {
+        fullName: string;
+        userId: string;
+    } | null;
+    before: 'present' | 'absent' | 'excused' | null;
+    date: string;
+    kind: 'attendance';
+} | {
+    action: 'attendance_justification.submit' | 'attendance_justification.decide';
+    after: 'pending' | 'accepted' | 'refused' | 'cancelled' | null;
+    at: string;
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    author: {
+        fullName: string;
+        userId: string;
+    } | null;
+    before: 'pending' | 'accepted' | 'refused' | 'cancelled' | null;
+    fromDate: string;
+    kind: 'justification';
+    toDate: string;
+};
+
+export type AttendanceMonthInput = {
+    closeDate: string;
+    decidedAfterClose: Array<AttendanceMonthChangeInput>;
+    month: string;
+    reopenings: Array<AttendanceMonthReopeningInput>;
+    status: 'open' | 'closed' | 'reopened';
+};
+
+export type AttendanceMonthReopening = {
+    active: boolean;
+    changes: Array<AttendanceMonthChange>;
+    closedAt: string | null;
+    closedBy: {
+        fullName: string;
+        userId: string;
+    } | null;
+    closesAt: string;
+    id: string;
+    reason: string;
+    reopenedAt: string;
+    reopenedBy: {
+        fullName: string;
+        userId: string;
+    };
+};
+
+export type AttendanceMonthReopeningInput = {
+    active: boolean;
+    changes: Array<AttendanceMonthChangeInput>;
+    closedAt: string | null;
+    closedBy: {
+        fullName: string;
+        userId: string;
+    } | null;
+    closesAt: string;
+    id: string;
+    reason: string;
+    reopenedAt: string;
+    reopenedBy: {
+        fullName: string;
+        userId: string;
+    };
+};
+
 export type AttendanceRecord = {
     added: boolean;
     athleteId: string;
@@ -910,6 +1094,58 @@ export type AttendanceRecordInput = {
     status: 'present' | 'absent' | 'excused';
 };
 
+export type AttendanceReport = {
+    minDays: number;
+    month: string;
+    rows: Array<AttendanceReportRow>;
+    threshold: number;
+};
+
+export type AttendanceReportInput = {
+    minDays: number;
+    month: string;
+    rows: Array<AttendanceReportRowInput>;
+    threshold: number;
+};
+
+export type AttendanceReportRow = {
+    absent: number;
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    belowThreshold: boolean;
+    excused: number;
+    expectedDays: number;
+    groups: Array<{
+        id: string;
+        name: string;
+    }>;
+    incompleteSessions: number;
+    pendingJustifications: number;
+    percentage: number | null;
+    present: number;
+};
+
+export type AttendanceReportRowInput = {
+    absent: number;
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    belowThreshold: boolean;
+    excused: number;
+    expectedDays: number;
+    groups: Array<{
+        id: string;
+        name: string;
+    }>;
+    incompleteSessions: number;
+    pendingJustifications: number;
+    percentage: number | null;
+    present: number;
+};
+
 export type AttendanceSession = {
     assignmentId: string;
     date: string;
@@ -932,6 +1168,36 @@ export type AttendanceSessionInput = {
         userId: string;
     };
     records: Array<AttendanceRecordInput>;
+};
+
+export type AttendanceSettings = {
+    lowAttendanceMinDays: number;
+    lowAttendanceThreshold: number;
+    noticeEmail: string | null;
+};
+
+export type AttendanceSettingsInput = {
+    lowAttendanceMinDays: number;
+    lowAttendanceThreshold: number;
+    noticeEmail: string | null;
+};
+
+export type AttendanceSummary = {
+    absent: number;
+    belowThreshold: boolean;
+    excused: number;
+    expectedDays: number;
+    percentage: number | null;
+    present: number;
+};
+
+export type AttendanceSummaryInput = {
+    absent: number;
+    belowThreshold: boolean;
+    excused: number;
+    expectedDays: number;
+    percentage: number | null;
+    present: number;
 };
 
 export type AuditEntry = {
@@ -3003,6 +3269,46 @@ export type PatchApiAthletesByIdResponses = {
 
 export type PatchApiAthletesByIdResponse = PatchApiAthletesByIdResponses[keyof PatchApiAthletesByIdResponses];
 
+export type GetApiAthletesByIdAttendanceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query: {
+        /**
+         * The month, YYYY-MM
+         */
+        month: string;
+    };
+    url: '/api/athletes/{id}/attendance';
+};
+
+export type GetApiAthletesByIdAttendanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdAttendanceError = GetApiAthletesByIdAttendanceErrors[keyof GetApiAthletesByIdAttendanceErrors];
+
+export type GetApiAthletesByIdAttendanceResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteAttendanceMonth;
+};
+
+export type GetApiAthletesByIdAttendanceResponse = GetApiAthletesByIdAttendanceResponses[keyof GetApiAthletesByIdAttendanceResponses];
+
 export type GetApiAthletesByIdAttendanceJustificationsData = {
     body?: never;
     path: {
@@ -4132,6 +4438,208 @@ export type GetApiAttendanceJustificationsByIdFileResponses = {
 };
 
 export type GetApiAttendanceJustificationsByIdFileResponse = GetApiAttendanceJustificationsByIdFileResponses[keyof GetApiAttendanceJustificationsByIdFileResponses];
+
+export type GetApiAttendanceMonthsByMonthData = {
+    body?: never;
+    path: {
+        /**
+         * The month, YYYY-MM
+         */
+        month: string;
+    };
+    query?: never;
+    url: '/api/attendance/months/{month}';
+};
+
+export type GetApiAttendanceMonthsByMonthErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAttendanceMonthsByMonthError = GetApiAttendanceMonthsByMonthErrors[keyof GetApiAttendanceMonthsByMonthErrors];
+
+export type GetApiAttendanceMonthsByMonthResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceMonth;
+};
+
+export type GetApiAttendanceMonthsByMonthResponse = GetApiAttendanceMonthsByMonthResponses[keyof GetApiAttendanceMonthsByMonthResponses];
+
+export type PostApiAttendanceMonthsByMonthCloseData = {
+    body?: never;
+    path: {
+        /**
+         * The month, YYYY-MM
+         */
+        month: string;
+    };
+    query?: never;
+    url: '/api/attendance/months/{month}/close';
+};
+
+export type PostApiAttendanceMonthsByMonthCloseErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAttendanceMonthsByMonthCloseError = PostApiAttendanceMonthsByMonthCloseErrors[keyof PostApiAttendanceMonthsByMonthCloseErrors];
+
+export type PostApiAttendanceMonthsByMonthCloseResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiAttendanceMonthsByMonthCloseResponse = PostApiAttendanceMonthsByMonthCloseResponses[keyof PostApiAttendanceMonthsByMonthCloseResponses];
+
+export type PostApiAttendanceMonthsByMonthReopenData = {
+    body: {
+        reason: string;
+    };
+    path: {
+        /**
+         * The month, YYYY-MM
+         */
+        month: string;
+    };
+    query?: never;
+    url: '/api/attendance/months/{month}/reopen';
+};
+
+export type PostApiAttendanceMonthsByMonthReopenErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAttendanceMonthsByMonthReopenError = PostApiAttendanceMonthsByMonthReopenErrors[keyof PostApiAttendanceMonthsByMonthReopenErrors];
+
+export type PostApiAttendanceMonthsByMonthReopenResponses = {
+    /**
+     * Default Response
+     */
+    201: AttendanceMonth;
+};
+
+export type PostApiAttendanceMonthsByMonthReopenResponse = PostApiAttendanceMonthsByMonthReopenResponses[keyof PostApiAttendanceMonthsByMonthReopenResponses];
+
+export type GetApiAttendanceReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The month, YYYY-MM
+         */
+        month: string;
+        groupId?: string;
+    };
+    url: '/api/attendance/report';
+};
+
+export type GetApiAttendanceReportErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAttendanceReportError = GetApiAttendanceReportErrors[keyof GetApiAttendanceReportErrors];
+
+export type GetApiAttendanceReportResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceReport;
+};
+
+export type GetApiAttendanceReportResponse = GetApiAttendanceReportResponses[keyof GetApiAttendanceReportResponses];
+
+export type GetApiAttendanceReportCsvData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The month, YYYY-MM
+         */
+        month: string;
+        groupId?: string;
+    };
+    url: '/api/attendance/report.csv';
+};
+
+export type GetApiAttendanceReportCsvErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAttendanceReportCsvError = GetApiAttendanceReportCsvErrors[keyof GetApiAttendanceReportCsvErrors];
+
+export type GetApiAttendanceReportCsvResponses = {
+    /**
+     * The report as CSV: UTF-8 with BOM, semicolons, pt-BR headers
+     */
+    200: string;
+};
+
+export type GetApiAttendanceReportCsvResponse = GetApiAttendanceReportCsvResponses[keyof GetApiAttendanceReportCsvResponses];
 
 export type PostApiAttendanceSessionsByIdAthletesData = {
     body: {
@@ -7053,6 +7561,72 @@ export type PostApiPublicEnrollmentsResponses = {
 };
 
 export type PostApiPublicEnrollmentsResponse = PostApiPublicEnrollmentsResponses[keyof PostApiPublicEnrollmentsResponses];
+
+export type GetApiSettingsAttendanceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings/attendance';
+};
+
+export type GetApiSettingsAttendanceErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiSettingsAttendanceError = GetApiSettingsAttendanceErrors[keyof GetApiSettingsAttendanceErrors];
+
+export type GetApiSettingsAttendanceResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceSettings;
+};
+
+export type GetApiSettingsAttendanceResponse = GetApiSettingsAttendanceResponses[keyof GetApiSettingsAttendanceResponses];
+
+export type PatchApiSettingsAttendanceData = {
+    body: {
+        lowAttendanceMinDays?: number;
+        lowAttendanceThreshold?: number;
+        noticeEmail?: '' | string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/settings/attendance';
+};
+
+export type PatchApiSettingsAttendanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PatchApiSettingsAttendanceError = PatchApiSettingsAttendanceErrors[keyof PatchApiSettingsAttendanceErrors];
+
+export type PatchApiSettingsAttendanceResponses = {
+    /**
+     * Default Response
+     */
+    200: AttendanceSettings;
+};
+
+export type PatchApiSettingsAttendanceResponse = PatchApiSettingsAttendanceResponses[keyof PatchApiSettingsAttendanceResponses];
 
 export type GetApiTrainingsData = {
     body?: never;
