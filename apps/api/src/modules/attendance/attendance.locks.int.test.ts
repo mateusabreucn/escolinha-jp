@@ -326,3 +326,35 @@ describe('a justification decided while its submitter cancels it (M6-D14)', () =
     expect(row).toMatchObject({ status: 'accepted', decidedBy: s.coach.userId });
   });
 });
+
+describe('a justification submit and "Fechar mês" (M6-D12)', () => {
+  it('makes the close wait for a submit in progress, so the submit lands inside the reopening', async () => {
+    const s = await rollCall('2026-11-20');
+    const admin = await caller(['admin']);
+    const reopeningId = await f.reopen('2026-11-01', admin, {
+      closesAt: new Date('2026-12-12T15:00:00Z'),
+    });
+    clock = new Date('2026-12-08T15:00:00Z');
+    await closeGate('attendance_justifications', 'insert');
+
+    const submitting = f.submitJustification(s.athletes.active, s.coach, {
+      fromDate: '2026-11-20',
+      toDate: '2026-11-20',
+      reason: 'Consulta médica',
+    });
+    await waitForWaiters(1);
+    // The close updates the reopening row: it must wait for the submit's share lock.
+    const closing = call('POST', '/api/attendance/months/2026-11/close', admin);
+    await waitForWaiters(2);
+    await openGate();
+
+    const [submitted, closed] = await Promise.all([submitting, closing]);
+    expect(submitted.statusCode).toBe(201);
+    expect(closed.statusCode).toBe(204);
+    const [row] = await db()
+      .select()
+      .from(attendanceMonthReopenings)
+      .where(eq(attendanceMonthReopenings.id, reopeningId));
+    expect(row!.closedBy).toBe(admin.userId);
+  });
+});

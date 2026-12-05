@@ -409,7 +409,8 @@ export async function decideJustification(
         ...key,
         status: body.decision,
         note,
-        ...(closed.length > 0 ? { afterClose: true } : {}),
+        // The months that were closed, so each month's "decididas após o fechamento" finds it.
+        ...(closed.length > 0 ? { afterClose: true, closedMonths: closed } : {}),
         ...(reopeningIds.length > 0 ? { reopeningIds } : {}),
       },
       keyFields: ['athleteId', 'fromDate', 'toDate'],

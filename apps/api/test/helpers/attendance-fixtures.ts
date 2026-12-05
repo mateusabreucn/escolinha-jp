@@ -12,6 +12,8 @@ import {
   people,
 } from '../../src/db/schema/index.js';
 import { feedbackFixtures, type Caller } from './feedback-fixtures.js';
+import { multipartForm } from './files.js';
+import { TEST_APP_URL } from './test-config.js';
 
 // Fixtures for the roll call tests (M6 spec §5): a group with a coach and three members (active,
 // on leave, inactive), a training assigned to the group on a date, and helpers for the routes.
@@ -199,8 +201,27 @@ export function attendanceFixtures(getDb: () => Db, getApp: () => FastifyInstanc
     return row!.id;
   }
 
+  /** Submits a justification through the route (multipart, no file), as the panel does. */
+  function submitJustification(
+    athleteId: string,
+    who: Caller,
+    fields: { fromDate: string; toDate: string; reason: string },
+  ): Reply {
+    const { payload, headers } = multipartForm(
+      Object.entries(fields).map(([name, value]) => ({ name, value })),
+    );
+    return getApp().inject({
+      method: 'POST',
+      url: `/api/athletes/${athleteId}/attendance/justifications`,
+      headers: { ...headers, origin: TEST_APP_URL },
+      cookies: { jp_session: who.cookie },
+      payload,
+    });
+  }
+
   return {
     ...f,
+    submitJustification,
     setStatus,
     deletePersonOf,
     rollCall,
