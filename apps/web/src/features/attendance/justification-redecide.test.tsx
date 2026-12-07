@@ -102,7 +102,7 @@ interface Sent {
 
 /**
  * The athlete's list with both decided ones, and a `POST …/decision` that records what it gets.
- * `answer` replaces the 200; `held` keeps the answer back until `release()`.
+ * `answer` replaces the 200; `slow` keeps the answer back until `release()`.
  */
 function mockDecided({ answer, slow = false }: { answer?: () => Response; slow?: boolean } = {}) {
   const state = new Map<string, AttendanceJustification>([
@@ -313,17 +313,11 @@ describe('the confirmation of a changed decision', () => {
   });
 
   it('can be sent again after an error', async () => {
-    let failures = 1;
-    mockDecided();
+    const { sent } = mockDecided();
     server.use(
-      http.post(
-        '*/api/attendance/justifications/:id/decision',
-        () => {
-          failures -= 1;
-          return HttpResponse.error();
-        },
-        { once: true },
-      ),
+      http.post('*/api/attendance/justifications/:id/decision', () => HttpResponse.error(), {
+        once: true,
+      }),
     );
     const user = userEvent.setup();
     renderRoutes(PROFILE);
@@ -334,7 +328,7 @@ describe('the confirmation of a changed decision', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Recusar' }));
 
     expect(await screen.findByText('Justificativa recusada.')).toBeVisible();
-    expect(failures).toBe(0);
+    expect(sent).toHaveLength(1);
   });
 });
 
