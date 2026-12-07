@@ -22,6 +22,8 @@ import { SEND_JUSTIFICATION, SENT_ACCEPTED, SENT_PENDING } from './justification
 import { JustificationList } from './justification-list';
 import {
   BELOW_THRESHOLD,
+  DAY_NOT_COUNTED,
+  DAY_NOT_COUNTED_REASON,
   INDIVIDUAL_TRAINING,
   MONTH_DENIED,
   MONTH_EMPTY,
@@ -102,6 +104,9 @@ function Days({ days }: { days: AthleteAttendanceMonth['days'] }) {
     <ul aria-label="Dias do mês" className="flex flex-col gap-3">
       {days.map((day) => {
         const heading = dayHeading(day.date);
+        // A justification or leave marks the training, but nobody took the roll call.
+        const notCounted =
+          day.status === null && day.sessions.some((session) => session.effectiveStatus !== null);
         return (
           <li
             key={day.date}
@@ -111,9 +116,16 @@ function Days({ days }: { days: AthleteAttendanceMonth['days'] }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-semibold">{heading}</h3>
               <span role="group" aria-label="Situação do dia">
-                <StatusBadge status={day.status} />
+                {notCounted ? (
+                  <Badge>{DAY_NOT_COUNTED}</Badge>
+                ) : (
+                  <StatusBadge status={day.status} />
+                )}
               </span>
             </div>
+            {notCounted && (
+              <p className="text-sm text-muted-foreground">{DAY_NOT_COUNTED_REASON}</p>
+            )}
             <ul className="flex flex-col gap-2">
               {day.sessions.map((session) => (
                 <SessionLine key={session.sessionId} session={session} />

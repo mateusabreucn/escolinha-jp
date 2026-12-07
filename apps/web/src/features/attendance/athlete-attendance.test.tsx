@@ -28,6 +28,7 @@ import { renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   attendanceMonth,
+  attendanceSession,
   mockAttendanceMonth,
   mockJustifications,
   useFixedToday,
@@ -192,6 +193,54 @@ describe('"Minha área" → Frequência: the month', () => {
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);
     expect(router.state.location.search).toBe('?aba=frequencia&mes=2026-11');
     expect(asked.at(-1)).toEqual({ athleteId: PEDRO_ID, month: '2026-11' });
+  });
+});
+
+describe('Frequência: a day that did not count', () => {
+  const REASON = 'A chamada não foi feita, então este dia não entra na conta.';
+  /** A roll call nobody took: nothing stored, whatever the justification or leave says. */
+  const notTaken = (effectiveStatus: 'excused' | null, sessionId = 'not-taken') =>
+    attendanceSession({ sessionId, status: null, effectiveStatus });
+  const dayStatus = async () =>
+    within(await day('04/12')).getByRole('group', { name: 'Situação do dia' });
+
+  function mockDay(status: 'present' | null, sessions: ReturnType<typeof attendanceSession>[]) {
+    mockAttendanceMonth((month) =>
+      attendanceMonth({ month, days: [{ date: '2026-12-04', status, sessions }] }),
+    );
+  }
+
+  it.each([
+    ['"Minha área"', AREA, guardianUser],
+    ['the athlete profile', PROFILE, managementUser],
+  ])('reads "Não contou" and says why in %s', async (_where, path, user) => {
+    mockSession(user);
+    mockDay(null, [notTaken(null, 'unmarked'), notTaken('excused')]);
+    renderRoutes(path);
+
+    expect(await dayStatus()).toHaveTextContent(/^Não contou$/);
+    const card = await day('04/12');
+    expect(within(card).getByText(REASON)).toBeVisible();
+    // The trainings of the day keep their own status.
+    const sessions = within(card).getAllByRole('listitem');
+    expect(sessions[0]).toHaveTextContent('Sem marcação');
+    expect(sessions[1]).toHaveTextContent('Justificado');
+  });
+
+  it('keeps "Sem marcação", with no extra line, when no session has a status either', async () => {
+    mockDay(null, [notTaken(null)]);
+    renderRoutes(AREA);
+
+    expect(await dayStatus()).toHaveTextContent(/^Sem marcação$/);
+    expect(await day('04/12')).not.toHaveTextContent(/Não contou|não entra na conta/);
+  });
+
+  it('leaves a day with a status alone when one of its sessions did not count', async () => {
+    mockDay('present', [attendanceSession(), notTaken('excused')]);
+    renderRoutes(AREA);
+
+    expect(await dayStatus()).toHaveTextContent(/^Presente$/);
+    expect(await day('04/12')).not.toHaveTextContent(/Não contou|não entra na conta/);
   });
 });
 
