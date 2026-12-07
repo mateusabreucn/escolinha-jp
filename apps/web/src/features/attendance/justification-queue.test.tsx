@@ -1,4 +1,7 @@
-import { getApiAthletesByIdAttendanceQueryKey } from '@escolinha/api-client';
+import {
+  getApiAssignmentsByIdAttendanceQueryKey,
+  getApiAthletesByIdAttendanceQueryKey,
+} from '@escolinha/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,13 +40,18 @@ const MONTH_KEY = getApiAthletesByIdAttendanceQueryKey({
   query: { month: '2026-12' },
 });
 const ROLL_CALL_KEY = rollCallQueryKey('user-coach', 'assignment-1');
+/** The "Chamada" section of a scheduled training (`features/trainings/roll-call-section.tsx`). */
+const ASSIGNMENT_ROLL_CALL_KEY = getApiAssignmentsByIdAttendanceQueryKey({
+  path: { id: 'assignment-1' },
+});
 
-/** The queue on its own: `/frequencia` mounts it later (M6-10). */
+/** The queue on its own; `/frequencia` mounts it in its "Justificativas" tab. */
 function renderQueue() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // What the athlete's month and the roll call left in the cache.
   queryClient.setQueryData(MONTH_KEY, { seeded: true });
   queryClient.setQueryData(ROLL_CALL_KEY, 'session-1');
+  queryClient.setQueryData(ASSIGNMENT_ROLL_CALL_KEY, { seeded: true });
   const router = createMemoryRouter([{ path: '/', element: <JustificationQueue /> }]);
   render(
     <QueryClientProvider client={queryClient}>
@@ -171,6 +179,24 @@ describe('the decider queue', () => {
 
     await waitFor(() => expect(queryClient.getQueryState(MONTH_KEY)?.isInvalidated).toBe(true));
     expect(queryClient.getQueryState(ROLL_CALL_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(ASSIGNMENT_ROLL_CALL_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('takes the decided item out at once, before the queue is read again', async () => {
+    const { pending } = mockPending();
+    mockDecision(pending);
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Ana Lima', 'Aceitar');
+    // From now on the queue never answers: only the local removal can take the item out.
+    server.use(http.get('*/api/attendance/justifications', () => new Promise(() => {})));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
+    );
+    expect(await item('Davi Rocha')).toBeVisible();
   });
 
   it.each([
@@ -215,6 +241,16 @@ describe('the decider queue', () => {
     ).toBeVisible();
     expect(within(dialog).queryByText('boom')).not.toBeInTheDocument();
     expect(screen.getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+  });
+
+  it('offers neither decision on an item the viewer cannot decide', async () => {
+    mockQueue(() => [{ ...ANA, canDecide: false }, DAVI]);
+    renderQueue();
+
+    const ana = await item('Ana Lima');
+    expect(within(ana).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(ana).getByRole('link', { name: 'Ana Lima' })).toBeVisible();
+    expect(within(await item('Davi Rocha')).getAllByRole('button')).toHaveLength(2);
   });
 
   it('has a loading state', () => {

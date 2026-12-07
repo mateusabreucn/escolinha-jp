@@ -10,6 +10,7 @@ import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import { FrequencyPage } from '@/features/attendance/frequency-page';
 import { RollCallPage } from '@/features/attendance/roll-call-page';
 import { ReviewQueuePage } from '@/features/documents/review-queue-page';
 import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-page';
@@ -17,6 +18,7 @@ import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
 import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
 import { GroupDetailPage } from '@/features/groups/group-detail-page';
 import { GroupsPage } from '@/features/groups/groups-page';
+import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -93,12 +95,14 @@ export const routes: RouteObject[] = [
       { path: '/semana', element: <WeekPage /> },
       { path: '/atribuicoes/:id', element: <AssignmentPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
+      { path: '/frequencia', element: <FrequencyPage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
       { path: '/minha-area/:athleteId', element: <MyAreaPage /> },
       { path: '/usuarios', element: <UsersPage /> },
       { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },
       { path: '/configuracoes', element: <SettingsPage /> },
+      { path: '/configuracoes/frequencia', element: <AttendanceSettingsPage /> },
       { path: '/configuracoes/:catalog', element: <CatalogPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

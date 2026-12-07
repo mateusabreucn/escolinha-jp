@@ -9,6 +9,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { signOutWarning } from '@/features/attendance/labels';
 import { forgetSignedOutUser } from '@/features/attendance/offline-db';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
+import { pendingJustificationsLabel } from '@/features/attendance/report-labels';
+import { useDecidableJustifications } from '@/features/attendance/use-pending-justifications';
 import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
 import { useQueuedMarks } from '@/features/attendance/use-offline-queue';
 import { readApiError } from '@/features/auth/api-error';
@@ -16,7 +18,7 @@ import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { useUnreadWeekComments } from '@/features/trainings/use-unread-week-comments';
 import { cn } from '@/lib/utils';
-import { visibleNavItems, type NavItem } from './nav-items';
+import { visibleNavItems, type NavBadge, type NavItem } from './nav-items';
 
 const linkClass = cn(
   'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground',
@@ -35,20 +37,47 @@ const bottomItemClass = cn(
 // On the bottom bar the count sits over the icon; in a list it goes to the end of the line.
 const bottomBadgeClass = 'absolute left-1/2 top-1 ml-1';
 
-function UnreadBadge({ count, className }: { count: number; className: string }) {
-  return <NewsBadge count={count} label={newCommentsLabel(count)} className={className} />;
+/** What each kind of badge counts, and how a screen reader says it. */
+interface NavCounts {
+  unreadComments: number;
+  pendingJustifications: number;
+}
+
+const badgeLabels: Record<NavBadge, (count: number) => string> = {
+  unreadComments: newCommentsLabel,
+  pendingJustifications: pendingJustificationsLabel,
+};
+
+/** The count of the badges of `kinds`, added up, with every non-zero one named. */
+function CountBadge({
+  kinds,
+  counts,
+  className,
+}: {
+  kinds: readonly NavBadge[];
+  counts: NavCounts;
+  className: string;
+}) {
+  const named = kinds.filter((kind) => counts[kind] > 0);
+  return (
+    <NewsBadge
+      count={named.reduce((sum, kind) => sum + counts[kind], 0)}
+      label={named.map((kind) => badgeLabels[kind](counts[kind])).join(', ')}
+      className={className}
+    />
+  );
 }
 
 function NavigationLinks({
   items,
   orientation,
-  unread,
+  counts,
 }: {
   items: NavItem[];
   orientation: 'bottom' | 'side';
-  unread: number;
+  counts: NavCounts;
 }) {
-  return items.map(({ label, to, icon: Icon, showsUnreadComments }) => (
+  return items.map(({ label, to, icon: Icon, badge }) => (
     <NavLink
       key={to}
       to={to}
@@ -70,9 +99,10 @@ function NavigationLinks({
     >
       <Icon aria-hidden className="size-5" />
       {label}
-      {showsUnreadComments && (
-        <UnreadBadge
-          count={unread}
+      {badge && (
+        <CountBadge
+          kinds={[badge]}
+          counts={counts}
           className={orientation === 'side' ? 'ml-auto' : bottomBadgeClass}
         />
       )}
@@ -80,10 +110,10 @@ function NavigationLinks({
   ));
 }
 
-function MoreMenu({ items, unread }: { items: NavItem[]; unread: number }) {
+function MoreMenu({ items, counts }: { items: NavItem[]; counts: NavCounts }) {
   const [open, setOpen] = useState(false);
-  // "Mais" shows the count too when the entry that has it is behind it.
-  const hidden = items.some((item) => item.showsUnreadComments) ? unread : 0;
+  // "Mais" shows the counts too of the entries that are behind it.
+  const hidden = items.flatMap((item) => (item.badge ? [item.badge] : []));
   return (
     <>
       <button
@@ -94,12 +124,12 @@ function MoreMenu({ items, unread }: { items: NavItem[]; unread: number }) {
       >
         <Ellipsis aria-hidden className="size-5" />
         Mais
-        <UnreadBadge count={hidden} className={bottomBadgeClass} />
+        <CountBadge kinds={hidden} counts={counts} className={bottomBadgeClass} />
       </button>
       {open && (
         <Dialog title="Mais opções" onClose={() => setOpen(false)}>
           <nav aria-label="Mais opções" className="flex flex-col gap-1">
-            {items.map(({ label, to, icon: Icon, showsUnreadComments }) => (
+            {items.map(({ label, to, icon: Icon, badge }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -115,7 +145,7 @@ function MoreMenu({ items, unread }: { items: NavItem[]; unread: number }) {
               >
                 <Icon aria-hidden className="size-5" />
                 {label}
-                {showsUnreadComments && <UnreadBadge count={unread} className="ml-auto" />}
+                {badge && <CountBadge kinds={[badge]} counts={counts} className="ml-auto" />}
               </NavLink>
             ))}
           </nav>
@@ -128,11 +158,11 @@ function MoreMenu({ items, unread }: { items: NavItem[]; unread: number }) {
 function Navigation({
   orientation,
   items,
-  unread,
+  counts,
 }: {
   orientation: 'bottom' | 'side';
   items: NavItem[];
-  unread: number;
+  counts: NavCounts;
 }) {
   const overflow = orientation === 'bottom' && items.length > BOTTOM_LIMIT;
   return (
@@ -147,9 +177,9 @@ function Navigation({
       <NavigationLinks
         items={overflow ? items.slice(0, BOTTOM_LIMIT - 1) : items}
         orientation={orientation}
-        unread={unread}
+        counts={counts}
       />
-      {overflow && <MoreMenu items={items.slice(BOTTOM_LIMIT - 1)} unread={unread} />}
+      {overflow && <MoreMenu items={items.slice(BOTTOM_LIMIT - 1)} counts={counts} />}
     </nav>
   );
 }
@@ -157,7 +187,10 @@ function Navigation({
 export function AppShell({ children }: { children: ReactNode }) {
   const { actor, user, offline } = useCurrentActor();
   const items = visibleNavItems(actor);
-  const unread = useUnreadWeekComments(actor);
+  const counts: NavCounts = {
+    unreadComments: useUnreadWeekComments(actor),
+    pendingJustifications: useDecidableJustifications(actor),
+  };
   const navigate = useNavigate();
   const userId = user?.id ?? null;
   // Only a session the API confirmed sends roll call marks, never the user cached offline.
@@ -250,10 +283,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
         )}
       <div className="flex flex-1">
-        <Navigation orientation="side" items={items} unread={unread} />
+        <Navigation orientation="side" items={items} counts={counts} />
         <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">{children}</main>
       </div>
-      <Navigation orientation="bottom" items={items} unread={unread} />
+      <Navigation orientation="bottom" items={items} counts={counts} />
     </div>
   );
 }

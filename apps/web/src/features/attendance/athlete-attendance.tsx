@@ -10,11 +10,11 @@ import {
   type AttendanceStatus,
 } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Badge, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
 import { dayHeading, timeRange } from '@/features/trainings/assignment-labels';
 import { isDenied } from './denied';
 import { JustificationDialog } from './justification-dialog';
@@ -28,7 +28,8 @@ import {
   MONTH_ERROR,
   PENDING_JUSTIFICATION,
 } from './labels';
-import { currentMonth, monthFromAddress, monthTitle, shiftMonth } from './month-labels';
+import { MonthNavigator } from './month-navigator';
+import { currentMonth, monthFromAddress } from './month-labels';
 
 const statusTones: Record<AttendanceStatus, 'neutral' | 'accent' | 'danger'> = {
   present: 'neutral',
@@ -42,43 +43,6 @@ function StatusBadge({ status }: { status: AttendanceStatus | null }) {
     <Badge tone={status === null ? 'neutral' : statusTones[status]}>
       {attendanceStatusLabel(status)}
     </Badge>
-  );
-}
-
-function MonthNavigator({
-  month,
-  current,
-  onChange,
-}: {
-  month: string;
-  current: string;
-  onChange: (month: string) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        aria-label="Mês anterior"
-        className="min-w-11"
-        onClick={() => onChange(shiftMonth(month, -1))}
-      >
-        <ChevronLeft aria-hidden className="size-5" />
-      </Button>
-      <h2 aria-live="polite" className="min-w-0 text-center text-lg font-semibold">
-        {monthTitle(month)}
-      </h2>
-      <Button
-        type="button"
-        variant="outline"
-        aria-label="Próximo mês"
-        className="min-w-11"
-        disabled={month >= current}
-        onClick={() => onChange(shiftMonth(month, 1))}
-      >
-        <ChevronRight aria-hidden className="size-5" />
-      </Button>
-    </div>
   );
 }
 
@@ -185,6 +149,8 @@ export function AthleteAttendance({
   });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  // An upload that failed after its form was closed, for the athlete it was about.
+  const [failure, setFailure] = useState<{ athleteId: string; message: string } | null>(null);
 
   if (query.isError && isDenied(query.error)) return <p role="alert">{MONTH_DENIED}</p>;
 
@@ -212,6 +178,7 @@ export function AthleteAttendance({
           className="w-full sm:w-auto sm:self-start"
           onClick={() => {
             setSent(null);
+            setFailure(null);
             setSending(true);
           }}
         >
@@ -219,6 +186,7 @@ export function AthleteAttendance({
         </Button>
       )}
       {sent && <StatusNote>{sent}</StatusNote>}
+      {failure?.athleteId === athleteId && <FormError>{failure.message}</FormError>}
       <MonthNavigator
         month={month}
         current={current}
@@ -230,6 +198,7 @@ export function AthleteAttendance({
         <JustificationDialog
           athleteId={athleteId}
           onClose={() => setSending(false)}
+          onFailed={(message) => setFailure({ athleteId, message })}
           onSent={(justification) => {
             setSending(false);
             setSent(justification.status === 'accepted' ? SENT_ACCEPTED : SENT_PENDING);

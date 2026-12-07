@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(10);
+      expect(within(side!).getAllByRole('link')).toHaveLength(11);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
@@ -149,7 +149,12 @@ describe('AppShell', () => {
     });
 
     it('shows no "Mais" button when everything fits in five items', async () => {
-      mockSession(coachUser);
+      mockSession({
+        ...coachUser,
+        id: 'user-guardian',
+        roles: [],
+        derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
+      });
       renderShell();
       expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
@@ -168,12 +173,16 @@ describe('AppShell', () => {
       expect(links[0]).toHaveAttribute('href', '/grupos');
     });
 
-    it('shows "Grupos" to a coach, who does not see "Inscrições"', async () => {
+    it('shows "Grupos" to a coach, behind "Mais" on a phone, and not "Inscrições"', async () => {
       mockSession(coachUser);
+      const user = userEvent.setup();
       renderShell();
       const links = await screen.findAllByRole('link', { name: 'Grupos' });
-      expect(links).toHaveLength(2);
-      for (const link of links) expect(link).toHaveAttribute('href', '/grupos');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', '/grupos');
+      await user.click(screen.getByRole('button', { name: 'Mais' }));
+      const more = await screen.findByRole('navigation', { name: 'Mais opções' });
+      expect(within(more).getByRole('link', { name: 'Grupos' })).toHaveAttribute('href', '/grupos');
       expect(screen.queryByRole('link', { name: 'Inscrições' })).not.toBeInTheDocument();
     });
 
@@ -270,7 +279,7 @@ describe('AppShell', () => {
       expect(links[0]).toHaveAttribute('href', '/semana');
     });
 
-    it('fits "Minha semana" in the bottom bar of a coach, without "Mais"', async () => {
+    it('keeps "Minha semana" in the bottom bar of a coach, with the rest behind "Mais"', async () => {
       mockSession(coachUser);
       renderShell();
       const bottom = screen.getAllByRole('navigation', { name: 'Navegação principal' })[1];
@@ -279,8 +288,8 @@ describe('AppShell', () => {
         within(bottom!)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toEqual(['Início', 'Atletas', 'Treinos', 'Grupos', 'Minha semana']);
-      expect(within(bottom!).queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
+      ).toEqual(['Início', 'Atletas', 'Treinos', 'Minha semana']);
+      expect(within(bottom!).getByRole('button', { name: 'Mais' })).toBeVisible();
     });
 
     it('puts "Minha semana" behind "Mais" for management, whose bar does not change', async () => {

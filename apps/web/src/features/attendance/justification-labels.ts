@@ -5,6 +5,7 @@ import {
   MAX_JUSTIFICATION_REASON_LENGTH,
   type JustificationPeriodError,
 } from '@escolinha/shared';
+import { readApiError } from '@/features/auth/api-error';
 import { formatDay } from '@/lib/format-day';
 
 export const SEND_JUSTIFICATION = 'Enviar justificativa';
@@ -68,4 +69,27 @@ export function justificationFileUrl(justificationId: string): string {
     url: '/api/attendance/justifications/{id}/file',
     path: { id: justificationId },
   });
+}
+
+/** What the API says about a refusal worth showing as it comes (it is written for the screen). */
+const SEND_REFUSALS = [
+  'invalid_justification_period',
+  'attendance_month_closed',
+  'file_too_large',
+  'file_type_not_allowed',
+  'athlete_not_found',
+  'invalid_justification',
+  'rate_limited',
+];
+
+/**
+ * A justification that did not go, said above the list when its form was already closed:
+ * which one, and why when the API says so.
+ */
+export function notSent(period: string, error: unknown): string {
+  const apiError = readApiError(error);
+  let why = 'Tente novamente.';
+  if (apiError?.code === 'forbidden') why = FORBIDDEN;
+  else if (apiError && SEND_REFUSALS.includes(apiError.code)) why = apiError.message;
+  return `A justificativa de ${period} não foi enviada. ${why}`;
 }
