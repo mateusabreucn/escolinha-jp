@@ -2,17 +2,18 @@ import {
   postApiAttendanceSessionsByIdAthletesByAthleteIdRemoveMutation,
   postApiAttendanceSessionsByIdAthletesMutation,
 } from '@escolinha/api-client';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { messageForError } from '@/features/auth/api-error';
+import { messageForError, readApiError } from '@/features/auth/api-error';
 import { DialogActions, FormError } from '@/features/groups/ui-parts';
 import {
   AthleteTargetPicker,
   type PickedAthlete,
 } from '@/features/trainings/athlete-target-picker';
 import { FormField, TEXTAREA_CLASS } from '@/features/trainings/form-parts';
-import { ROLL_CALL_MESSAGE_CODES } from './labels';
+import { invalidateRollCallCounts } from './invalidate-roll-call-counts';
+import { MONTH_CLOSED, ROLL_CALL_MESSAGE_CODES } from './labels';
 import { storeAddedRecord, storeRemovedAthlete } from './offline-queue';
 
 const ACTION_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
@@ -25,31 +26,43 @@ const errorMessage = (error: unknown) =>
 interface SessionRef {
   userId: string;
   sessionId: string;
+  assignmentId: string;
 }
+
+interface DialogProps {
+  session: SessionRef;
+  /** The month closed, perhaps while this dialog was open: nothing can be sent (M6-D11). */
+  monthClosed: boolean;
+  /** The API refused because the month is closed: it is read again. */
+  onMonthRefused: () => void;
+  onClose: () => void;
+}
+
+const refusedByMonth = (error: unknown) => readApiError(error)?.code === 'attendance_month_closed';
 
 /**
  * "Incluir atleta" (M6-D9): any athlete the picker lists (active or on leave), added marked
  * present by the server. Online only, so the answer is stored at once.
  */
-export function AddAthleteDialog({
-  session,
-  onClose,
-}: {
-  session: SessionRef;
-  onClose: () => void;
-}) {
+export function AddAthleteDialog({ session, monthClosed, onMonthRefused, onClose }: DialogProps) {
+  const queryClient = useQueryClient();
   const [picked, setPicked] = useState<PickedAthlete | null>(null);
   const [missing, setMissing] = useState(false);
   const add = useMutation({
     ...postApiAttendanceSessionsByIdAthletesMutation(),
     onSuccess: async (record) => {
+      invalidateRollCallCounts(queryClient, session.assignmentId);
       await storeAddedRecord(session.userId, session.sessionId, record);
       onClose();
+    },
+    onError: (error) => {
+      if (refusedByMonth(error)) onMonthRefused();
     },
   });
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (monthClosed) return;
     if (!picked) {
       setMissing(true);
       return;
@@ -65,11 +78,16 @@ export function AddAthleteDialog({
           error={missing && !picked ? 'Escolha um atleta.' : undefined}
           onSelect={setPicked}
         />
-        {add.isError && <FormError>{errorMessage(add.error)}</FormError>}
+        {add.isError ? (
+          <FormError>{errorMessage(add.error)}</FormError>
+        ) : (
+          monthClosed && <FormError>{MONTH_CLOSED}</FormError>
+        )}
         <DialogActions
           submitLabel="Incluir"
           pendingLabel="Incluindo…"
           pending={add.isPending}
+          disabled={monthClosed}
           onCancel={onClose}
         />
       </form>
@@ -85,26 +103,32 @@ export function RemoveAthleteDialog({
   session,
   athlete,
   queuedMarks,
+  monthClosed,
+  onMonthRefused,
   onClose,
-}: {
-  session: SessionRef;
+}: DialogProps & {
   athlete: { athleteId: string; fullName: string };
   queuedMarks: number;
-  onClose: () => void;
 }) {
   const id = useId();
+  const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState(false);
   const remove = useMutation({
     ...postApiAttendanceSessionsByIdAthletesByAthleteIdRemoveMutation(),
     onSuccess: async () => {
+      invalidateRollCallCounts(queryClient, session.assignmentId);
       await storeRemovedAthlete(session.userId, session.sessionId, athlete.athleteId);
       onClose();
+    },
+    onError: (error) => {
+      if (refusedByMonth(error)) onMonthRefused();
     },
   });
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (monthClosed) return;
     const trimmed = reason.trim();
     if (trimmed === '') {
       setMissing(true);
@@ -146,11 +170,16 @@ export function RemoveAthleteDialog({
             />
           )}
         </FormField>
-        {remove.isError && <FormError>{errorMessage(remove.error)}</FormError>}
+        {remove.isError ? (
+          <FormError>{errorMessage(remove.error)}</FormError>
+        ) : (
+          monthClosed && <FormError>{MONTH_CLOSED}</FormError>
+        )}
         <DialogActions
           submitLabel="Remover"
           pendingLabel="Removendo…"
           pending={remove.isPending}
+          disabled={monthClosed}
           onCancel={onClose}
         />
       </form>

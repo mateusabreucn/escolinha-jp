@@ -275,7 +275,9 @@ describe('answers of the server', () => {
     expect(item).toHaveTextContent('Atleta removido(a) desta chamada.');
     expect(saveState()).not.toHaveTextContent(/^Salvo$/);
 
-    await userEvent.setup().click(within(item).getByRole('button', { name: 'Descartar' }));
+    await userEvent
+      .setup()
+      .click(within(item).getByRole('button', { name: 'Descartar a marcação de Ana Lima' }));
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Não enviadas' })).not.toBeInTheDocument(),
     );
@@ -653,7 +655,9 @@ describe('marks of a roll call whose opening is refused', () => {
       screen.queryByRole('button', { name: 'Marcar todos presentes' }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(failed).getByRole('button', { name: 'Descartar' }));
+    await user.click(
+      within(failed).getByRole('button', { name: 'Descartar a marcação de Ana Lima' }),
+    );
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Não enviadas' })).not.toBeInTheDocument(),
     );
@@ -671,13 +675,15 @@ describe('marks of a roll call whose opening is refused', () => {
       ),
     );
     openScreen();
-    await screen.findByRole('button', { name: 'Descartar' });
+    await screen.findByRole('button', { name: 'Descartar a marcação de Ana Lima' });
     cleanup();
 
     goOffline();
     openScreen();
 
-    expect(await screen.findByRole('button', { name: 'Descartar' })).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Descartar a marcação de Ana Lima' }),
+    ).toBeVisible();
     expect(screen.queryByRole('listitem', { name: 'Bruno Souza' })).not.toBeInTheDocument();
   });
 });

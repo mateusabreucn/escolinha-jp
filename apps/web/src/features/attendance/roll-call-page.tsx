@@ -24,12 +24,14 @@ import { AddAthleteDialog, RemoveAthleteDialog } from './athlete-dialogs';
 import { clockOffsetFrom } from './clock';
 import {
   NEVER_OPENED_OFFLINE,
+  MONTH_CLOSED,
   OFFLINE_SAVE_STATE,
   OPEN_ERROR,
   ROLL_CALL_MESSAGE_CODES,
   ROLL_CALL_TITLE,
   SAVED,
   SAVING,
+  discardMarkLabel,
   failedCount,
   lastChangeDay,
   pendingCount,
@@ -46,9 +48,11 @@ import {
 } from './offline-db';
 import { discardMark, queueTaps, storeOpenedRollCall } from './offline-queue';
 import { rollCallQueryKey } from './query-keys';
+import { shortMoment } from './report-labels';
 import { RollCallRow, type RowView } from './roll-call-row';
 import { requestSync } from './sync';
 import { useOnline, useQueuedMarks, useStoredRollCall, useSyncState } from './use-offline-queue';
+import { useRollCallMonth } from './use-roll-call-month';
 
 const linkClass =
   'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -193,7 +197,12 @@ function NotSent({ marks }: { marks: QueuedMark[] }) {
                 {mark.reason ?? WAITING_REASON}
               </span>
             </div>
-            <Button type="button" variant="outline" onClick={() => void discardMark(mark.id)}>
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={discardMarkLabel(mark.fullName)}
+              onClick={() => void discardMark(mark.id)}
+            >
               Descartar
             </Button>
           </li>
@@ -259,6 +268,13 @@ function RollCallScreen({
   const views = rowViews(rollCall, pending);
   const session = { userId, sessionId: rollCall.sessionId };
   const { header } = rollCall;
+  const month = useRollCallMonth(header.date, rollCall.clockOffsetMs, failed.length);
+  const dialogProps = {
+    session: { ...session, assignmentId: rollCall.assignmentId },
+    monthClosed: month.closed,
+    onMonthRefused: month.refetch,
+    onClose: () => setDialog(null),
+  };
 
   async function queue(taps: { athleteId: string; fullName: string; status: AttendanceMark }[]) {
     try {
@@ -294,9 +310,14 @@ function RollCallScreen({
         <p>{header.targetName}</p>
         <p className="text-sm text-muted-foreground">{longDay(header.date)}</p>
         <p className="text-sm text-muted-foreground">{place}</p>
-        <p className="text-sm text-muted-foreground">
-          Pode ser alterada até {lastChangeDay(header.date)}.
-        </p>
+        {month.closed ? (
+          <p className="text-sm font-semibold">{MONTH_CLOSED}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Pode ser alterada até{' '}
+            {month.reopenedUntil ? shortMoment(month.reopenedUntil) : lastChangeDay(header.date)}.
+          </p>
+        )}
       </div>
       <SaveState {...save} />
       {storeError && (
@@ -308,7 +329,7 @@ function RollCallScreen({
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"
-          disabled={unmarked.length === 0}
+          disabled={month.closed || unmarked.length === 0}
           onClick={() =>
             void queue(
               unmarked.map(({ record }) => ({
@@ -322,7 +343,12 @@ function RollCallScreen({
           Marcar todos presentes
         </Button>
         {canWriteOnline && (
-          <Button type="button" variant="outline" onClick={() => setDialog({ kind: 'add' })}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={month.closed}
+            onClick={() => setDialog({ kind: 'add' })}
+          >
             Incluir atleta
           </Button>
         )}
@@ -337,6 +363,7 @@ function RollCallScreen({
               key={view.record.athleteId}
               view={view}
               canRemove={canWriteOnline}
+              locked={month.closed}
               onMark={(status) =>
                 void queue([
                   { athleteId: view.record.athleteId, fullName: view.record.fullName, status },
@@ -351,17 +378,14 @@ function RollCallScreen({
       <Link to={`/semana?week=${weekOfDay(header.date)}`} className={linkClass}>
         Voltar à semana
       </Link>
-      {dialog?.kind === 'add' && (
-        <AddAthleteDialog session={session} onClose={() => setDialog(null)} />
-      )}
+      {dialog?.kind === 'add' && <AddAthleteDialog {...dialogProps} />}
       {dialog?.kind === 'remove' && (
         <RemoveAthleteDialog
-          session={session}
+          {...dialogProps}
           athlete={dialog.view.record}
           queuedMarks={
             marks.filter((mark) => mark.athleteId === dialog.view.record.athleteId).length
           }
-          onClose={() => setDialog(null)}
         />
       )}
     </>

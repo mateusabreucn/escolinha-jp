@@ -347,6 +347,9 @@ describe('"Fechar mês"', () => {
     await waitFor(() => expect(reports.asked).toHaveLength(1));
     const dialog = await openDialog(user, 'Fechar mês');
     expect(dialog).toHaveAccessibleName('Fechar novembro de 2026?');
+    expect(dialog).toHaveTextContent(
+      'A chamada deste mês não poderá mais ser alterada. Justificativas já enviadas ainda podem ser decididas.',
+    );
 
     await confirm(user, dialog, 'Fechar mês');
 

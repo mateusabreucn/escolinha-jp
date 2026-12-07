@@ -22,15 +22,19 @@ export interface RowView {
 /**
  * One athlete: name, badges (M6-D5, D15) and three 44 px buttons. The pressed one is filled and
  * announced with `aria-pressed`, so the state is never colour alone; tapping it again clears it.
+ * `locked` (closed month) disables every action. The note says why the athlete is excused
+ * ("Afastado"), so it shows only while the mark on screen is that.
  */
 export function RollCallRow({
   view,
   canRemove,
+  locked,
   onMark,
   onRemove,
 }: {
   view: RowView;
   canRemove: boolean;
+  locked: boolean;
   onMark: (status: AttendanceMark) => void;
   onRemove: () => void;
 }) {
@@ -39,7 +43,7 @@ export function RollCallRow({
     <li aria-label={record.fullName} className="flex flex-col gap-2 border-b border-border py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 break-words font-medium">{record.fullName}</span>
-        {record.note && <Badge>{record.note}</Badge>}
+        {record.note && shown === 'excused' && <Badge>{record.note}</Badge>}
         {record.personalized && <Badge>{CUSTOMIZED_LABEL}</Badge>}
         {record.added && <Badge>Incluído(a) na chamada</Badge>}
         {record.justification === 'accepted' && <Badge tone="accent">Justificado</Badge>}
@@ -63,12 +67,13 @@ export function RollCallRow({
                 type="button"
                 aria-label={attendanceStatusLabels[status]}
                 aria-pressed={pressed}
+                disabled={locked}
                 onClick={() => onMark(pressed ? null : status)}
                 className={cn(
-                  'min-h-11 min-w-11 rounded-md border-2 text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  'min-h-11 min-w-11 rounded-md border-2 text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
                   pressed
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-foreground hover:bg-muted',
+                    : 'border-border bg-background text-foreground enabled:hover:bg-muted',
                 )}
               >
                 {letter}
@@ -80,7 +85,8 @@ export function RollCallRow({
           <button
             type="button"
             onClick={onRemove}
-            className="ml-auto flex min-h-11 items-center px-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            disabled={locked}
+            className="ml-auto flex min-h-11 items-center px-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             Remover da chamada
           </button>

@@ -155,7 +155,8 @@ export function CloseDialog({
     <Dialog title={`Fechar ${monthName(month)}?`} role="alertdialog" onClose={onClose}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
         <p>
-          Depois de fechar, a chamada e as justificativas deste mês não podem mais ser alteradas.
+          A chamada deste mês não poderá mais ser alterada. Justificativas já enviadas ainda podem
+          ser decididas.
         </p>
         {close.isError && <FormError>{closeError(month)}</FormError>}
         <DialogActions

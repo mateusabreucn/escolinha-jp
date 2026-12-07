@@ -50,6 +50,11 @@ export const NEVER_OPENED_OFFLINE =
 export const OPEN_ERROR = 'Não foi possível abrir a chamada.';
 export const OVERRIDDEN = 'Uma marcação mais recente, feita em outro aparelho, prevaleceu.';
 export const PENDING_ROW = 'pendente';
+export const MONTH_CLOSED = 'Mês fechado';
+
+export function discardMarkLabel(fullName: string): string {
+  return `Descartar a marcação de ${fullName}`;
+}
 
 /** The refusals of the roll call routes whose pt-BR message the API writes for the screen. */
 export const ROLL_CALL_MESSAGE_CODES = [
