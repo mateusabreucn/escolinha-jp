@@ -176,6 +176,9 @@ describe('M4 schema', () => {
       'training_pdf',
       // Added by the M6 migration (M6-D14).
       'attendance_justification',
+      // Added by the M7 events migration (M7-D11).
+      'event_authorization_template',
+      'travel_authorization',
     ]);
   });
 

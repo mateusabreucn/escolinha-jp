@@ -6,7 +6,7 @@
 // - Enum VALUES are English; the UI shows Portuguese labels.
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
-// - [PROVISIONAL] = agreed for now, expected to be revisited (events).
+// - [PROVISIONAL] = agreed for now, expected to be revisited (competition results, until S3).
 //
 // Changes from v0.8 (M7 schema, four migrations; this block grows with each):
 // - S1 catalogue: NEW enum `discipline_kind`; NEW columns `modalities.code` and `categories.code`
@@ -15,6 +15,15 @@
 // - CHECKs: `kind = 'combined'` exactly when `measurement = 'points'`; `distance_m > 0`.
 // - The migration sets `kind = 'combined'` on existing points disciplines and backfills the codes of the
 //   rows that still have their default name (one row per code: active first).
+// - S2 events: NEW enums `event_access`, `participation_origin`, `competition_level`; `event_type` (with
+//   `social`) and `rsvp` are created; `file_kind` gains `event_authorization_template`, `travel_authorization`.
+// - NEW tables `events`, `event_categories`, `event_participations`, `participation_disciplines`,
+//   `travel_authorizations`, `event_views`, `calendar_feed_tokens`. `events` leaves [PROVISIONAL].
+// - NEW columns: `foundation_settings.cbat_club_code`, `cbat_club_acronym`,
+//   `travel_authorization_template_file_id`; `athletes.cbat_number`, `cbat_inscription_valid_until`, `sus_card_number`.
+// - Dropped from the plan: `events.external_url` (now `info_url`, `results_url`), `events.banner_file_id` (M9),
+//   `event_participations.authorization_status` (derived, M7-D11); `convoked_by` is `added_by`.
+// - No foreign key cascades and no backfill.
 //
 // Changes from v0.7 (M6 schema, one migration):
 // - M6 tables created: `attendance_sessions`, `attendance_records`, `attendance_justifications`,
@@ -171,7 +180,24 @@ Enum event_type {
   foundation_event
   meeting
   uniform_delivery
+  social
   other
+}
+Enum event_access {
+  open
+  exclusive
+}
+Enum participation_origin {
+  convoked
+  joined
+}
+Enum competition_level {
+  municipal
+  regional
+  state
+  national
+  international
+  school
 }
 Enum rsvp {
   pending
@@ -237,6 +263,8 @@ Enum file_kind {
   site_image
   training_pdf
   attendance_justification
+  event_authorization_template
+  travel_authorization
 }
 Enum email_status {
   queued
@@ -340,7 +368,7 @@ Table files {
   mime_type varchar [not null, note: 'detected from content, not trusted from the client']
   size_bytes int [not null]
   sha256 varchar
-  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id, attendance_justifications.file_id)']
+  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id, attendance_justifications.file_id, events.authorization_template_file_id, travel_authorizations.file_id, foundation_settings.travel_authorization_template_file_id)']
   uploaded_by uuid [ref: >? users.id, note: 'null for anonymous enrollment uploads']
   is_public boolean [not null, default: false, note: 'true only for site images (banners, public posts)']
   created_at timestamptz [not null]
@@ -461,6 +489,9 @@ Table foundation_settings {
   low_attendance_threshold int [not null, default: 60, note: '%']
   low_attendance_min_days int [not null, default: 3, note: 'minimum expected days in the month before an athlete can be flagged']
   notice_email varchar [note: 'management notice email; receives the monthly attendance email (M6-D21). Empty: no email is sent']
+  cbat_club_code varchar [note: 'M7-D31']
+  cbat_club_acronym varchar
+  travel_authorization_template_file_id uuid [unique, ref: -? files.id, note: 'default travel authorization template (PDF)']
 }
 
 // ─────────────────── ATHLETES AND ENROLLMENT ───────────────────
@@ -485,6 +516,9 @@ Table athletes {
   status athlete_status [not null, default: 'active']
   enrolled_at date [not null]
   left_at date
+  cbat_number varchar(12) [unique]
+  cbat_inscription_valid_until date
+  sus_card_number varchar(15) [note: 'CHECK 15 digits. Read like the CPF: never coaches (M7-D30)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
 }
@@ -550,7 +584,7 @@ Table athlete_documents {
   id uuid [pk]
   athlete_id uuid [ref: > athletes.id, not null]
   enrollment_id uuid [ref: >? enrollments.id]
-  event_participation_id uuid [ref: >? event_participations.id, note: 'e.g. travel authorization']
+  event_participation_id uuid [note: 'unused, travel authorizations live in `travel_authorizations` (M7-D11); no foreign key']
   document_type_id uuid [ref: > document_types.id, not null]
   file_id uuid [ref: > files.id, not null]
   version int [not null, default: 1]
@@ -830,42 +864,99 @@ Table events {
   id uuid [pk]
   title varchar [not null]
   type event_type [not null]
+  access event_access [not null, default: 'exclusive']
   starts_at timestamptz [not null]
-  ends_at timestamptz
+  ends_at timestamptz [not null]
   location_text varchar
+  city varchar
+  state char(2)
+  level competition_level [note: 'external competitions only']
+  organizer_name varchar [note: 'external competitions only']
   description text
-  banner_file_id uuid [ref: >? files.id]
-  external_url varchar [note: 'external registration/regulation']
-  show_on_website boolean [not null, default: false]
-  counts_for_attendance boolean [not null, default: true]
+  info_url varchar
+  results_url varchar
+  show_on_website boolean [not null, default: false, note: 'open events only']
+  counts_for_attendance boolean [not null, default: false]
   requires_travel_authorization boolean [not null, default: false]
-  authorization_template_file_id uuid [ref: >? files.id]
-  created_by uuid [ref: >? users.id]
+  authorization_template_file_id uuid [unique, ref: -? files.id]
+  cancelled_at timestamptz
+  cancelled_by uuid [ref: >? users.id]
+  cancel_reason text
+  created_by uuid [not null, ref: > users.id]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
+  indexes {
+    starts_at
+  }
+  Note: 'CHECK ends_at > starts_at. CHECK cancelled_at, cancelled_by and cancel_reason all null or all set. CHECK level and organizer_name null unless type = external_competition. CHECK show_on_website only when access = open. banner_file_id arrives in M9.'
+}
+
+Table event_categories {
+  event_id uuid [ref: > events.id, not null]
+  category_id uuid [ref: > categories.id, not null]
+  indexes {
+    (event_id, category_id) [pk]
+  }
+  Note: 'The categories of a competition, only used to suggest disciplines.'
 }
 
 Table event_participations {
   id uuid [pk]
   event_id uuid [ref: > events.id, not null]
   athlete_id uuid [ref: > athletes.id, not null]
+  origin participation_origin [not null]
   rsvp rsvp [not null, default: 'pending']
-  rsvp_by uuid [ref: >? users.id, note: 'athlete or guardian']
-  authorization_status document_status [note: 'null = not required']
-  convoked_by uuid [ref: >? users.id]
+  rsvp_by uuid [ref: >? users.id, note: 'last writer: athlete, guardian or staff']
+  rsvp_at timestamptz
+  added_by uuid [not null, ref: > users.id]
   created_at timestamptz [not null]
   indexes {
     (event_id, athlete_id) [unique]
+    athlete_id
   }
-  Note: 'The convocation list. Created by picking groups and/or athletes (resolved at that moment).'
+  Note: 'CHECK rsvp_by and rsvp_at both null or both set. Convocation resolves groups at that moment; open events can be joined (M7-D5, D6). The authorization status is derived from travel_authorizations.'
 }
 
 Table participation_disciplines {
-  participation_id uuid [ref: > event_participations.id]
-  discipline_id uuid [ref: > disciplines.id]
+  participation_id uuid [ref: > event_participations.id, not null]
+  discipline_id uuid [ref: > disciplines.id, not null]
   indexes {
     (participation_id, discipline_id) [pk]
   }
+}
+
+Table travel_authorizations {
+  id uuid [pk]
+  participation_id uuid [ref: > event_participations.id, not null]
+  version int [not null]
+  file_id uuid [unique, not null, ref: - files.id]
+  status document_status [not null, default: 'pending']
+  uploaded_by uuid [not null, ref: > users.id]
+  uploaded_at timestamptz [not null]
+  reviewed_by uuid [ref: >? users.id]
+  reviewed_at timestamptz
+  review_note text
+  indexes {
+    (participation_id, version) [unique]
+  }
+  Note: 'CHECK reviewed_by and reviewed_at set exactly when status is not pending. CHECK review_note set when resubmit_requested. A new upload is a new version; nothing is deleted (M7-D11).'
+}
+
+Table event_views {
+  user_id uuid [ref: > users.id]
+  event_id uuid [ref: > events.id]
+  seen_at timestamptz [not null]
+  indexes {
+    (user_id, event_id) [pk]
+  }
+  Note: 'Events the user has opened ("Nova convocação", M7-D12).'
+}
+
+Table calendar_feed_tokens {
+  user_id uuid [pk, ref: - users.id]
+  token_hash char(64) [unique, not null, note: 'sha-256 of the token; the token is never stored']
+  created_at timestamptz [not null]
+  Note: 'One ICS feed link per user (M7-D13).'
 }
 
 Table competition_results {
@@ -1107,8 +1198,12 @@ TableGroup attendance {
 }
 TableGroup calendar {
   events
+  event_categories
   event_participations
   participation_disciplines
+  travel_authorizations
+  event_views
+  calendar_feed_tokens
   competition_results
 }
 TableGroup feed {

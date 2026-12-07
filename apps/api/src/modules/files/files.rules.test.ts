@@ -38,6 +38,20 @@ describe('ruleFor', () => {
       allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
     });
   });
+
+  it('allows only PDF up to 10 MB for a travel authorization template (M7-D11)', () => {
+    expect(ruleFor('event_authorization_template')).toEqual({
+      maxBytes: 10 * MB,
+      allowedTypes: ['application/pdf'],
+    });
+  });
+
+  it('allows PDF, JPEG and PNG up to 10 MB for a signed travel authorization (M7-D11)', () => {
+    expect(ruleFor('travel_authorization')).toEqual({
+      maxBytes: 10 * MB,
+      allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+    });
+  });
 });
 
 describe('storedName', () => {
