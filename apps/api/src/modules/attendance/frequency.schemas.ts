@@ -47,7 +47,10 @@ export const athleteDaySessionSchema = z
     endTime: z.string().nullable(),
     /** The stored mark; null = not marked. */
     status,
-    /** What it counts as (M6-D15); `absent` for a blank record counted so after the deadline (D17). */
+    /**
+     * What the session reads (M6-D15); `absent` for a blank record counted so after the deadline.
+     * In a roll call that was not taken an `excused` one counts for nothing (M6-D17).
+     */
     effectiveStatus: status,
     /** For example "Afastado" (M6-D5). */
     note: z.string().nullable(),

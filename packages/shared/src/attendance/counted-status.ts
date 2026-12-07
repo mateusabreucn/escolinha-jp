@@ -16,10 +16,10 @@ export function isRollCallTaken(
 }
 
 /**
- * What a record counts as in the frequency (M6-D17): its `effectiveStatus`, except that a record
- * with none is absent once its month's deadline passed (`monthCloseAt`), if its roll call was taken
- * (`isRollCallTaken`). A reopening does not move that deadline. Derived on read, never stored: the
- * roll call screen shows `effectiveStatus` instead.
+ * What a record counts as in the frequency (M6-D17). Nothing, whatever excuses it, when its roll
+ * call was not taken (`isRollCallTaken`). Otherwise its `effectiveStatus`, except that a record with
+ * none is absent once its month's deadline passed (`monthCloseAt`). A reopening does not move that
+ * deadline. Derived on read, never stored: the roll call screen shows `effectiveStatus` instead.
  */
 export function countedStatus(
   record: { status: AttendanceStatus | null },
@@ -27,9 +27,10 @@ export function countedStatus(
   date: string,
   { rollCallTaken, now }: { rollCallTaken: boolean; now: Date },
 ): AttendanceStatus | null {
+  if (!rollCallTaken) return null;
   const status = effectiveStatus(record, acceptedJustifications, date);
   if (status !== null) return status;
-  return rollCallTaken && now >= monthCloseAt(monthOf(date)) ? 'absent' : null;
+  return now >= monthCloseAt(monthOf(date)) ? 'absent' : null;
 }
 
 /**

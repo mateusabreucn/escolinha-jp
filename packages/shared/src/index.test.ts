@@ -62,7 +62,7 @@ describe('@escolinha/shared permissions exports', () => {
 
   it('exports the M6 attendance rules, so the API, the panel and the email agree', () => {
     expect(shared.effectiveStatus({ status: 'present' }, [], '2026-12-04')).toBe('present');
-    expect(shared.dailyFrequency([{ effectiveStatus: 'absent', removedAt: null }])).toBe('absent');
+    expect(shared.dailyFrequency([{ countedStatus: 'absent', removedAt: null }])).toBe('absent');
     expect(shared.monthlySummary(['present']).percentage).toBe(100);
     expect(shared.isBelowThreshold(shared.monthlySummary(['absent']), 60, 1)).toBe(true);
     expect(shared.monthCloseAt('2026-11').toISOString()).toBe('2026-12-06T03:00:00.000Z');

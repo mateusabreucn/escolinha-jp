@@ -61,7 +61,7 @@ async function rollCallOn(
   trainingId: string,
   target: { groupId: string } | { athleteId: string },
   date: string,
-  set: Record<string, 'present' | 'absent'>,
+  set: Record<string, 'present' | 'absent' | 'excused'>,
 ) {
   const assignmentId = await f.insertAssignment(trainingId, target, {
     date,
@@ -516,6 +516,63 @@ describe('blank records in the monthly email (M6-D17)', () => {
 
     const csv = await f.call('GET', `/api/attendance/report.csv?month=${FEBRUARY}`, manager);
     expect(csv.body).toContain('Fabio Nunes;Fevereiro;0;3;0;3;0%;Sim;0;0\r\n');
+  });
+});
+
+describe('a roll call nobody took in the monthly email (M6-D17)', () => {
+  // April 2027, apart from the months above: its own group and athletes.
+  /** 07:00 of 6 May: the first moment April's email may run. */
+  const APRIL_DUE = new Date('2027-05-06T10:00:00Z');
+  const APRIL = '2027-04';
+
+  it('adds no expected day, the same numbers as the report and the CSV', async () => {
+    await noticeEmail(NOTICE_EMAIL);
+    const coach = await f.caller(['coach']);
+    const groupId = await namedGroup(coach, 'Abril');
+    const marked = await f.createAthlete();
+    const onLeave = await f.createAthlete();
+    await rename(marked, 'Gabi Moraes');
+    await rename(onLeave, 'Hugo Reis');
+    for (const id of [marked, onLeave]) await f.addMember(groupId, id, '2027-04-01');
+    const training = await f.createTraining(coach);
+    await rollCallOn(coach, training.id, { groupId }, '2027-04-06', {
+      [marked]: 'present',
+      [onLeave]: 'present',
+    });
+    await rollCallOn(coach, training.id, { groupId }, '2027-04-13', {
+      [marked]: 'absent',
+      [onLeave]: 'present',
+    });
+    // Nobody is marked present or absent: one excused by hand, one "Afastado".
+    await f.setStatus(onLeave, 'on_leave');
+    await rollCallOn(coach, training.id, { groupId }, '2027-04-20', { [marked]: 'excused' });
+
+    clock = APRIL_DUE;
+    expect(await run(APRIL_DUE)).toBe('queued');
+    const [queued] = await outbox();
+    const sent = queued!.payload as {
+      totals: { excused: number; expectedDays: number; belowThreshold: number };
+      athletes: { fullName: string; expectedDays: number; excused: number }[];
+    };
+    expect(sent.totals).toMatchObject({ excused: 0, expectedDays: 4, belowThreshold: 0 });
+    const gabi = sent.athletes.find((row) => row.fullName === 'Gabi Moraes');
+    expect(gabi).toMatchObject({
+      percentage: 50,
+      expectedDays: 2,
+      excused: 0,
+      belowThreshold: false,
+    });
+
+    const response = await f.call('GET', `/api/attendance/report?month=${APRIL}`, manager);
+    const report = response.json<{
+      rows: { athlete: { fullName: string }; expectedDays: number; excused: number }[];
+    }>();
+    expect(sent.athletes.map((row) => [row.fullName, row.expectedDays, row.excused])).toEqual(
+      report.rows.map((row) => [row.athlete.fullName, row.expectedDays, row.excused]),
+    );
+    const csv = await f.call('GET', `/api/attendance/report.csv?month=${APRIL}`, manager);
+    expect(csv.body).toContain('Gabi Moraes;Abril;1;1;0;2;50%;Não;0;0\r\n');
+    expect(csv.body).toContain('Hugo Reis;Abril;2;0;0;2;100%;Não;0;0\r\n');
   });
 });
 
