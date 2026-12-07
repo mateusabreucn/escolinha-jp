@@ -23,6 +23,14 @@ export const QUEUE_EMPTY = 'Nenhuma justificativa pendente.';
 export const QUEUE_DENIED = 'Você não tem permissão para ver isto.';
 export const DECISION_ERROR = 'Não foi possível salvar a decisão. Tente novamente.';
 export const FORBIDDEN = 'Você não tem permissão para fazer isto.';
+export const CHANGE_DECISION = 'Mudar decisão';
+export const OLD_NOTE_DROPPED =
+  'A observação anterior será apagada, mesmo que você não escreva outra.';
+
+/** A decision that did not go, said above the list when its confirmation was already closed. */
+export function notDecided(period: string): string {
+  return `A decisão sobre a justificativa de ${period} não foi salva. Tente novamente.`;
+}
 
 export const DATE_REQUIRED = 'Informe a data.';
 export const FROM_REQUIRED = 'Informe a data inicial.';
