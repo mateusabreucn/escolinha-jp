@@ -209,3 +209,101 @@ describe('suggestDisciplines: what is never suggested', () => {
     expect(suggest('Barreiras', '80m', 'time', disciplines)).toEqual(none);
   });
 });
+
+// Walks and steeplechases have no `distanceM` in the catalogue, like hurdles (DEV-217 review).
+const walksAndSteeples = [
+  discipline('run_1500', '1.500 m', 'time', 1500),
+  discipline('run_2000', '2.000 m', 'time', 2000),
+  discipline('run_3000', '3.000 m', 'time', 3000),
+  discipline('run_5000', '5.000 m', 'time', 5000),
+  discipline('run_half_marathon', 'Meia maratona', 'time', 21097),
+  discipline('steeple_1500_762', '1.500 m c/ obstáculos (76,2 cm)', 'time'),
+  discipline('steeple_2000_762', '2.000 m c/ obstáculos (76,2 cm)', 'time'),
+  discipline('steeple_2000_838', '2.000 m c/ obstáculos (83,8 cm)', 'time'),
+  discipline('walk_2000', 'Marcha atlética 2.000 m', 'time'),
+  discipline('walk_3000', 'Marcha atlética 3.000 m', 'time'),
+  discipline('walk_half_marathon', 'Marcha atlética – meia maratona', 'time'),
+  discipline('high_jump', 'Salto em altura', 'height'),
+  discipline('long_jump', 'Salto em distância', 'distance'),
+];
+
+describe('suggestDisciplines: walks and steeplechases never suggest a flat run', () => {
+  const walk = (exercise: string, distance: string | null) =>
+    suggest(exercise, distance, 'time', walksAndSteeples);
+  const steeples2000 = several('steeple_2000_762', 'steeple_2000_838');
+
+  it.each([
+    ['Marcha 2000m', null],
+    ['Marcha atlética', '2.000 m'],
+    ['Marcha atletica 2 km', null],
+    ['MARCHA', '2000'],
+    ['Marchas', '2x2000m'],
+    ['Tiros', 'marcha 2000 m'],
+    ['Treino', '2.000 m de marcha'],
+  ])('reads %s / %j as the 2.000 m walk', (exercise, distance) => {
+    expect(walk(exercise, distance)).toEqual(one('walk_2000'));
+  });
+
+  it.each([
+    ['Obstáculos 2.000 m', null],
+    ['Corrida com obstáculo', '2000'],
+    ['Obstaculos', '2 km'],
+    ['Passagem de obstaculo', '2000m'],
+    ['Tiros', '2000 m com obstáculos'],
+    ['2000 m c/ obstáculos', null],
+  ])('lists both 2.000 m steeplechase heights for %s / %j', (exercise, distance) => {
+    expect(walk(exercise, distance)).toEqual(steeples2000);
+  });
+
+  it('pre-selects the single steeplechase of a distance', () => {
+    expect(walk('Obstáculos', '1500m')).toEqual(one('steeple_1500_762'));
+  });
+
+  it.each([
+    ['Marcha', '1500m'],
+    ['Marcha', null],
+    ['Obstáculos', '5000 m'],
+    ['Educativo de obstáculos', null],
+  ])('suggests nothing for %s / %j', (exercise, distance) => {
+    expect(walk(exercise, distance)).toEqual(none);
+  });
+
+  it('finds the disciplines management added with no code, by their name', () => {
+    const own = [
+      discipline('run_1000', '1.000 m', 'time', 1000),
+      discipline(null, 'Marcha 1000 metros', 'time'),
+      discipline(null, 'Marcha atlética 1 km (pista)', 'time'),
+      discipline(null, '1.000 m com obstaculo', 'time'),
+    ];
+    expect(suggest('Marcha', '1000m', 'time', own)).toEqual(
+      several('Marcha 1000 metros', 'Marcha atlética 1 km (pista)'),
+    );
+    expect(suggest('Obstáculos', '1000m', 'time', own)).toEqual(one('1.000 m com obstaculo'));
+  });
+
+  it('never suggests a walk or steeplechase that was given a distance as a flat run', () => {
+    const own = [
+      discipline(null, 'Marcha 2000 m', 'time', 2000),
+      discipline(null, '2000 m com obstáculos', 'time', 2000),
+    ];
+    expect(suggest('Tiros', '2000m', 'time', own)).toEqual(none);
+    expect(suggest('Marcha', '2000m', 'time', own)).toEqual(one('Marcha 2000 m'));
+  });
+
+  it('never suggests a walk or steeplechase for a plain run', () => {
+    expect(walk('Tiros', '2000m')).toEqual(one('run_2000'));
+  });
+
+  it('suggests nothing when the item names both', () => {
+    expect(walk('Marcha com obstáculos', '2000m')).toEqual(none);
+  });
+
+  it('does not hide a field event of an item that is not timed', () => {
+    expect(suggest('Salto em altura após marcha', null, 'height', walksAndSteeples)).toEqual(
+      one('high_jump'),
+    );
+    expect(
+      suggest('Salto em distância sobre obstáculo', null, 'distance', walksAndSteeples),
+    ).toEqual(one('long_jump'));
+  });
+});
