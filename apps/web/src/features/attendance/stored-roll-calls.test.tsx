@@ -1,9 +1,10 @@
 import type { CurrentUser } from '@escolinha/api-client';
+import { onlineManager } from '@tanstack/react-query';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { installUnauthorizedHandler } from '@/features/auth/unauthorized-handler';
 import { REQUEST_TIMEOUT_MS } from '@/lib/request-timeout';
 import { adminUser, coachUser, mockNoSession, mockSession } from '@/test/api-mocks';
@@ -35,6 +36,8 @@ import {
 } from './test-fixtures';
 
 useDeviceClock();
+// TanStack Query keeps what the `offline` event told it for the whole file.
+beforeEach(() => onlineManager.setOnline(true));
 
 const OFFER = 'Abrir chamada guardada neste aparelho';
 const SESSION_ERROR = /Não foi possível verificar sua sessão/;
@@ -393,6 +396,76 @@ describe('leaving the offline roll call', () => {
     expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Minha semana' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument();
+  });
+});
+
+/** The phone reports the signal lost while the panel is open: `goOffline` only fails requests. */
+const loseSignal = () => void act(() => void window.dispatchEvent(new Event('offline')));
+
+describe('when the signal drops with the panel open', () => {
+  it('"Tentar novamente" ends on the session error with the roll call offered again', async () => {
+    await openedOnlineThenClosed();
+    await openHomeOffline();
+    await screen.findByRole('link', { name: OFFER });
+    loseSignal();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
+    expect(await screen.findByRole('link', { name: OFFER })).toHaveAttribute(
+      'href',
+      ROLL_CALL_PATH,
+    );
+  });
+
+  it('following the link opens the stored roll call, and no other screen', async () => {
+    await openedOnlineThenClosed();
+    const { router } = await openHomeOffline();
+    const link = await screen.findByRole('link', { name: OFFER });
+    loseSignal();
+
+    await userEvent.setup().click(link);
+
+    expect(await screen.findByRole('listitem', { name: 'Ana Lima' })).toBeVisible();
+
+    await act(() => router.navigate('/semana'));
+    expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Minha semana' })).not.toBeInTheDocument();
+  });
+
+  it('confirms the session and sends the queue by itself when the signal returns', async () => {
+    await openedOnlineThenClosed();
+    await queueTaps(coachUser.id, session().id, [
+      { athleteId: ANA, fullName: 'Ana Lima', status: 'present' },
+    ]);
+    await openHomeOffline();
+    loseSignal();
+
+    server.resetHandlers();
+    const { batches } = mockRollCall();
+    comeBackOnline();
+
+    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    await waitFor(() => expect(batches.flat().map((mark) => mark.athleteId)).toEqual([ANA]));
+  });
+
+  it('sends the taps made on the roll call opened after the drop', async () => {
+    await openedOnlineThenClosed();
+    await openHomeOffline();
+    const link = await screen.findByRole('link', { name: OFFER });
+    loseSignal();
+    const user = userEvent.setup();
+    await user.click(link);
+    const ana = await screen.findByRole('listitem', { name: 'Ana Lima' });
+    await user.click(within(ana).getByRole('button', { name: 'Presente' }));
+    await waitFor(() => expect(within(ana).getByText('pendente')).toBeVisible());
+
+    server.resetHandlers();
+    const { batches } = mockRollCall();
+    comeBackOnline();
+
+    await waitFor(() => expect(batches.flat().map((mark) => mark.athleteId)).toEqual([ANA]));
+    await waitFor(() => expect(screen.getByTestId('save-state')).toHaveTextContent(/^Salvo$/));
   });
 });
 

@@ -36,6 +36,11 @@ export function useCurrentActor() {
       ),
     retry: false,
     staleTime: 60_000,
+    // After an `offline` event TanStack Query would hold the check until the signal returns, leaving
+    // the session error on "Carregando…". It runs and fails instead; a confirmed answer stays.
+    networkMode: 'always',
+    // 'always' also turns this off by default; the signal's return must still ask again.
+    refetchOnReconnect: true,
   });
   const cached = useOfflineUser();
   const unauthorized = readApiError(query.error)?.code === 'unauthorized';
