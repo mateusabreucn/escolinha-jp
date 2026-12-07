@@ -62,6 +62,21 @@ describe('trainings policy', () => {
     },
   );
 
+  // M7-D21 and §4.1: the item's discipline link has the training's editors (staff, the owner).
+  it.each(matrixRows({ 'trainings.linkDiscipline': STAFF_AND_OWNER }))(
+    '$role → $action on their own training: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, OWN)).toBe(allowed);
+    },
+  );
+
+  it.each(matrixRows({ 'trainings.linkDiscipline': STAFF }))(
+    "$role → $action on another coach's training: $allowed",
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, OTHERS)).toBe(allowed);
+    },
+  );
+
   it('lets management who also coach create trainings', () => {
     const both: Actor = { ...MATRIX_ACTORS.management, roles: ['management', 'coach'] };
     expect(can(both, 'trainings.create')).toBe(true);
@@ -89,6 +104,7 @@ describe('trainings policy', () => {
         'trainings.update',
         'trainings.delete',
         'trainings.duplicate',
+        'trainings.linkDiscipline',
       ]) {
         expect(check(admin, action, resource)).toBe(false);
       }

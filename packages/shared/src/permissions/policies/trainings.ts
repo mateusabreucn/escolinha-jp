@@ -38,6 +38,8 @@ const duplicateTraining: Rule<TrainingRef> = (actor, training) =>
  *   the actor acts for that an assignment of this training reaches.
  * - `create`, `duplicate`: the `coach` role only, admin and management included (M5-D5, D11).
  * - `update`, `delete`: staff and the owner.
+ * - `linkDiscipline`: an item's discipline for records, also after the content lock (M7-D21).
+ *   The training's editors: staff and the owner.
  */
 export const trainingsPolicy = definePolicy('trainings', {
   list: staffOrCoach,
@@ -46,4 +48,5 @@ export const trainingsPolicy = definePolicy('trainings', {
   duplicate: duplicateTraining,
   update: ownTraining,
   delete: ownTraining,
+  linkDiscipline: ownTraining,
 });

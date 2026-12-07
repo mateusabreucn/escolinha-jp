@@ -4,7 +4,11 @@ export {
   type AttendanceJustificationRef,
   type AttendanceReportRef,
   type AttendanceSessionRef,
+  type AttendanceSourceRef,
+  type EventDayRef,
+  type EventSessionRef,
   type JustificationSubmitOutcome,
+  type TrainingSessionRef,
 } from './attendance-access.js';
 export type {
   AssignmentRef,
@@ -19,6 +23,14 @@ export type {
   TrainingRef,
 } from './coach-access.js';
 export { can, type Action, type Can } from './can.js';
+export {
+  rsvpAnswersAs,
+  type EventAthleteRef,
+  type EventRef,
+  type ParticipationRef,
+  type PersonalMarkRef,
+  type ResultRef,
+} from './event-access.js';
 export { derivedRolesOf } from './derived.js';
 export { definePolicy, type Policy, type Rule } from './define-policy.js';
 export {

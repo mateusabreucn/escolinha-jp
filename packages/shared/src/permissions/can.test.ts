@@ -35,11 +35,14 @@ describe('can', () => {
     expect(revoke(admin, 'sessions.revoke', null)).toBe(false);
   });
 
-  it('registers every M3 to M6 module exactly once', () => {
+  it('registers every M3 to M7 module exactly once', () => {
     const modules = Object.values(registry).map((policy) => policy.module);
     expect(modules.sort()).toEqual([
       'assignments',
+      'athleteCbat',
+      'athleteEvents',
       'athleteHealth',
+      'athleteMarks',
       'athleteSocioeconomic',
       'athleteWeek',
       'athletes',
@@ -47,18 +50,25 @@ describe('can', () => {
       'attendanceJustifications',
       'attendanceMonths',
       'audit-logs',
+      'calendarFeed',
       'catalogs',
       'coaches',
+      'competitionResults',
       'documents',
       'enrollments',
+      'eventParticipations',
+      'events',
       'feedback',
       'feedbackComments',
       'groups',
       'guardians',
+      'personalMarks',
       'roles',
       'sessions',
       'settings',
+      'trainingMarks',
       'trainings',
+      'travelAuthorizations',
       'users',
     ]);
   });
@@ -88,7 +98,59 @@ describe('can', () => {
       'attendanceMonths.close',
       'settings.readAttendance',
       'settings.updateAttendance',
+      'settings.readCompetitions',
+      'settings.updateCompetitions',
     ]);
+  });
+
+  it('declares exactly the M7 actions of spec §4.1', () => {
+    const actionsOf = (policy: { module: string; rules: object }) =>
+      Object.keys(policy.rules).map((rule) => `${policy.module}.${rule}`);
+    expect(
+      [
+        registry.eventsPolicy,
+        registry.eventParticipationsPolicy,
+        registry.travelAuthorizationsPolicy,
+        registry.competitionResultsPolicy,
+        registry.personalMarksPolicy,
+        registry.trainingMarksPolicy,
+        registry.athleteMarksPolicy,
+        registry.athleteCbatPolicy,
+        registry.athleteEventsPolicy,
+        registry.calendarFeedPolicy,
+      ].flatMap(actionsOf),
+    ).toEqual([
+      'events.list',
+      'events.read',
+      'events.readTemplate',
+      'events.manage',
+      'eventParticipations.convoke',
+      'eventParticipations.remove',
+      'eventParticipations.setDisciplines',
+      'eventParticipations.join',
+      'eventParticipations.readList',
+      'eventParticipations.readChecklist',
+      'eventParticipations.rsvp',
+      'travelAuthorizations.upload',
+      'travelAuthorizations.read',
+      'travelAuthorizations.review',
+      'competitionResults.record',
+      'competitionResults.update',
+      'competitionResults.delete',
+      'competitionResults.readEvent',
+      'personalMarks.create',
+      'personalMarks.update',
+      'personalMarks.delete',
+      'trainingMarks.review',
+      'athleteMarks.read',
+      'athleteMarks.setHighlights',
+      'athleteCbat.read',
+      'athleteCbat.readSusCardNumber',
+      'athleteCbat.update',
+      'athleteEvents.read',
+      'calendarFeed.manage',
+    ]);
+    expect(Object.keys(registry.trainingsPolicy.rules)).toContain('linkDiscipline');
   });
 });
 
@@ -157,4 +219,33 @@ export function typeChecks(actor: Actor): void {
   can(actor, 'assignments.update');
   // @ts-expect-error a training read needs the reach list, even empty
   can(actor, 'trainings.read', { trainingId: 't', ownerUserId: 'u' });
+  const event = {
+    eventId: 'e',
+    access: 'open',
+    cancelled: false,
+    participantAthleteIds: [],
+  } as const;
+  const participation = {
+    participationId: 'p',
+    eventId: 'e',
+    access: 'open',
+    athleteId: 'a',
+  } as const;
+  can(actor, 'events.read', event);
+  can(actor, 'events.manage');
+  // @ts-expect-error an event read needs the participant list, even empty
+  can(actor, 'events.read', { eventId: 'e', access: 'open', cancelled: false });
+  // @ts-expect-error not an event access
+  can(actor, 'events.read', { ...event, access: 'private' });
+  can(actor, 'travelAuthorizations.upload', participation);
+  // @ts-expect-error a result edit needs who entered it
+  can(actor, 'competitionResults.update', participation);
+  can(actor, 'competitionResults.update', { ...participation, enteredAs: 'family' });
+  // @ts-expect-error not a mark author
+  can(actor, 'personalMarks.update', { athleteId: 'a', enteredAs: 'coach' });
+  can(actor, 'attendance.open', { kind: 'event', eventId: 'e' });
+  can(actor, 'attendance.mark', { kind: 'event', sessionId: 's', eventId: 'e' });
+  // @ts-expect-error an event roll call needs its event
+  can(actor, 'attendance.mark', { kind: 'event', sessionId: 's' });
+  can(actor, 'calendarFeed.manage');
 }
