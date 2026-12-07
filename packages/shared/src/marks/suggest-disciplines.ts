@@ -38,7 +38,16 @@ const FIELD_EVENTS: readonly (readonly [word: string, code: RegExp])[] = [
   ['martelo', /^hammer_/],
 ];
 
-const HURDLE_CODE = /^hurdles_(\d+)_/;
+/**
+ * The timed races that are not flat runs: the word a coach types and the prefix of their seed
+ * codes. A walk or steeplechase time must never become the record of a flat distance.
+ */
+const SPECIAL_RACES = [
+  { word: 'barreira', prefix: 'hurdles_' },
+  { word: 'obstaculo', prefix: 'steeple_' },
+  { word: 'marcha', prefix: 'walk_' },
+] as const;
+type SpecialRace = (typeof SPECIAL_RACES)[number];
 
 const plain = (text: string) =>
   text
@@ -75,11 +84,20 @@ function itemDistances(distance: string, exercise: string): number[] {
   return named.length > 0 ? named : distancesIn(exercise);
 }
 
-function hurdleDistance(discipline: SuggestionDiscipline): number | undefined {
-  const code = HURDLE_CODE.exec(discipline.code ?? '');
-  if (code) return Number(code[1]);
+/** By the seed code (it survives a rename); by the name for a discipline management added. */
+function specialRaceOf(discipline: SuggestionDiscipline): SpecialRace | undefined {
+  const { code } = discipline;
   const name = plain(discipline.name);
-  return hasWord(name, 'barreira') ? distancesIn(name)[0] : undefined;
+  return SPECIAL_RACES.find((race) =>
+    code === null ? hasWord(name, race.word) : code.startsWith(race.prefix),
+  );
+}
+
+/** The seeded ones have no `distanceM`: the metres are in the code, else in the name. */
+function specialRaceDistance(discipline: SuggestionDiscipline): number | undefined {
+  const code = /^[a-z]+_(\d+)(?:_|$)/.exec(discipline.code ?? '');
+  if (code) return Number(code[1]);
+  return discipline.distanceM ?? distancesIn(plain(discipline.name))[0];
 }
 
 /**
@@ -102,15 +120,23 @@ export function suggestDisciplines<T extends SuggestionDiscipline>(
   );
 
   const distances = itemDistances(distance, exercise);
-  // Hurdle races are timed; on a jump or a throw the word is just a drill.
-  const hurdles = item.resultMeasurement === 'time' && hasWord(text, 'barreira');
+  // These races are timed; on a jump or a throw the word is just a drill.
+  const named =
+    item.resultMeasurement === 'time'
+      ? SPECIAL_RACES.filter((race) => hasWord(text, race.word))
+      : [];
+  const hurdles = named.some((race) => race.word === 'barreira');
   const fields = FIELD_EVENTS.filter(([word]) => hasWord(text, word));
 
   const candidates = linkable.filter((discipline) => {
-    if (hurdles) {
-      const metres = hurdleDistance(discipline);
+    const race = specialRaceOf(discipline);
+    if (named.length > 0) {
+      // Two kinds in one item are a drill, not a race.
+      if (named.length > 1 || race !== named[0]) return false;
+      const metres = specialRaceDistance(discipline);
       return metres !== undefined && distances.includes(metres);
     }
+    if (race && item.resultMeasurement === 'time') return false;
     if (discipline.distanceM !== null) return distances.includes(discipline.distanceM);
     const name = plain(discipline.name);
     return fields.some(([word, code]) =>
