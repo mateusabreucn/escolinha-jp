@@ -8,8 +8,9 @@ import type { AttendanceStatus } from '@escolinha/shared';
  *
  * - `rollCalls`: the opened roll calls (header, frozen list, clock offset), per user and session.
  * - `marks`: the queue, one entry per tap, in tap order (auto-increment id).
- * - `session`: the last `GET /auth/me` answer of a user who opened a roll call, used only by
- *   `/chamada/:assignmentId` when the network is down.
+ * - `session`: the last `GET /auth/me` answer of a user who opened a roll call, used only when the
+ *   network is down: by `/chamada/:assignmentId`, and by the session error screen of the other
+ *   routes to offer that user's stored roll calls.
  */
 const DB_NAME = 'escolinha-attendance';
 const DB_VERSION = 1;
@@ -192,6 +193,48 @@ export function readCachedUser(): Promise<CachedUser | undefined> {
   return transaction([SESSION], 'readonly', async (tx) => {
     return (await requestResult(tx.objectStore(SESSION).get(CURRENT_USER_KEY))) as
       CachedUser | undefined;
+  });
+}
+
+/** A stored entry this screen can list: the database may hold what an older version wrote. */
+function isListable(rollCall: StoredRollCall): boolean {
+  const { assignmentId, header, records } = rollCall;
+  return (
+    typeof assignmentId === 'string' &&
+    Array.isArray(records) &&
+    typeof header?.title === 'string' &&
+    typeof header.targetName === 'string' &&
+    typeof header.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(header.date) &&
+    !Number.isNaN(Date.parse(header.date))
+  );
+}
+
+const newestFirst = (a: StoredRollCall, b: StoredRollCall) =>
+  `${b.header.date} ${b.header.startTime ?? ''}`.localeCompare(
+    `${a.header.date} ${a.header.startTime ?? ''}`,
+  );
+
+/**
+ * What the session error screen may offer without a confirmed session (M6-D6): the roll calls of
+ * the remembered user dated `today` or with marks still to send, newest first. One transaction, so
+ * a sign out in between offers nothing of the user who left.
+ */
+export function readOfferedRollCalls(today: string): Promise<StoredRollCall[]> {
+  return transaction([SESSION, ROLL_CALLS, MARKS], 'readonly', async (tx) => {
+    const cached = (await requestResult(tx.objectStore(SESSION).get(CURRENT_USER_KEY))) as
+      CachedUser | undefined;
+    if (!cached) return [];
+    const waiting = new Set(
+      (await getAllMarks(tx, cached.id))
+        .filter((mark) => mark.state === 'pending')
+        .map((mark) => mark.sessionId),
+    );
+    const all = (await requestResult(tx.objectStore(ROLL_CALLS).getAll())) as StoredRollCall[];
+    return all
+      .filter((rollCall) => rollCall.userId === cached.id && isListable(rollCall))
+      .filter((rollCall) => rollCall.header.date === today || waiting.has(rollCall.sessionId))
+      .sort(newestFirst);
   });
 }
 
