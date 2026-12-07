@@ -1,6 +1,7 @@
 import { can, type Actor } from '@escolinha/shared';
 import {
   CalendarDays,
+  ChartColumn,
   ClipboardList,
   Dumbbell,
   FileCheck,
@@ -12,16 +13,20 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
+import { FREQUENCY_NAV_LABEL } from '@/features/attendance/report-labels';
+import { canOpenFrequency } from '@/features/attendance/use-pending-justifications';
 import { canListAthletes } from '@/features/athletes/access';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
+
+export type NavBadge = 'unreadComments' | 'pendingJustifications';
 
 export interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
-  /** Carries the count of unread comments in this week's scheduled trainings (M5-D22). */
-  showsUnreadComments?: boolean;
+  /** The count shown next to the entry: unread comments (M5-D22) or justifications to decide. */
+  badge?: NavBadge;
   /** Hides the item when it returns false. Hiding is UI only: the API checks every request. */
   visible?: (actor: Actor | null) => boolean;
 }
@@ -52,20 +57,27 @@ export const navItems: NavItem[] = [
     icon: Dumbbell,
     visible: (actor) => can(actor, 'trainings.list'),
   },
-  // After "Treinos", so on a phone no item that was in the bottom bar moves behind "Mais".
+  // The coach's bottom bar holds four items and "Mais": "Minha semana" (the roll call, the
+  // comments) stays in it, so it comes before "Grupos" and "Frequência".
+  {
+    label: WEEK_NAV_LABEL,
+    to: '/semana',
+    icon: CalendarDays,
+    badge: 'unreadComments',
+    visible: (actor) => can(actor, 'assignments.readWeek'),
+  },
   {
     label: GROUPS_NAV_LABEL,
     to: '/grupos',
     icon: UsersRound,
     visible: (actor) => can(actor, 'groups.list'),
   },
-  // After "Grupos": the fifth place of a coach's bar; elsewhere it only joins "Mais".
   {
-    label: WEEK_NAV_LABEL,
-    to: '/semana',
-    icon: CalendarDays,
-    showsUnreadComments: true,
-    visible: (actor) => can(actor, 'assignments.readWeek'),
+    label: FREQUENCY_NAV_LABEL,
+    to: '/frequencia',
+    icon: ChartColumn,
+    badge: 'pendingJustifications',
+    visible: canOpenFrequency,
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

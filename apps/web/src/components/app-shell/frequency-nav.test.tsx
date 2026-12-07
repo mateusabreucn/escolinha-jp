@@ -40,8 +40,7 @@ describe('the "Frequência" menu entry', () => {
     const queue = mockQueue(() => [decidable('one')]);
     renderRoutes('/minha-conta');
 
-    expect(await screen.findByText(user.fullName)).toBeInTheDocument();
-    await screen.findByRole('heading', { level: 1 });
+    expect((await screen.findAllByText(user.fullName)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /^Frequência/ })).not.toBeInTheDocument();
     expect(queue.count).toBe(0);
   });

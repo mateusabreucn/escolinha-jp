@@ -173,12 +173,16 @@ describe('AppShell', () => {
       expect(links[0]).toHaveAttribute('href', '/grupos');
     });
 
-    it('shows "Grupos" to a coach, who does not see "Inscrições"', async () => {
+    it('shows "Grupos" to a coach, behind "Mais" on a phone, and not "Inscrições"', async () => {
       mockSession(coachUser);
+      const user = userEvent.setup();
       renderShell();
       const links = await screen.findAllByRole('link', { name: 'Grupos' });
-      expect(links).toHaveLength(2);
-      for (const link of links) expect(link).toHaveAttribute('href', '/grupos');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', '/grupos');
+      await user.click(screen.getByRole('button', { name: 'Mais' }));
+      const more = await screen.findByRole('navigation', { name: 'Mais opções' });
+      expect(within(more).getByRole('link', { name: 'Grupos' })).toHaveAttribute('href', '/grupos');
       expect(screen.queryByRole('link', { name: 'Inscrições' })).not.toBeInTheDocument();
     });
 

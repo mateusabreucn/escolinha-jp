@@ -305,7 +305,7 @@ describe('"Exportar CSV"', () => {
     }
   });
 
-  const CSV = '﻿Atleta;Turmas\r\nAna Lima;Saltos\r\n';
+  const CSV = '﻿Atleta;Grupos\r\nAna Lima;Saltos\r\n';
 
   function mockCsv(
     answer: () => Response = () =>

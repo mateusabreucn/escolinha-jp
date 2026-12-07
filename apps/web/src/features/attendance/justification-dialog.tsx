@@ -38,8 +38,11 @@ import {
   SEND_JUSTIFICATION,
   TO_REQUIRED,
   periodErrorMessages,
+  periodLabel,
+  notSent,
 } from './justification-labels';
 import { useInvalidateAttendance } from './use-invalidate-attendance';
+import { useMounted } from './use-mounted';
 
 type Mode = 'day' | 'period';
 
@@ -132,10 +135,13 @@ export function JustificationDialog({
   athleteId,
   onClose,
   onSent,
+  onFailed,
 }: {
   athleteId: string;
   onClose: () => void;
   onSent: (justification: AttendanceJustification) => void;
+  /** The upload failed after the form was closed: nobody is looking at its error any more. */
+  onFailed: (message: string) => void;
 }) {
   const id = useId();
   const [mode, setMode] = useState<Mode>('day');
@@ -145,10 +151,15 @@ export function JustificationDialog({
   const [attachment, setAttachment] = useState<Attachment>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const invalidate = useInvalidateAttendance();
+  const mounted = useMounted();
   const send = useMutation({
     ...postApiAthletesByIdAttendanceJustificationsMutation(),
     // On the mutation itself, so it also runs when the form was closed during a slow upload.
     onSuccess: () => void invalidate(),
+    onError: (error, { body }) => {
+      if (mounted.current) setErrors(apiErrors(error, mode));
+      else onFailed(notSent(periodLabel(body), error));
+    },
   });
   const today = localDay(new Date());
   const latest = addDays(today, MAX_JUSTIFICATION_DAYS_AHEAD);
@@ -192,7 +203,7 @@ export function JustificationDialog({
         path: { id: athleteId },
         body: { fromDate, toDate: end, reason: parsedReason.data, ...(file ? { file } : {}) },
       },
-      { onSuccess: onSent, onError: (error) => setErrors(apiErrors(error, mode)) },
+      { onSuccess: onSent },
     );
   }
 

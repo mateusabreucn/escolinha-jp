@@ -30,3 +30,8 @@ export function currentMonth(now: Date = new Date()): string {
 export function monthFromAddress(asked: string | null, current: string): string {
   return asked !== null && isValidMonth(asked) && asked <= current ? asked : current;
 }
+
+/** `2026-12` as "dezembro de 2026", for the middle of a sentence. */
+export function monthName(month: string): string {
+  return MONTH_NAME.format(firstDay(month));
+}

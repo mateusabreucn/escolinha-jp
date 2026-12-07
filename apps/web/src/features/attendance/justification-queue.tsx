@@ -31,6 +31,7 @@ import {
   periodLabel,
 } from './justification-labels';
 import { JustificationBody } from './justification-parts';
+import { PENDING_QUEUE_QUERY } from './query-keys';
 import { useInvalidateAttendance } from './use-invalidate-attendance';
 
 type Decision = 'accepted' | 'refused';
@@ -42,8 +43,6 @@ const decisionLabels: Record<Decision, { action: string; done: string }> = {
 
 /** The refusals of a decision that say the queue on screen is out of date. */
 const OUTDATED = ['justification_cancelled', 'justification_not_found', 'attendance_month_closed'];
-
-const QUERY = { query: { status: 'pending' as const } };
 
 interface Outcome {
   ok: boolean;
@@ -181,7 +180,10 @@ function QueueItem({
  * first, with "Aceitar" and "Recusar". The "Justificativas" tab of `/frequencia` mounts it (M6-10).
  */
 export function JustificationQueue() {
-  const query = useQuery({ ...getApiAttendanceJustificationsOptions(QUERY), retry: false });
+  const query = useQuery({
+    ...getApiAttendanceJustificationsOptions(PENDING_QUEUE_QUERY),
+    retry: false,
+  });
   const [deciding, setDeciding] = useState<{
     justification: AttendanceJustification;
     decision: Decision;
@@ -194,7 +196,7 @@ export function JustificationQueue() {
     if (result.ok) {
       // It leaves at once, without waiting for the queue to be read again.
       queryClient.setQueryData<AttendanceJustificationList>(
-        getApiAttendanceJustificationsQueryKey(QUERY),
+        getApiAttendanceJustificationsQueryKey(PENDING_QUEUE_QUERY),
         (list) => list && { justifications: list.justifications.filter((one) => one.id !== id) },
       );
     }

@@ -2,6 +2,7 @@ import {
   getApiAssignmentsByIdAttendanceQueryKey,
   getApiAthletesByIdAttendanceQueryKey,
   type AttendanceMonth,
+  type AttendanceMonthChange,
 } from '@escolinha/api-client';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,6 +16,7 @@ import { ATHLETE_ID, holdAnswer, mockQueue, useFixedToday } from './justificatio
 import { rollCallQueryKey } from './query-keys';
 import {
   attendanceMonthView,
+  CAIO_ID,
   CHANGES,
   mockMonth,
   mockReport,
@@ -183,11 +185,16 @@ describe('the reopenings of a month', () => {
   });
 
   it('lists the decisions made after the close', async () => {
-    const decided = {
-      ...CHANGES[2]!,
-      action: 'attendance_justification.decide' as const,
-      before: 'pending' as const,
-      after: 'refused' as const,
+    const decided: AttendanceMonthChange = {
+      kind: 'justification',
+      action: 'attendance_justification.decide',
+      at: '2026-12-08T15:00:00.000Z',
+      author: { userId: 'user-management', fullName: 'Mara Gestora' },
+      athlete: { id: CAIO_ID, fullName: 'Caio Dias' },
+      fromDate: '2026-11-10',
+      toDate: '2026-11-12',
+      before: 'pending',
+      after: 'refused',
     };
     mockMonth(() =>
       attendanceMonthView({ month: '2026-11', status: 'closed', decidedAfterClose: [decided] }),
