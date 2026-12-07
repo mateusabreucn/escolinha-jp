@@ -814,6 +814,68 @@ describe('catalogs: disciplines rules', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json<Body>().error.code).toBe('invalid_modality');
   });
+
+  const kindOf = async (id: string) => {
+    const [row] = await db().select().from(disciplines).where(eq(disciplines.id, id));
+    return row?.kind;
+  };
+
+  async function aDiscipline(who: Caller, measurement: 'time' | 'points') {
+    const modality = await aModality('Velocidade');
+    const response = await call('POST', PATH, who, {
+      modalityId: modality.id,
+      name: 'Prova',
+      measurement,
+      better: measurement === 'time' ? 'lower' : 'higher',
+    });
+    expect(response.statusCode).toBe(201);
+    return response.json<Body>();
+  }
+
+  it.each([
+    ['points', 'combined'],
+    ['time', 'individual'],
+  ] as const)('creates a %s discipline as %s', async (measurement, kind) => {
+    const created = await aDiscipline(await caller(['management']), measurement);
+
+    expect(await kindOf(created.id)).toBe(kind);
+  });
+
+  it.each([
+    ['time', 'points', 'combined'],
+    ['points', 'distance', 'individual'],
+  ] as const)('changing %s to %s makes the discipline %s', async (from, to, kind) => {
+    const who = await caller(['management']);
+    const created = await aDiscipline(who, from);
+
+    const response = await call('PATCH', `${PATH}/${created.id}`, who, { measurement: to });
+
+    expect(response.statusCode).toBe(200);
+    expect(await kindOf(created.id)).toBe(kind);
+  });
+
+  it.each([
+    ['a rename', { name: '4x75 m misto' }],
+    ['another measurement that is not points', { measurement: 'distance' }],
+  ])('keeps a relay a relay after %s', async (_label, patch) => {
+    const who = await caller(['management']);
+    const modality = await aModality('Velocidade');
+    const [relay] = await db()
+      .insert(disciplines)
+      .values({
+        modalityId: modality.id,
+        name: '4x75 m',
+        measurement: 'time',
+        better: 'lower',
+        kind: 'relay',
+      })
+      .returning();
+
+    const response = await call('PATCH', `${PATH}/${relay!.id}`, who, patch);
+
+    expect(response.statusCode).toBe(200);
+    expect(await kindOf(relay!.id)).toBe('relay');
+  });
 });
 
 describe('catalogs: pt-BR messages', () => {

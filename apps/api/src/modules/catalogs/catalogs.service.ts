@@ -33,6 +33,7 @@ import {
   updateRow,
   type CatalogTable,
   type CategoryRow,
+  type DisciplineRow,
   type ModalityRow,
 } from './catalogs.repository.js';
 import type {
@@ -369,6 +370,18 @@ async function assertModalityExists(tx: DbTransaction, modalityId: string): Prom
   if (!(await findModality(tx, modalityId))) throw invalidModality();
 }
 
+/**
+ * The database ties `combined` to the points measurement, so `kind` follows the measurement.
+ * Any other kind (a relay) is left as it is.
+ */
+function kindFor(
+  measurement: DisciplineRow['measurement'],
+  current: DisciplineRow['kind'],
+): DisciplineRow['kind'] {
+  if (measurement === 'points') return 'combined';
+  return current === 'combined' ? 'individual' : current;
+}
+
 export const disciplinesService = catalogService<
   typeof disciplines,
   z.output<typeof createDisciplineBodySchema>,
@@ -379,14 +392,16 @@ export const disciplinesService = catalogService<
   order: [asc(disciplines.name)],
   async prepareCreate(tx, input) {
     await assertModalityExists(tx, input.modalityId);
-    return input;
+    return { ...input, kind: kindFor(input.measurement, 'individual') };
   },
-  async preparePatch(tx, _current, input) {
+  async preparePatch(tx, current, input) {
     if (input.modalityId !== undefined) await assertModalityExists(tx, input.modalityId);
     return {
       ...(input.modalityId === undefined ? {} : { modalityId: input.modalityId }),
       ...(input.name === undefined ? {} : { name: input.name }),
-      ...(input.measurement === undefined ? {} : { measurement: input.measurement }),
+      ...(input.measurement === undefined
+        ? {}
+        : { measurement: input.measurement, kind: kindFor(input.measurement, current.kind) }),
       ...(input.better === undefined ? {} : { better: input.better }),
     };
   },

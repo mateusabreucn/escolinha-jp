@@ -43,6 +43,13 @@
       "when": 1796389173884,
       "tag": "0005_m6_attendance",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796672154363,
+      "tag": "0006_m7_catalogue",
+      "breakpoints": true
     }
   ]
 }

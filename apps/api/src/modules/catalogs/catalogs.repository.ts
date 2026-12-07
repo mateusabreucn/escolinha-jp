@@ -21,6 +21,7 @@ export type CatalogTable =
   | typeof locations;
 
 export type CategoryRow = typeof categories.$inferSelect;
+export type DisciplineRow = typeof disciplines.$inferSelect;
 export type ModalityRow = typeof modalities.$inferSelect;
 
 /** One writer at a time per catalog: overlap and parent checks read, then write. */
