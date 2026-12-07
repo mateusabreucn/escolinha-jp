@@ -18,7 +18,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { athletes } from './athletes.js';
-import { categories, locations, modalities, technicalLevels } from './catalogs.js';
+import { categories, disciplines, locations, modalities, technicalLevels } from './catalogs.js';
 import {
   blockKindEnum,
   groupCoachRoleEnum,
@@ -164,6 +164,11 @@ export const trainingItems = pgTable(
     recordsResult: boolean('records_result').notNull().default(false),
     /** What the recorded result measures; set exactly when `records_result` is true. */
     resultMeasurement: measurementEnum('result_measurement'),
+    /**
+     * The discipline the recorded repetitions count for (M7-D20). Not prescribed content: the
+     * content lock does not cover it (M7-D21).
+     */
+    disciplineId: uuid('discipline_id').references(() => disciplines.id),
   },
   (table) => [
     uniqueIndex('training_items_block_position_unique').on(table.blockId, table.position),
@@ -172,6 +177,10 @@ export const trainingItems = pgTable(
       sql`(${table.recordsResult} and ${table.resultMeasurement} is not null
         and ${table.resultMeasurement} in ('time', 'distance', 'height'))
         or (not ${table.recordsResult} and ${table.resultMeasurement} is null)`,
+    ),
+    check(
+      'training_items_discipline_needs_recorded_result',
+      sql`${table.disciplineId} is null or ${table.recordsResult}`,
     ),
   ],
 );

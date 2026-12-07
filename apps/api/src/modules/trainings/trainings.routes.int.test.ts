@@ -16,9 +16,11 @@ import {
   athletes,
   auditLogs,
   coaches,
+  disciplines,
   files,
   groupMembers,
   groups,
+  modalities,
   people,
   trainingAssignmentExclusions,
   trainingAssignments,
@@ -947,6 +949,39 @@ describe('POST /trainings/:id/duplicate', () => {
         .where(eq(trainingAssignments.trainingId, copy.id)),
     ).toEqual([]);
     expect((await auditOf(copy.id)).map((entry) => entry.action)).toEqual(['training.duplicate']);
+  });
+
+  it('keeps the discipline an item counts for (M7-D20)', async () => {
+    const owner = await caller(['coach']);
+    const original = await createTraining(owner);
+    const [modality] = await db()
+      .insert(modalities)
+      .values({ name: 'Corrida' })
+      .returning({ id: modalities.id });
+    const [discipline] = await db()
+      .insert(disciplines)
+      .values({ modalityId: modality!.id, name: '100 m', measurement: 'time', better: 'lower' })
+      .returning({ id: disciplines.id });
+    // No route writes the link yet.
+    await db()
+      .update(trainingItems)
+      .set({ disciplineId: discipline!.id })
+      .where(
+        inArray(
+          trainingItems.id,
+          (await snapshot(original.id)).items
+            .filter((item) => item.recordsResult)
+            .map((item) => item.id),
+        ),
+      );
+
+    const response = await call('POST', `/api/trainings/${original.id}/duplicate`, owner);
+
+    expect(response.statusCode).toBe(201);
+    const { items } = await snapshot(response.json<TrainingJson>().id);
+    expect(items.filter((item) => item.disciplineId !== null)).toMatchObject([
+      { exercise: 'Tiros de 100 m', disciplineId: discipline!.id },
+    ]);
   });
 
   it('refuses admin without the coach role with 403 and copies nothing', async () => {

@@ -82,3 +82,28 @@ export const competitionLevelEnum = pgEnum('competition_level', [
   'international',
   'school',
 ]);
+/** The marks enums mirror the constants in `@escolinha/shared` (`marks/labels.ts`). */
+export const resultPhaseEnum = pgEnum('result_phase', [
+  'heat',
+  'qualification',
+  'semifinal',
+  'semifinal_by_time',
+  'final',
+  'final_by_time',
+  'single',
+]);
+export const resultStatusEnum = pgEnum('result_status', ['ok', 'dns', 'dnf', 'dq', 'nm']);
+export const qualificationKindEnum = pgEnum('qualification_kind', [
+  'by_place',
+  'by_time',
+  'by_referee',
+  'by_jury',
+  'by_draw',
+]);
+export const timingMethodEnum = pgEnum('timing_method', ['electronic', 'manual']);
+export const markContextEnum = pgEnum('mark_context', ['training', 'competition']);
+export const markAuthorEnum = pgEnum('mark_author', ['staff', 'family']);
+export const trainingMarkReviewActionEnum = pgEnum('training_mark_review_action', [
+  'exclude',
+  'correct',
+]);

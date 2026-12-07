@@ -6,7 +6,7 @@
 // - Enum VALUES are English; the UI shows Portuguese labels.
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
-// - [PROVISIONAL] = agreed for now, expected to be revisited (competition results, until S3).
+// - [PROVISIONAL] = agreed for now, expected to be revisited.
 //
 // Changes from v0.8 (M7 schema, four migrations; this block grows with each):
 // - S1 catalogue: NEW enum `discipline_kind`; NEW columns `modalities.code` and `categories.code`
@@ -23,6 +23,14 @@
 //   `travel_authorization_template_file_id`; `athletes.cbat_number`, `cbat_inscription_valid_until`, `sus_card_number`.
 // - Dropped from the plan: `events.external_url` (now `info_url`, `results_url`), `events.banner_file_id` (M9),
 //   `event_participations.authorization_status` (derived, M7-D11); `convoked_by` is `added_by`.
+// - No foreign key cascades and no backfill.
+// - S3 marks: NEW enums `result_phase`, `result_status`, `qualification_kind`, `timing_method`, `mark_context`,
+//   `mark_author`, `training_mark_review_action`.
+// - NEW tables `personal_marks`, `training_mark_reviews`, `athlete_record_highlights`; `competition_results` is
+//   created with CBAt data per phase and leaves [PROVISIONAL] (M7-D17).
+// - NEW column `training_items.discipline_id`: CHECK null unless `records_result` (M7-D20).
+// - Dropped from the plan: enum `medal` and `competition_results.medal` (derived, M7-D17), `recorded_by`
+//   (now `entered_as`, `created_by`, `updated_by`), the records VIEW (a query, M7-D23).
 // - No foreign key cascades and no backfill.
 //
 // Changes from v0.7 (M6 schema, one migration):
@@ -219,10 +227,44 @@ Enum discipline_kind {
   relay
   combined
 }
-Enum medal {
-  gold
-  silver
-  bronze
+Enum result_phase {
+  heat
+  qualification
+  semifinal
+  semifinal_by_time
+  final
+  final_by_time
+  single
+}
+Enum result_status {
+  ok
+  dns
+  dnf
+  dq
+  nm
+}
+Enum qualification_kind {
+  by_place
+  by_time
+  by_referee
+  by_jury
+  by_draw
+}
+Enum timing_method {
+  electronic
+  manual
+}
+Enum mark_context {
+  training
+  competition
+}
+Enum mark_author {
+  staff
+  family
+}
+Enum training_mark_review_action {
+  exclude
+  correct
 }
 Enum post_type {
   notice
@@ -723,6 +765,7 @@ Table training_items {
   notes text
   records_result boolean [not null, default: false, note: 'athlete records each repetition']
   result_measurement measurement [note: 'CHECK: set exactly when records_result is true, and one of time, distance, height (never points)']
+  discipline_id uuid [ref: >? disciplines.id, note: 'the repetitions are marks of this discipline (M7-D20); CHECK null unless records_result']
   indexes {
     (block_id, position) [unique]
   }
@@ -963,13 +1006,86 @@ Table competition_results {
   id uuid [pk]
   participation_id uuid [ref: > event_participations.id, not null]
   discipline_id uuid [ref: > disciplines.id, not null]
-  mark_text varchar [note: 'as typed: 2:14.35 / 5,42 m']
-  mark_value numeric [note: 'normalized: ms (time), mm (distance/height), points']
-  position int
-  medal medal
-  recorded_by uuid [ref: >? users.id]
+  category_id uuid [ref: >? categories.id, note: 'the category competed in']
+  phase result_phase [not null]
+  heat_number int [note: 'CHECK 1-99']
+  lane int [note: 'CHECK 1-20']
+  bib varchar(10)
+  position int [note: 'CHECK 1-999; ties allowed']
+  status result_status [not null, default: 'ok']
+  mark_text varchar [note: 'as typed: 2:14,35 / 5,42 m']
+  mark_value numeric [note: 'normalized: ms (time), mm (distance/height), points; CHECK > 0']
+  timing timing_method
+  wind_mps numeric(3,1) [note: 'CHECK -9.9 to 9.9']
+  dq_rule varchar(20) [note: 'CHECK only with status = dq']
+  qualification qualification_kind
+  points int [note: 'combined events; CHECK 0-99999']
+  attempts jsonb [note: 'field attempts, validated by the API (Zod)']
+  notes varchar(500)
+  entered_as mark_author [not null]
+  created_by uuid [ref: > users.id, not null]
   created_at timestamptz [not null]
-  Note: 'Personal records = VIEW: best mark_value per (athlete, discipline) using disciplines.better.'
+  updated_by uuid [ref: >? users.id]
+  updated_at timestamptz [not null]
+  indexes {
+    (participation_id, discipline_id, phase) [unique]
+    discipline_id
+  }
+  Note: 'CHECK mark_text and mark_value both null or both set. CHECK no mark unless status = ok. CHECK status = ok has a mark or a position. The medal is derived. Records are a query, not a view (M7-D23).'
+}
+
+Table personal_marks {
+  id uuid [pk]
+  athlete_id uuid [ref: > athletes.id, not null]
+  discipline_id uuid [ref: > disciplines.id, not null]
+  date date [not null]
+  context mark_context [not null]
+  mark_text varchar [not null]
+  mark_value numeric [not null, note: 'CHECK > 0']
+  timing timing_method
+  wind_mps numeric(3,1) [note: 'CHECK -9.9 to 9.9']
+  competition_name varchar [note: 'CHECK set exactly when context = competition']
+  level competition_level
+  city varchar
+  state char(2)
+  position int [note: 'CHECK 1-999']
+  notes text
+  entered_as mark_author [not null]
+  created_by uuid [ref: > users.id, not null]
+  created_at timestamptz [not null]
+  updated_by uuid [ref: >? users.id]
+  updated_at timestamptz [not null]
+  indexes {
+    (athlete_id, discipline_id)
+  }
+  Note: 'Marks typed by hand (M7-D19). CHECK level, city, state and position null unless context = competition.'
+}
+
+Table training_mark_reviews {
+  feedback_id uuid [ref: > training_feedbacks.id, not null]
+  item_id uuid [ref: > training_items.id, not null]
+  set_number int [not null]
+  action training_mark_review_action [not null]
+  original_value numeric [not null, note: 'the value the reviewer saw']
+  corrected_text varchar [note: 'CHECK set exactly when action = correct']
+  corrected_value numeric [note: 'CHECK set exactly when action = correct']
+  reason text [not null]
+  reviewed_by uuid [ref: > users.id, not null]
+  reviewed_at timestamptz [not null]
+  indexes {
+    (feedback_id, item_id, set_number) [pk]
+  }
+  Note: 'Keyed by the natural key of a repetition, with no reference to training_item_results: replacing an answer re-inserts those rows (M7-D22).'
+}
+
+Table athlete_record_highlights {
+  athlete_id uuid [ref: > athletes.id, not null]
+  discipline_id uuid [ref: > disciplines.id, not null]
+  position int [not null]
+  indexes {
+    (athlete_id, discipline_id) [pk]
+  }
+  Note: 'The disciplines shown first on the profile (M7-D26).'
 }
 
 // ─────────────────── FEED ───────────────────
@@ -1205,6 +1321,9 @@ TableGroup calendar {
   event_views
   calendar_feed_tokens
   competition_results
+  personal_marks
+  training_mark_reviews
+  athlete_record_highlights
 }
 TableGroup feed {
   posts

@@ -10,6 +10,7 @@ export * from './events.js';
 export * from './files.js';
 export * from './foundation-settings.js';
 export * from './groups-and-trainings.js';
+export * from './marks.js';
 export * from './people.js';
 export * from './scheduled-runs.js';
 export * from './sequences.js';
