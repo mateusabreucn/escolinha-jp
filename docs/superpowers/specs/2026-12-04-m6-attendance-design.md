@@ -339,3 +339,19 @@ a reopened month audited, one percentage per athlete, outbox payload trimmed aft
 
 **Still open (constants only):** a justification covers at most 31 days and may be sent up to 60
 days ahead (M6-D14). Build with these values; Mateus may change them.
+
+## 13. Amendments from M7
+
+Amended by M7 (approved 2026-12-07). The full rules are in
+[`2026-12-07-m7-calendar-and-competitions-design.md`](2026-12-07-m7-calendar-and-competitions-design.md),
+section 7.3. The decisions above are not rewritten; read them together with these notes:
+
+- **M6-D1:** a session is a roll call opened on a scheduled training, or on one day of an event marked "Conta na frequência".
+- **M6-D3:** for an event session, the managers are management, admin and any coach.
+- **M6-D4:** for an event, the roll call opens from that event day on (M7-D33).
+- **M6-D5:** for an event, the frozen list is the one of M7-D33, then the same adjustments.
+- **M6-D6:** also `/chamada/evento/:eventId/:date`, with no IndexedDB version change (M7-D34).
+- **M6-D16** is replaced by M7-D33.
+- **M6-D17:** event sessions count only while the event counts and is not cancelled (M7-D35).
+- **M6-D19, D20:** event sessions appear in the athlete's month and the report with the event's title; coaches read event sessions (any coach manages them).
+- **M6-D24:** its counterpart for events is M7-D36.

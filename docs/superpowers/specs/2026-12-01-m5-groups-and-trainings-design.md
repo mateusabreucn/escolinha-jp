@@ -403,3 +403,16 @@ athletes" (approved 2026-12-01, applied). Target date unchanged.
 
 **Client open items M5 works around:** validation of the groups and trainings model (after M7, by
 Mateus's decision).
+
+## 13. Amendments from M7
+
+Amended by M7 (approved 2026-12-07). The full rules are in
+[`2026-12-07-m7-calendar-and-competitions-design.md`](2026-12-07-m7-calendar-and-competitions-design.md),
+section 7.2. The decisions above are not rewritten; read them together with these notes:
+
+- **§2 "Not in M5":** per-exercise progress charts and personal records are delivered per discipline (M7-D29).
+- **M5-D6:** the content lock does not cover `training_items.discipline_id` (M7-D21).
+- **M5-D7:** an item that records results may point to a discipline of the same measurement; its repetitions are personal marks (M7-D20).
+- **M5-D14 / K:** the athlete's training marks are also read by the athlete's coaches, through records and charts (M7-D28).
+- **M5-D13 / feedback:** staff still never write the answer; they review marks separately (M7-D22).
+- **§4.2:** "Minha área" → Treinos is renamed Agenda (M7-D14); M5-D22 badges extend to events.
