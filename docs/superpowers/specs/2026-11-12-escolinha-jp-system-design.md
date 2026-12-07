@@ -62,8 +62,8 @@ Examples:
 |---|---|
 | Admin | Everything, including users, roles, system settings and the audit report. |
 | Management | Enrollments, athletes, documents, events, inventory, feed, site content, settings, socioeconomic data. |
-| Coach | Groups, trainings, roll call, feedback replies, feed posts, competition results. |
-| Athlete | Own data, own trainings and feedback, events (RSVP), documents, justifications, feed (like, comment, vote). |
+| Coach | Groups, trainings, roll call, feedback replies, feed posts, event convocations, event roll calls, competition results. |
+| Athlete | Own data, own trainings and feedback, events (join open events, RSVP), own competition results and personal marks, documents, justifications, feed (like, comment, vote). |
 | Guardian | Same as the athlete, for each linked athlete. |
 
 ### 3.3 Permissions (RBAC + relationship rules)
@@ -124,8 +124,8 @@ Full profile (personal, health, sizes, school, image consent), several modalitie
 ### 4.6 Attendance
 Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-attendance-design.md`](2026-12-04-m6-attendance-design.md).
 
-- Each training assignment is a **session**; each event that counts for attendance is also a session. [PROVISIONAL: events come in M7, M6-D16.]
-- When roll call opens, the expected list is computed once and **frozen** (group roster on that date minus exclusions, with the adjustments of M6-D5; or the individual athlete; plus athletes who already answered even if they left the group). For an event: the convoked athletes who did not answer "no". [PROVISIONAL: M7.]
+- Each training assignment is a **session**. An event counts only when marked "Conta na frequência" (unchecked by default, changeable until the event's last day); it has one session per event day. An unchecked or cancelled event's sessions count for nobody (M7-D32 to D35).
+- When roll call opens, the expected list is computed once and **frozen** (group roster on that date minus exclusions, with the adjustments of M6-D5; or the individual athlete; plus athletes who already answered even if they left the group). For an event: the RSVP "yes" of an open event, or the convoked athletes minus those who answered "no" for an exclusive event (M7-D33).
 - Statuses: `present`, `absent`, `excused`; empty means not taken. "Mark all present" on mobile.
 - Who marks: management, admin, the group's current coaches for a group assignment, and the creator and every coach of the athlete for an individual one (M6-D3). Later edits are allowed until the month closes, and audited (M6-D10).
 - **Daily frequency (derived):** only a session whose roll call was taken counts, that is, at least one record of that session is marked `present` or `absent`; without such a mark it counts for nobody, `excused` records included. A day is expected if the athlete has at least one session that day that counts; present if present in at least one; excused if none is present and every one is excused; otherwise absent. A record counts with its effective status (M6-D15). One with none is ignored until the month's deadline (the end of day 5 of the next month); from then on it counts as `absent`. The report flags records with no effective status as incomplete while the month is open or reopened (M6-D17 has the full rule).
@@ -134,13 +134,13 @@ Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-
 - **Monthly email** (day 6 of each month, 07:00 Rio Verde time): one email for the month just closed, to the management notice email set in Configurações (§4.11). It lists the athletes below the threshold (default 60%, with at least N expected days, default 3) first (M6-D21). There is no weekly email.
 
 ### 4.7 Calendar and competitions
-- Events: external competition, foundation event, meeting, uniform delivery, other.
-- **Convocation:** pick groups and/or athletes; each becomes an `event_participation` with RSVP.
-- Convocation checklist: RSVP, competition documents, travel authorization status.
-- **Travel authorization:** event can require it and provide a template; athlete or guardian uploads the signed term; management approves or requests resubmission.
-- **Results:** per participation and discipline: mark as typed, normalized value (ms for time, mm for distance/height), position, medal. Each discipline defines its measurement and whether lower or higher is better.
-- **Personal records:** a database view, best competition mark per athlete per discipline. Training results feed per-exercise progress charts, not official records.
-- A single agenda shows trainings and events to athletes and guardians.
+- **Events of every type, open or exclusive** (M7-D2, D4): external competition, foundation event, meeting, uniform delivery, social, other.
+- **Convocation:** coaches and management convoke groups and/or athletes; athletes or guardians join open events; RSVP is given by the athlete or guardian, the last answer wins. Each participation is an `event_participation`.
+- Checklist on the event date: RSVP, competition documents, travel authorization status.
+- **Travel authorization:** for minors, kept in its own table. The event can require it and provide a template; athlete or guardian uploads the signed term; management approves or requests resubmission.
+- **Results:** with CBAt per-phase data and derived medals, per participation and discipline.
+- **Personal marks and records:** from competition results, training repetitions linked to a discipline, and marks the athlete adds. A competition-only filter, a fastest-speed card, highlights, charts per discipline and no ranking (M7-D15 to D29).
+- Agenda for athletes and guardians; notices in the panel, no email; a Google Calendar button and an ICS feed of open events.
 
 ### 4.8 Feed
 - Management and coaches publish: notice, news, achievement, poll.
@@ -158,10 +158,10 @@ Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-
 - Management and admin only.
 
 ### 4.10 Public site
-Home, about, modalities, contact, news (public posts), upcoming events (events marked for the website), banners, quick links, privacy policy, terms. Banners and quick links managed in the panel. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
+Home, about, modalities, contact, news (public posts), upcoming events (open events only, as marked for the website), banners, quick links, privacy policy, terms. Banners and quick links managed in the panel. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
 
 ### 4.11 Settings
-No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold and the management notice email (recipient of the monthly attendance email, §4.6). Management and admin edit. Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
+No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold and the management notice email (recipient of the monthly attendance email, §4.6). Management and admin edit. Competições (M7) adds the CBAt club code, the acronym and the default travel template; the discipline catalogue is seeded from CBAt Norma 12 with stable codes. Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
 
 ### 4.12 Out of scope
 - **Never:** native app (the panel is a PWA), payments and fees, enrollment link generation.
@@ -357,9 +357,9 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 
 ## 11. Open items
 
-**Client:** document list (enrollment × competition); logo in vector; prefecture socioeconomic model; validation of groups/attendance model; travel authorization template; domain transfer; uniform return deadline (if any).
+**Client:** document list (enrollment × competition); logo in vector; prefecture socioeconomic model; validation of groups/attendance model; travel authorization template (a draft exists; the client must review it); domain transfer; uniform return deadline (if any).
 
-**During implementation:** captcha on enrollment (M4); trainer–athlete chat (M5); whether event types, stock movement reasons and guardian relationships become editable (default: fixed enums).
+**During implementation:** captcha on enrollment (M4); trainer–athlete chat (M5); whether stock movement reasons and guardian relationships become editable (default: fixed enums); event types stay a fixed enum, now with `social`.
 
 ## 12. Decision log (brainstorming, 2026-11-12)
 
@@ -379,7 +379,7 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 | D12 | Enum values in English with Portuguese labels in the UI. |
 | D13 | Audiences removed; groups are manual rosters with recommendations; trainings attach to groups or athletes via assignments [provisional]. |
 | D14 | Attendance per athlete per session; daily frequency derived [provisional]. |
-| D15 | Personal records from competition results with typed metrics; disciplines define measurement and direction. |
+| D15 | Personal records per athlete and discipline from competition results, training repetitions linked to a discipline and athlete-entered marks; disciplines define measurement, direction, kind and spec; no ranking (M7-D23, D27). |
 | D16 | Cron triggers jobs; outbox only for email delivery and retries. |
 | D17 | Branches `dev` → `staging` → `prod`, fast-forward promotions. |
 | D18 | Parallel agents allowed on disjoint files; backend owns schema and contract. |
