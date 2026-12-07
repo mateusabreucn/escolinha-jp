@@ -34,6 +34,7 @@ export const documentStatusEnum = pgEnum('document_status', [
 ]);
 export const measurementEnum = pgEnum('measurement', ['time', 'distance', 'height', 'points']);
 export const betterDirectionEnum = pgEnum('better_direction', ['lower', 'higher']);
+export const disciplineKindEnum = pgEnum('discipline_kind', ['individual', 'relay', 'combined']);
 /**
  * A consistency label only. Download permission never comes from `kind`: it comes from the link
  * tables (`enrollment_files`, `athlete_documents`, `people.photo_file_id`,

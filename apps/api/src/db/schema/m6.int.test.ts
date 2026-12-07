@@ -99,7 +99,11 @@ describe('M6 migration on top of M5 data', () => {
     try {
       const run = (query: ReturnType<typeof sql>) => connection.db.execute(query);
       const applied = await run(sql`select count(*)::int as n from drizzle.__drizzle_migrations`);
-      expect(applied[0]).toMatchObject({ n: 6 });
+      // The M6 migration and every later one.
+      const journal = JSON.parse(
+        await readFile(join(drizzleFolder, 'meta', '_journal.json'), 'utf8'),
+      ) as { entries: unknown[] };
+      expect(applied[0]).toMatchObject({ n: journal.entries.length });
       for (const table of M6_TABLES) {
         const rows = await run(sql`select count(*)::int as n from ${sql.identifier(table)}`);
         expect(rows[0], table).toMatchObject({ n: 0 });

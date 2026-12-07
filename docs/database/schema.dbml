@@ -1,4 +1,4 @@
-// Escolinha JP — Data model (v0.8 · 2026-12-04)
+// Escolinha JP — Data model (v0.9 · 2026-12-07)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
@@ -7,6 +7,14 @@
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
 // - [PROVISIONAL] = agreed for now, expected to be revisited (events).
+//
+// Changes from v0.8 (M7 schema, four migrations; this block grows with each):
+// - S1 catalogue: NEW enum `discipline_kind`; NEW columns `modalities.code` and `categories.code`
+//   (unique, nullable); `disciplines` gains `code`, `kind`, `distance_m`, `wind_measured`, `official` (M7-D15).
+// - NEW table `category_disciplines` (the CBAt N12 programme, used only to suggest).
+// - CHECKs: `kind = 'combined'` exactly when `measurement = 'points'`; `distance_m > 0`.
+// - The migration sets `kind = 'combined'` on existing points disciplines and backfills the codes of the
+//   rows that still have their default name (one row per code: active first).
 //
 // Changes from v0.7 (M6 schema, one migration):
 // - M6 tables created: `attendance_sessions`, `attendance_records`, `attendance_justifications`,
@@ -179,6 +187,11 @@ Enum measurement {
 Enum better_direction {
   lower
   higher
+}
+Enum discipline_kind {
+  individual
+  relay
+  combined
 }
 Enum medal {
   gold
@@ -370,6 +383,7 @@ Table notification_subscriptions {
 
 Table categories {
   id uuid [pk]
+  code varchar [unique, note: 'stable seed key (initiation, u14 ... adult); null for rows management creates']
   name varchar [not null, note: 'Iniciação, Sub-14, Sub-16, Sub-18, Sub-20, Sub-23, Adulto']
   age_min int [note: 'age in the year = reference year − birth year (CBAt)']
   age_max int
@@ -388,6 +402,7 @@ Table technical_levels {
 Table modalities {
   id uuid [pk]
   parent_id uuid [ref: >? modalities.id, note: 'null = parent (Corrida, Campo). Max depth 2.']
+  code varchar [unique, note: 'stable seed key (running, sprints ...); null for rows management creates']
   name varchar [not null, note: 'Fundo, Meio-fundo, Velocidade, Saltos, Arremessos...']
   active boolean [not null, default: true]
 }
@@ -395,10 +410,26 @@ Table modalities {
 Table disciplines {
   id uuid [pk]
   modality_id uuid [ref: > modalities.id, not null]
+  code varchar [unique, note: 'stable seed key; null for rows management creates']
   name varchar [not null, note: '100 m, 800 m, salto em distância...']
   measurement measurement [not null]
   better better_direction [not null, note: 'time → lower; distance/height → higher']
+  kind discipline_kind [not null, default: 'individual', note: 'CHECK: combined exactly when measurement = points']
+  distance_m int [note: 'flat running events only, used for speed; CHECK > 0']
+  wind_measured boolean [not null, default: false]
+  official boolean [not null, default: false, note: 'in the CBAt N12 programme']
   active boolean [not null, default: true]
+  Note: 'One row per event and spec (implement weight, hurdle height).'
+}
+
+Table category_disciplines {
+  category_id uuid [ref: > categories.id, not null]
+  sex sex [not null]
+  discipline_id uuid [ref: > disciplines.id, not null]
+  indexes {
+    (category_id, sex, discipline_id) [pk]
+  }
+  Note: 'CBAt N12 programme, used only to suggest.'
 }
 
 Table document_types {
