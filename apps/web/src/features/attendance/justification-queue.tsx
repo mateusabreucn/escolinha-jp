@@ -16,7 +16,13 @@ import {
   type DecisionOutcome,
 } from './decision-dialog';
 import { isDenied } from './denied';
-import { QUEUE_DENIED, QUEUE_EMPTY, QUEUE_ERROR, periodLabel } from './justification-labels';
+import {
+  QUEUE_DENIED,
+  QUEUE_EMPTY,
+  QUEUE_ERROR,
+  notDecided,
+  periodLabel,
+} from './justification-labels';
 import { JustificationBody } from './justification-parts';
 import { PENDING_QUEUE_QUERY } from './query-keys';
 import { useInvalidateAttendance } from './use-invalidate-attendance';
@@ -131,7 +137,17 @@ export function JustificationQueue() {
         ))}
       {body}
       {deciding && (
-        <DecisionDialog {...deciding} onClose={() => setDeciding(null)} onSettled={settle} />
+        <DecisionDialog
+          {...deciding}
+          onClose={() => setDeciding(null)}
+          onSettled={settle}
+          onUnseenFailure={(justification) =>
+            setOutcome({
+              ok: false,
+              message: notDecided(periodLabel(justification), justification.athlete.fullName),
+            })
+          }
+        />
       )}
     </div>
   );
