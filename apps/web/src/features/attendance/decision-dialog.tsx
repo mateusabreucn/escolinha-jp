@@ -14,7 +14,6 @@ import {
   MAX_DECISION_NOTE_LENGTH,
   NOTE_TOO_LONG,
   OLD_NOTE_DROPPED,
-  notDecided,
   periodLabel,
 } from './justification-labels';
 import { useMounted } from './use-mounted';
@@ -60,7 +59,7 @@ export function DecisionDialog({
   /** That justification is not what is on screen: decided now, or the API says why it cannot be. */
   onSettled: (justificationId: string, outcome: DecisionOutcome) => void;
   /** A failure worth trying again, after the dialog was closed: nobody sees its error line. */
-  onUnseenFailure?: (message: string) => void;
+  onUnseenFailure: (justification: AttendanceJustification) => void;
 }) {
   const noteId = useId();
   const [note, setNote] = useState('');
@@ -77,7 +76,7 @@ export function DecisionDialog({
     onError: (error, { path }) => {
       const outcome = refusalOutcome(error);
       if (outcome) onSettled(path.id, outcome);
-      else if (!mounted.current) onUnseenFailure?.(notDecided(periodLabel(justification)));
+      else if (!mounted.current) onUnseenFailure(justification);
     },
     onSettled: () => {
       sending.current = false;

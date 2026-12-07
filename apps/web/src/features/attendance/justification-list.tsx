@@ -21,6 +21,7 @@ import {
   JUSTIFICATIONS_TITLE,
   LIST_DENIED,
   LIST_ERROR,
+  notDecided,
   periodLabel,
 } from './justification-labels';
 import { JustificationBody } from './justification-parts';
@@ -236,7 +237,9 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
           {...changing}
           onClose={() => setChanging(null)}
           onSettled={settle}
-          onUnseenFailure={(message) => setOutcome({ ok: false, message })}
+          onUnseenFailure={(justification) =>
+            setOutcome({ ok: false, message: notDecided(periodLabel(justification)) })
+          }
         />
       )}
     </section>

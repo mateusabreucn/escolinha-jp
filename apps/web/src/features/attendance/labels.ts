@@ -80,3 +80,5 @@ export const MONTH_EMPTY = 'Nenhuma chamada neste mês.';
 export const BELOW_THRESHOLD = 'Frequência abaixo do mínimo definido pela fundação.';
 export const INDIVIDUAL_TRAINING = 'Treino individual';
 export const PENDING_JUSTIFICATION = 'Justificativa pendente';
+export const DAY_NOT_COUNTED = 'Não contou';
+export const DAY_NOT_COUNTED_REASON = 'A chamada não foi feita, então este dia não entra na conta.';

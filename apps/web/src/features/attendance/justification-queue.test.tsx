@@ -368,6 +368,77 @@ describe('a decision dialog closed before the API answered', () => {
     expect(calls.count).toBeGreaterThan(before);
   });
 
+  const serverError = () => HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 });
+  const notSaved = (who: string) =>
+    `A decisão sobre a justificativa de ${who} não foi salva. Tente novamente.`;
+  const ANA_NOT_SAVED = notSaved('Ana Lima (02/12/2026)');
+
+  it.each([
+    ['a server error', serverError],
+    ['no network', () => HttpResponse.error()],
+  ])('says whose decision was not saved on %s that arrives late', async (_what, answer) => {
+    const { pending } = mockPending();
+    const { asked, release } = mockSlowDecision(pending, answer);
+    const user = userEvent.setup();
+    renderQueue();
+    await acceptAndLeave(user, asked);
+
+    release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(ANA_NOT_SAVED);
+    expect(screen.queryByText('boom')).not.toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+  });
+
+  it('names both days of a longer period', async () => {
+    const { pending } = mockPending();
+    const { asked, release } = mockSlowDecision(pending, serverError);
+    const user = userEvent.setup();
+    renderQueue();
+    const dialog = await open(user, 'Davi Rocha', 'Recusar');
+    await user.click(within(dialog).getByRole('button', { name: 'Recusar' }));
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await user.keyboard('{Escape}');
+
+    release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      notSaved('Davi Rocha (07/12/2026 a 08/12/2026)'),
+    );
+  });
+
+  it('does not write a late failure into the dialog of another item, nor close it', async () => {
+    const { pending } = mockPending();
+    const { asked, release } = mockSlowDecision(pending, serverError);
+    const user = userEvent.setup();
+    renderQueue();
+    await acceptAndLeave(user, asked);
+    const other = await open(user, 'Davi Rocha', 'Recusar');
+    await user.type(within(other).getByLabelText('Observação (opcional)'), 'Sem comprovante.');
+
+    release();
+
+    expect(await screen.findByText(ANA_NOT_SAVED)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBe(other);
+    expect(within(other).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(other).getByLabelText('Observação (opcional)')).toHaveValue('Sem comprovante.');
+    expect(within(other).getByRole('button', { name: 'Recusar' })).toBeEnabled();
+  });
+
+  it('clears the message when the next decision is started', async () => {
+    const { pending } = mockPending();
+    const { asked, release } = mockSlowDecision(pending, serverError);
+    const user = userEvent.setup();
+    renderQueue();
+    await acceptAndLeave(user, asked);
+    release();
+    expect(await screen.findByText(ANA_NOT_SAVED)).toBeVisible();
+
+    await open(user, 'Davi Rocha', 'Aceitar');
+
+    expect(screen.queryByText(ANA_NOT_SAVED)).not.toBeInTheDocument();
+  });
+
   it('leaves the dialog of another item alone, with what was typed in it', async () => {
     const { pending } = mockPending();
     const { asked, release } = mockSlowDecision(pending);

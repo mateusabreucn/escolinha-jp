@@ -27,9 +27,13 @@ export const CHANGE_DECISION = 'Mudar decisão';
 export const OLD_NOTE_DROPPED =
   'A observação anterior será apagada, mesmo que você não escreva outra.';
 
-/** A decision that did not go, said above the list when its confirmation was already closed. */
-export function notDecided(period: string): string {
-  return `A decisão sobre a justificativa de ${period} não foi salva. Tente novamente.`;
+/**
+ * A decision that did not go, said above the list when its confirmation was already closed. A list
+ * of several athletes also names the athlete.
+ */
+export function notDecided(period: string, athleteName?: string): string {
+  const which = athleteName === undefined ? period : `${athleteName} (${period})`;
+  return `A decisão sobre a justificativa de ${which} não foi salva. Tente novamente.`;
 }
 
 export const DATE_REQUIRED = 'Informe a data.';
