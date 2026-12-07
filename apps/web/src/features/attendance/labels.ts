@@ -17,6 +17,8 @@ export function rollCallPath(assignmentId: string): string {
   return `/chamada/${assignmentId}`;
 }
 
+export const OPEN_STORED_ROLL_CALL = 'Abrir chamada guardada neste aparelho';
+
 export const SAVED = 'Salvo';
 export const SAVING = 'Salvando…';
 export const OFFLINE_SAVE_STATE = 'Sem internet: as marcações ficam guardadas neste aparelho';

@@ -1,3 +1,4 @@
+import { client } from '@escolinha/api-client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import {
   readCachedUser,
   type CachedUser,
 } from '@/features/attendance/offline-db';
+import { StoredRollCalls } from '@/features/attendance/stored-roll-calls';
 import { loginPathFor } from '@/lib/safe-redirect';
 import { isNetworkFailure } from './api-error';
 import { OfflineUserProvider } from './offline-user';
@@ -36,9 +38,33 @@ function useCachedUser(enabled: boolean): CachedUser | null | undefined {
       .catch(() => active && setCached(null));
     return () => {
       active = false;
+      // Read again next time: another tab may have signed the user out meanwhile.
+      setCached(undefined);
     };
   }, [enabled]);
   return enabled ? cached : undefined;
+}
+
+/**
+ * `fetch` gave up with no answer. `isNetworkFailure` also trusts `navigator.onLine`, which may turn
+ * false after an error answer arrived; an answer must never offer what the phone holds.
+ */
+function gotNoAnswer(error: unknown): boolean {
+  return error instanceof Error && ['TypeError', 'TimeoutError'].includes(error.name);
+}
+
+/**
+ * A 401 to any request of a screen below ends the remembered user too: the global handler goes to
+ * `/entrar` before `/auth/me` is asked again, and nothing may open offline after a 401 (M6-D6).
+ */
+function useForgetOnUnauthorized() {
+  useEffect(() => {
+    const id = client.interceptors.response.use((response) => {
+      if (response.status === 401) void forgetCachedUserUnless(null).catch(() => undefined);
+      return response;
+    });
+    return () => client.interceptors.response.eject(id);
+  }, []);
 }
 
 /**
@@ -50,6 +76,9 @@ function useCachedUser(enabled: boolean): CachedUser | null | undefined {
  * screen. The session is then asked again every 30 s, on return to the foreground and on `online`
  * (weak signal keeps `navigator.onLine` true, so `online` alone may never come), until the API
  * answers: the confirmed user then sends the queue, a 401 goes to `/entrar` as everywhere else.
+ *
+ * The other routes never render without a confirmed session: when `/auth/me` gets no answer, their
+ * error screen only links to the roll calls kept on this phone.
  */
 export function RequireAuth({
   children,
@@ -68,19 +97,23 @@ export function RequireAuth({
     if (status !== 'authenticated' && status !== 'unauthenticated') return;
     void forgetCachedUserUnless(confirmedUserId).catch(() => undefined);
   }, [status, confirmedUserId]);
+  useForgetOnUnauthorized();
   const networkDown = allowOffline && status === 'error' && isNetworkFailure(error);
   // Once fallen back, stay there while `/auth/me` is asked again (a retry with no data is
   // `loading`): unmounting the screen would ask again on mount, and so on.
   const [fellBack, setFellBack] = useState(false);
   if (networkDown && !fellBack) setFellBack(true);
-  const cached = useCachedUser(fellBack);
+  // The router may keep this component from the roll call route to another one, state included:
+  // the fallback counts only where it is allowed.
+  const onFallback = allowOffline && fellBack;
+  const cached = useCachedUser(onFallback);
   // Once fallen back, only a confirmed user or a 401 leaves the cached one: a retry answered with
   // a 5xx (server or gateway outage) keeps the roll call on screen. A 5xx on the first check, before
   // any fallback, still shows the session error.
   const stillUnconfirmed = status === 'loading' || status === 'error';
-  const offlineUser = cached && (networkDown || (fellBack && stillUnconfirmed)) ? cached : null;
+  const offlineUser = cached && (networkDown || (onFallback && stillUnconfirmed)) ? cached : null;
 
-  const retrying = fellBack && stillUnconfirmed;
+  const retrying = onFallback && stillUnconfirmed;
   useEffect(() => {
     if (!retrying) return;
     // A check still in flight is not cancelled by the next trigger.
@@ -111,6 +144,7 @@ export function RequireAuth({
         <Button type="button" onClick={() => void refetch()}>
           Tentar novamente
         </Button>
+        {!allowOffline && gotNoAnswer(error) && <StoredRollCalls />}
       </div>
     );
   }
