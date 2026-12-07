@@ -11,10 +11,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
+import { DecisionDialog, type Decision as DecisionValue } from './decision-dialog';
 import { isDenied } from './denied';
 import {
   CANCELLED_NOTE,
   CANCEL_ERROR,
+  CHANGE_DECISION,
   FORBIDDEN,
   JUSTIFICATIONS_TITLE,
   LIST_DENIED,
@@ -29,6 +31,12 @@ const statusTones: Record<JustificationStatus, 'neutral' | 'accent' | 'danger'> 
   accepted: 'neutral',
   refused: 'danger',
   cancelled: 'neutral',
+};
+
+/** What "Mudar decisão" offers on a decided one (M6-D14): the other decision. */
+const otherDecision: Partial<Record<JustificationStatus, DecisionValue>> = {
+  accepted: 'refused',
+  refused: 'accepted',
 };
 
 /** The refusals of a cancel that say the list on screen is out of date. */
@@ -112,7 +120,10 @@ function CancelDialog({
   );
 }
 
-/** The athlete's justifications, newest first (M6-D14); "Cancelar" where the API allows it. */
+/**
+ * The athlete's justifications, newest first (M6-D14); "Cancelar" and, on a decided one, "Mudar
+ * decisão" where the API allows it.
+ */
 export function JustificationList({ athleteId }: { athleteId: string }) {
   const headingId = useId();
   const query = useQuery({
@@ -120,12 +131,17 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
     retry: false,
   });
   const [cancelling, setCancelling] = useState<AttendanceJustification | null>(null);
+  const [changing, setChanging] = useState<{
+    justification: AttendanceJustification;
+    decision: DecisionValue;
+  } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const invalidate = useInvalidateAttendance();
 
   function settle(id: string, result: Outcome) {
     // Only the confirmation of that justification closes: another one may be open by now.
     setCancelling((open) => (open?.id === id ? null : open));
+    setChanging((open) => (open?.justification.id === id ? null : open));
     setOutcome(result);
     void invalidate();
   }
@@ -146,6 +162,7 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
       <ul aria-label="Justificativas do atleta" className="flex flex-col gap-3">
         {query.data.justifications.map((justification) => {
           const period = periodLabel(justification);
+          const decision = otherDecision[justification.status];
           return (
             <li
               key={justification.id}
@@ -174,6 +191,20 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
                   Cancelar
                 </Button>
               )}
+              {justification.canDecide && decision && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="self-start"
+                  aria-label={`${CHANGE_DECISION} da justificativa de ${period}`}
+                  onClick={() => {
+                    setOutcome(null);
+                    setChanging({ justification, decision });
+                  }}
+                >
+                  {CHANGE_DECISION}
+                </Button>
+              )}
             </li>
           );
         })}
@@ -198,6 +229,14 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
           justification={cancelling}
           onClose={() => setCancelling(null)}
           onSettled={settle}
+        />
+      )}
+      {changing && (
+        <DecisionDialog
+          {...changing}
+          onClose={() => setChanging(null)}
+          onSettled={settle}
+          onUnseenFailure={(message) => setOutcome({ ok: false, message })}
         />
       )}
     </section>
