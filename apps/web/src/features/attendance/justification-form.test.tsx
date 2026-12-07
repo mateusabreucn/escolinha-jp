@@ -9,6 +9,7 @@ import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
+  holdAnswer,
   justification,
   mockAttendanceMonth,
   mockJustifications,
@@ -192,6 +193,71 @@ describe('Enviar justificativa closed while sending', () => {
   });
 });
 
+describe('Enviar justificativa closed while sending, and then refused', () => {
+  /** Sends the form and leaves it while the upload is still out; `release()` answers it. */
+  async function sendAndLeave(answer: () => Response) {
+    const { held, release } = holdAnswer();
+    let received = false;
+    server.use(
+      http.post('*/api/athletes/:id/attendance/justifications', async () => {
+        received = true;
+        await held;
+        return answer();
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoutes(AREA);
+    const dialog = await fillValid(user);
+    await submit(user, dialog);
+    await waitFor(() => expect(received).toBe(true));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    return { user, release };
+  }
+
+  it('shows the failure above the list', async () => {
+    const { release } = await sendAndLeave(() =>
+      HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
+    );
+
+    release();
+
+    const alert = await screen.findByText(
+      'A justificativa de 02/12/2026 não foi enviada. Tente novamente.',
+    );
+    expect(alert).toBeVisible();
+    expect(alert).toHaveAttribute('role', 'alert');
+    const list = screen.getByRole('heading', { name: 'Justificativas' });
+    expect(alert.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('boom')).not.toBeInTheDocument();
+  });
+
+  it('says why when the API explains the refusal', async () => {
+    const message = 'A frequência de novembro de 2026 está fechada.';
+    const { release } = await sendAndLeave(refusal(409, 'attendance_month_closed', message));
+
+    release();
+
+    expect(
+      await screen.findByText(`A justificativa de 02/12/2026 não foi enviada. ${message}`),
+    ).toBeVisible();
+  });
+
+  it('leaves a form opened again alone', async () => {
+    const { user, release } = await sendAndLeave(refusal(500, 'internal_error', 'boom'));
+    const again = await openForm(user);
+    await user.type(within(again).getByLabelText('Motivo'), 'Outra consulta.');
+
+    release();
+
+    expect(
+      await screen.findByText('A justificativa de 02/12/2026 não foi enviada. Tente novamente.'),
+    ).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Enviar justificativa' })).toBeVisible();
+    expect(within(again).getByLabelText('Motivo')).toHaveValue('Outra consulta.');
+  });
+});
+
 describe('Enviar justificativa: field errors', () => {
   async function refused(
     fill: (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => Promise<void>,
@@ -346,6 +412,21 @@ describe('Enviar justificativa: field errors', () => {
     await submit(user, dialog);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.file).toBeNull();
+  });
+
+  it('sends a file whose type the phone left empty', async () => {
+    const sent = mockSubmit();
+    const user = userEvent.setup({ applyAccept: false });
+    renderRoutes(AREA);
+    const dialog = await fillValid(user);
+    const input = within(dialog).getByLabelText('Anexar arquivo (opcional)');
+
+    await user.upload(input, pdf('atestado.pdf', 900, ''));
+
+    expect(input).not.toHaveAccessibleDescription(/Escolha um arquivo PDF, JPEG ou PNG\./);
+    await submit(user, dialog);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.file).toMatchObject({ name: 'atestado.pdf', size: 900 });
   });
 
   it.each([

@@ -1,7 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { routes } from '@/router';
 import {
   coachProfile,
   guardianUser,
@@ -188,6 +192,29 @@ describe('"Minha área" → Frequência: the month', () => {
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);
     expect(router.state.location.search).toBe('?aba=frequencia&mes=2026-11');
     expect(asked.at(-1)).toEqual({ athleteId: PEDRO_ID, month: '2026-11' });
+  });
+});
+
+describe('Frequência: coming back to the tab', () => {
+  it('reads the month again even when the cached one is still fresh', async () => {
+    const { asked } = mockAttendanceMonth();
+    // Fresh forever: only `refetchOnMount: 'always'` reads it again.
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: [AREA] })} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await within(await panel()).findByText('50%');
+    expect(asked).toHaveLength(1);
+
+    await user.click(screen.getByRole('tab', { name: 'Dados' }));
+    await user.click(await screen.findByRole('tab', { name: 'Frequência' }));
+
+    await waitFor(() => expect(asked).toHaveLength(2));
   });
 });
 
