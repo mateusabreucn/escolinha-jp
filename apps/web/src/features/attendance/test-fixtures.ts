@@ -1,4 +1,9 @@
-import type { AttendanceRecord, AttendanceSession, CurrentUser } from '@escolinha/api-client';
+import type {
+  AttendanceMonth,
+  AttendanceRecord,
+  AttendanceSession,
+  CurrentUser,
+} from '@escolinha/api-client';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, vi } from 'vitest';
 import {
@@ -75,6 +80,51 @@ export function session(records: AttendanceRecord[] = RECORDS): AttendanceSessio
   };
 }
 
+/** `GET /attendance/months/:month` of the roll call's month (M6-D11, D12); open by default. */
+export function monthView(overrides: Partial<AttendanceMonth> = {}): AttendanceMonth {
+  return {
+    month: TODAY.slice(0, 7),
+    status: 'open',
+    closeDate: '2027-01-05',
+    reopenings: [],
+    decidedAfterClose: [],
+    ...overrides,
+  };
+}
+
+/** A month reopened until `closesAt`. */
+export function reopenedMonth(closesAt: string): AttendanceMonth {
+  return monthView({
+    status: 'reopened',
+    reopenings: [
+      {
+        id: '0198c7a0-0000-7000-8000-00000000d001',
+        reason: 'Chamada esquecida',
+        reopenedAt: SERVER_NOW.toISOString(),
+        reopenedBy: { userId: '0198c7a0-0000-7000-8000-00000000c002', fullName: 'Gil Gestora' },
+        closesAt,
+        closedAt: null,
+        closedBy: null,
+        active: true,
+        changes: [],
+      },
+    ],
+  });
+}
+
+/** Answers the month of the roll call with what `view` returns now; counts the reads. */
+export function mockMonth(view: () => AttendanceMonth | Response = () => monthView()) {
+  const reads = { count: 0 };
+  server.use(
+    http.get('*/api/attendance/months/:month', () => {
+      reads.count += 1;
+      const answer = view();
+      return answer instanceof Response ? answer : HttpResponse.json(answer);
+    }),
+  );
+  return reads;
+}
+
 /** Headers of a real network answer: the server's `Date`, which the panel reads its clock from. */
 export function serverHeaders(at: Date = SERVER_NOW) {
   return { Date: at.toUTCString() };
@@ -109,6 +159,7 @@ export function mockRollCall({
 } = {}) {
   mockSession(user);
   mockAssignment(detail());
+  mockMonth();
   const batches: SentMark[][] = [];
   server.use(
     http.post('*/api/assignments/:id/attendance', () =>

@@ -78,6 +78,8 @@ function Summary({ summary }: { summary: AthleteAttendanceMonth['summary'] }) {
 }
 
 function SessionLine({ session }: { session: AthleteAttendanceSession }) {
+  // The note ("Afastado") explains an excused training, and nothing else.
+  const note = session.effectiveStatus === 'excused' ? session.note : null;
   return (
     <li className="flex flex-col gap-1 border-t border-border pt-2 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -88,9 +90,9 @@ function SessionLine({ session }: { session: AthleteAttendanceSession }) {
         <span className="min-w-0 wrap-anywhere">{session.group?.name ?? INDIVIDUAL_TRAINING}</span>{' '}
         <span>{timeRange(session)}</span>
       </span>
-      {(session.note !== null || session.justification === 'pending') && (
+      {(note !== null || session.justification === 'pending') && (
         <span className="flex flex-wrap gap-2">
-          {session.note !== null && <Badge>{session.note}</Badge>}{' '}
+          {note !== null && <Badge>{note}</Badge>}{' '}
           {session.justification === 'pending' && <Badge>{PENDING_JUSTIFICATION}</Badge>}
         </span>
       )}

@@ -24,7 +24,8 @@ export function RollCallSection({ assignment }: { assignment: AssignmentDetail }
   if (query.data) {
     const { records } = query.data;
     progress = {
-      marked: records.filter((record) => record.status !== null).length,
+      // An accepted justification counts, as on the roll call screen (M6-D15).
+      marked: records.filter((record) => record.effectiveStatus !== null).length,
       expected: records.length,
     };
   } else if (query.isPending) {

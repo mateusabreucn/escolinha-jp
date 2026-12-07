@@ -56,6 +56,20 @@ async function signedInAs(userId: string): Promise<SyncOutcome | null> {
   return me.data.id === userId ? null : 'other_user';
 }
 
+// Told which roll call the server answered about, so whoever counts it reads it again.
+
+const answeredListeners = new Set<(assignmentId: string) => void>();
+
+export function onMarksAnswered(listener: (assignmentId: string) => void): () => void {
+  answeredListeners.add(listener);
+  return () => answeredListeners.delete(listener);
+}
+
+function notifyAnswered([mark]: QueuedMark[]) {
+  if (!mark) return;
+  for (const listener of [...answeredListeners]) listener(mark.assignmentId);
+}
+
 async function sendSession(userId: string, sessionId: string, marks: QueuedMark[]) {
   for (const batch of chunks(latestPerAthlete(marks), MAX_ATTENDANCE_MARKS_PER_BATCH)) {
     const sentAt = Date.now();
@@ -82,12 +96,14 @@ async function sendSession(userId: string, sessionId: string, marks: QueuedMark[
 
     if (answer.data) {
       await applyBatchResult(userId, sessionId, batch, answer.data);
+      notifyAnswered(batch);
       continue;
     }
     if (response.status === 401) return 'unauthorized';
     const reason = wholeBatchReason(response.status, answer.error);
     if (reason === null) return 'server_error';
     await failBatch(userId, batch, reason);
+    notifyAnswered(batch);
   }
   return 'done';
 }

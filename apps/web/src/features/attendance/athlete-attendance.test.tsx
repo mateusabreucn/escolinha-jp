@@ -101,6 +101,32 @@ describe('"Minha área" → Frequência: the month', () => {
     expect(third).toHaveTextContent('Afastado');
   });
 
+  it('shows "Afastado" only when the training counts as excused', async () => {
+    mockAttendanceMonth((month) =>
+      attendanceMonth({
+        month,
+        days: [
+          {
+            date: '2026-12-03',
+            status: 'present',
+            sessions: [
+              attendanceSession({
+                status: 'present',
+                effectiveStatus: 'present',
+                note: 'Afastado',
+              }),
+            ],
+          },
+        ],
+      }),
+    );
+    renderRoutes(AREA);
+
+    const third = await day('03/12');
+    expect(third).toHaveTextContent('Presente');
+    expect(third).not.toHaveTextContent('Afastado');
+  });
+
   it('shows "—" when there is no percentage and "Sem marcação" for a day nobody marked', async () => {
     mockAttendanceMonth((month) =>
       attendanceMonth({
