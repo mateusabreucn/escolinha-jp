@@ -231,6 +231,9 @@ describe('M6 schema', () => {
       'site_image',
       'training_pdf',
       'attendance_justification',
+      // Added by the M7 events migration (M7-D11).
+      'event_authorization_template',
+      'travel_authorization',
     ]);
   });
 

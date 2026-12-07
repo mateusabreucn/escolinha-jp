@@ -65,7 +65,7 @@ export const athleteDocuments = pgTable(
       .references(() => athletes.id),
     /** Where the file came from when it arrived through an enrollment. */
     enrollmentId: uuid('enrollment_id').references(() => enrollments.id),
-    /** Plain uuid: `event_participations` arrives in M7 (same pattern as `people.photo_file_id` in M3). */
+    /** Unused: travel authorizations live in `travel_authorizations` (M7-D11). */
     eventParticipationId: uuid('event_participation_id'),
     documentTypeId: uuid('document_type_id')
       .notNull()

@@ -34,12 +34,26 @@ const JUSTIFICATION: KindRule = {
   allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
 };
 
+/** The blank travel authorization term, uploaded by management (M7-D11): PDF only. */
+const AUTHORIZATION_TEMPLATE: KindRule = {
+  maxBytes: DOCUMENT.maxBytes,
+  allowedTypes: ['application/pdf'],
+};
+
+/** The signed travel authorization (M7-D11): documents' cap, no WEBP. */
+const TRAVEL_AUTHORIZATION: KindRule = {
+  maxBytes: DOCUMENT.maxBytes,
+  allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+};
+
 /** The largest limit of any kind: the multipart parser's own cap sits just above it. */
 export const MAX_UPLOAD_BYTES = Math.max(
   DOCUMENT.maxBytes,
   PHOTO.maxBytes,
   TRAINING_PDF.maxBytes,
   JUSTIFICATION.maxBytes,
+  AUTHORIZATION_TEMPLATE.maxBytes,
+  TRAVEL_AUTHORIZATION.maxBytes,
 );
 
 /** Size limit and type allowlist per kind (M4-D5). */
@@ -57,6 +71,10 @@ export function ruleFor(kind: FileKind): KindRule {
       return JUSTIFICATION;
     case 'training_pdf':
       return TRAINING_PDF;
+    case 'event_authorization_template':
+      return AUTHORIZATION_TEMPLATE;
+    case 'travel_authorization':
+      return TRAVEL_AUTHORIZATION;
   }
 }
 

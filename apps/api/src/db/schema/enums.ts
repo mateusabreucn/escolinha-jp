@@ -38,7 +38,8 @@ export const disciplineKindEnum = pgEnum('discipline_kind', ['individual', 'rela
 /**
  * A consistency label only. Download permission never comes from `kind`: it comes from the link
  * tables (`enrollment_files`, `athlete_documents`, `people.photo_file_id`,
- * `attendance_justifications.file_id`).
+ * `attendance_justifications.file_id`, `events.authorization_template_file_id`,
+ * `travel_authorizations.file_id`, `foundation_settings.travel_authorization_template_file_id`).
  */
 export const fileKindEnum = pgEnum('file_kind', [
   'enrollment_document',
@@ -47,6 +48,8 @@ export const fileKindEnum = pgEnum('file_kind', [
   'site_image',
   'training_pdf',
   'attendance_justification',
+  'event_authorization_template',
+  'travel_authorization',
 ]);
 export const groupCoachRoleEnum = pgEnum('group_coach_role', ['lead', 'assistant']);
 export const trainingModeEnum = pgEnum('training_mode', ['prescribed', 'pdf']);
@@ -58,4 +61,24 @@ export const justificationStatusEnum = pgEnum('justification_status', [
   'accepted',
   'refused',
   'cancelled',
+]);
+export const eventTypeEnum = pgEnum('event_type', [
+  'external_competition',
+  'foundation_event',
+  'meeting',
+  'uniform_delivery',
+  'social',
+  'other',
+]);
+export const eventAccessEnum = pgEnum('event_access', ['open', 'exclusive']);
+export const rsvpEnum = pgEnum('rsvp', ['pending', 'yes', 'no']);
+export const participationOriginEnum = pgEnum('participation_origin', ['convoked', 'joined']);
+/** Mirrors `COMPETITION_LEVELS` in `@escolinha/shared`. */
+export const competitionLevelEnum = pgEnum('competition_level', [
+  'municipal',
+  'regional',
+  'state',
+  'national',
+  'international',
+  'school',
 ]);
