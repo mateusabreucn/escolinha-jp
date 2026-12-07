@@ -1,5 +1,10 @@
 import { randomInt } from 'node:crypto';
-import { expect, request, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  request,
+  type APIRequestContext,
+  type BrowserContextOptions,
+} from '@playwright/test';
 import { adminStatePath, inviteToken, panel, randomCpf } from './accounts.js';
 
 /**
@@ -20,7 +25,10 @@ export function clientAddress(): Record<string, string> {
 
 type Address = ReturnType<typeof clientAddress>;
 
-function apiContext(address: Address, storageState?: string): Promise<APIRequestContext> {
+/** A saved session: the file global setup wrote, or the state a context gave back. */
+export type Session = NonNullable<BrowserContextOptions['storageState']>;
+
+function apiContext(address: Address, storageState?: Session): Promise<APIRequestContext> {
   return request.newContext({
     baseURL: panel,
     extraHTTPHeaders: { origin: panel, ...address },
@@ -29,6 +37,9 @@ function apiContext(address: Address, storageState?: string): Promise<APIRequest
 }
 
 export const adminApi = (address: Address) => apiContext(address, adminStatePath);
+
+/** The API as a user who is already signed in, for what a spec sets up or checks behind the screen. */
+export const apiAs = (address: Address, session: Session) => apiContext(address, session);
 
 /** The body of a response that must have this status; the failure shows what the API said. */
 export async function expectJson<T>(
@@ -68,20 +79,30 @@ function formattedCpf(): string {
   return randomCpf().replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
 }
 
-/** An adult athlete with their own login: enrolled in public, approved and invited. */
-export async function athleteWithLogin(
-  address: Address,
-  athlete: { fullName: string; email: string; password: string },
-): Promise<{ athleteId: string; session: APIRequestContext }> {
+const guardianPhone = '(64) 97777-0000';
+
+interface Enrolled {
+  fullName: string;
+  /** The athlete's own e-mail; only an athlete who will log in needs one. */
+  email?: string;
+  birthDate: string;
+  guardian?: { fullName: string; email: string };
+}
+
+/**
+ * Enrolls a person in public, as a visitor does, and approves it as the admin. Returns the athlete's
+ * id. A guardian listed here is invited by the approval itself, as in the panel.
+ */
+async function approvedAthlete(address: Address, athlete: Enrolled): Promise<string> {
   const snapshot = {
     athlete: {
       fullName: athlete.fullName,
       cpf: formattedCpf(),
       rg: '1234567',
-      birthDate: '1998-03-10',
+      birthDate: athlete.birthDate,
       sex: 'female',
       phone: '(64) 98888-1111',
-      email: athlete.email,
+      ...(athlete.email !== undefined && { email: athlete.email }),
     },
     address: {
       zip: '75901-000',
@@ -98,7 +119,18 @@ export async function athleteWithLogin(
     modalityIds: [],
     imageConsent: true,
     dataConsent: true,
-    guardians: [],
+    guardians:
+      athlete.guardian === undefined
+        ? []
+        : [
+            {
+              fullName: athlete.guardian.fullName,
+              cpf: formattedCpf(),
+              relationship: 'mother',
+              phone: guardianPhone,
+              email: athlete.guardian.email,
+            },
+          ],
     socioeconomic: {},
   };
 
@@ -127,9 +159,51 @@ export async function athleteWithLogin(
     await admin.post(`/api/enrollments/${enrollments[0]?.id}/approve`),
     200,
   );
+  await admin.dispose();
+  return athleteId;
+}
+
+/** An adult athlete with their own login: enrolled in public, approved and invited. */
+export async function athleteWithLogin(
+  address: Address,
+  athlete: { fullName: string; email: string; password: string },
+): Promise<{ athleteId: string; session: APIRequestContext }> {
+  const athleteId = await approvedAthlete(address, { ...athlete, birthDate: '1998-03-10' });
+
+  const admin = await adminApi(address);
   const invited = await admin.post(`/api/athletes/${athleteId}/invite`);
   expect(invited.ok(), await invited.text()).toBe(true);
   await admin.dispose();
 
   return { athleteId, session: await acceptInvite(address, athlete.email, athlete.password) };
+}
+
+/** An adult athlete who never logs in: someone a coach has on the roster. */
+export const athleteWithoutLogin = (address: Address, fullName: string) =>
+  approvedAthlete(address, { fullName, birthDate: '1998-03-10' });
+
+/**
+ * A minor and the mother who logs in for them: enrolled in public, approved (which invites the
+ * guardian) and the invite accepted. The guardian's session is the one returned.
+ */
+export async function minorWithGuardian(
+  address: Address,
+  family: {
+    athleteName: string;
+    guardianName: string;
+    guardianEmail: string;
+    guardianPassword: string;
+  },
+): Promise<{ athleteId: string; session: APIRequestContext }> {
+  // Ten years old, whatever today is.
+  const birthDate = `${new Date().getFullYear() - 10}-06-15`;
+  const athleteId = await approvedAthlete(address, {
+    fullName: family.athleteName,
+    birthDate,
+    guardian: { fullName: family.guardianName, email: family.guardianEmail },
+  });
+  return {
+    athleteId,
+    session: await acceptInvite(address, family.guardianEmail, family.guardianPassword),
+  };
 }

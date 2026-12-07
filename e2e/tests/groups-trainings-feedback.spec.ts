@@ -8,6 +8,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { panel } from '../support/accounts.js';
+import { todayInRioVerde } from '../support/dates.js';
 import { openFromNav } from '../support/panel.js';
 import { athleteWithLogin, clientAddress, expectJson, invitedCoach } from '../support/setup.js';
 
@@ -36,16 +37,6 @@ let excludedSession: Session | null = null;
 let athleteId = '';
 let excludedId = '';
 let assignmentId = '';
-
-/** Today on the calendar of Rio Verde, which the API and the panel use, whatever this machine's. */
-function todayInRioVerde(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
 
 async function stateOf(api: APIRequestContext): Promise<Session> {
   const state = await api.storageState();
