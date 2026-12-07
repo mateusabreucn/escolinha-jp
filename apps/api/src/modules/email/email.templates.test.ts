@@ -167,7 +167,7 @@ describe('renderEmail attendance_monthly (M6-D21)', () => {
         'Abaixo do limite (menos de 60% de frequência, com pelo menos 3 dias esperados)',
         `- Ana Souza (Sub-14, Sub-16): ${ana}`,
         '',
-        'Todos os atletas, por turma',
+        'Todos os atletas, por grupo',
         '',
         'Sub-14',
         `- Ana Souza: ${ana}`,
@@ -176,7 +176,7 @@ describe('renderEmail attendance_monthly (M6-D21)', () => {
         `- Ana Souza: ${ana}`,
         `- Bruno Lima: ${bruno}`,
         '',
-        'Sem turma',
+        'Sem grupo',
         `- Carla Dias: ${carla}`,
         '',
         'Justificativas pendentes: 2',
@@ -191,6 +191,16 @@ describe('renderEmail attendance_monthly (M6-D21)', () => {
     );
   });
 
+  it('says "sem grupo" for an athlete below the threshold with no group', () => {
+    const { text } = renderEmail(
+      'attendance_monthly',
+      { ...payload, athletes: payload.athletes.map((a) => ({ ...a, groups: [] })) },
+      appUrl,
+    );
+
+    expect(text).toContain('- Ana Souza (sem grupo): ');
+  });
+
   it('writes the same content in the HTML, below the threshold first', () => {
     const { html } = renderEmail('attendance_monthly', payload, appUrl);
 
@@ -200,10 +210,10 @@ describe('renderEmail attendance_monthly (M6-D21)', () => {
     const order = [
       'Totais do mês',
       'Abaixo do limite (menos de 60%',
-      'Todos os atletas, por turma',
+      'Todos os atletas, por grupo',
       'Sub-14</h3>',
       'Sub-16</h3>',
-      'Sem turma</h3>',
+      'Sem grupo</h3>',
       'Justificativas pendentes',
       'Ver o relatório',
     ].map((part) => html.indexOf(part));

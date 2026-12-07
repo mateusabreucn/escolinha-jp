@@ -461,6 +461,62 @@ describe('GET /assignments/week: the roll call summary', () => {
 
     expect(await summaryOf(s)).toEqual({ sessionId: body.id, marked: 2, expected: 3 });
   });
+
+  /** The on-leave athlete (1 marked) plus the unmarked `active` one and what `arrange` adds. */
+  async function openedForSummary() {
+    const s = await rollCall(TODAY);
+    const body = await opened(s.assignmentId, s.coach);
+    return { ...s, sessionId: body.id };
+  }
+
+  it('counts an unmarked athlete with an accepted justification on the session date', async () => {
+    const s = await openedForSummary();
+    await f.justify(s.athletes.active, s.coach, {
+      fromDate: TODAY,
+      toDate: TODAY,
+      status: 'accepted',
+    });
+    expect(await summaryOf(s)).toEqual({ sessionId: s.sessionId, marked: 2, expected: 2 });
+  });
+
+  it.each(['pending', 'refused', 'cancelled'] as const)(
+    'does not count a %s justification',
+    async (status) => {
+      const s = await openedForSummary();
+      await f.justify(s.athletes.active, s.coach, { fromDate: TODAY, toDate: TODAY, status });
+      expect(await summaryOf(s)).toEqual({ sessionId: s.sessionId, marked: 1, expected: 2 });
+    },
+  );
+
+  it('does not count a justification of another day or of another athlete', async () => {
+    const s = await openedForSummary();
+    for (const day of ['2026-11-30', '2026-12-02']) {
+      await f.justify(s.athletes.active, s.coach, {
+        fromDate: day,
+        toDate: day,
+        status: 'accepted',
+      });
+    }
+    await f.justify(await f.createAthlete(), s.coach, {
+      fromDate: TODAY,
+      toDate: TODAY,
+      status: 'accepted',
+    });
+    expect(await summaryOf(s)).toEqual({ sessionId: s.sessionId, marked: 1, expected: 2 });
+  });
+
+  it('counts a justified record once, also when marked, and never a removed one', async () => {
+    const s = await openedForSummary();
+    const period = { fromDate: '2026-11-30', toDate: '2026-12-02', status: 'accepted' as const };
+    // Two accepted periods over the same day, on a record that already has a status.
+    await f.justify(s.athletes.onLeave, s.coach, period);
+    await f.justify(s.athletes.onLeave, s.coach, period);
+    await f.justify(s.athletes.active, s.coach, period);
+    expect(await summaryOf(s)).toEqual({ sessionId: s.sessionId, marked: 2, expected: 2 });
+
+    await f.removeAthlete(s.sessionId, s.coach, s.athletes.active, 'Engano');
+    expect(await summaryOf(s)).toEqual({ sessionId: s.sessionId, marked: 1, expected: 1 });
+  });
 });
 
 describe('database rows', () => {

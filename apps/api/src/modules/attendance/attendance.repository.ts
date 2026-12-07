@@ -164,12 +164,12 @@ export async function updateMark(
   tx: DbTransaction,
   sessionId: string,
   athleteId: string,
-  mark: { status: AttendanceStatus | null; markedAt: Date; markedBy: string },
+  mark: { status: AttendanceStatus | null; markedAt: Date; markedBy: string; note?: null },
 ): Promise<void> {
   await tx.update(attendanceRecords).set(mark).where(recordKey(sessionId, athleteId));
 }
 
-/** Undoes a removal and marks the athlete present again (M6-D9). */
+/** Undoes a removal and marks the athlete present again, with no note (M6-D9). */
 export async function restoreRecord(
   tx: DbTransaction,
   sessionId: string,
@@ -180,6 +180,7 @@ export async function restoreRecord(
     .update(attendanceRecords)
     .set({
       status: 'present',
+      note: null,
       ...mark,
       removedAt: null,
       removedBy: null,

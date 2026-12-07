@@ -652,3 +652,85 @@ describe('adding and removing athletes (M6-D9)', () => {
     expect((await f.recordOf(s.sessionId, s.athletes.active))?.removedReason).toBe('Saiu');
   });
 });
+
+describe('the "Afastado" note (DEV-212)', () => {
+  const noteOf = async (sessionId: string, athleteId: string) =>
+    (await f.recordOf(sessionId, athleteId))?.note;
+
+  /** An opened roll call with two athletes on leave, both excused "Afastado". */
+  async function twoOnLeave() {
+    clock = OPENED;
+    const s = await rollCall(TODAY);
+    const second = await f.createAthlete();
+    await f.addMember(s.groupId, second);
+    await f.setStatus(second, 'on_leave');
+    const body = await opened(s.assignmentId, s.coach);
+    clock = at(10);
+    return { ...s, sessionId: body.id, first: s.athletes.onLeave, second };
+  }
+
+  it.each(['present', 'absent'] as const)('is cleared by a single %s mark', async (status) => {
+    const s = await twoOnLeave();
+    await marks(s.sessionId, s.coach, [{ athleteId: s.first, status, markedAt: iso(5) }]);
+
+    expect(await noteOf(s.sessionId, s.first)).toBeNull();
+    // The untouched record of the other athlete on leave still reads as it entered.
+    expect(await f.recordOf(s.sessionId, s.second)).toMatchObject({
+      status: 'excused',
+      note: 'Afastado',
+    });
+    const records = (await read(s.assignmentId, s.coach)).json<SessionBody>().records;
+    expect(records.find((r) => r.athleteId === s.first)).toMatchObject({ status, note: null });
+  });
+
+  it('is cleared for every present or absent mark of a batch', async () => {
+    const s = await twoOnLeave();
+    await marks(s.sessionId, s.coach, [
+      { athleteId: s.first, status: 'present', markedAt: iso(5) },
+      { athleteId: s.second, status: 'absent', markedAt: iso(5) },
+    ]);
+    expect(await noteOf(s.sessionId, s.first)).toBeNull();
+    expect(await noteOf(s.sessionId, s.second)).toBeNull();
+  });
+
+  it('stays cleared when the same batch corrects a present mark back to excused', async () => {
+    const s = await twoOnLeave();
+    await marks(s.sessionId, s.coach, [
+      { athleteId: s.first, status: 'present', markedAt: iso(4) },
+      { athleteId: s.first, status: 'excused', markedAt: iso(5) },
+    ]);
+    expect(await noteOf(s.sessionId, s.first)).toBeNull();
+  });
+
+  it.each(['excused', null] as const)('is kept by a %s mark', async (status) => {
+    const s = await twoOnLeave();
+    await marks(s.sessionId, s.coach, [{ athleteId: s.first, status, markedAt: iso(5) }]);
+    expect(await noteOf(s.sessionId, s.first)).toBe('Afastado');
+  });
+
+  it('is kept when a present mark is stale or rejected', async () => {
+    const s = await twoOnLeave();
+    await marks(s.sessionId, s.coach, [
+      { athleteId: s.first, status: 'excused', markedAt: iso(5) },
+    ]);
+    await removeAthlete(s.sessionId, s.coach, s.second, 'Engano');
+    const result = await marks(s.sessionId, s.coach, [
+      { athleteId: s.first, status: 'present', markedAt: iso(3) },
+      { athleteId: s.second, status: 'present', markedAt: iso(6) },
+    ]);
+    expect(result.stale).toHaveLength(1);
+    expect(result.rejected).toHaveLength(1);
+    expect(await noteOf(s.sessionId, s.first)).toBe('Afastado');
+    expect(await noteOf(s.sessionId, s.second)).toBe('Afastado');
+  });
+
+  it('is cleared when a removed athlete is added back', async () => {
+    const s = await twoOnLeave();
+    await removeAthlete(s.sessionId, s.coach, s.first, 'Engano');
+    const response = await addAthlete(s.sessionId, s.coach, s.first);
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ status: 'present', note: null });
+    expect(await noteOf(s.sessionId, s.first)).toBeNull();
+  });
+});

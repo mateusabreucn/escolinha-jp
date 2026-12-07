@@ -318,7 +318,8 @@ function wins(
 /**
  * `PUT /attendance/sessions/:id/records` (M6-D7, D10). Under the session lock: each mark is judged
  * alone against the stored record and the marks before it in the batch; the closed month or a
- * session the caller does not manage refuses the whole batch. `marked_by` is the caller. One
+ * session the caller does not manage refuses the whole batch. `marked_by` is the caller. A
+ * `present` or `absent` mark that wins also clears the record's note ("Afastado", M6-D5). One
  * audit row per record whose status changed, from the stored status to the final one, except the
  * first status of a record nobody ever marked (the roll call itself), unless the month is
  * reopened (then every change, with the reopening id). Resending changes nothing and writes no
@@ -341,6 +342,8 @@ export async function markRecords(
     );
     const held = new Map<string, Held>();
     const written = new Set<string>();
+    /** Athletes who got a winning `present` or `absent`, so their note no longer holds. */
+    const attended = new Set<string>();
     const result: MarksResult = { applied: [], stale: [], rejected: [] };
 
     for (const mark of body.records) {
@@ -360,6 +363,7 @@ export async function markRecords(
       if (wins(current, markedAt, written.has(mark.athleteId), untrusted)) {
         held.set(mark.athleteId, { status: mark.status, markedAt });
         written.add(mark.athleteId);
+        if (mark.status === 'present' || mark.status === 'absent') attended.add(mark.athleteId);
         result.applied.push(mark);
       } else if (current.status === mark.status) {
         // What the caller asked for is what the server holds: a resend, applied as before.
@@ -379,6 +383,7 @@ export async function markRecords(
         status: after.status,
         markedAt: after.markedAt,
         markedBy: actor.userId,
+        ...(attended.has(athleteId) ? { note: null } : {}),
       });
       if (before.status === after.status) continue;
       // The first status of a record nobody marked is the roll call itself (M6-D10). A record that

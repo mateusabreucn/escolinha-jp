@@ -271,7 +271,7 @@ export function foundationAttendanceReport(
 
 const CSV_HEADERS = [
   'Atleta',
-  'Turmas',
+  'Grupos',
   'Presenças',
   'Faltas',
   'Faltas justificadas',

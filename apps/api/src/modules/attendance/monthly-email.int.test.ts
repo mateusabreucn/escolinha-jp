@@ -12,6 +12,7 @@ import {
   athletes,
   emailOutbox,
   foundationSettings,
+  groupMembers,
   groups,
   people,
   scheduledRuns,
@@ -251,6 +252,31 @@ describe('runMonthlyAttendanceEmail', () => {
       pendingJustifications: 1,
     });
     expect(JSON.stringify(rows[0]!.payload)).not.toMatch(/Consulta|Afastado/);
+  });
+
+  it('leaves out an athlete made inactive before the month, with no record in it', async () => {
+    await noticeEmail(NOTICE_EMAIL);
+    const gone = await f.createAthlete();
+    await rename(gone, 'Elisa Prado');
+    await f.addMember(ids.sub14, gone, '2026-10-01');
+    await db()
+      .update(athletes)
+      .set({ status: 'inactive', leftAt: '2026-11-01' })
+      .where(eq(athletes.id, gone));
+    try {
+      await run(DUE);
+
+      const [row] = await outbox();
+      const sent = row!.payload as { athletes: { fullName: string }[] };
+      expect(sent.athletes.map((a) => a.fullName)).toEqual([
+        'Ana Souza',
+        'Bruno Lima',
+        'Carla Dias',
+        'Davi Rocha',
+      ]);
+    } finally {
+      await db().delete(groupMembers).where(eq(groupMembers.athleteId, gone));
+    }
   });
 
   it('carries the same numbers as GET /attendance/report', async () => {
