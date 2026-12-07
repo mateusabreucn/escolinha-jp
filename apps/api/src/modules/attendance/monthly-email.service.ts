@@ -76,7 +76,7 @@ export async function runMonthlyAttendanceEmail(
     await queueEmail(tx, {
       to: noticeEmail,
       template: 'attendance_monthly',
-      payload: emailPayload(await foundationAttendanceReport(tx, period)),
+      payload: emailPayload(await foundationAttendanceReport(tx, period, moment)),
     });
     return 'queued';
   });

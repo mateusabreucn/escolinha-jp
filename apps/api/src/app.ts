@@ -171,7 +171,7 @@ export async function buildApp({
   await app.register(feedbackRoutes, { prefix: '/api', db, now });
   await app.register(attendanceRoutes, { prefix: '/api', db, now });
   await app.register(justificationsRoutes, { prefix: '/api', db, now });
-  await app.register(frequencyRoutes, { prefix: '/api', db });
+  await app.register(frequencyRoutes, { prefix: '/api', db, now });
   await app.register(monthsRoutes, { prefix: '/api', db, now });
   await app.register(settingsRoutes, { prefix: '/api', db });
   return app;

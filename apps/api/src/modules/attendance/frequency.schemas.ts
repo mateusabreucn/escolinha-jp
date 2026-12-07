@@ -47,7 +47,7 @@ export const athleteDaySessionSchema = z
     endTime: z.string().nullable(),
     /** The stored mark; null = not marked. */
     status,
-    /** What it counts as (M6-D15). */
+    /** What it counts as (M6-D15); `absent` for a blank record counted so after the deadline (D17). */
     effectiveStatus: status,
     /** For example "Afastado" (M6-D5). */
     note: z.string().nullable(),
@@ -64,7 +64,7 @@ export const athleteAttendanceMonthSchema = z
     summary: attendanceSummarySchema,
     /**
      * Each day with a roll call of the athlete (removed records left out), oldest first. `status`
-     * is the day's frequency (M6-D17); null when no record of the day has a status.
+     * is the day's frequency (M6-D17); null when no record of the day counts.
      */
     days: z.array(
       z.object({
@@ -82,7 +82,7 @@ export const attendanceReportRowSchema = attendanceSummarySchema
     athlete: z.object({ id: z.uuid(), fullName: z.string() }),
     /** The groups the athlete belonged to during the month, by name. */
     groups: z.array(z.object({ id: z.uuid(), name: z.string() })),
-    /** Roll calls of the month where the athlete has no status yet ("chamada incompleta"). */
+    /** Roll calls where the athlete has no status yet ("chamada incompleta"); 0 once closed. */
     incompleteSessions: z.number().int(),
     /** Pending justifications whose period touches the month. */
     pendingJustifications: z.number().int(),

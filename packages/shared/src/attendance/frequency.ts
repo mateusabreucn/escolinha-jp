@@ -2,7 +2,7 @@ import type { AttendanceStatus } from './labels.js';
 
 /** One record of an athlete in one of a day's sessions. */
 export interface DailyFrequencyRecord {
-  /** The result of `effectiveStatus`, never the stored mark. */
+  /** What the record counts as (`countedStatus`), never the stored mark. */
   effectiveStatus: AttendanceStatus | null;
   /** Set when the athlete was removed from that roll call (M6-D9). */
   removedAt: Date | string | null;

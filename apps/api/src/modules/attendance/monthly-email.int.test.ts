@@ -440,6 +440,85 @@ describe('runMonthlyAttendanceEmail', () => {
   });
 });
 
+describe('blank records in the monthly email (M6-D17)', () => {
+  // February 2027, apart from the November of the tests above: its own group and athletes.
+  /** 23:59:59.999 of 5 March in Rio Verde: February is still open. */
+  const BEFORE_CLOSE = new Date('2027-03-06T02:59:59.999Z');
+  /** 07:00 of 6 March: the first moment February's email may run. */
+  const FEBRUARY_DUE = new Date('2027-03-06T10:00:00Z');
+  const FEBRUARY = '2027-02';
+
+  interface Figures {
+    present: number;
+    excused: number;
+    expectedDays: number;
+    percentage: number | null;
+    belowThreshold: boolean;
+  }
+  const figures = (name: string, row: Figures) => [
+    name,
+    row.present,
+    row.excused,
+    row.expectedDays,
+    row.percentage,
+    row.belowThreshold,
+  ];
+
+  async function februaryReport() {
+    const response = await f.call('GET', `/api/attendance/report?month=${FEBRUARY}`, manager);
+    expect(response.statusCode).toBe(200);
+    return response.json<{
+      rows: (Figures & { athlete: { fullName: string }; absent: number })[];
+    }>();
+  }
+
+  it('counts them as absences, the same numbers as the report and the CSV', async () => {
+    await noticeEmail(NOTICE_EMAIL);
+    const coach = await f.caller(['coach']);
+    const groupId = await namedGroup(coach, 'Fevereiro');
+    const came = await f.createAthlete();
+    const blank = await f.createAthlete();
+    await rename(came, 'Elisa Prado');
+    await rename(blank, 'Fabio Nunes');
+    for (const id of [came, blank]) await f.addMember(groupId, id, '2027-02-01');
+    const training = await f.createTraining(coach);
+    for (const date of ['2027-02-02', '2027-02-09', '2027-02-16']) {
+      await rollCallOn(coach, training.id, { groupId }, date, { [came]: 'present' });
+    }
+
+    // Still open: the blank records count for nothing, and the email is not due.
+    clock = BEFORE_CLOSE;
+    const open = (await februaryReport()).rows.find(
+      (row) => row.athlete.fullName === 'Fabio Nunes',
+    );
+    expect(open).toMatchObject({ absent: 0, expectedDays: 0 });
+    expect(await run(BEFORE_CLOSE)).toBe('not_due');
+
+    clock = FEBRUARY_DUE;
+    expect(await run(FEBRUARY_DUE)).toBe('queued');
+    const [queued] = await outbox();
+    const sent = queued!.payload as {
+      totals: { absent: number; belowThreshold: number };
+      athletes: (Figures & { fullName: string })[];
+    };
+    const report = await februaryReport();
+    expect(sent.athletes.map((row) => figures(row.fullName, row))).toEqual(
+      report.rows.map((row) => figures(row.athlete.fullName, row)),
+    );
+    expect(sent.athletes[0]).toMatchObject({
+      fullName: 'Fabio Nunes',
+      percentage: 0,
+      expectedDays: 3,
+      belowThreshold: true,
+    });
+    expect(sent.totals).toMatchObject({ absent: 3, belowThreshold: 1 });
+    expect(report.rows.reduce((total, row) => total + row.absent, 0)).toBe(3);
+
+    const csv = await f.call('GET', `/api/attendance/report.csv?month=${FEBRUARY}`, manager);
+    expect(csv.body).toContain('Fabio Nunes;Fevereiro;0;3;0;3;0%;Sim;0;0\r\n');
+  });
+});
+
 describe('scheduler in the app', () => {
   const build = (deps: Pick<AppDeps, 'scheduler' | 'logStream'> & { enabled: boolean; at: Date }) =>
     buildApp({
