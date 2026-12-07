@@ -43,7 +43,7 @@ the panel and site are the exception: they are pt-BR (`/atletas`, `/entrar`).
   buttons and headings; full sentences end with one.
 - Errors say what happened and what to do next. Never blame the user, never show codes or stack
   traces.
-- Destructive confirmations name the thing: "Remover Maria da turma Sub-14?"
+- Destructive confirmations name the thing: "Remover Maria do grupo Sub-14?"
 - Gender: prefer neutral wording ("Responsável", "Atleta", "Boas-vindas") over "o/a" pairs. Where a
   role noun needs gender, use "Treinador(a)".
 - Use real accents and punctuation (ç, ã, é, "…"). Never ASCII substitutes.
@@ -79,7 +79,7 @@ Use one term per concept, everywhere.
 | management                 | Gestão                               | Role label                                 |
 | admin                      | Administrador(a)                     |                                            |
 | enrollment                 | Inscrição                            | The public form and its queue              |
-| group                      | Turma                                | _(provisional: client may prefer "Grupo")_ |
+| group                      | Grupo                                | Never "Turma"                              |
 | training                   | Treino                               |                                            |
 | training assignment        | Treino agendado                      | _(provisional)_                            |
 | attendance / roll call     | Presença / Chamada                   | "Fazer chamada" for the action             |

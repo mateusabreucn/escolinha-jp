@@ -239,7 +239,7 @@ function byGroup(athletes: readonly ReportAthlete[]): ReportSection[] {
     }
   }
   const sections = [...groups.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-  if (without.length > 0) sections.push({ title: 'Sem turma', lines: without });
+  if (without.length > 0) sections.push({ title: 'Sem grupo', lines: without });
   return sections;
 }
 
@@ -270,11 +270,11 @@ function renderAttendanceMonthly(payload: unknown, appUrl: string): RenderedEmai
   const below = athletes
     .filter((athlete) => athlete.belowThreshold)
     .map((athlete) => {
-      const groups = athlete.groups.map((group) => oneLine(group.name)).join(', ') || 'sem turma';
+      const groups = athlete.groups.map((group) => oneLine(group.name)).join(', ') || 'sem grupo';
       return `${oneLine(athlete.fullName)} (${groups}): ${figures(athlete)}`;
     });
   const nobodyBelow = 'Nenhum atleta abaixo do limite.';
-  const allTitle = 'Todos os atletas, por turma';
+  const allTitle = 'Todos os atletas, por grupo';
   const sections = byGroup(athletes);
   const noAthletes = 'Nenhum atleta no relatório deste mês.';
   const pending = `Justificativas pendentes: ${wholeNumber.format(pendingJustifications)}`;

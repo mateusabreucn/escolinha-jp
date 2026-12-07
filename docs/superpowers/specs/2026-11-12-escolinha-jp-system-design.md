@@ -202,7 +202,7 @@ Shared Caddy (only process on 80/443) routes by host.
 - Panel and API share an origin: session cookie `httpOnly`, `Secure`, `SameSite=Strict`; no CORS.
 - The site reads `/api/public/*` (read-only) server-side; the API calls the site's revalidation endpoint when public content changes.
 - API modules: routes, service, repository and tests together. Permission checks in the service layer.
-- **Files:** uploads go through the API (size limit, type allowlist, content sniffing, server-generated keys) into a private R2 bucket. Downloads via short-lived signed URLs after a permission check. Only site images live in the public bucket.
+- **Files:** uploads go through the API (size limit, type allowlist, content sniffing, server-generated keys) into a private R2 bucket. Downloads are streamed through the API after a permission check, with no signed or public URL (M4-D4). Only site images live in the public bucket.
 - **Background jobs:** a single-instance scheduler (`node-cron`) inside the API process sends the monthly attendance email on day 6 (M6-D21, M6-D22); an outbox loop sends queued emails with retries (`email_outbox`, `FOR UPDATE SKIP LOCKED`).
 - Outside production, email is only sent to an allowlist of test addresses.
 

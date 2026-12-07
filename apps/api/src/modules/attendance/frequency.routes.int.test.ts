@@ -619,6 +619,84 @@ describe('GET /attendance/report', () => {
   });
 });
 
+// Inactive athletes (M6-D25, DEV-212)
+
+describe('an inactive athlete in the report and the CSV', () => {
+  async function leftOn(athleteId: string, day: string) {
+    await db()
+      .update(athletes)
+      .set({ status: 'inactive', leftAt: day })
+      .where(eq(athletes.id, athleteId));
+  }
+
+  /** Whether the report and the CSV list the athlete, without and with the group filter. */
+  async function listed(groupId: string, athleteId: string) {
+    const manager = await caller(['management']);
+    const name = await nameOf(athleteId);
+    const answers: boolean[] = [];
+    for (const query of [`?month=${MONTH}`, `?month=${MONTH}&groupId=${groupId}`]) {
+      answers.push(rowOf(await reportOf(manager, query), athleteId) !== undefined);
+      answers.push((await reportCsv(manager, query)).body.includes(`\n${name};`));
+    }
+    return answers;
+  }
+  const everywhere = [true, true, true, true];
+  const nowhere = [false, false, false, false];
+
+  it.each([
+    ['the day before the month', '2026-10-31', nowhere],
+    ['on its first day', '2026-11-01', nowhere],
+    ['on its second day', '2026-11-02', everywhere],
+    ['after it', '2026-12-01', everywhere],
+  ])('made inactive %s, with no record', async (_name, day, expected) => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    await leftOn(athlete, day);
+
+    expect(await listed(t.groupId, athlete)).toEqual(expected);
+  });
+
+  it('keeps the row of one who left before the month but has a record in it', async () => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    await marks(await session(t, '2026-11-02'), t.coach, '2026-11-02', { [athlete]: 'present' });
+    await leftOn(athlete, '2026-10-31');
+
+    expect(await listed(t.groupId, athlete)).toEqual(everywhere);
+  });
+
+  it('does not count a removed record as a record of the month', async () => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    const id = await session(t, '2026-11-02');
+    clock = new Date('2026-11-02T15:20:00Z');
+    expect((await f.removeAthlete(id, t.coach, athlete, 'Engano')).statusCode).toBe(204);
+    clock = READ_AT;
+    await leftOn(athlete, '2026-10-31');
+
+    expect(await listed(t.groupId, athlete)).toEqual(nowhere);
+  });
+
+  it('uses the Rio Verde day the status changed on, and lists them again once reactivated', async () => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    const manager = await caller(['management']);
+    const setStatus = async (status: string) =>
+      expect(
+        (await call('PUT', `/api/athletes/${athlete}/status`, manager, { status })).statusCode,
+      ).toBe(200);
+
+    // 22:00 of 1 November in Rio Verde, already 2 November in UTC.
+    clock = new Date('2026-11-02T01:00:00Z');
+    await setStatus('inactive');
+    clock = READ_AT;
+    expect(await listed(t.groupId, athlete)).toEqual(nowhere);
+
+    await setStatus('active');
+    expect(await listed(t.groupId, athlete)).toEqual(everywhere);
+  });
+});
+
 describe('GET /attendance/report.csv', () => {
   it('opens in Excel: BOM, semicolons, pt-BR headers, accents intact', async () => {
     const t = await team(1);
@@ -635,7 +713,7 @@ describe('GET /attendance/report.csv', () => {
     expect([...response.rawPayload.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = response.rawPayload.subarray(3).toString('utf8').trimEnd().split('\r\n');
     expect(lines[0]).toBe(
-      'Atleta;Turmas;Presenças;Faltas;Faltas justificadas;Dias esperados;Frequência;Abaixo do limite;Chamadas incompletas;Justificativas pendentes',
+      'Atleta;Grupos;Presenças;Faltas;Faltas justificadas;Dias esperados;Frequência;Abaixo do limite;Chamadas incompletas;Justificativas pendentes',
     );
     expect(lines).toHaveLength(2);
     expect(lines[1]).toMatch(/^Zélia Conceição;Grupo [^;]+;1;0;0;1;100%;Não;0;0$/);

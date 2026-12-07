@@ -302,7 +302,10 @@ export async function hasAttendanceSession(db: DbExecutor, assignmentId: string)
 
 export interface AttendanceSummary {
   sessionId: string;
-  /** Listed records with a status (an athlete on leave enters excused, so counts as marked). */
+  /**
+   * Listed records with a status (an athlete on leave enters excused, so counts as marked) or with
+   * an accepted justification covering the session's day (M6-D15, as the roll call screen reads).
+   */
   marked: number;
   /** Listed records: not removed, person not deleted (M6-D9, D25). */
   expected: number;
@@ -323,7 +326,16 @@ export async function attendanceSummaries(
     select
       s.assignment_id,
       s.id as session_id,
-      count(r.athlete_id) filter (where r.status is not null)::int as marked,
+      count(r.athlete_id) filter (
+        where r.status is not null
+          or exists (
+            select 1 from attendance_justifications j
+            where j.athlete_id = r.athlete_id
+              and j.status = 'accepted'
+              and j.from_date <= s.date
+              and j.to_date >= s.date
+          )
+      )::int as marked,
       count(r.athlete_id)::int as expected
     from attendance_sessions s
     left join (

@@ -52,7 +52,9 @@ const membershipInMonth = (month: MonthBounds): SQL =>
 /**
  * The athletes of the report (M6-D20), whose person was not deleted, by name: with a group, those
  * who were members of it during the month; without one, every athlete with a roll call record of
- * the month (not removed) or a membership touching it.
+ * the month (not removed) or a membership touching it. In both, an athlete made inactive on or
+ * before the month's first day is listed only with a record of the month (M6-D25): `left_at` is a
+ * Rio Verde calendar date, cleared when the athlete returns.
  */
 export async function reportAthletes(
   db: DbExecutor,
@@ -87,7 +89,17 @@ export async function reportAthletes(
     .select({ id: athletes.id, fullName: people.fullName })
     .from(athletes)
     .innerJoin(people, eq(people.id, athletes.personId))
-    .where(and(isNull(people.deletedAt), selected))
+    .where(
+      and(
+        isNull(people.deletedAt),
+        selected,
+        or(
+          isNull(athletes.leftAt),
+          gt(athletes.leftAt, month.firstDay),
+          inArray(athletes.id, recorded),
+        ),
+      ),
+    )
     .orderBy(asc(people.fullName), asc(athletes.id));
 }
 
