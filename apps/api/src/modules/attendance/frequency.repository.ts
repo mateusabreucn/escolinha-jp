@@ -206,3 +206,30 @@ export async function justificationPeriods(
       ),
     );
 }
+
+/** One record of a roll call, of any athlete: what says whether the roll call was taken. */
+export interface SessionMark {
+  sessionId: string;
+  status: AttendanceStatus | null;
+  removedAt: Date | null;
+}
+
+/**
+ * Every record of these roll calls (M6-D17), of every athlete: also removed ones (the shared rule
+ * leaves them out) and those of athletes who are not listed or were deleted later, so a roll call
+ * that was taken stays taken for the others.
+ */
+export async function sessionMarks(
+  db: DbExecutor,
+  sessionIds: readonly string[],
+): Promise<SessionMark[]> {
+  if (sessionIds.length === 0) return [];
+  return db
+    .select({
+      sessionId: attendanceRecords.sessionId,
+      status: attendanceRecords.status,
+      removedAt: attendanceRecords.removedAt,
+    })
+    .from(attendanceRecords)
+    .where(inArray(attendanceRecords.sessionId, [...sessionIds]));
+}

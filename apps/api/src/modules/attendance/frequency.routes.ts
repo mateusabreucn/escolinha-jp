@@ -14,6 +14,7 @@ import { athleteMonth, attendanceReport, attendanceReportCsv } from './frequency
 
 export interface FrequencyRoutesOptions {
   db: Db;
+  now: () => Date;
 }
 
 const tags = ['attendance'];
@@ -23,7 +24,10 @@ const tags = ['attendance'];
  * with its CSV. Every route needs a session; the service checks `can()`. Attendance of minors is
  * personal data: no response is kept by a browser or proxy cache.
  */
-export const frequencyRoutes: FastifyPluginAsyncZod<FrequencyRoutesOptions> = (app, { db }) => {
+export const frequencyRoutes: FastifyPluginAsyncZod<FrequencyRoutesOptions> = (
+  app,
+  { db, now },
+) => {
   app.addHook('onSend', (_request, reply, payload, done) => {
     if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     done(null, payload);
@@ -49,7 +53,8 @@ export const frequencyRoutes: FastifyPluginAsyncZod<FrequencyRoutesOptions> = (a
     },
     async (request, reply) => {
       const { actor } = sessionOf(request);
-      const month = await athleteMonth(db, actor, request.params.id, request.query.month);
+      const { params, query } = request;
+      const month = await athleteMonth(db, actor, params.id, query.month, now());
       return reply.code(200).send(month);
     },
   );
@@ -75,7 +80,7 @@ export const frequencyRoutes: FastifyPluginAsyncZod<FrequencyRoutesOptions> = (a
     async (request, reply) => {
       const { actor } = sessionOf(request);
       const { month, groupId } = request.query;
-      return reply.code(200).send(await attendanceReport(db, actor, month, groupId));
+      return reply.code(200).send(await attendanceReport(db, actor, month, groupId, now()));
     },
   );
 
@@ -94,7 +99,7 @@ export const frequencyRoutes: FastifyPluginAsyncZod<FrequencyRoutesOptions> = (a
     async (request, reply) => {
       const { actor } = sessionOf(request);
       const { month, groupId } = request.query;
-      const { filename, content } = await attendanceReportCsv(db, actor, month, groupId);
+      const { filename, content } = await attendanceReportCsv(db, actor, month, groupId, now());
       return reply
         .code(200)
         .header('content-type', 'text/csv; charset=utf-8')

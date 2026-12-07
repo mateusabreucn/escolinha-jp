@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { attendanceFixtures } from '../../../test/helpers/attendance-fixtures.js';
+import { attendanceFixtures, type SessionBody } from '../../../test/helpers/attendance-fixtures.js';
 import { errorOf, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
@@ -656,6 +656,240 @@ describe('GET /attendance/report.csv', () => {
     const csv = (await reportCsv(t.coach, `?month=${MONTH}&groupId=${t.groupId}`)).body;
     const cells = csv.split('\r\n')[1]!.split(';');
     expect(cells[1]).toBe(`'=cmd|calc`);
+  });
+});
+
+// Blank records after the month deadline (M6-D17, DEV-206)
+
+describe('blank records after the month deadline', () => {
+  /** The last instant November is open: 23:59:59.999 of 5 December in Rio Verde. */
+  const BEFORE_CLOSE = new Date('2026-12-06T02:59:59.999Z');
+  const CLOSE = new Date('2026-12-06T03:00:00.000Z');
+  const AFTER_CLOSE = new Date('2026-12-08T15:00:00Z');
+  const REOPENING_ENDS = new Date('2026-12-15T15:00:00Z');
+
+  /** `count` members, one roll call on 10 November where only the first is marked present. */
+  async function partlyMarked(count = 2) {
+    const t = await team(count);
+    const sessionId = await session(t, '2026-11-10');
+    await marks(sessionId, t.coach, '2026-11-10', { [t.members[0]!]: 'present' });
+    const query = `?month=${MONTH}&groupId=${t.groupId}`;
+    return { ...t, sessionId, query };
+  }
+
+  /** The athlete's CSV line without the name and the groups. */
+  async function csvFigures(who: Caller, athleteId: string, query: string) {
+    const name = await nameOf(athleteId);
+    const csv = (await reportCsv(who, query)).body;
+    return csv
+      .split('\r\n')
+      .find((line) => line.startsWith(`${name};`))
+      ?.split(';')
+      .slice(2)
+      .join(';');
+  }
+
+  it('ignores a blank record until the last instant of day 5 in Rio Verde', async () => {
+    const { coach, members, query } = await partlyMarked();
+    const [, blank] = members as [string, string];
+    clock = BEFORE_CLOSE;
+
+    const month = await monthOf(blank, coach);
+    expect(month.summary).toMatchObject({ absent: 0, expectedDays: 0, percentage: null });
+    expect(month.days[0]).toMatchObject({ status: null });
+    expect(month.days[0]!.sessions[0]).toMatchObject({ status: null, effectiveStatus: null });
+    expect(rowOf(await reportOf(coach, query), blank)).toMatchObject({
+      absent: 0,
+      expectedDays: 0,
+      incompleteSessions: 1,
+    });
+    expect(await csvFigures(coach, blank, query)).toBe('0;0;0;0;—;Não;1;0');
+  });
+
+  it('counts it as absent from the deadline on, in the month, the report and the CSV', async () => {
+    await settings({ threshold: 60, minDays: 1 });
+    const { coach, members, query } = await partlyMarked();
+    const [came, blank] = members as [string, string];
+    clock = CLOSE;
+
+    const month = await monthOf(blank, coach);
+    expect(month.summary).toEqual({
+      present: 0,
+      absent: 1,
+      excused: 0,
+      expectedDays: 1,
+      percentage: 0,
+      belowThreshold: true,
+    });
+    expect(month.days[0]).toMatchObject({ status: 'absent' });
+    expect(month.days[0]!.sessions[0]).toMatchObject({ status: null, effectiveStatus: 'absent' });
+
+    const body = await reportOf(coach, query);
+    expect(rowOf(body, blank)).toMatchObject({
+      present: 0,
+      absent: 1,
+      expectedDays: 1,
+      percentage: 0,
+      belowThreshold: true,
+      incompleteSessions: 0,
+    });
+    expect(rowOf(body, came)).toMatchObject({ present: 1, absent: 0, percentage: 100 });
+    expect(await csvFigures(coach, blank, query)).toBe('0;1;0;1;0%;Sim;0;0');
+  });
+
+  it('writes nothing, and the roll call read keeps showing what was marked', async () => {
+    const { coach, members, sessionId } = await partlyMarked();
+    const [, blank] = members as [string, string];
+    const stored = await f.recordRows(sessionId);
+    clock = AFTER_CLOSE;
+
+    const month = await monthOf(blank, coach);
+    expect(month.summary.absent).toBe(1);
+    const response = await f.read(month.days[0]!.sessions[0]!.assignmentId, coach);
+    expect(response.statusCode).toBe(200);
+    const record = response.json<SessionBody>().records.find((r) => r.athleteId === blank);
+    expect(record).toMatchObject({ status: null, effectiveStatus: null, markedAt: null });
+    expect(await f.recordRows(sessionId)).toEqual(stored);
+  });
+
+  it('counts a roll call with only excused marks for nobody, "Afastado" included', async () => {
+    const t = await team(2);
+    const [excused, blank] = t.members as [string, string];
+    const onLeave = await f.createAthlete();
+    await f.addMember(t.groupId, onLeave, '2026-10-01');
+    await f.setStatus(onLeave, 'on_leave');
+    const id = await session(t, '2026-11-10');
+    await marks(id, t.coach, '2026-11-10', { [excused]: 'excused' });
+    clock = AFTER_CLOSE;
+
+    expect((await monthOf(blank, t.coach)).summary).toMatchObject({
+      absent: 0,
+      expectedDays: 0,
+      percentage: null,
+    });
+    const body = await reportOf(t.coach, `?month=${MONTH}&groupId=${t.groupId}`);
+    expect(rowOf(body, blank)).toMatchObject({ absent: 0, expectedDays: 0 });
+    expect(rowOf(body, excused)).toMatchObject({ excused: 1, expectedDays: 1 });
+    expect(rowOf(body, onLeave)).toMatchObject({ excused: 1, expectedDays: 1 });
+  });
+
+  it('never lets a removed record make the roll call taken', async () => {
+    const { coach, members, sessionId, query } = await partlyMarked();
+    const [came, blank] = members as [string, string];
+    clock = new Date('2026-11-10T16:00:00Z');
+    const removal = await f.removeAthlete(sessionId, coach, came, 'Marcado por engano');
+    expect(removal.statusCode).toBe(204);
+    clock = AFTER_CLOSE;
+
+    expect((await monthOf(blank, coach)).summary).toMatchObject({ absent: 0, expectedDays: 0 });
+    expect(rowOf(await reportOf(coach, query), blank)).toMatchObject({ expectedDays: 0 });
+    expect(rowOf(await reportOf(coach, query), came)).toMatchObject({ expectedDays: 0 });
+  });
+
+  it('keeps the roll call taken when the person who was marked is deleted later', async () => {
+    const { coach, members } = await partlyMarked();
+    const [came, blank] = members as [string, string];
+    await f.deletePersonOf(came);
+    clock = AFTER_CLOSE;
+
+    expect((await monthOf(blank, coach)).summary).toMatchObject({ absent: 1, expectedDays: 1 });
+  });
+
+  it('excuses the day when the justification is accepted after the deadline', async () => {
+    const { coach, members, query } = await partlyMarked();
+    const [, blank] = members as [string, string];
+    const justification = await f.justify(blank, coach, {
+      fromDate: '2026-11-10',
+      toDate: '2026-11-10',
+      status: 'pending',
+    });
+    clock = AFTER_CLOSE;
+    expect((await monthOf(blank, coach)).summary).toMatchObject({ absent: 1, excused: 0 });
+
+    const decision = await call(
+      'POST',
+      `/api/attendance/justifications/${justification}/decision`,
+      coach,
+      { decision: 'accepted' },
+    );
+    expect(decision.statusCode).toBe(200);
+
+    expect((await monthOf(blank, coach)).summary).toMatchObject({
+      absent: 0,
+      excused: 1,
+      expectedDays: 1,
+    });
+    expect(rowOf(await reportOf(coach, query), blank)).toMatchObject({ absent: 0, excused: 1 });
+    expect(await csvFigures(coach, blank, query)).toBe('0;0;1;1;—;Não;0;0');
+  });
+
+  it('keeps it absent and incomplete while the month is reopened, until it is marked', async () => {
+    const { coach, members, sessionId, query } = await partlyMarked();
+    const [, blank] = members as [string, string];
+    const manager = await caller(['management']);
+    await f.reopen('2026-11-01', manager, { closesAt: REOPENING_ENDS });
+    clock = AFTER_CLOSE;
+
+    expect(rowOf(await reportOf(coach, query), blank)).toMatchObject({
+      absent: 1,
+      expectedDays: 1,
+      incompleteSessions: 1,
+    });
+    expect((await monthOf(blank, coach)).summary).toMatchObject({ absent: 1 });
+    expect(await csvFigures(coach, blank, query)).toBe('0;1;0;1;0%;Não;1;0');
+
+    const marked = await mark(sessionId, coach, [
+      { athleteId: blank, status: 'present', markedAt: AFTER_CLOSE.toISOString() },
+    ]);
+    expect(marked.statusCode).toBe(200);
+    expect(rowOf(await reportOf(coach, query), blank)).toMatchObject({
+      present: 1,
+      absent: 0,
+      incompleteSessions: 0,
+    });
+  });
+
+  it('shows no incomplete roll call in a closed month, a forgotten one included', async () => {
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    await session(t, '2026-11-05');
+    const manager = await caller(['management']);
+    await f.reopen('2026-11-01', manager, { closesAt: REOPENING_ENDS });
+    const query = `?month=${MONTH}&groupId=${t.groupId}`;
+
+    clock = AFTER_CLOSE;
+    expect(rowOf(await reportOf(t.coach, query), athlete)).toMatchObject({
+      expectedDays: 0,
+      incompleteSessions: 1,
+    });
+    clock = REOPENING_ENDS;
+    expect(rowOf(await reportOf(t.coach, query), athlete)).toMatchObject({
+      expectedDays: 0,
+      incompleteSessions: 0,
+    });
+  });
+
+  it('applies the December deadline in January of the next year', async () => {
+    const t = await team(2);
+    const [came, blank] = t.members as [string, string];
+    const id = await session(t, '2026-12-15');
+    await marks(id, t.coach, '2026-12-15', { [came]: 'present' });
+    const query = `?month=2026-12&groupId=${t.groupId}`;
+    const december = async () => {
+      const response = await athleteMonth(blank, t.coach, '2026-12');
+      return response.json<AthleteMonthBody>().summary;
+    };
+
+    clock = new Date('2027-01-06T02:59:59.999Z');
+    expect(await december()).toMatchObject({ absent: 0, expectedDays: 0 });
+    expect(rowOf(await reportOf(t.coach, query), blank)).toMatchObject({ incompleteSessions: 1 });
+
+    clock = new Date('2027-01-06T03:00:00.000Z');
+    expect(await december()).toMatchObject({ absent: 1, expectedDays: 1 });
+    expect(rowOf(await reportOf(t.coach, query), blank)).toMatchObject({
+      absent: 1,
+      incompleteSessions: 0,
+    });
   });
 });
 
