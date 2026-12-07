@@ -65,6 +65,29 @@ const ACTION_LABELS: Record<string, string> = {
   'attendance_justification.decide': 'Justificativa de falta avaliada',
   'attendance_justification.cancel': 'Justificativa de falta cancelada',
   'settings.update': 'Configurações atualizadas',
+  // M7 (spec M7-D38). A family's RSVP and join, seen markers and highlights are not audited.
+  'event.create': 'Evento criado',
+  'event.update': 'Evento atualizado',
+  'event.cancel': 'Evento cancelado',
+  'event.delete': 'Evento excluído',
+  'event.convoke': 'Atletas convocados para o evento',
+  'event.participation_remove': 'Atleta removido do evento',
+  'event.rsvp_on_behalf': 'Presença no evento respondida pela equipe',
+  'travel_authorization.upload': 'Autorização de viagem enviada',
+  'travel_authorization.approve': 'Autorização de viagem aprovada',
+  'travel_authorization.request_resubmission': 'Reenvio de autorização de viagem solicitado',
+  'competition_result.create': 'Resultado de competição lançado',
+  'competition_result.update': 'Resultado de competição atualizado',
+  'competition_result.delete': 'Resultado de competição excluído',
+  'personal_mark.create': 'Marca pessoal adicionada',
+  'personal_mark.update': 'Marca pessoal atualizada',
+  'personal_mark.delete': 'Marca pessoal excluída',
+  'training_item.discipline_link': 'Prova do exercício alterada',
+  'training_mark.review': 'Marca de treino revisada',
+  'training_mark.review_remove': 'Revisão de marca de treino desfeita',
+  'athlete.cbat_update': 'Dados da CBAt atualizados',
+  'calendar_feed.create': 'Link da agenda criado',
+  'calendar_feed.revoke': 'Link da agenda desativado',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes (`entity` values in apps/api). */
@@ -92,6 +115,15 @@ const ENTITY_LABELS: Record<string, string> = {
   attendance_justification: 'Justificativa de falta',
   attendance_month: 'Mês de frequência',
   foundation_settings: 'Configurações da fundação',
+  // M7 (DEV-218); the `entity` values the events, marks, athletes and calendar modules must write.
+  event: 'Evento',
+  event_participation: 'Participação em evento',
+  travel_authorization: 'Autorização de viagem',
+  competition_result: 'Resultado de competição',
+  personal_mark: 'Marca pessoal',
+  training_item: 'Exercício do treino',
+  training_mark_review: 'Revisão de marca de treino',
+  calendar_feed: 'Link da agenda',
 };
 
 export const AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABELS);

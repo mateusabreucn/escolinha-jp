@@ -208,4 +208,49 @@ describe('audit labels', () => {
     expect(AUDIT_ENTITIES).toContain(entity);
     expect(auditEntityLabel(entity)).toBe(label);
   });
+
+  /** The audited actions M7 adds (spec M7-D38), copied here so a new action cannot be forgotten. */
+  const M7_ACTIONS = [
+    ['event.create', 'Evento criado'],
+    ['event.update', 'Evento atualizado'],
+    ['event.cancel', 'Evento cancelado'],
+    ['event.delete', 'Evento excluído'],
+    ['event.convoke', 'Atletas convocados para o evento'],
+    ['event.participation_remove', 'Atleta removido do evento'],
+    ['event.rsvp_on_behalf', 'Presença no evento respondida pela equipe'],
+    ['travel_authorization.upload', 'Autorização de viagem enviada'],
+    ['travel_authorization.approve', 'Autorização de viagem aprovada'],
+    ['travel_authorization.request_resubmission', 'Reenvio de autorização de viagem solicitado'],
+    ['competition_result.create', 'Resultado de competição lançado'],
+    ['competition_result.update', 'Resultado de competição atualizado'],
+    ['competition_result.delete', 'Resultado de competição excluído'],
+    ['personal_mark.create', 'Marca pessoal adicionada'],
+    ['personal_mark.update', 'Marca pessoal atualizada'],
+    ['personal_mark.delete', 'Marca pessoal excluída'],
+    ['training_item.discipline_link', 'Prova do exercício alterada'],
+    ['training_mark.review', 'Marca de treino revisada'],
+    ['training_mark.review_remove', 'Revisão de marca de treino desfeita'],
+    ['athlete.cbat_update', 'Dados da CBAt atualizados'],
+    ['calendar_feed.create', 'Link da agenda criado'],
+    ['calendar_feed.revoke', 'Link da agenda desativado'],
+  ] as const;
+
+  it.each(M7_ACTIONS)('labels the M7 action %s as "%s"', (action, label) => {
+    expect(AUDIT_ACTIONS).toContain(action);
+    expect(auditActionLabel(action)).toBe(label);
+  });
+
+  it.each([
+    ['event', 'Evento'],
+    ['event_participation', 'Participação em evento'],
+    ['travel_authorization', 'Autorização de viagem'],
+    ['competition_result', 'Resultado de competição'],
+    ['personal_mark', 'Marca pessoal'],
+    ['training_item', 'Exercício do treino'],
+    ['training_mark_review', 'Revisão de marca de treino'],
+    ['calendar_feed', 'Link da agenda'],
+  ])('labels the M7 entity %s as "%s"', (entity, label) => {
+    expect(AUDIT_ENTITIES).toContain(entity);
+    expect(auditEntityLabel(entity)).toBe(label);
+  });
 });
