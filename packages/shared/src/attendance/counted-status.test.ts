@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countedStatus, incompleteRecords, isRollCallTaken } from './counted-status.js';
+import { dailyFrequency, isBelowThreshold, monthlySummary } from './frequency.js';
 import type { AttendanceStatus } from './labels.js';
 
 type Status = AttendanceStatus | null;
@@ -62,14 +63,39 @@ describe('countedStatus (M6-D15, D17)', () => {
     expect(counted(status, NOVEMBER_CLOSE)).toBe(status);
   });
 
-  it.each([true, false])(
-    'is excused when an accepted justification covers the day (roll call taken: %s)',
-    (rollCallTaken) => {
-      expect(
-        countedStatus({ status: null }, covering, DATE, { rollCallTaken, now: NOVEMBER_CLOSE }),
-      ).toBe('excused');
-    },
-  );
+  it('is excused when an accepted justification covers the day of a taken roll call', () => {
+    expect(
+      countedStatus({ status: null }, covering, DATE, { rollCallTaken: true, now: NOVEMBER_CLOSE }),
+    ).toBe('excused');
+  });
+
+  describe.each([
+    ['before the deadline', BEFORE_CLOSE],
+    ['after it', NOVEMBER_CLOSE],
+  ])('a roll call that was not taken, %s', (_when, now) => {
+    it.each<[string, Status, typeof covering]>([
+      ['an excused mark ("Afastado" included)', 'excused', []],
+      ['a blank record with an accepted justification', null, covering],
+      ['an excused mark with an accepted justification', 'excused', covering],
+    ])('counts %s for nobody', (_name, status, accepted) => {
+      expect(countedStatus({ status }, accepted, DATE, { rollCallTaken: false, now })).toBeNull();
+    });
+  });
+
+  it('adds no expected day that would reach the minimum of the low attendance alert', () => {
+    const day = (status: Status, rollCallTaken: boolean) =>
+      dailyFrequency([
+        { countedStatus: counted(status, NOVEMBER_CLOSE, rollCallTaken), removedAt: null },
+      ]);
+    const summary = monthlySummary([
+      day('present', true),
+      day('absent', true),
+      day('excused', false),
+    ]);
+
+    expect(summary).toMatchObject({ expectedDays: 2, excused: 0, percentage: 50 });
+    expect(isBelowThreshold(summary, 60, 3)).toBe(false);
+  });
 });
 
 describe('incompleteRecords ("chamada incompleta", M6-D17)', () => {

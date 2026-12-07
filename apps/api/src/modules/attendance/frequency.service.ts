@@ -46,9 +46,9 @@ const athleteNotFound = () => notFound('athlete_not_found', 'Atleta não encontr
 // Computing (M6-D15, D17, D18): every number comes from the shared rules; this only groups rows.
 
 interface CountedRecord extends MonthRecord {
-  /** What it counts as (`countedStatus`), the deadline rule of M6-D17 included. */
-  effectiveStatus: AttendanceStatus | null;
-  /** Without the deadline rule (M6-D15); null is what "chamada incompleta" counts. */
+  /** What it counts as (`countedStatus`, M6-D17): the days and every number come from this. */
+  countedStatus: AttendanceStatus | null;
+  /** What was marked or justified (M6-D15); null is what "chamada incompleta" counts. */
   markedStatus: AttendanceStatus | null;
   justification: 'accepted' | 'pending' | null;
 }
@@ -78,7 +78,7 @@ function computeMonth(
   for (const record of records) {
     const counted: CountedRecord = {
       ...record,
-      effectiveStatus: countedStatus(record, accepted, record.date, {
+      countedStatus: countedStatus(record, accepted, record.date, {
         rollCallTaken: takenSessions.has(record.sessionId),
         now,
       }),
@@ -171,7 +171,9 @@ export async function athleteMonth(
         startTime: record.startTime,
         endTime: record.endTime,
         status: record.status,
-        effectiveStatus: record.effectiveStatus,
+        // What the session reads: an excused record of a roll call nobody took still reads so,
+        // although it counts for nothing (M6-D17).
+        effectiveStatus: record.countedStatus ?? record.markedStatus,
         note: record.note,
         justification: record.justification,
       })),

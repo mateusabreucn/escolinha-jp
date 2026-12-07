@@ -3,7 +3,7 @@ import type { AttendanceStatus } from './labels.js';
 /** One record of an athlete in one of a day's sessions. */
 export interface DailyFrequencyRecord {
   /** What the record counts as (`countedStatus`), never the stored mark. */
-  effectiveStatus: AttendanceStatus | null;
+  countedStatus: AttendanceStatus | null;
   /** Set when the athlete was removed from that roll call (M6-D9). */
   removedAt: Date | string | null;
 }
@@ -16,7 +16,7 @@ export interface DailyFrequencyRecord {
 export function dailyFrequency(records: readonly DailyFrequencyRecord[]): AttendanceStatus | null {
   const statuses = records
     .filter((record) => record.removedAt === null)
-    .map((record) => record.effectiveStatus)
+    .map((record) => record.countedStatus)
     .filter((status) => status !== null);
   if (statuses.length === 0) return null;
   if (statuses.includes('present')) return 'present';

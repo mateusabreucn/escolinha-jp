@@ -10,11 +10,11 @@ import type { AttendanceStatus } from './labels.js';
 type Status = AttendanceStatus | null;
 
 const kept = (status: Status): DailyFrequencyRecord => ({
-  effectiveStatus: status,
+  countedStatus: status,
   removedAt: null,
 });
 const removed = (status: Status): DailyFrequencyRecord => ({
-  effectiveStatus: status,
+  countedStatus: status,
   removedAt: new Date('2026-12-02T12:00:00Z'),
 });
 
@@ -49,7 +49,7 @@ describe('dailyFrequency (M6-D17)', () => {
 
   it('reads a removal time that arrived as an ISO string', () => {
     expect(
-      dailyFrequency([{ effectiveStatus: 'present', removedAt: '2026-12-02T12:00:00Z' }]),
+      dailyFrequency([{ countedStatus: 'present', removedAt: '2026-12-02T12:00:00Z' }]),
     ).toBeNull();
   });
 });
