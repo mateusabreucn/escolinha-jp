@@ -6670,6 +6670,37 @@ export type DeleteApiAuthSessionsByIdResponses = {
 
 export type DeleteApiAuthSessionsByIdResponse = DeleteApiAuthSessionsByIdResponses[keyof DeleteApiAuthSessionsByIdResponses];
 
+export type GetApiCalendarFeedIcsData = {
+    body?: never;
+    path?: never;
+    query: {
+        token: string;
+    };
+    url: '/api/calendar/feed.ics';
+};
+
+export type GetApiCalendarFeedIcsErrors = {
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type GetApiCalendarFeedIcsError = GetApiCalendarFeedIcsErrors[keyof GetApiCalendarFeedIcsErrors];
+
+export type GetApiCalendarFeedIcsResponses = {
+    /**
+     * An iCalendar file (RFC 5545) of open events
+     */
+    200: string;
+};
+
+export type GetApiCalendarFeedIcsResponse = GetApiCalendarFeedIcsResponses[keyof GetApiCalendarFeedIcsResponses];
+
 export type GetApiCatalogsCategoriesData = {
     body?: never;
     path?: never;
@@ -9816,6 +9847,101 @@ export type GetApiHealthResponses = {
 };
 
 export type GetApiHealthResponse = GetApiHealthResponses[keyof GetApiHealthResponses];
+
+export type DeleteApiMeCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/calendar-feed';
+};
+
+export type DeleteApiMeCalendarFeedErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type DeleteApiMeCalendarFeedError = DeleteApiMeCalendarFeedErrors[keyof DeleteApiMeCalendarFeedErrors];
+
+export type DeleteApiMeCalendarFeedResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiMeCalendarFeedResponse = DeleteApiMeCalendarFeedResponses[keyof DeleteApiMeCalendarFeedResponses];
+
+export type GetApiMeCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/calendar-feed';
+};
+
+export type GetApiMeCalendarFeedErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiMeCalendarFeedError = GetApiMeCalendarFeedErrors[keyof GetApiMeCalendarFeedErrors];
+
+export type GetApiMeCalendarFeedResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        active: boolean;
+        createdAt: string | null;
+    };
+};
+
+export type GetApiMeCalendarFeedResponse = GetApiMeCalendarFeedResponses[keyof GetApiMeCalendarFeedResponses];
+
+export type PostApiMeCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/calendar-feed';
+};
+
+export type PostApiMeCalendarFeedErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiMeCalendarFeedError = PostApiMeCalendarFeedErrors[keyof PostApiMeCalendarFeedErrors];
+
+export type PostApiMeCalendarFeedResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        /**
+         * The secret link. Returned only here: the server keeps its hash
+         */
+        url: string;
+    };
+};
+
+export type PostApiMeCalendarFeedResponse = PostApiMeCalendarFeedResponses[keyof PostApiMeCalendarFeedResponses];
 
 export type GetApiMeEventNoticesData = {
     body?: never;

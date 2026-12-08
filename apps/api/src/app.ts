@@ -28,6 +28,7 @@ import { catalogsRoutes } from './modules/catalogs/catalogs.routes.js';
 import { documentsRoutes } from './modules/documents/documents.routes.js';
 import { authPlugin } from './modules/auth/auth.plugin.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
 import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
@@ -182,5 +183,6 @@ export async function buildApp({
   await app.register(travelAuthorizationsRoutes, { prefix: '/api', db, now });
   await app.register(resultsRoutes, { prefix: '/api', db, now });
   await app.register(marksRoutes, { prefix: '/api', db, now });
+  await app.register(calendarRoutes, { prefix: '/api', db, config, now });
   return app;
 }
