@@ -425,6 +425,48 @@ describe('catalogue seed on a database where management already used a catalogue
     expect((await programme()).filter((row) => row.endsWith(' high_jump'))).toEqual([]);
   });
 
+  it('never takes over a row that already has a code, even with a catalogue name', async () => {
+    const modality = await aModality('Minhas provas');
+    const [own] = await db()
+      .insert(disciplines)
+      .values({
+        modalityId: modality.id,
+        name: '100 m',
+        code: 'club_100',
+        measurement: 'time',
+        better: 'lower',
+      })
+      .returning();
+
+    await seed();
+    await seed();
+
+    expect(await disciplineByCode('club_100')).toEqual(own);
+    expect((await disciplineByCode('run_100'))?.id).not.toBe(own!.id);
+    expect(await db().select().from(disciplines)).toHaveLength(82);
+  });
+
+  it('leaves alone a same-name discipline measured the same way in the other direction', async () => {
+    const modality = await aModality('Minhas provas');
+    const [own] = await db()
+      .insert(disciplines)
+      .values({
+        modalityId: modality.id,
+        name: '100 M',
+        measurement: 'time',
+        better: 'higher',
+      })
+      .returning();
+
+    await seed();
+    await seed();
+
+    expect(await db().select().from(disciplines).where(eq(disciplines.id, own!.id))).toEqual([own]);
+    expect(await disciplineByCode('run_100')).toBeUndefined();
+    expect(await db().select().from(disciplines)).toHaveLength(81);
+    expect((await programme()).filter((row) => row.endsWith(' run_100'))).toEqual([]);
+  });
+
   it('gives their document type the code, keeping their rules', async () => {
     const [own] = await db()
       .insert(documentTypes)

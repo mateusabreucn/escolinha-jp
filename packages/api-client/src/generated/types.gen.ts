@@ -2770,6 +2770,54 @@ export type ParticipationDisciplinesInput = {
     warnings: Array<'individual_disciplines_over_limit'>;
 };
 
+export type PersonalMark = {
+    athleteId: string;
+    canEdit: boolean;
+    city: string | null;
+    competitionName: string | null;
+    context: 'training' | 'competition';
+    date: string;
+    discipline: {
+        id: string;
+        measurement: 'time' | 'distance' | 'height' | 'points';
+        name: string;
+    };
+    enteredAs: 'staff' | 'family';
+    id: string;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    mark: string;
+    markValue: number;
+    notes: string | null;
+    position: number | null;
+    state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+    timing: 'electronic' | 'manual' | null;
+    wind: number | null;
+};
+
+export type PersonalMarkInput = {
+    athleteId: string;
+    canEdit: boolean;
+    city: string | null;
+    competitionName: string | null;
+    context: 'training' | 'competition';
+    date: string;
+    discipline: {
+        id: string;
+        measurement: 'time' | 'distance' | 'height' | 'points';
+        name: string;
+    };
+    enteredAs: 'staff' | 'family';
+    id: string;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    mark: string;
+    markValue: number;
+    notes: string | null;
+    position: number | null;
+    state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+    timing: 'electronic' | 'manual' | null;
+    wind: number | null;
+};
+
 export type ReviewQueue = {
     documents: Array<ReviewQueueItem>;
     page: number;
@@ -2891,6 +2939,7 @@ export type TrainingInput = {
 };
 
 export type TrainingItem = {
+    disciplineId: string | null;
     distance: string | null;
     exercise: string;
     id: string;
@@ -2905,6 +2954,7 @@ export type TrainingItem = {
 };
 
 export type TrainingItemInput = {
+    disciplineId: string | null;
     distance: string | null;
     exercise: string;
     id: string;
@@ -2916,6 +2966,30 @@ export type TrainingItemInput = {
     resultMeasurement: 'time' | 'distance' | 'height' | null;
     sets: number | null;
     target: string | null;
+};
+
+export type TrainingMarkReview = {
+    action: 'exclude' | 'correct';
+    correctedMark: string | null;
+    correctedValue: number | null;
+    feedbackId: string;
+    itemId: string;
+    originalValue: number;
+    reason: string;
+    reviewedAt: string;
+    setNumber: number;
+};
+
+export type TrainingMarkReviewInput = {
+    action: 'exclude' | 'correct';
+    correctedMark: string | null;
+    correctedValue: number | null;
+    feedbackId: string;
+    itemId: string;
+    originalValue: number;
+    reason: string;
+    reviewedAt: string;
+    setNumber: number;
 };
 
 export type TrainingSummary = {
@@ -4814,6 +4888,62 @@ export type PostApiAthletesByIdModalitiesByModalityIdEndResponses = {
 };
 
 export type PostApiAthletesByIdModalitiesByModalityIdEndResponse = PostApiAthletesByIdModalitiesByModalityIdEndResponses[keyof PostApiAthletesByIdModalitiesByModalityIdEndResponses];
+
+export type PostApiAthletesByIdPersonalMarksData = {
+    body: {
+        city?: string | null;
+        competitionName?: string | null;
+        context: 'training' | 'competition';
+        date: string;
+        disciplineId: string;
+        level?: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+        mark: string;
+        notes?: string | null;
+        position?: number | null;
+        state?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+        timing?: 'electronic' | 'manual' | null;
+        wind?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/personal-marks';
+};
+
+export type PostApiAthletesByIdPersonalMarksErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiAthletesByIdPersonalMarksError = PostApiAthletesByIdPersonalMarksErrors[keyof PostApiAthletesByIdPersonalMarksErrors];
+
+export type PostApiAthletesByIdPersonalMarksResponses = {
+    /**
+     * Default Response
+     */
+    201: PersonalMark;
+};
+
+export type PostApiAthletesByIdPersonalMarksResponse = PostApiAthletesByIdPersonalMarksResponses[keyof PostApiAthletesByIdPersonalMarksResponses];
 
 export type GetApiAthletesByIdPhotoData = {
     body?: never;
@@ -8461,6 +8591,97 @@ export type PutApiEventsByIdTemplateResponses = {
 
 export type PutApiEventsByIdTemplateResponse = PutApiEventsByIdTemplateResponses[keyof PutApiEventsByIdTemplateResponses];
 
+export type DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewData = {
+    body?: never;
+    path: {
+        feedbackId: string;
+        itemId: string;
+        setNumber: number;
+    };
+    query?: never;
+    url: '/api/feedback/{feedbackId}/items/{itemId}/sets/{setNumber}/review';
+};
+
+export type DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewError = DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewErrors[keyof DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewErrors];
+
+export type DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponse = DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponses[keyof DeleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponses];
+
+export type PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewData = {
+    body: {
+        action: 'exclude' | 'correct';
+        expectedValue: number;
+        mark?: string;
+        reason: string;
+    };
+    path: {
+        feedbackId: string;
+        itemId: string;
+        setNumber: number;
+    };
+    query?: never;
+    url: '/api/feedback/{feedbackId}/items/{itemId}/sets/{setNumber}/review';
+};
+
+export type PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewError = PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewErrors[keyof PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewErrors];
+
+export type PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponses = {
+    /**
+     * Default Response
+     */
+    200: TrainingMarkReview;
+};
+
+export type PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponse = PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponses[keyof PutApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewResponses];
+
 export type GetApiGroupsData = {
     body?: never;
     path?: never;
@@ -9252,6 +9473,105 @@ export type PostApiParticipationsByIdTravelAuthorizationsResponses = {
 
 export type PostApiParticipationsByIdTravelAuthorizationsResponse = PostApiParticipationsByIdTravelAuthorizationsResponses[keyof PostApiParticipationsByIdTravelAuthorizationsResponses];
 
+export type DeleteApiPersonalMarksByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/personal-marks/{id}';
+};
+
+export type DeleteApiPersonalMarksByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiPersonalMarksByIdError = DeleteApiPersonalMarksByIdErrors[keyof DeleteApiPersonalMarksByIdErrors];
+
+export type DeleteApiPersonalMarksByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiPersonalMarksByIdResponse = DeleteApiPersonalMarksByIdResponses[keyof DeleteApiPersonalMarksByIdResponses];
+
+export type PatchApiPersonalMarksByIdData = {
+    body: {
+        city?: string | null;
+        competitionName?: string | null;
+        context?: 'training' | 'competition';
+        date?: string;
+        disciplineId?: string;
+        level?: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+        mark?: string;
+        notes?: string | null;
+        position?: number | null;
+        state?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+        timing?: 'electronic' | 'manual' | null;
+        wind?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/personal-marks/{id}';
+};
+
+export type PatchApiPersonalMarksByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiPersonalMarksByIdError = PatchApiPersonalMarksByIdErrors[keyof PatchApiPersonalMarksByIdErrors];
+
+export type PatchApiPersonalMarksByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PersonalMark;
+};
+
+export type PatchApiPersonalMarksByIdResponse = PatchApiPersonalMarksByIdResponses[keyof PatchApiPersonalMarksByIdResponses];
+
 export type GetApiPublicEnrollmentOptionsData = {
     body?: never;
     path?: never;
@@ -9620,6 +9940,7 @@ export type PostApiTrainingsData = {
     body: {
         blocks?: Array<{
             items?: Array<{
+                disciplineId?: string | null;
                 distance?: string | null;
                 exercise: string;
                 notes?: string | null;
@@ -9886,6 +10207,7 @@ export type PutApiTrainingsByIdContentData = {
     body: {
         blocks?: Array<{
             items?: Array<{
+                disciplineId?: string | null;
                 distance?: string | null;
                 exercise: string;
                 notes?: string | null;
@@ -9981,6 +10303,52 @@ export type PostApiTrainingsByIdDuplicateResponses = {
 };
 
 export type PostApiTrainingsByIdDuplicateResponse = PostApiTrainingsByIdDuplicateResponses[keyof PostApiTrainingsByIdDuplicateResponses];
+
+export type PutApiTrainingsByIdItemsByItemIdDisciplineData = {
+    body: {
+        disciplineId: string | null;
+    };
+    path: {
+        id: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/api/trainings/{id}/items/{itemId}/discipline';
+};
+
+export type PutApiTrainingsByIdItemsByItemIdDisciplineErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiTrainingsByIdItemsByItemIdDisciplineError = PutApiTrainingsByIdItemsByItemIdDisciplineErrors[keyof PutApiTrainingsByIdItemsByItemIdDisciplineErrors];
+
+export type PutApiTrainingsByIdItemsByItemIdDisciplineResponses = {
+    /**
+     * Default Response
+     */
+    200: TrainingItem;
+};
+
+export type PutApiTrainingsByIdItemsByItemIdDisciplineResponse = PutApiTrainingsByIdItemsByItemIdDisciplineResponses[keyof PutApiTrainingsByIdItemsByItemIdDisciplineResponses];
 
 export type GetApiTrainingsByIdPdfData = {
     body?: never;

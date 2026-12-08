@@ -2,6 +2,7 @@ import { and, asc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import {
   coaches,
+  disciplines,
   files,
   people,
   trainingAssignments,
@@ -264,6 +265,60 @@ export async function deleteTraining(tx: DbTransaction, trainingId: string): Pro
     .set({ sourceTrainingId: null })
     .where(eq(trainings.sourceTrainingId, trainingId));
   await tx.delete(trainings).where(eq(trainings.id, trainingId));
+}
+
+// Record disciplines of items (M7-D20, D21)
+
+/** What decides whether an item may count for a discipline. */
+export type LinkDiscipline = Pick<
+  typeof disciplines.$inferSelect,
+  'id' | 'active' | 'kind' | 'measurement'
+>;
+
+/**
+ * The disciplines, locked `FOR SHARE` in id order (after the training), so a change of their
+ * measurement or kind in flight is waited for before an item is linked to them.
+ */
+export async function lockLinkDisciplines(
+  tx: DbTransaction,
+  ids: readonly string[],
+): Promise<Map<string, LinkDiscipline>> {
+  if (ids.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      id: disciplines.id,
+      active: disciplines.active,
+      kind: disciplines.kind,
+      measurement: disciplines.measurement,
+    })
+    .from(disciplines)
+    .where(inArray(disciplines.id, [...ids]))
+    .orderBy(asc(disciplines.id))
+    .for('share');
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+/** The item when it belongs to the training, locked `FOR UPDATE`. */
+export async function lockItemOfTraining(
+  tx: DbTransaction,
+  trainingId: string,
+  itemId: string,
+): Promise<ItemRow | undefined> {
+  const [row] = await tx
+    .select({ item: trainingItems })
+    .from(trainingItems)
+    .innerJoin(trainingBlocks, eq(trainingBlocks.id, trainingItems.blockId))
+    .where(and(eq(trainingItems.id, itemId), eq(trainingBlocks.trainingId, trainingId)))
+    .for('update', { of: trainingItems });
+  return row?.item;
+}
+
+export async function setItemDiscipline(
+  tx: DbTransaction,
+  itemId: string,
+  disciplineId: string | null,
+): Promise<void> {
+  await tx.update(trainingItems).set({ disciplineId }).where(eq(trainingItems.id, itemId));
 }
 
 /** A Postgres foreign key violation (a result pointing at an item about to be deleted). */

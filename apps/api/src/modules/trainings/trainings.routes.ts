@@ -9,9 +9,12 @@ import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import {
   createTrainingBodySchema,
+  putItemDisciplineBodySchema,
   putTrainingContentBodySchema,
   putTrainingPdfBodySchema,
   trainingIdParamsSchema,
+  trainingItemParamsSchema,
+  trainingItemSchema,
   trainingListQuerySchema,
   trainingListSchema,
   trainingPdfContentSchema,
@@ -23,6 +26,7 @@ import {
   deleteTraining,
   duplicateTraining,
   getTraining,
+  linkItemDiscipline,
   listTrainings,
   putTrainingContent,
   putTrainingPdf,
@@ -163,7 +167,9 @@ export const trainingsRoutes: FastifyPluginAsyncZod<TrainingsRoutesOptions> = (
         summary: 'Replace the mode, blocks and items of a training nobody answered yet',
         params: trainingIdParamsSchema,
         body: putTrainingContentBodySchema,
-        // 409 code training_has_feedback (M5-D6).
+        // 400 codes: discipline_not_found, discipline_not_linkable,
+        // discipline_measurement_mismatch. 409: training_has_feedback (M5-D6),
+        // discipline_inactive (M7-D21).
         response: { 200: trainingSchema, ...trainingErrors, 409: errorResponseSchema },
       },
     },
@@ -173,6 +179,31 @@ export const trainingsRoutes: FastifyPluginAsyncZod<TrainingsRoutesOptions> = (
         ip: request.ip,
       });
       return reply.code(200).send(training);
+    },
+  );
+
+  app.put(
+    '/trainings/:id/items/:itemId/discipline',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Link an exercise to the discipline its marks count for; also after the lock',
+        params: trainingItemParamsSchema,
+        body: putItemDisciplineBodySchema,
+        // 400 codes: discipline_not_found, discipline_not_linkable,
+        // discipline_measurement_mismatch. 404: training_not_found, training_item_not_found.
+        // 409: discipline_inactive (M7-D21).
+        response: { 200: trainingItemSchema, ...trainingErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const { id, itemId } = request.params;
+      const item = await linkItemDiscipline(deps, actor, id, itemId, request.body.disciplineId, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(item);
     },
   );
 

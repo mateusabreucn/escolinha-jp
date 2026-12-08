@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commentBodySchema, trainingContentSchema } from './content.js';
+import { commentBodySchema, trainingContentSchema, trainingItemSchema } from './content.js';
 
 const item = { position: 1, exercise: 'Tiros de 100 m' };
 const block = { kind: 'main', position: 1, items: [item] };
@@ -124,5 +124,36 @@ describe('commentBodySchema', () => {
   it('rejects a missing or non-string body', () => {
     expect(commentBodySchema.safeParse({}).success).toBe(false);
     expect(commentBodySchema.safeParse({ body: 5 }).success).toBe(false);
+  });
+});
+
+describe('trainingItemSchema: the record discipline (M7-D21)', () => {
+  const DISCIPLINE = '0b7c6d2e-8f1a-4c3b-9d2e-1f0a9b8c7d6e';
+  const timed = {
+    position: 1,
+    exercise: 'Tiros de 100 m',
+    recordsResult: true,
+    resultMeasurement: 'time',
+  } as const;
+
+  it('takes a discipline, or null, on an item that records a result', () => {
+    expect(trainingItemSchema.parse({ ...timed, disciplineId: DISCIPLINE }).disciplineId).toBe(
+      DISCIPLINE,
+    );
+    expect(trainingItemSchema.parse({ ...timed, disciplineId: null }).disciplineId).toBeNull();
+    expect(trainingItemSchema.parse(timed).disciplineId).toBeUndefined();
+  });
+
+  it('refuses a discipline on an item that records nothing', () => {
+    const result = trainingItemSchema.safeParse({
+      position: 1,
+      exercise: 'Educativo',
+      disciplineId: DISCIPLINE,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('refuses a discipline id that is not a uuid', () => {
+    expect(trainingItemSchema.safeParse({ ...timed, disciplineId: 'x' }).success).toBe(false);
   });
 });
