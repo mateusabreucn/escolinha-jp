@@ -332,6 +332,34 @@ describe('Prova (para recordes) in the item sheet', () => {
     expect(contents[0]?.blocks[0]?.items[0]).toHaveProperty('disciplineId', null);
   });
 
+  it('does not offer the old link under another measurement', async () => {
+    const user = userEvent.setup();
+    mockTraining(oneItem({ disciplineId: flat100.id, distance: null }));
+    renderRoutes(PATH);
+
+    const dialog = await openItem(user);
+    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Distância');
+    const select = await within(dialog).findByLabelText(FIELD);
+
+    await waitFor(() => expect(optionNames(select)).toEqual(['Nenhuma prova', longJump.name]));
+  });
+
+  it('suggests again once the measurement changes', async () => {
+    const user = userEvent.setup();
+    mockTraining(oneItem({ exercise: 'Salto em distância', distance: '100 m' }));
+    renderRoutes(PATH);
+
+    const dialog = await openItem(user, 'Salto em distância');
+    const select = await within(dialog).findByLabelText(FIELD);
+    await waitFor(() => expect(select).toHaveValue(flat100.id));
+    await user.selectOptions(select, 'Nenhuma prova');
+    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Distância');
+
+    expect(
+      await within(dialog).findByText(`Sugestão: ${longJump.name} — confirmar?`),
+    ).toBeVisible();
+  });
+
   it('links a new item in a new training', async () => {
     const user = userEvent.setup();
     let body: { blocks?: { items: Record<string, unknown>[] }[] } = {};
@@ -566,6 +594,19 @@ describe('On a locked training', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.queryByText('API text')).not.toBeInTheDocument();
     expect(screen.queryByText('Prova salva.')).not.toBeInTheDocument();
+  });
+
+  it('drops the refusal once another discipline is chosen', async () => {
+    const user = userEvent.setup();
+    const box = mockTraining(locked());
+    mockLink(box, { code: 'discipline_inactive', status: 409 });
+    renderRoutes(PATH);
+
+    await user.click(await screen.findByRole('button', { name: 'Confirmar prova' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await user.selectOptions(screen.getByLabelText(FIELD), flat200.name);
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('gives no control to a coach who cannot edit the training', async () => {
