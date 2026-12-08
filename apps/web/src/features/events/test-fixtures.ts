@@ -90,6 +90,7 @@ export function fullView(overrides: Partial<EventFullView> = {}): EventFullView 
   return {
     ...detail,
     view: 'full',
+    athletes: [],
     ownTemplate: null,
     createdAt: '2026-12-01T12:00:00.000Z',
     updatedAt: '2026-12-01T12:00:00.000Z',
@@ -102,7 +103,7 @@ export function fullView(overrides: Partial<EventFullView> = {}): EventFullView 
 }
 
 export function coachView(overrides: Partial<EventCoachView> = {}): EventCoachView {
-  return { ...detail, view: 'coach', ...overrides };
+  return { ...detail, view: 'coach', athletes: [], ...overrides };
 }
 
 export function mockList(events: EventListItem[]) {
