@@ -112,6 +112,15 @@ Use one term per concept, everywhere.
 | log in / log out           | Entrar / Sair                        |                                            |
 | password                   | Senha                                | "Esqueci minha senha"                      |
 | home                       | Início                               |                                            |
+| family week with events    | Agenda                               | Replaces the "Treinos" tab _(provisional)_ |
+| event access               | Evento aberto / Evento exclusivo     | Badges drop "Evento" _(provisional)_       |
+| RSVP yes / no / pending    | Vou / Não vou / Sem resposta         | _(provisional)_                            |
+| join an open event         | Participar                           | _(provisional)_                            |
+| social (event type)        | Confraternização                     | _(provisional)_                            |
+| counts for attendance      | Conta na frequência                  | _(provisional)_                            |
+| checklist ready / late     | Pronto / Atrasada                    | Competition checklist _(provisional)_      |
+| personal mark              | Marca pessoal                        | _(provisional)_                            |
+| fastest speed              | Velocidade mais rápida               | _(provisional)_                            |
 
 Terms marked _(provisional)_ are not confirmed by the client. Keep each in a single label map or
 constant so it can change in one place. When you need a term that isn't here, pick the plainest
