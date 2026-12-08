@@ -11,11 +11,13 @@ import { createDb, type DbConnection } from '../../db/client.js';
 import {
   athletes,
   attendanceRecords,
+  athleteDocuments,
   attendanceSessions,
   auditLogs,
   categories,
   competitionResults,
   disciplines,
+  documentTypes,
   eventParticipations,
   events,
   files,
@@ -665,7 +667,12 @@ interface ParticipantRow {
   rsvpAt: string | null;
   disciplines: { id: string; name: string }[];
   warnings: string[];
-  travelAuthorization?: { required: boolean; status: string };
+  travelAuthorization?: { required: boolean; status: string; overdue: boolean };
+  checklist?: {
+    documents: { documentTypeId: string; name: string; status: string }[];
+    cbatWarnings: string[];
+    ready: boolean;
+  } | null;
 }
 
 describe('GET /events/:id/participations', () => {
@@ -703,7 +710,12 @@ describe('GET /events/:id/participations', () => {
       rsvpAt: NOW.toISOString(),
       disciplines: [{ id: hundred, name: '100 m' }],
       warnings: [],
-      travelAuthorization: { required: true, status: 'missing' },
+      travelAuthorization: { required: true, status: 'missing', overdue: false },
+      checklist: {
+        documents: [],
+        cbatWarnings: ['cbat_number_missing', 'cbat_inscription_missing'],
+        ready: false,
+      },
     });
 
     const coachView = await list(eventId, coach);
@@ -713,6 +725,7 @@ describe('GET /events/:id/participations', () => {
     expect(coachBody.participants).toHaveLength(2);
     for (const participant of coachBody.participants) {
       expect(participant).not.toHaveProperty('travelAuthorization');
+      expect(participant).not.toHaveProperty('checklist');
     }
   });
 
@@ -1182,5 +1195,313 @@ describe('visibility and the participation lock', () => {
     expect(response.statusCode).toBe(409);
     expect(errorOf(response).code).toBe('participation_has_records');
     expect(await participationRow(id)).toBeDefined();
+  });
+});
+
+describe('the competition checklist of GET /events/:id/participations (M7-D10)', () => {
+  /** A document type the test owns, so other tests' types never reach its checklist. */
+  async function documentType(values: Partial<typeof documentTypes.$inferInsert>) {
+    const [row] = await db()
+      .insert(documentTypes)
+      .values({
+        name: `Documento ${randomUUID().slice(0, 8)}`,
+        requirement: 'competition',
+        ...values,
+      })
+      .returning({ id: documentTypes.id });
+    return row!.id;
+  }
+
+  async function document(
+    athleteId: string,
+    documentTypeId: string,
+    version: number,
+    status: 'pending' | 'approved' | 'resubmit_requested',
+    expiresAt: string | null = null,
+  ) {
+    const staff = await caller(['management']);
+    const [file] = await db()
+      .insert(files)
+      .values({
+        storageKey: `files/${randomUUID()}`,
+        bucket: 'local',
+        originalName: 'documento.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+        kind: 'athlete_document',
+        uploadedBy: staff.userId,
+      })
+      .returning({ id: files.id });
+    await db()
+      .insert(athleteDocuments)
+      .values({
+        athleteId,
+        documentTypeId,
+        fileId: file!.id,
+        version,
+        status,
+        expiresAt,
+        uploadedBy: staff.userId,
+        ...(status === 'pending' ? {} : { reviewedBy: staff.userId, reviewedAt: NOW }),
+        ...(status === 'resubmit_requested' ? { reviewNote: 'Ilegível' } : {}),
+      });
+  }
+
+  async function authorization(
+    participationId: string,
+    version: number,
+    status: 'pending' | 'approved' | 'resubmit_requested',
+  ) {
+    const staff = await caller(['management']);
+    const [file] = await db()
+      .insert(files)
+      .values({
+        storageKey: `files/${randomUUID()}`,
+        bucket: 'local',
+        originalName: 'termo.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+        kind: 'travel_authorization',
+        uploadedBy: staff.userId,
+      })
+      .returning({ id: files.id });
+    await db()
+      .insert(travelAuthorizations)
+      .values({
+        participationId,
+        version,
+        status,
+        fileId: file!.id,
+        uploadedBy: staff.userId,
+        ...(status === 'pending' ? {} : { reviewedBy: staff.userId, reviewedAt: NOW }),
+        ...(status === 'resubmit_requested' ? { reviewNote: 'Ilegível' } : {}),
+      });
+  }
+
+  async function setCbat(athleteId: string, cbatNumber: string | null, validUntil: string | null) {
+    await db()
+      .update(athletes)
+      .set({ cbatNumber, cbatInscriptionValidUntil: validUntil })
+      .where(eq(athletes.id, athleteId));
+  }
+
+  const rowsOf = async (eventId: string) => {
+    const response = await list(eventId, await caller(['management']));
+    expect(response.statusCode).toBe(200);
+    const body = response.json<{ view: string; participants: ParticipantRow[] }>();
+    expect(body.view).toBe('checklist');
+    return new Map(body.participants.map((row) => [row.athleteId, row]));
+  };
+
+  it('judges documents on the start date, warns about CBAt and says "Pronto" only when all is approved', async () => {
+    // Only the competition types of this test exist in its checklist: deactivate the others.
+    await db().update(documentTypes).set({ active: false });
+    const manager = await caller(['management']);
+    const identity = await documentType({ name: 'AAA Identidade' });
+    const minorsOnly = await documentType({ name: 'AAB Termo dos pais', minorsOnly: true });
+    await documentType({ name: 'AAC Inativo', active: false });
+    await documentType({ name: 'AAD Ficha', requirement: 'enrollment' });
+    const eventId = await insertEvent({ requiresTravelAuthorization: true });
+    const yes = { rsvp: 'yes', rsvpBy: manager.userId, rsvpAt: NOW };
+
+    /** An athlete with both documents approved (the second valid until the start day) and CBAt. */
+    const complete = async (rsvp: object = yes) => {
+      const athleteId = await f.createAthlete();
+      await document(athleteId, identity, 1, 'approved');
+      await document(athleteId, minorsOnly, 1, 'approved', '2026-12-12');
+      await setCbat(athleteId, `${Math.floor(Math.random() * 1e9)}`, '2027-12-31');
+      return { athleteId, participationId: await participate(eventId, athleteId, rsvp) };
+    };
+
+    const ready = await complete();
+    await authorization(ready.participationId, 1, 'approved');
+    const missing = await complete();
+    const pending = await complete();
+    await authorization(pending.participationId, 1, 'pending');
+    const resubmit = await complete();
+    await authorization(resubmit.participationId, 1, 'approved');
+    await authorization(resubmit.participationId, 2, 'resubmit_requested');
+    const declined = await complete({ rsvp: 'no', rsvpBy: manager.userId, rsvpAt: NOW });
+    const unanswered = await complete({});
+    await authorization(unanswered.participationId, 1, 'approved');
+    const adult = await complete();
+    await setBirthDate(adult.athleteId, '2000-01-01');
+
+    const expired = await f.createAthlete();
+    await document(expired, identity, 1, 'approved', '2026-12-11');
+    await document(expired, minorsOnly, 1, 'approved', null);
+    await document(expired, minorsOnly, 2, 'pending', null);
+    await setCbat(expired, null, '2026-12-11');
+    await authorization(await participate(eventId, expired, yes), 1, 'approved');
+    const noCbat = await f.createAthlete();
+    await participate(eventId, noCbat, yes);
+
+    const rows = await rowsOf(eventId);
+    const statusesOf = (athleteId: string) =>
+      rows.get(athleteId)!.checklist!.documents.map((d) => [d.name, d.status]);
+
+    expect(rows.get(ready.athleteId)).toMatchObject({
+      travelAuthorization: { required: true, status: 'approved', overdue: false },
+      checklist: {
+        documents: [
+          { documentTypeId: identity, name: 'AAA Identidade', status: 'approved' },
+          { documentTypeId: minorsOnly, name: 'AAB Termo dos pais', status: 'approved' },
+        ],
+        cbatWarnings: [],
+        ready: true,
+      },
+    });
+    for (const [who, status] of [
+      [missing, 'missing'],
+      [pending, 'pending'],
+      [resubmit, 'resubmit_requested'],
+    ] as const) {
+      expect(rows.get(who.athleteId)).toMatchObject({
+        travelAuthorization: { required: true, status },
+        checklist: { ready: false },
+      });
+    }
+    expect(rows.get(declined.athleteId)).toMatchObject({
+      travelAuthorization: { required: false },
+      checklist: { ready: false },
+    });
+    expect(rows.get(unanswered.athleteId)?.checklist?.ready).toBe(false);
+    expect(rows.get(adult.athleteId)).toMatchObject({
+      travelAuthorization: { required: false, status: 'missing' },
+      checklist: { ready: true },
+    });
+    expect(statusesOf(adult.athleteId)).toEqual([['AAA Identidade', 'approved']]);
+
+    expect(statusesOf(expired)).toEqual([
+      ['AAA Identidade', 'expired'],
+      ['AAB Termo dos pais', 'pending'],
+    ]);
+    expect(rows.get(expired)?.checklist).toMatchObject({
+      cbatWarnings: ['cbat_number_missing', 'cbat_inscription_ends_before_event'],
+      ready: false,
+    });
+    expect(statusesOf(noCbat)).toEqual([
+      ['AAA Identidade', 'missing'],
+      ['AAB Termo dos pais', 'missing'],
+    ]);
+    expect(rows.get(noCbat)?.checklist?.cbatWarnings).toEqual([
+      'cbat_number_missing',
+      'cbat_inscription_missing',
+    ]);
+    await db().update(documentTypes).set({ active: false });
+  });
+
+  it('marks a required authorization still owed after the start as overdue', async () => {
+    const eventId = await insertEvent({ ...STARTED, requiresTravelAuthorization: true });
+    const owed = await f.createAthlete();
+    await participate(eventId, owed);
+    const sent = await f.createAthlete();
+    await authorization(await participate(eventId, sent), 1, 'pending');
+    const rows = await rowsOf(eventId);
+    expect(rows.get(owed)?.travelAuthorization).toEqual({
+      required: true,
+      status: 'missing',
+      overdue: true,
+    });
+    expect(rows.get(sent)?.travelAuthorization?.overdue).toBe(false);
+  });
+
+  it('has no checklist for an event that is not a competition, but keeps the authorization', async () => {
+    const eventId = await insertEvent({
+      type: 'foundation_event',
+      requiresTravelAuthorization: true,
+    });
+    const athleteId = await f.createAthlete();
+    await participate(eventId, athleteId);
+    expect((await rowsOf(eventId)).get(athleteId)).toMatchObject({
+      travelAuthorization: { required: true, status: 'missing' },
+      checklist: null,
+    });
+  });
+});
+
+describe('athletes whose person was deleted (M6-D25)', () => {
+  async function deletePerson(athleteId: string) {
+    const [row] = await db()
+      .select({ personId: athletes.personId })
+      .from(athletes)
+      .where(eq(athletes.id, athleteId));
+    await db().update(people).set({ deletedAt: NOW }).where(eq(people.id, row!.personId));
+  }
+
+  it('leaves them out of the participant list and of the counts', async () => {
+    const manager = await caller(['management']);
+    const eventId = await insertEvent();
+    const kept = await f.createAthlete();
+    const gone = await f.createAthlete();
+    await participate(eventId, kept);
+    await participate(eventId, gone);
+    await deletePerson(gone);
+
+    for (const who of [manager, await caller(['coach'])]) {
+      const body = (await list(eventId, who)).json<{ participants: ParticipantRow[] }>();
+      expect(body.participants.map((row) => row.athleteId)).toEqual([kept]);
+      expect((await call('GET', `/api/events/${eventId}`, who)).json()).toMatchObject({
+        participantCount: 1,
+      });
+      const rows = (await call('GET', '/api/events?month=2026-12', who)).json<
+        { id: string; participantCount: number }[]
+      >();
+      expect(rows.find((row) => row.id === eventId)?.participantCount).toBe(1);
+    }
+  });
+
+  it('never convokes them, by id (400 athlete_not_found, nothing added) or through a group', async () => {
+    const coach = await caller(['coach']);
+    const groupId = await f.createGroup(coach);
+    const member = await f.createAthlete();
+    const gone = await f.createAthlete();
+    await f.addMember(groupId, member);
+    await f.addMember(groupId, gone);
+    await deletePerson(gone);
+    const eventId = await insertEvent();
+    const before = await snapshot(eventId);
+
+    const byId = await convoke(eventId, coach, { athleteIds: [gone] });
+    expect(byId.statusCode).toBe(400);
+    expect(errorOf(byId).code).toBe('athlete_not_found');
+    expect(await snapshot(eventId)).toEqual(before);
+
+    const byGroup = await convoke(eventId, coach, { groupIds: [groupId] });
+    expect(byGroup.statusCode).toBe(200);
+    const body = byGroup.json<{
+      added: { athleteId: string }[];
+      skipped: { athleteId: string }[];
+    }>();
+    expect(body.added.map((row) => row.athleteId)).toEqual([member]);
+    expect(body.skipped).toEqual([]);
+    expect((await participationsOf(eventId)).map((row) => row.athleteId)).toEqual([member]);
+  });
+
+  it("leaves them out of a guardian's own athletes, the event they reach and their participation", async () => {
+    const gone = await f.createAthlete();
+    const sibling = await f.createAthlete();
+    const guardian = await f.guardianOf(gone);
+    const { athleteGuardians } = await import('../../db/schema/index.js');
+    await db()
+      .insert(athleteGuardians)
+      .values({ athleteId: sibling, guardianPersonId: guardian.personId, relationship: 'mother' });
+    const exclusive = await insertEvent();
+    const id = await participate(exclusive, gone);
+    const open = await insertEvent({ access: 'open' });
+    await deletePerson(gone);
+
+    const openBody = (await call('GET', `/api/events/${open}`, guardian)).json<{
+      athletes: { athleteId: string }[];
+    }>();
+    expect(openBody.athletes.map((row) => row.athleteId)).toEqual([sibling]);
+    expect((await call('GET', `/api/events/${exclusive}`, guardian)).statusCode).toBe(404);
+    const before = await snapshot(exclusive);
+    const response = await answer(id, await caller(['management']), 'yes');
+    expect(response.statusCode).toBe(404);
+    expect(errorOf(response).code).toBe('participation_not_found');
+    const joined = await join(open, guardian, gone);
+    expect(joined.statusCode).toBe(404);
+    expect(await snapshot(exclusive)).toEqual(before);
   });
 });

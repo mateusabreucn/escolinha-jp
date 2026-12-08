@@ -1,6 +1,8 @@
 import {
   ATHLETE_STATUSES,
+  CBAT_WARNINGS,
   COMPETITION_LEVELS,
+  DOCUMENT_FOLDER_STATUSES,
   EVENT_ACCESS,
   EVENT_TYPES,
   PARTICIPATION_ORIGINS,
@@ -58,6 +60,11 @@ export const eventListItemSchema = z
     ...eventFields,
     /** Participations of any RSVP. Only for management, admin and coaches; null for anyone else. */
     participantCount: z.number().int().nullable(),
+    /**
+     * Participations whose latest travel authorization waits for review (0 on a cancelled
+     * event). Only for management and admin, who review; null for anyone else (M7-D12).
+     */
+    authorizationsToReview: z.number().int().nullable(),
   })
   .meta({ id: 'EventListItem' });
 export const eventListSchema = z.array(eventListItemSchema);
@@ -122,6 +129,12 @@ export const eventFullViewSchema = z
     participantCount: z.number().int(),
     /** The event's own template; null when the default (or none) applies. */
     ownTemplate: storedTemplateSchema.nullable(),
+    /**
+     * A participation's latest travel authorization is approved: changing the dates, location,
+     * city or UF shows "Este evento tem autorizações aprovadas. Confira se o termo ainda vale."
+     * (M7-D11). The approvals stay.
+     */
+    hasApprovedAuthorizations: z.boolean(),
     createdAt: instant,
     updatedAt: instant,
     /** Not cancelled: edit, upload the template. */
@@ -238,17 +251,47 @@ export const participantListRowSchema = z
   .meta({ id: 'EventParticipantListRow' });
 
 /**
- * Management's row: the list fields and the checklist. The documents, CBAt warnings and "Pronto"
- * come with the checklist issue (M7-11).
+ * Management's row: the list fields, the travel authorization (any event that asks for it) and,
+ * on a competition, the checklist (M7-D10, D11).
  */
 export const participantChecklistRowSchema = z
   .object({
     ...participantFields,
     travelAuthorization: z.object({
-      /** Minor on the event's start date, the event asks for it and RSVP is not `no` (M7-D11). */
+      /**
+       * Minor on the event's start date (no stored birth date counts as a minor), the event asks
+       * for it and RSVP is not `no` (M7-D11).
+       */
       required: z.boolean(),
+      /** The latest version's status; `missing` when none was sent. */
       status: z.enum(TRAVEL_AUTHORIZATION_STATUSES),
+      /** "Atrasada": required, missing or resubmission requested, and the event has started. */
+      overdue: z.boolean(),
     }),
+    /** Null when the event is not a competition (`external_competition`). */
+    checklist: z
+      .object({
+        /**
+         * Every active document type with requirement `competition` that applies to the athlete
+         * on the start date, by name, judged with the folder rules on that date (an approved one
+         * expiring before it is `expired`).
+         */
+        documents: z.array(
+          z.object({
+            documentTypeId: z.uuid(),
+            name: z.string(),
+            status: z.enum(DOCUMENT_FOLDER_STATUSES),
+          }),
+        ),
+        /** Never blocking: no CBAt number, no inscription validity or one ending too soon. */
+        cbatWarnings: z.array(z.enum(CBAT_WARNINGS)),
+        /**
+         * "Pronto": RSVP `yes`, every document approved and valid on the start date, and the
+         * authorization approved or not required. Never true for RSVP `no`.
+         */
+        ready: z.boolean(),
+      })
+      .nullable(),
   })
   .meta({ id: 'EventParticipantChecklistRow' });
 
