@@ -25,12 +25,16 @@ const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLo
 
 /**
  * The CBAt programme of the event's categories (M7-D15), only a suggestion: it never limits what
- * may be chosen. The participant list does not say the athlete's sex, so both are asked.
+ * may be chosen. It follows the athlete's sex (M7-D9); with none recorded, both are asked.
  */
-function useSuggested(categoryIds: readonly string[]): ReadonlySet<string> {
+function useSuggested(
+  categoryIds: readonly string[],
+  athleteSex: ParticipantRow['sex'],
+): ReadonlySet<string> {
+  const sexes = athleteSex ? [athleteSex] : SEXES;
   const programmes = useQueries({
     queries: categoryIds.flatMap((categoryId) =>
-      SEXES.map((sex) => ({
+      sexes.map((sex) => ({
         ...getApiCatalogsDisciplinesProgrammeOptions({ query: { categoryId, sex } }),
         retry: false,
       })),
@@ -54,7 +58,7 @@ export function DisciplinesDialog({
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<readonly string[]>(() => row.disciplines.map((d) => d.id));
   const catalog = useQuery({ ...getApiCatalogsDisciplinesOptions(), retry: false });
-  const suggested = useSuggested(event.categoryIds);
+  const suggested = useSuggested(event.categoryIds, row.sex);
   const save = useMutation({
     ...putApiParticipationsByIdDisciplinesMutation(),
     onSettled: invalidate,

@@ -1530,6 +1530,100 @@ export type CoachInput = {
     name: string;
 };
 
+export type CompetitionResult = {
+    athleteId: string;
+    athleteName: string;
+    attempts: Array<{
+        mark: string;
+        outcome: 'mark';
+        wind?: string;
+    } | {
+        outcome: 'foul';
+        wind?: string;
+    } | {
+        outcome: 'pass';
+        wind?: string;
+    }> | Array<{
+        height: string;
+        sequence: string;
+    }> | null;
+    bib: string | null;
+    canEdit: boolean;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    discipline: {
+        id: string;
+        measurement: 'time' | 'distance' | 'height' | 'points';
+        name: string;
+    };
+    dqRule: string | null;
+    enteredAs: 'staff' | 'family';
+    heatNumber: number | null;
+    id: string;
+    lane: number | null;
+    mark: string | null;
+    markValue: number | null;
+    medal: 'gold' | 'silver' | 'bronze' | null;
+    notes: string | null;
+    participationId: string;
+    phase: 'heat' | 'qualification' | 'semifinal' | 'semifinal_by_time' | 'final' | 'final_by_time' | 'single';
+    points: number | null;
+    position: number | null;
+    qualification: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+    status: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
+    timing: 'electronic' | 'manual' | null;
+    wind: number | null;
+};
+
+export type CompetitionResultInput = {
+    athleteId: string;
+    athleteName: string;
+    attempts: Array<{
+        mark: string;
+        outcome: 'mark';
+        wind?: string;
+    } | {
+        outcome: 'foul';
+        wind?: string;
+    } | {
+        outcome: 'pass';
+        wind?: string;
+    }> | Array<{
+        height: string;
+        sequence: string;
+    }> | null;
+    bib: string | null;
+    canEdit: boolean;
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    discipline: {
+        id: string;
+        measurement: 'time' | 'distance' | 'height' | 'points';
+        name: string;
+    };
+    dqRule: string | null;
+    enteredAs: 'staff' | 'family';
+    heatNumber: number | null;
+    id: string;
+    lane: number | null;
+    mark: string | null;
+    markValue: number | null;
+    medal: 'gold' | 'silver' | 'bronze' | null;
+    notes: string | null;
+    participationId: string;
+    phase: 'heat' | 'qualification' | 'semifinal' | 'semifinal_by_time' | 'final' | 'final_by_time' | 'single';
+    points: number | null;
+    position: number | null;
+    qualification: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+    status: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
+    timing: 'electronic' | 'manual' | null;
+    wind: number | null;
+};
+
 export type CompetitionSettings = {
     cbatClubAcronym: string | null;
     cbatClubCode: string | null;
@@ -2255,6 +2349,7 @@ export type EventParticipantChecklistRow = {
     participationId: string;
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
+    sex: 'female' | 'male' | null;
     travelAuthorization: {
         overdue: boolean;
         required: boolean;
@@ -2288,6 +2383,7 @@ export type EventParticipantChecklistRowInput = {
     participationId: string;
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
+    sex: 'female' | 'male' | null;
     travelAuthorization: {
         overdue: boolean;
         required: boolean;
@@ -2328,6 +2424,7 @@ export type EventParticipantListRow = {
     participationId: string;
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
+    sex: 'female' | 'male' | null;
     warnings: Array<'individual_disciplines_over_limit'>;
 };
 
@@ -2347,6 +2444,7 @@ export type EventParticipantListRowInput = {
     participationId: string;
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
+    sex: 'female' | 'male' | null;
     warnings: Array<'individual_disciplines_over_limit'>;
 };
 
@@ -2366,6 +2464,14 @@ export type EventParticipationInput = {
     origin: 'convoked' | 'joined';
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
+};
+
+export type EventResults = {
+    results: Array<CompetitionResult>;
+};
+
+export type EventResultsInput = {
+    results: Array<CompetitionResultInput>;
 };
 
 export type Feedback = {
@@ -7080,6 +7186,122 @@ export type GetApiCoachesResponses = {
 
 export type GetApiCoachesResponse = GetApiCoachesResponses[keyof GetApiCoachesResponses];
 
+export type DeleteApiCompetitionResultsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/competition-results/{id}';
+};
+
+export type DeleteApiCompetitionResultsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiCompetitionResultsByIdError = DeleteApiCompetitionResultsByIdErrors[keyof DeleteApiCompetitionResultsByIdErrors];
+
+export type DeleteApiCompetitionResultsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiCompetitionResultsByIdResponse = DeleteApiCompetitionResultsByIdResponses[keyof DeleteApiCompetitionResultsByIdResponses];
+
+export type PatchApiCompetitionResultsByIdData = {
+    body: {
+        attempts?: Array<{
+            mark: string;
+            outcome: 'mark';
+            wind?: string;
+        } | {
+            outcome: 'foul';
+            wind?: string;
+        } | {
+            outcome: 'pass';
+            wind?: string;
+        }> | Array<{
+            height: string;
+            sequence: string;
+        }> | null;
+        bib?: string | null;
+        categoryId?: string | null;
+        disciplineId?: string;
+        dqRule?: string | null;
+        heatNumber?: number | null;
+        lane?: number | null;
+        mark?: string | null;
+        notes?: string | null;
+        phase?: 'heat' | 'qualification' | 'semifinal' | 'semifinal_by_time' | 'final' | 'final_by_time' | 'single';
+        points?: number | null;
+        position?: number | null;
+        qualification?: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+        status?: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
+        timing?: 'electronic' | 'manual' | null;
+        wind?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/competition-results/{id}';
+};
+
+export type PatchApiCompetitionResultsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiCompetitionResultsByIdError = PatchApiCompetitionResultsByIdErrors[keyof PatchApiCompetitionResultsByIdErrors];
+
+export type PatchApiCompetitionResultsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CompetitionResult;
+};
+
+export type PatchApiCompetitionResultsByIdResponse = PatchApiCompetitionResultsByIdResponses[keyof PatchApiCompetitionResultsByIdResponses];
+
 export type GetApiDocumentsReviewQueueData = {
     body?: never;
     path?: never;
@@ -8078,6 +8300,45 @@ export type DeleteApiEventsByIdParticipationsByParticipationIdResponses = {
 
 export type DeleteApiEventsByIdParticipationsByParticipationIdResponse = DeleteApiEventsByIdParticipationsByParticipationIdResponses[keyof DeleteApiEventsByIdParticipationsByParticipationIdResponses];
 
+export type GetApiEventsByIdResultsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/results';
+};
+
+export type GetApiEventsByIdResultsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEventsByIdResultsError = GetApiEventsByIdResultsErrors[keyof GetApiEventsByIdResultsErrors];
+
+export type GetApiEventsByIdResultsResponses = {
+    /**
+     * Default Response
+     */
+    200: EventResults;
+};
+
+export type GetApiEventsByIdResultsResponse = GetApiEventsByIdResultsResponses[keyof GetApiEventsByIdResultsResponses];
+
 export type PostApiEventsByIdSeenData = {
     body?: never;
     path: {
@@ -8781,6 +9042,79 @@ export type PutApiParticipationsByIdDisciplinesResponses = {
 };
 
 export type PutApiParticipationsByIdDisciplinesResponse = PutApiParticipationsByIdDisciplinesResponses[keyof PutApiParticipationsByIdDisciplinesResponses];
+
+export type PostApiParticipationsByIdResultsData = {
+    body: {
+        attempts?: Array<{
+            mark: string;
+            outcome: 'mark';
+            wind?: string;
+        } | {
+            outcome: 'foul';
+            wind?: string;
+        } | {
+            outcome: 'pass';
+            wind?: string;
+        }> | Array<{
+            height: string;
+            sequence: string;
+        }> | null;
+        bib?: string | null;
+        categoryId?: string | null;
+        disciplineId: string;
+        dqRule?: string | null;
+        heatNumber?: number | null;
+        lane?: number | null;
+        mark?: string | null;
+        notes?: string | null;
+        phase: 'heat' | 'qualification' | 'semifinal' | 'semifinal_by_time' | 'final' | 'final_by_time' | 'single';
+        points?: number | null;
+        position?: number | null;
+        qualification?: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+        status?: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
+        timing?: 'electronic' | 'manual' | null;
+        wind?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/participations/{id}/results';
+};
+
+export type PostApiParticipationsByIdResultsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiParticipationsByIdResultsError = PostApiParticipationsByIdResultsErrors[keyof PostApiParticipationsByIdResultsErrors];
+
+export type PostApiParticipationsByIdResultsResponses = {
+    /**
+     * Default Response
+     */
+    201: CompetitionResult;
+};
+
+export type PostApiParticipationsByIdResultsResponse = PostApiParticipationsByIdResultsResponses[keyof PostApiParticipationsByIdResultsResponses];
 
 export type PutApiParticipationsByIdRsvpData = {
     body: {

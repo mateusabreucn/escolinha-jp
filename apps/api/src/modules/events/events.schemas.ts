@@ -8,6 +8,7 @@ import {
   PARTICIPATION_ORIGINS,
   PARTICIPATION_WARNINGS,
   RSVPS,
+  SEXES,
   TRAVEL_AUTHORIZATION_STATUSES,
   convocationBodySchema as sharedConvocationBodySchema,
   eventBodySchema,
@@ -238,6 +239,8 @@ const participantFields = {
   /** Computed from the birth year in the event's year (CBAt); null without a birth date. */
   category: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   athleteStatus: z.enum(ATHLETE_STATUSES),
+  /** Picks the CBAt programme to suggest (M7-D9); null when none is recorded. */
+  sex: z.enum(SEXES).nullable(),
   origin: z.enum(PARTICIPATION_ORIGINS),
   rsvp: z.enum(RSVPS),
   rsvpAt: instant.nullable(),

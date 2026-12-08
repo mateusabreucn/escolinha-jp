@@ -40,6 +40,7 @@ export function listRow(
     name: names[athleteId] ?? 'Atleta',
     category: { id: 'c0000000-0000-4000-8000-000000000014', name: 'Sub-14' },
     athleteStatus: 'active',
+    sex: 'female',
     origin: 'convoked',
     rsvp: 'pending',
     rsvpAt: null,

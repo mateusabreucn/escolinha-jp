@@ -335,9 +335,9 @@ export async function answerRsvp(
 }
 
 /** The event's year decides the category, like a CBAt entry (age = year − birth year). */
-const eventYear = (row: { startsAt: Date }) => Number(eventFirstDay(row).slice(0, 4));
+export const eventYear = (row: { startsAt: Date }) => Number(eventFirstDay(row).slice(0, 4));
 
-function categoryOf(
+export function categoryOf(
   birthDate: string | null,
   categories: readonly CategoryRangeRow[],
   year: number,
@@ -480,6 +480,7 @@ export async function listParticipants(
       name: participant.name,
       category: category ? { id: category.id, name: category.name } : null,
       athleteStatus: participant.athleteStatus,
+      sex: participant.sex,
       origin: participant.origin,
       rsvp: participant.rsvp,
       rsvpAt: participant.rsvpAt?.toISOString() ?? null,

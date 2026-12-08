@@ -80,7 +80,8 @@ export async function findEvent(db: DbExecutor, id: string): Promise<EventRow | 
 
 /**
  * How a transaction locks an event row. Lock order, the same on every path so none can deadlock:
- * the event row first, then the participation rows, then the discipline rows.
+ * the event row first, then the participation rows, then a competition result being changed, then
+ * the discipline rows.
  *
  * - `update`: the event's own writes (edit, cancel, delete, template). It waits for every
  *   participation write in flight on the event, and they wait for it.
@@ -520,6 +521,7 @@ export interface ParticipantRow {
   athleteId: string;
   name: string;
   athleteStatus: (typeof athletes.$inferSelect)['status'];
+  sex: (typeof people.$inferSelect)['sex'];
   birthDate: string | null;
   cbatNumber: string | null;
   cbatInscriptionValidUntil: string | null;
@@ -536,6 +538,7 @@ export async function participantRows(db: DbExecutor, eventId: string): Promise<
       athleteId: eventParticipations.athleteId,
       name: people.fullName,
       athleteStatus: athletes.status,
+      sex: people.sex,
       birthDate: people.birthDate,
       cbatNumber: athletes.cbatNumber,
       cbatInscriptionValidUntil: athletes.cbatInscriptionValidUntil,
