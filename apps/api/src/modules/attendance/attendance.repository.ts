@@ -1,11 +1,13 @@
 import type { AttendanceStatus, DatePeriod } from '@escolinha/shared';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   athletes,
   attendanceMonthReopenings,
   attendanceRecords,
   attendanceSessions,
+  eventParticipations,
+  events,
   people,
   users,
 } from '../../db/schema/index.js';
@@ -28,6 +30,92 @@ export async function findSessionByAssignment(
   return row;
 }
 
+export async function findSessionById(db: DbExecutor, id: string): Promise<SessionRow | undefined> {
+  const [row] = await db.select().from(attendanceSessions).where(eq(attendanceSessions.id, id));
+  return row;
+}
+
+export async function findSessionByEventDay(
+  db: DbExecutor,
+  eventId: string,
+  date: string,
+): Promise<SessionRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(attendanceSessions)
+    .where(and(eq(attendanceSessions.eventId, eventId), eq(attendanceSessions.date, date)));
+  return row;
+}
+
+export interface EventSessionSummary {
+  id: string;
+  date: string;
+  marked: number;
+  expected: number;
+}
+
+/**
+ * Per session of the event: how many listed records count as marked (a status, or an accepted
+ * justification covering the day) out of how many are listed, as the training summaries do.
+ */
+export async function eventSessionSummaries(
+  db: DbExecutor,
+  eventId: string,
+): Promise<EventSessionSummary[]> {
+  const rows = await db.execute<{ id: string; date: string; marked: number; expected: number }>(sql`
+    select
+      s.id,
+      s.date::text as date,
+      count(r.athlete_id) filter (
+        where r.status is not null
+          or exists (
+            select 1 from attendance_justifications j
+            where j.athlete_id = r.athlete_id
+              and j.status = 'accepted'
+              and j.from_date <= s.date
+              and j.to_date >= s.date
+          )
+      )::int as marked,
+      count(r.athlete_id)::int as expected
+    from attendance_sessions s
+    left join (
+      attendance_records r
+      join athletes a on a.id = r.athlete_id
+      join people p on p.id = a.person_id and p.deleted_at is null
+    ) on r.session_id = s.id and r.removed_at is null
+    where s.event_id = ${eventId}::uuid
+    group by s.id
+  `);
+  return [...rows];
+}
+
+/**
+ * Who an event day's roll call expects (M7-D33): on an open event the participants who answered
+ * yes, on an exclusive one those who did not answer no; never an inactive athlete or a deleted
+ * person (M6-D5, D25).
+ */
+export async function eventExpectedAthletes(
+  db: DbExecutor,
+  eventId: string,
+  access: (typeof events.$inferSelect)['access'],
+): Promise<{ athleteId: string; status: AthleteStatus }[]> {
+  return db
+    .select({ athleteId: athletes.id, status: athletes.status })
+    .from(eventParticipations)
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(
+      and(
+        eq(eventParticipations.eventId, eventId),
+        access === 'open'
+          ? eq(eventParticipations.rsvp, 'yes')
+          : ne(eventParticipations.rsvp, 'no'),
+        ne(athletes.status, 'inactive'),
+        isNull(people.deletedAt),
+      ),
+    );
+}
+
 /**
  * Locks the session row (`for no key update`) until the transaction ends. Every roll call write
  * takes it first, so the writes of one session run one after the other: last-write-wins compares
@@ -43,15 +131,27 @@ export async function lockSession(tx: DbTransaction, id: string): Promise<Sessio
   return row;
 }
 
-/** Inserts the session, or nothing when the assignment has one already (unique assignment). */
+/**
+ * Inserts the session, or nothing when its source has one already: unique assignment, or unique
+ * event and date.
+ */
 export async function insertSession(
   tx: DbTransaction,
-  values: { assignmentId: string; date: string; openedBy: string; openedAt: Date },
+  values: ({ assignmentId: string } | { eventId: string }) & {
+    date: string;
+    openedBy: string;
+    openedAt: Date;
+  },
 ): Promise<SessionRow | undefined> {
   const [row] = await tx
     .insert(attendanceSessions)
     .values(values)
-    .onConflictDoNothing({ target: attendanceSessions.assignmentId })
+    .onConflictDoNothing({
+      target:
+        'eventId' in values
+          ? [attendanceSessions.eventId, attendanceSessions.date]
+          : attendanceSessions.assignmentId,
+    })
     .returning();
   return row;
 }
@@ -233,12 +333,13 @@ const markerPerson = alias(people, 'marker_person');
 
 /**
  * The listed records of a session (M6-D9, D25): not removed, person not deleted, by name. With
- * the customized badge (a `customized` exclusion from the session's assignment, read now) and the
+ * the customized badge (a `customized` exclusion from the session's assignment, read now; never on
+ * an event day) and the
  * athlete's accepted and pending justifications covering the session's day (M6-D15).
  */
 export async function listedRecords(
   db: DbExecutor,
-  session: { id: string; assignmentId: string; date: string },
+  session: { id: string; assignmentId: string | null; date: string },
   athleteId?: string,
 ): Promise<RecordView[]> {
   const conditions = [
@@ -257,12 +358,15 @@ export async function listedRecords(
       markedById: attendanceRecords.markedBy,
       markedByName: markerPerson.fullName,
       added: attendanceRecords.added,
-      personalized: sql<boolean>`exists (
-        select 1 from training_assignment_exclusions x
-        where x.assignment_id = ${session.assignmentId}
-          and x.athlete_id = ${attendanceRecords.athleteId}
-          and x.reason = 'customized'
-      )`,
+      personalized:
+        session.assignmentId === null
+          ? sql<boolean>`false`
+          : sql<boolean>`exists (
+              select 1 from training_assignment_exclusions x
+              where x.assignment_id = ${session.assignmentId}
+                and x.athlete_id = ${attendanceRecords.athleteId}
+                and x.reason = 'customized'
+            )`,
       acceptedPeriods: sql<DatePeriod[]>`coalesce((
         select json_agg(json_build_object('fromDate', j.from_date, 'toDate', j.to_date))
         from attendance_justifications j

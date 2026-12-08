@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import {
   attendanceToggleOpen,
   can,
+  eventDays,
   eventLastDayEnded,
   eventProblem,
   joinProblem,
@@ -22,12 +23,14 @@ import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound, rateLimited } from '../../http/errors.js';
 import { diffChanges, recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
+import { ensureMonthOpen } from '../attendance/month-gate.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { ReadFile } from '../files/files.multipart.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import { defaultTravelTemplateFileId, templateMissing } from '../settings/settings.service.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
+  attendanceSessionDates,
   categoryIdsOf,
   deleteEvent,
   existingCategoryIds,
@@ -481,13 +484,27 @@ export async function createEvent(
 }
 
 /**
+ * 409 `attendance_month_closed` when a day of the event with a roll call is in a closed month
+ * (M7-D8, D32): what changes there would change the numbers of that month. A reopening stays
+ * share-locked, so "Fechar mês" waits for this write.
+ */
+async function ensureRollCallMonthsOpen(
+  tx: DbTransaction,
+  sessionDates: readonly string[],
+  now: Date,
+): Promise<void> {
+  for (const date of sessionDates) await ensureMonthOpen(tx, date, now);
+}
+
+/**
  * `PATCH /events/:id`: the fields sent, checked against the merged event (400 as create). Turning
  * an event exclusive clears "Mostrar no site" (M7-D37); athletes without a participation stop
  * seeing it at once (M7-D4). "Conta na frequência" changes only until the last day ends (409
  * `event_attendance_locked`, M7-D32). A cancelled event answers 409 `event_cancelled`. The event
  * row is locked, so the edit never races a delete, a cancel or a participation being created.
- * Audited `event.update` with before and after. The roll call guards (dates outside a session,
- * closed months) belong to the event roll call issue (M7-18).
+ * Audited `event.update` with before and after. With roll calls: new dates must keep every day
+ * that has one (409 `event_has_attendance`, M7-D36), and "Conta na frequência" changes only while
+ * their months are open (409 `attendance_month_closed`). Roll call opens lock the event too.
  */
 export async function updateEventAs(
   deps: EventsDeps,
@@ -507,17 +524,26 @@ export async function updateEventAs(
     }
     checkEventRules({ ...before, ...values });
     if (body.categoryIds !== undefined) await checkCategories(tx, body.categoryIds);
-    if (
+    const togglesAttendance =
       values.countsForAttendance !== undefined &&
-      values.countsForAttendance !== before.countsForAttendance &&
-      !attendanceToggleOpen(before, now)
-    ) {
+      values.countsForAttendance !== before.countsForAttendance;
+    if (togglesAttendance && !attendanceToggleOpen(before, now)) {
       throw new HttpError(
         409,
         'event_attendance_locked',
         '"Conta na frequência" só pode ser alterado até o último dia do evento.',
       );
     }
+    const sessionDates = await attendanceSessionDates(tx, id);
+    const days = new Set(eventDays({ ...before, ...values }));
+    if (sessionDates.some((date) => !days.has(date))) {
+      throw new HttpError(
+        409,
+        'event_has_attendance',
+        'Há chamada registrada em um dia que ficaria fora do evento. Mantenha esse dia nas datas.',
+      );
+    }
+    if (togglesAttendance) await ensureRollCallMonthsOpen(tx, sessionDates, now);
 
     const beforeCategories = await categoryIdsOf(tx, id);
     const after = await updateEvent(tx, id, values);
@@ -545,8 +571,8 @@ export async function updateEventAs(
 
 /**
  * `POST /events/:id/cancel` (M7-D8): final, with a reason; the event stays listed as "Cancelado"
- * and every later write answers 409 `event_cancelled`. Audited `event.cancel`. The closed-month
- * guard belongs to M7-18.
+ * and every later write answers 409 `event_cancelled`. Refused while a day with a roll call is in
+ * a closed month (409 `attendance_month_closed`). Audited `event.cancel`.
  */
 export async function cancelEvent(
   deps: EventsDeps,
@@ -559,6 +585,7 @@ export async function cancelEvent(
   const row = await deps.db.transaction(async (tx) => {
     const { row: before } = await managedEvent(tx, actor, id);
     if (before.cancelledAt !== null) throw eventCancelled();
+    await ensureRollCallMonthsOpen(tx, await attendanceSessionDates(tx, id), now);
     const after = await updateEvent(tx, id, {
       cancelledAt: now,
       cancelledBy: actor.userId,
