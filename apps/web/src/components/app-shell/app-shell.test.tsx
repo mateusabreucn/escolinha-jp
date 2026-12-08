@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(11);
+      expect(within(side!).getAllByRole('link')).toHaveLength(12);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
