@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceToggleOpen, joinProblem, rsvpProblem } from './windows.js';
+import { attendanceToggleOpen, joinProblem, rsvpProblem, resultsOpen } from './windows.js';
 
 const event = {
   access: 'open' as const,
@@ -72,5 +72,16 @@ describe('attendanceToggleOpen (M7-D32)', () => {
     const night = { endsAt: '2027-03-13T01:00:00Z' };
     expect(attendanceToggleOpen(night, new Date('2027-03-12T23:59:59-03:00'))).toBe(true);
     expect(attendanceToggleOpen(night, new Date('2027-03-13T00:00:00-03:00'))).toBe(false);
+  });
+});
+
+describe('resultsOpen (M7-D17)', () => {
+  const event = { startsAt: '2026-12-12T21:00:00Z' };
+  it.each([
+    ['the day before at 23:59 in Rio Verde', '2026-12-12T02:59:59Z', false],
+    ['the start day at 00:00, before the start instant', '2026-12-12T03:00:00Z', true],
+    ['after the event', '2026-12-20T12:00:00Z', true],
+  ])('%s', (_name, now, open) => {
+    expect(resultsOpen(event, new Date(now))).toBe(open);
   });
 });

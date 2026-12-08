@@ -7708,6 +7708,623 @@
         ],
         "type": "object"
       },
+      "CompetitionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "athleteName": {
+            "type": "string"
+          },
+          "attempts": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "mark": {
+                          "maxLength": 50,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "enum": [
+                            "mark"
+                          ],
+                          "type": "string"
+                        },
+                        "wind": {
+                          "maxLength": 10,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "mark"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "outcome": {
+                          "enum": [
+                            "foul"
+                          ],
+                          "type": "string"
+                        },
+                        "wind": {
+                          "maxLength": 10,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "outcome": {
+                          "enum": [
+                            "pass"
+                          ],
+                          "type": "string"
+                        },
+                        "wind": {
+                          "maxLength": 10,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "height": {
+                      "maxLength": 50,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "pattern": "^[OX–-]{1,3}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "height",
+                    "sequence"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 30,
+                "type": "array"
+              }
+            ],
+            "nullable": true
+          },
+          "bib": {
+            "nullable": true,
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "category": {
+            "additionalProperties": false,
+            "nullable": true,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "discipline": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "measurement": {
+                "enum": [
+                  "time",
+                  "distance",
+                  "height",
+                  "points"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "measurement"
+            ],
+            "type": "object"
+          },
+          "dqRule": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family"
+            ],
+            "type": "string"
+          },
+          "heatNumber": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "lane": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "mark": {
+            "nullable": true,
+            "type": "string"
+          },
+          "markValue": {
+            "nullable": true,
+            "type": "number"
+          },
+          "medal": {
+            "enum": [
+              "gold",
+              "silver",
+              "bronze",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "participationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "heat",
+              "qualification",
+              "semifinal",
+              "semifinal_by_time",
+              "final",
+              "final_by_time",
+              "single"
+            ],
+            "type": "string"
+          },
+          "points": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "position": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "qualification": {
+            "enum": [
+              "by_place",
+              "by_time",
+              "by_referee",
+              "by_jury",
+              "by_draw",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "dns",
+              "dnf",
+              "dq",
+              "nm"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "participationId",
+          "athleteId",
+          "athleteName",
+          "discipline",
+          "category",
+          "phase",
+          "heatNumber",
+          "lane",
+          "bib",
+          "position",
+          "status",
+          "mark",
+          "markValue",
+          "timing",
+          "wind",
+          "dqRule",
+          "qualification",
+          "points",
+          "attempts",
+          "notes",
+          "medal",
+          "enteredAs",
+          "canEdit"
+        ],
+        "type": "object"
+      },
+      "CompetitionResultInput": {
+        "properties": {
+          "athleteId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "athleteName": {
+            "type": "string"
+          },
+          "attempts": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "mark": {
+                          "maxLength": 50,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "enum": [
+                            "mark"
+                          ],
+                          "type": "string"
+                        },
+                        "wind": {
+                          "maxLength": 10,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "mark"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "outcome": {
+                          "enum": [
+                            "foul"
+                          ],
+                          "type": "string"
+                        },
+                        "wind": {
+                          "maxLength": 10,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "outcome": {
+                          "enum": [
+                            "pass"
+                          ],
+                          "type": "string"
+                        },
+                        "wind": {
+                          "maxLength": 10,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "height": {
+                      "maxLength": 50,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "pattern": "^[OX–-]{1,3}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "height",
+                    "sequence"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 30,
+                "type": "array"
+              }
+            ],
+            "nullable": true
+          },
+          "bib": {
+            "nullable": true,
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "category": {
+            "nullable": true,
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "discipline": {
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "measurement": {
+                "enum": [
+                  "time",
+                  "distance",
+                  "height",
+                  "points"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "measurement"
+            ],
+            "type": "object"
+          },
+          "dqRule": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family"
+            ],
+            "type": "string"
+          },
+          "heatNumber": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "lane": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "mark": {
+            "nullable": true,
+            "type": "string"
+          },
+          "markValue": {
+            "nullable": true,
+            "type": "number"
+          },
+          "medal": {
+            "enum": [
+              "gold",
+              "silver",
+              "bronze",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "participationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "heat",
+              "qualification",
+              "semifinal",
+              "semifinal_by_time",
+              "final",
+              "final_by_time",
+              "single"
+            ],
+            "type": "string"
+          },
+          "points": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "position": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "qualification": {
+            "enum": [
+              "by_place",
+              "by_time",
+              "by_referee",
+              "by_jury",
+              "by_draw",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "dns",
+              "dnf",
+              "dq",
+              "nm"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "participationId",
+          "athleteId",
+          "athleteName",
+          "discipline",
+          "category",
+          "phase",
+          "heatNumber",
+          "lane",
+          "bib",
+          "position",
+          "status",
+          "mark",
+          "markValue",
+          "timing",
+          "wind",
+          "dqRule",
+          "qualification",
+          "points",
+          "attempts",
+          "notes",
+          "medal",
+          "enteredAs",
+          "canEdit"
+        ],
+        "type": "object"
+      },
       "CompetitionSettings": {
         "additionalProperties": false,
         "properties": {
@@ -11234,6 +11851,15 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
           },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "travelAuthorization": {
             "additionalProperties": false,
             "properties": {
@@ -11276,6 +11902,7 @@
           "name",
           "category",
           "athleteStatus",
+          "sex",
           "origin",
           "rsvp",
           "rsvpAt",
@@ -11424,6 +12051,15 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
           },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "travelAuthorization": {
             "properties": {
               "overdue": {
@@ -11465,6 +12101,7 @@
           "name",
           "category",
           "athleteStatus",
+          "sex",
           "origin",
           "rsvp",
           "rsvpAt",
@@ -11654,6 +12291,15 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
           },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "warnings": {
             "items": {
               "enum": [
@@ -11670,6 +12316,7 @@
           "name",
           "category",
           "athleteStatus",
+          "sex",
           "origin",
           "rsvp",
           "rsvpAt",
@@ -11760,6 +12407,15 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "type": "string"
           },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "warnings": {
             "items": {
               "enum": [
@@ -11776,6 +12432,7 @@
           "name",
           "category",
           "athleteStatus",
+          "sex",
           "origin",
           "rsvp",
           "rsvpAt",
@@ -11880,6 +12537,35 @@
           "origin",
           "rsvp",
           "rsvpAt"
+        ],
+        "type": "object"
+      },
+      "EventResults": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitionResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "EventResultsInput": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitionResultInput"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
         ],
         "type": "object"
       },
@@ -23560,6 +24246,380 @@
         ]
       }
     },
+    "/api/competition-results/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Delete a competition result",
+        "tags": [
+          "results"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "attempts": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "oneOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mark": {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "mark"
+                                  ],
+                                  "type": "string"
+                                },
+                                "wind": {
+                                  "maxLength": 10,
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "outcome",
+                                "mark"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "outcome": {
+                                  "enum": [
+                                    "foul"
+                                  ],
+                                  "type": "string"
+                                },
+                                "wind": {
+                                  "maxLength": 10,
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "outcome"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "outcome": {
+                                  "enum": [
+                                    "pass"
+                                  ],
+                                  "type": "string"
+                                },
+                                "wind": {
+                                  "maxLength": 10,
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "outcome"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "maxItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "height": {
+                              "maxLength": 50,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "sequence": {
+                              "pattern": "^[OX–-]{1,3}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "height",
+                            "sequence"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 30,
+                        "type": "array"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "bib": {
+                    "maxLength": 10,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "categoryId": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "disciplineId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "dqRule": {
+                    "maxLength": 20,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "heatNumber": {
+                    "maximum": 99,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "lane": {
+                    "maximum": 20,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "mark": {
+                    "maxLength": 50,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "notes": {
+                    "maxLength": 500,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "phase": {
+                    "enum": [
+                      "heat",
+                      "qualification",
+                      "semifinal",
+                      "semifinal_by_time",
+                      "final",
+                      "final_by_time",
+                      "single"
+                    ],
+                    "type": "string"
+                  },
+                  "points": {
+                    "maximum": 99999,
+                    "minimum": 0,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "position": {
+                    "maximum": 999,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "qualification": {
+                    "enum": [
+                      "by_place",
+                      "by_time",
+                      "by_referee",
+                      "by_jury",
+                      "by_draw",
+                      null
+                    ],
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "dns",
+                      "dnf",
+                      "dq",
+                      "nm"
+                    ],
+                    "type": "string"
+                  },
+                  "timing": {
+                    "enum": [
+                      "electronic",
+                      "manual",
+                      null
+                    ],
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "wind": {
+                    "maxLength": 10,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionResult"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change a competition result: only what is sent; null clears",
+        "tags": [
+          "results"
+        ]
+      }
+    },
     "/api/documents/review-queue": {
       "get": {
         "parameters": [
@@ -26161,6 +27221,78 @@
         ]
       }
     },
+    "/api/events/{id}/results": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResults"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The event's results by athlete name and phase; a family gets its own athletes'",
+        "tags": [
+          "results"
+        ]
+      }
+    },
     "/api/events/{id}/seen": {
       "post": {
         "parameters": [
@@ -27684,6 +28816,312 @@
         "summary": "Set the disciplines of a participation, with warnings that never block",
         "tags": [
           "events"
+        ]
+      }
+    },
+    "/api/participations/{id}/results": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "attempts": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "oneOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mark": {
+                                  "maxLength": 50,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "mark"
+                                  ],
+                                  "type": "string"
+                                },
+                                "wind": {
+                                  "maxLength": 10,
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "outcome",
+                                "mark"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "outcome": {
+                                  "enum": [
+                                    "foul"
+                                  ],
+                                  "type": "string"
+                                },
+                                "wind": {
+                                  "maxLength": 10,
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "outcome"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "outcome": {
+                                  "enum": [
+                                    "pass"
+                                  ],
+                                  "type": "string"
+                                },
+                                "wind": {
+                                  "maxLength": 10,
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "outcome"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "maxItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "height": {
+                              "maxLength": 50,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "sequence": {
+                              "pattern": "^[OX–-]{1,3}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "height",
+                            "sequence"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 30,
+                        "type": "array"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "bib": {
+                    "maxLength": 10,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "categoryId": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "disciplineId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "dqRule": {
+                    "maxLength": 20,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "heatNumber": {
+                    "maximum": 99,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "lane": {
+                    "maximum": 20,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "mark": {
+                    "maxLength": 50,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "notes": {
+                    "maxLength": 500,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "phase": {
+                    "enum": [
+                      "heat",
+                      "qualification",
+                      "semifinal",
+                      "semifinal_by_time",
+                      "final",
+                      "final_by_time",
+                      "single"
+                    ],
+                    "type": "string"
+                  },
+                  "points": {
+                    "maximum": 99999,
+                    "minimum": 0,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "position": {
+                    "maximum": 999,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "qualification": {
+                    "enum": [
+                      "by_place",
+                      "by_time",
+                      "by_referee",
+                      "by_jury",
+                      "by_draw",
+                      null
+                    ],
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "status": {
+                    "default": "ok",
+                    "enum": [
+                      "ok",
+                      "dns",
+                      "dnf",
+                      "dq",
+                      "nm"
+                    ],
+                    "type": "string"
+                  },
+                  "timing": {
+                    "enum": [
+                      "electronic",
+                      "manual",
+                      null
+                    ],
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "wind": {
+                    "maxLength": 10,
+                    "minLength": 1,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "disciplineId",
+                  "phase"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionResult"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Record a competition result of a participation, per discipline and phase",
+        "tags": [
+          "results"
         ]
       }
     },

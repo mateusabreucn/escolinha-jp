@@ -1,5 +1,6 @@
 import type { AthleteStatus } from '../athletes/labels.js';
-import { eventLastDayEnded, eventStarted, type Instant } from './days.js';
+import { localDay } from '../dates/rio-verde-date.js';
+import { eventFirstDay, eventLastDayEnded, eventStarted, type Instant } from './days.js';
 import type { EventAccess } from './labels.js';
 
 interface WindowEvent {
@@ -40,4 +41,9 @@ export function joinProblem(
 /** "Conta na frequência" may change until the end of the event's last day (M7-D32). */
 export function attendanceToggleOpen(event: { endsAt: Instant }, now: Date): boolean {
   return !eventLastDayEnded(event, now);
+}
+
+/** Results open from the event's first Rio Verde day, even before the start instant (M7-D17). */
+export function resultsOpen(event: { startsAt: Instant }, now: Date): boolean {
+  return localDay(now) >= eventFirstDay(event);
 }
