@@ -417,6 +417,28 @@ describe('PATCH /personal-marks/:id (M7-D19)', () => {
     expect(response.json<Mark>().discipline.measurement).toBe('time');
   });
 
+  it.each([
+    ['whose measurement cannot read the stored mark', {}, 'invalid_mark'],
+    ['that measures no wind, keeping the stored one', { windMps: '1.2' }, 'invalid_wind'],
+  ] as const)(
+    'refuses moving to a discipline %s: database unchanged',
+    async (_name, stored, code) => {
+      const { member, disciplineId } = await scene();
+      const id = await insertMark(member.athleteId, disciplineId, {
+        enteredAs: 'family',
+        ...stored,
+      });
+      const other = await discipline(
+        code === 'invalid_mark' ? { measurement: 'distance', better: 'higher' } : {},
+      );
+      const before = await snapshot();
+      const response = await edit(id, member, { disciplineId: other });
+      expect(response.statusCode).toBe(400);
+      expect(errorOf(response).code).toBe(code);
+      expect(await snapshot()).toEqual(before);
+    },
+  );
+
   it('refuses moving to an inactive discipline, but keeps editing a mark of one', async () => {
     const { member } = await scene();
     const inactive = await discipline({ active: false });

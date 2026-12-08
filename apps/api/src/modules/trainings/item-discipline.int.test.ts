@@ -414,6 +414,26 @@ describe('PUT /trainings/:id/content: the item discipline (M7-D21)', () => {
     expect((await linksOf(s.training.id)).map((row) => row.disciplineId)).toEqual([null]);
   });
 
+  it.each([
+    ['at another distance', [{ ...timedItem, distance: '200 m' }], 'main', [null]],
+    ['in another kind of block', [timedItem], 'warmup', [null]],
+    ['repeated, only once', [timedItem, { ...timedItem, position: 2 }], 'main', ['kept', null]],
+  ] as const)(
+    'gives a stored link only to its own exercise: %s',
+    async (_name, items, kind, expected) => {
+      const s = await scene();
+      await link(s.training.id, s.items.timed, s.coach, s.run100);
+      const response = await putContent(s.training.id, s.coach, {
+        mode: 'prescribed',
+        blocks: [{ kind, position: 1, items }],
+      });
+      expect(response.statusCode).toBe(200);
+      expect((await linksOf(s.training.id)).map((row) => row.disciplineId)).toEqual(
+        expected.map((value) => (value === 'kept' ? s.run100 : value)),
+      );
+    },
+  );
+
   it('checks a sent discipline as a change being committed leaves it', async () => {
     const s = await scene();
     const response = await racingCommit(
