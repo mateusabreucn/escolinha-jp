@@ -139,6 +139,13 @@ async function ensureMonthOpen(tx: DbTransaction, date: string, now: Date): Prom
 
 // Access
 
+/** A session of a training assignment, the only kind these routes serve for now. */
+type TrainingSessionRow = SessionRow & { assignmentId: string };
+
+/** Event day sessions (M7-D33) have no assignment: no route opens or serves them yet. */
+const isTrainingSession = (session: SessionRow): session is TrainingSessionRow =>
+  session.assignmentId !== null;
+
 /**
  * Locks the session (every write of a session runs alone, `lockSession`), then checks the rule on
  * it with its assignment loaded. Anyone who does not manage the assignment gets the same 404 as a
@@ -149,9 +156,9 @@ async function lockedSession(
   actor: Actor,
   sessionId: string,
   action: 'attendance.mark' | 'attendance.manageAthletes',
-): Promise<SessionRow> {
+): Promise<TrainingSessionRow> {
   const session = await lockSession(tx, sessionId);
-  if (!session) throw sessionNotFound();
+  if (!session || !isTrainingSession(session)) throw sessionNotFound();
   const loaded = await loadAssignment(tx, session.assignmentId);
   const ref: AttendanceSessionRef | undefined = loaded && {
     sessionId: session.id,
@@ -185,8 +192,9 @@ function recordView(record: RecordView, date: string): RecordResponse {
 
 async function sessionView(db: DbExecutor, sessionId: string): Promise<SessionView> {
   const found = await sessionOpener(db, sessionId);
-  if (!found) throw sessionNotFound();
-  const { session, openerName } = found;
+  const session = found?.session;
+  if (!found || !session || !isTrainingSession(session)) throw sessionNotFound();
+  const { openerName } = found;
   const records = await listedRecords(db, session);
   return {
     id: session.id,

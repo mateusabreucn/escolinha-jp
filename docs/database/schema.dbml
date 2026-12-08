@@ -32,6 +32,9 @@
 // - Dropped from the plan: enum `medal` and `competition_results.medal` (derived, M7-D17), `recorded_by`
 //   (now `entered_as`, `created_by`, `updated_by`), the records VIEW (a query, M7-D23).
 // - No foreign key cascades and no backfill.
+// - S4 event sessions: `attendance_sessions.assignment_id` becomes nullable (still unique); NEW column
+//   `event_id`; unique (`event_id`, `date`); CHECK exactly one source (M7-D33).
+// - No foreign key cascades and no backfill.
 //
 // Changes from v0.7 (M6 schema, one migration):
 // - M6 tables created: `attendance_sessions`, `attendance_records`, `attendance_justifications`,
@@ -841,14 +844,16 @@ Table feedback_comment_reads {
 
 Table attendance_sessions {
   id uuid [pk]
-  assignment_id uuid [unique, not null, ref: - training_assignments.id, note: 'at most one roll call per scheduled training (M6-D1)']
-  date date [not null, note: 'copied from the assignment, whose date is frozen once a session exists (M6-D24)']
+  assignment_id uuid [unique, ref: -? training_assignments.id, note: 'at most one roll call per scheduled training (M6-D1)']
+  event_id uuid [ref: >? events.id, note: 'at most one roll call per event day (M7-D33)']
+  date date [not null, note: 'copied from the assignment, whose date is frozen once a session exists (M6-D24), or the event day']
   opened_by uuid [not null, ref: > users.id]
   opened_at timestamptz [not null, note: 'expected list frozen at this moment (M6-D5)']
   indexes {
     date
+    (event_id, date) [unique]
   }
-  Note: 'A roll call. A scheduled training without one counts for nobody. M7 adds event_id, makes assignment_id nullable and adds CHECK exactly one source (M6-D16). Daily and monthly frequency are DERIVED, never stored.'
+  Note: 'A roll call of a scheduled training or of an event day. CHECK: exactly one of assignment_id and event_id (M7-D33). A training or day without one counts for nobody. Daily and monthly frequency are DERIVED, never stored.'
 }
 
 Table attendance_records {

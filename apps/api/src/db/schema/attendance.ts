@@ -8,35 +8,47 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { athletes } from './athletes.js';
 import { attendanceStatusEnum, justificationStatusEnum } from './enums.js';
+import { events } from './events.js';
 import { files } from './files.js';
 import { trainingAssignments } from './groups-and-trainings.js';
 import { users } from './users.js';
 
 /**
- * A roll call opened on a scheduled training, at most one per assignment (M6-D1). A training
- * without one counts for nobody. Events join in M7 (M6-D16).
+ * A roll call of one source: a scheduled training, at most one per assignment (M6-D1), or an event
+ * day, at most one per event and date (M7-D33). A training or day without one counts for nobody.
  */
 export const attendanceSessions = pgTable(
   'attendance_sessions',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     assignmentId: uuid('assignment_id')
-      .notNull()
       .unique()
       .references(() => trainingAssignments.id),
-    /** Copied from the assignment, whose date is frozen once a session exists (M6-D24). */
+    eventId: uuid('event_id').references(() => events.id),
+    /**
+     * Copied from the assignment, whose date is frozen once a session exists (M6-D24), or the
+     * event's day (M7-D33).
+     */
     date: date('date').notNull(),
     openedBy: uuid('opened_by')
       .notNull()
       .references(() => users.id),
     openedAt: timestamp('opened_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('attendance_sessions_date_idx').on(table.date)],
+  (table) => [
+    index('attendance_sessions_date_idx').on(table.date),
+    unique('attendance_sessions_event_date_unique').on(table.eventId, table.date),
+    check(
+      'attendance_sessions_one_source',
+      sql`num_nonnulls(${table.assignmentId}, ${table.eventId}) = 1`,
+    ),
+  ],
 );
 
 /** One expected athlete of a session. The list is frozen when the roll call opens (M6-D5). */
