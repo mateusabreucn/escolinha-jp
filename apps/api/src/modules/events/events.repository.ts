@@ -58,12 +58,20 @@ export async function insertEvent(tx: DbTransaction, values: NewEventRow): Promi
   return row;
 }
 
+/**
+ * `values` may be empty (an edit of the categories alone). `updatedAt` is set here because Drizzle
+ * refuses an empty `set`, even for a column with `$onUpdate`.
+ */
 export async function updateEvent(
   tx: DbTransaction,
   id: string,
   values: Partial<NewEventRow>,
 ): Promise<EventRow> {
-  const [row] = await tx.update(events).set(values).where(eq(events.id, id)).returning();
+  const [row] = await tx
+    .update(events)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(events.id, id))
+    .returning();
   if (!row) throw new Error('events update returned nothing');
   return row;
 }

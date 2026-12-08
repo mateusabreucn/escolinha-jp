@@ -470,8 +470,9 @@ export async function updateEventAs(
 
     const beforeCategories = await categoryIdsOf(tx, id);
     const after = await updateEvent(tx, id, values);
-    const afterCategories = body.categoryIds ?? beforeCategories;
     if (body.categoryIds !== undefined) await replaceEventCategories(tx, id, body.categoryIds);
+    // Read back, in the same order as before: the order they were sent in is not a change.
+    const afterCategories = await categoryIdsOf(tx, id);
 
     const snapshotBefore = auditSnapshot(before, beforeCategories);
     const snapshotAfter = auditSnapshot(after, afterCategories);

@@ -691,6 +691,94 @@ describe('PATCH /events/:id', () => {
     });
   });
 
+  /** An event with `ids` as categories, last updated long ago. */
+  async function eventWithCategories(ids: string[]): Promise<string> {
+    const id = await insertEvent({ updatedAt: new Date('2026-01-01T12:00:00Z') });
+    await db()
+      .insert(eventCategories)
+      .values(ids.map((categoryId) => ({ eventId: id, categoryId })));
+    return id;
+  }
+
+  async function storedCategories(id: string): Promise<string[]> {
+    const rows = await db().select().from(eventCategories).where(eq(eventCategories.eventId, id));
+    return rows.map((row) => row.categoryId).sort();
+  }
+
+  it('replaces the categories with the ones sent: drops, keeps and adds', async () => {
+    const manager = await caller(['management']);
+    const [dropped, kept, added] = [await category(), await category(), await category()];
+    const id = await eventWithCategories([dropped, kept]);
+    const before = await eventRow(id);
+
+    const response = await call('PATCH', `/api/events/${id}`, manager, {
+      categoryIds: [kept, added],
+    });
+    expect(response.statusCode).toBe(200);
+    const expected = [kept, added].sort();
+    expect(response.json<{ categoryIds: string[] }>().categoryIds.sort()).toEqual(expected);
+    expect(await storedCategories(id)).toEqual(expected);
+    expect((await eventRow(id))!.updatedAt.getTime()).toBeGreaterThan(before!.updatedAt.getTime());
+    const audit = await auditOf(id);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ action: 'event.update', actorUserId: manager.userId });
+    expect(audit[0]!.changes).toEqual({
+      categoryIds: { before: [dropped, kept].sort(), after: expected },
+    });
+  });
+
+  it('removes every category with an empty list', async () => {
+    const manager = await caller(['management']);
+    const u14 = await category('Sub-14');
+    const id = await eventWithCategories([u14]);
+
+    const response = await call('PATCH', `/api/events/${id}`, manager, { categoryIds: [] });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ categoryIds: [] });
+    expect(await storedCategories(id)).toEqual([]);
+    expect((await auditOf(id))[0]!.changes).toEqual({
+      categoryIds: { before: [u14], after: [] },
+    });
+  });
+
+  it('does not audit the same categories sent again, in any order', async () => {
+    const manager = await caller(['management']);
+    const sorted = [await category(), await category()].sort();
+    const id = await eventWithCategories(sorted);
+
+    const response = await call('PATCH', `/api/events/${id}`, manager, {
+      categoryIds: [...sorted].reverse(),
+    });
+    expect(response.statusCode).toBe(200);
+    expect(await storedCategories(id)).toEqual(sorted);
+    expect(await auditOf(id)).toEqual([]);
+  });
+
+  it('refuses a categories-only edit like any other edit and changes nothing', async () => {
+    const manager = await caller(['management']);
+    const athlete = await f.createAthlete();
+    const guardian = await f.guardianOf(athlete);
+    const exclusive = await insertEvent();
+    const cancelled = await insertEvent({
+      cancelledAt: new Date('2026-12-01T12:00:00Z'),
+      cancelledBy: manager.userId,
+      cancelReason: 'Chuva',
+    });
+    const before = [await snapshot(exclusive), await snapshot(cancelled)];
+    const body = { categoryIds: [await category()] };
+    const answer = async (id: string, who: Caller | null) => {
+      const response = await call('PATCH', `/api/events/${id}`, who, body);
+      return [response.statusCode, errorOf(response).code];
+    };
+
+    expect((await answer(exclusive, null))[0]).toBe(401);
+    expect((await answer(exclusive, await caller(['coach'])))[0]).toBe(403);
+    expect(await answer(exclusive, guardian)).toEqual([404, 'event_not_found']);
+    expect(await answer(UNKNOWN, manager)).toEqual([404, 'event_not_found']);
+    expect(await answer(cancelled, manager)).toEqual([409, 'event_cancelled']);
+    expect([await snapshot(exclusive), await snapshot(cancelled)]).toEqual(before);
+  });
+
   it('clears "Mostrar no site" when an open event becomes exclusive, and audits the access change', async () => {
     const manager = await caller(['management']);
     const id = await insertEvent({ access: 'open', showOnWebsite: true });
