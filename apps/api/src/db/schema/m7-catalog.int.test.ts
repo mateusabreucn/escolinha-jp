@@ -165,15 +165,31 @@ describe('S1 catalogue migration on a database with the M4 seed', () => {
     ]);
   });
 
-  it('still takes the deploy seed, which adds no second copy of a catalogue', async () => {
-    await runSeed(database.url);
+  it('takes the deploy seed and ends with the codes of a fresh database', async () => {
+    const fresh = await startTestDatabase();
+    const freshConnection = createDb(fresh.url);
+    try {
+      await runSeed(fresh.url);
+      await runSeed(database.url);
 
-    const counts = await run(
-      sql`select (select count(*) from categories)::int as categories,
-                 (select count(*) from modalities)::int as modalities`,
-    );
-    expect(counts[0]).toEqual({ categories: 7, modalities: 8 });
-  });
+      const codes = sql`select 'category' as kind, code from categories
+          union all select 'modality', code from modalities
+          union all select 'discipline', code from disciplines where code is not null
+          union all select 'document', code from document_types
+          order by 1, 2`;
+      expect([...(await run(codes))]).toEqual([...(await freshConnection.db.execute(codes))]);
+      // The three disciplines with catalogue names are the catalogue ones; "Pentatlo" is not one.
+      const counts = await run(
+        sql`select (select count(*) from categories)::int as categories,
+                   (select count(*) from modalities)::int as modalities,
+                   (select count(*) from disciplines)::int as disciplines`,
+      );
+      expect(counts[0]).toEqual({ categories: 7, modalities: 14, disciplines: 82 });
+    } finally {
+      await freshConnection.close();
+      await fresh.stop();
+    }
+  }, 120_000);
 });
 
 describe('S1 backfill on catalogues management has edited', () => {

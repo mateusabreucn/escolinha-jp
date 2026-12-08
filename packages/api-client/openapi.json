@@ -6502,9 +6502,27 @@
             ],
             "type": "string"
           },
+          "code": {
+            "nullable": true,
+            "type": "string"
+          },
+          "distanceM": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "individual",
+              "relay",
+              "combined"
+            ],
             "type": "string"
           },
           "measurement": {
@@ -6523,6 +6541,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "official": {
+            "type": "boolean"
+          },
+          "windMeasured": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6531,6 +6555,11 @@
           "name",
           "measurement",
           "better",
+          "code",
+          "kind",
+          "distanceM",
+          "windMeasured",
+          "official",
           "active"
         ],
         "type": "object"
@@ -6547,9 +6576,27 @@
             ],
             "type": "string"
           },
+          "code": {
+            "nullable": true,
+            "type": "string"
+          },
+          "distanceM": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "individual",
+              "relay",
+              "combined"
+            ],
             "type": "string"
           },
           "measurement": {
@@ -6568,6 +6615,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "official": {
+            "type": "boolean"
+          },
+          "windMeasured": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6576,6 +6629,11 @@
           "name",
           "measurement",
           "better",
+          "code",
+          "kind",
+          "distanceM",
+          "windMeasured",
+          "official",
           "active"
         ],
         "type": "object"
@@ -18163,6 +18221,20 @@
                     ],
                     "type": "string"
                   },
+                  "distanceM": {
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "enum": [
+                      "individual",
+                      "relay",
+                      "combined"
+                    ],
+                    "type": "string"
+                  },
                   "measurement": {
                     "enum": [
                       "time",
@@ -18181,6 +18253,9 @@
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "windMeasured": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -18243,6 +18318,83 @@
         ]
       }
     },
+    "/api/catalogs/disciplines/programme": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "categoryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sex",
+            "required": true,
+            "schema": {
+              "enum": [
+                "female",
+                "male"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogDiscipline"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "List the CBAt programme of a category and sex",
+        "tags": [
+          "catalogs"
+        ]
+      }
+    },
     "/api/catalogs/disciplines/{id}": {
       "patch": {
         "parameters": [
@@ -18269,6 +18421,20 @@
                     ],
                     "type": "string"
                   },
+                  "distanceM": {
+                    "maximum": 1000000,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "enum": [
+                      "individual",
+                      "relay",
+                      "combined"
+                    ],
+                    "type": "string"
+                  },
                   "measurement": {
                     "enum": [
                       "time",
@@ -18287,6 +18453,9 @@
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "windMeasured": {
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -18337,6 +18506,16 @@
             "description": "Default Response"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {

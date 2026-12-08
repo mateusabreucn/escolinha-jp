@@ -1275,19 +1275,29 @@ export type CatalogCategoryInput = {
 export type CatalogDiscipline = {
     active: boolean;
     better: 'lower' | 'higher';
+    code: string | null;
+    distanceM: number | null;
     id: string;
+    kind: 'individual' | 'relay' | 'combined';
     measurement: 'time' | 'distance' | 'height' | 'points';
     modalityId: string;
     name: string;
+    official: boolean;
+    windMeasured: boolean;
 };
 
 export type CatalogDisciplineInput = {
     active: boolean;
     better: 'lower' | 'higher';
+    code: string | null;
+    distanceM: number | null;
     id: string;
+    kind: 'individual' | 'relay' | 'combined';
     measurement: 'time' | 'distance' | 'height' | 'points';
     modalityId: string;
     name: string;
+    official: boolean;
+    windMeasured: boolean;
 };
 
 export type CatalogDocumentType = {
@@ -5396,9 +5406,12 @@ export type GetApiCatalogsDisciplinesResponse = GetApiCatalogsDisciplinesRespons
 export type PostApiCatalogsDisciplinesData = {
     body: {
         better: 'lower' | 'higher';
+        distanceM?: number | null;
+        kind?: 'individual' | 'relay' | 'combined';
         measurement: 'time' | 'distance' | 'height' | 'points';
         modalityId: string;
         name: string;
+        windMeasured?: boolean;
     };
     path?: never;
     query?: never;
@@ -5431,12 +5444,51 @@ export type PostApiCatalogsDisciplinesResponses = {
 
 export type PostApiCatalogsDisciplinesResponse = PostApiCatalogsDisciplinesResponses[keyof PostApiCatalogsDisciplinesResponses];
 
+export type GetApiCatalogsDisciplinesProgrammeData = {
+    body?: never;
+    path?: never;
+    query: {
+        categoryId: string;
+        sex: 'female' | 'male';
+    };
+    url: '/api/catalogs/disciplines/programme';
+};
+
+export type GetApiCatalogsDisciplinesProgrammeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsDisciplinesProgrammeError = GetApiCatalogsDisciplinesProgrammeErrors[keyof GetApiCatalogsDisciplinesProgrammeErrors];
+
+export type GetApiCatalogsDisciplinesProgrammeResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogDiscipline>;
+};
+
+export type GetApiCatalogsDisciplinesProgrammeResponse = GetApiCatalogsDisciplinesProgrammeResponses[keyof GetApiCatalogsDisciplinesProgrammeResponses];
+
 export type PatchApiCatalogsDisciplinesByIdData = {
     body: {
         better?: 'lower' | 'higher';
+        distanceM?: number | null;
+        kind?: 'individual' | 'relay' | 'combined';
         measurement?: 'time' | 'distance' | 'height' | 'points';
         modalityId?: string;
         name?: string;
+        windMeasured?: boolean;
     };
     path: {
         id: string;
@@ -5462,6 +5514,10 @@ export type PatchApiCatalogsDisciplinesByIdErrors = {
      * Default Response
      */
     404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
 };
 
 export type PatchApiCatalogsDisciplinesByIdError = PatchApiCatalogsDisciplinesByIdErrors[keyof PatchApiCatalogsDisciplinesByIdErrors];

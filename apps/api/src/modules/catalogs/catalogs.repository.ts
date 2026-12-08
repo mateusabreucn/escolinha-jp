@@ -1,13 +1,18 @@
-import { and, asc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import type { Sex } from '@escolinha/shared';
+import { and, asc, eq, getTableColumns, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import {
   athletes,
   categories,
+  categoryDisciplines,
+  competitionResults,
   disciplines,
   documentTypes,
   locations,
   modalities,
   people,
+  personalMarks,
   technicalLevels,
+  trainingItems,
 } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 
@@ -171,4 +176,54 @@ export async function findModality(
 ): Promise<ModalityRow | undefined> {
   const [row] = await tx.select().from(modalities).where(eq(modalities.id, modalityId));
   return row;
+}
+
+/** The active disciplines the CBAt programme lists for a category and sex. */
+export function programmeDisciplines(
+  db: DbExecutor,
+  categoryId: string,
+  sex: Sex,
+): Promise<DisciplineRow[]> {
+  return db
+    .select(getTableColumns(disciplines))
+    .from(categoryDisciplines)
+    .innerJoin(disciplines, eq(disciplines.id, categoryDisciplines.disciplineId))
+    .where(
+      and(
+        eq(categoryDisciplines.categoryId, categoryId),
+        eq(categoryDisciplines.sex, sex),
+        eq(disciplines.active, true),
+      ),
+    )
+    .orderBy(asc(disciplines.name), asc(disciplines.id));
+}
+
+/**
+ * Locks the discipline against new references until the transaction ends. A row pointing at it
+ * takes a key share lock, which `for update` waits for (a plain column update would not).
+ */
+export async function lockDisciplineRow(tx: DbTransaction, disciplineId: string): Promise<void> {
+  await tx
+    .select({ id: disciplines.id })
+    .from(disciplines)
+    .where(eq(disciplines.id, disciplineId))
+    .for('update');
+}
+
+/**
+ * Whether marks are stored against the discipline: competition results, personal marks or training
+ * items. Programme rows, competition entries and highlights hold no value, so they do not count.
+ */
+export async function disciplineHasMarks(
+  tx: DbTransaction,
+  disciplineId: string,
+): Promise<boolean> {
+  const [row] = await tx.execute(sql`select
+    exists (select 1 from ${competitionResults}
+            where ${competitionResults.disciplineId} = ${disciplineId})
+    or exists (select 1 from ${personalMarks}
+               where ${personalMarks.disciplineId} = ${disciplineId})
+    or exists (select 1 from ${trainingItems}
+               where ${trainingItems.disciplineId} = ${disciplineId}) as used`);
+  return row?.used === true;
 }

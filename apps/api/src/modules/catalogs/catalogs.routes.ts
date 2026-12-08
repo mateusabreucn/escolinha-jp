@@ -20,6 +20,7 @@ import {
   documentTypeSchema,
   locationSchema,
   modalitySchema,
+  programmeQuerySchema,
   technicalLevelSchema,
   updateCategoryBodySchema,
   updateDisciplineBodySchema,
@@ -32,6 +33,7 @@ import {
   categoriesService,
   disciplinesService,
   documentTypesService,
+  listProgramme,
   locationsService,
   modalitiesService,
   technicalLevelsService,
@@ -51,6 +53,8 @@ interface CatalogRoutes<Item extends z.ZodType, Create extends z.ZodType, Patch 
   create: Create;
   patch: Patch;
   service: CatalogService<z.output<Item>, z.output<Create>, z.output<Patch>>;
+  /** What only PATCH answers with 409 (disciplines with marks). */
+  updateConflict?: z.ZodType;
   /** What PATCH and deactivate answer with 409, when they can (only categories). */
   patchConflict?: z.ZodType;
   /** The optional body of deactivate (only categories: `confirm`). */
@@ -138,6 +142,7 @@ function registerCatalog<Item extends z.ZodType, Create extends z.ZodType, Patch
           200: item,
           ...errors,
           ...(def.patchConflict ? { 409: def.patchConflict } : {}),
+          ...(def.updateConflict ? { 409: def.updateConflict } : {}),
         },
       },
     },
@@ -250,7 +255,29 @@ export const catalogsRoutes: FastifyPluginAsyncZod<CatalogsRoutesOptions> = (app
     create: createDisciplineBodySchema,
     patch: updateDisciplineBodySchema,
     service: disciplinesService,
+    updateConflict: errorResponseSchema,
   });
+  app.get(
+    '/catalogs/disciplines/programme',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['catalogs'],
+        summary: 'List the CBAt programme of a category and sex',
+        querystring: programmeQuerySchema,
+        response: {
+          200: z.array(disciplineSchema),
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await listProgramme(db, actor, request.query));
+    },
+  );
   registerCatalog(app, db, {
     path: 'document-types',
     label: 'document type',

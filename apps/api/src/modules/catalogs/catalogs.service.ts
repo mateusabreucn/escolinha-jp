@@ -1,4 +1,4 @@
-import { can, type Actor } from '@escolinha/shared';
+import { can, type Actor, type Sex } from '@escolinha/shared';
 import { asc, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
@@ -23,13 +23,16 @@ import {
   activeCategories,
   countAthletesChangingCategory,
   countAthletesInRange,
+  disciplineHasMarks,
   findModality,
   findRow,
   hasChildModalities,
   insertRow,
   listRows,
   lockCatalog,
+  lockDisciplineRow,
   nextPosition,
+  programmeDisciplines,
   updateRow,
   type CatalogTable,
   type CategoryRow,
@@ -72,6 +75,18 @@ const invalidParent = () =>
   );
 const invalidModality = () =>
   new HttpError(400, 'invalid_modality', 'Escolha uma modalidade que exista.');
+const invalidKind = () =>
+  new HttpError(
+    400,
+    'invalid_kind',
+    'Prova combinada é medida em pontos, e prova medida em pontos é combinada.',
+  );
+const disciplineInUse = () =>
+  new HttpError(
+    409,
+    'discipline_in_use',
+    'Esta prova já tem marcas ou treinos ligados a ela. A medida, o critério, o tipo e a distância não podem mudar.',
+  );
 
 /** 409 with the number of active athletes the change would move to another category. */
 export class ConfirmationRequired extends HttpError {
@@ -371,16 +386,24 @@ async function assertModalityExists(tx: DbTransaction, modalityId: string): Prom
 }
 
 /**
- * The database ties `combined` to the points measurement, so `kind` follows the measurement.
- * Any other kind (a relay) is left as it is.
+ * The database ties `combined` to the points measurement. Without an explicit kind it follows the
+ * measurement, and any other kind (a relay) is left as it is.
  */
 function kindFor(
   measurement: DisciplineRow['measurement'],
   current: DisciplineRow['kind'],
+  chosen: DisciplineRow['kind'] | undefined,
 ): DisciplineRow['kind'] {
+  if (chosen !== undefined) {
+    if ((chosen === 'combined') !== (measurement === 'points')) throw invalidKind();
+    return chosen;
+  }
   if (measurement === 'points') return 'combined';
   return current === 'combined' ? 'individual' : current;
 }
+
+/** What stored marks are read and ranked by: frozen once there are any (M7-D15). */
+const MARK_RULES = ['measurement', 'better', 'kind', 'distanceM'] as const;
 
 export const disciplinesService = catalogService<
   typeof disciplines,
@@ -392,20 +415,39 @@ export const disciplinesService = catalogService<
   order: [asc(disciplines.name)],
   async prepareCreate(tx, input) {
     await assertModalityExists(tx, input.modalityId);
-    return { ...input, kind: kindFor(input.measurement, 'individual') };
+    return { ...input, kind: kindFor(input.measurement, 'individual', input.kind) };
   },
   async preparePatch(tx, current, input) {
     if (input.modalityId !== undefined) await assertModalityExists(tx, input.modalityId);
-    return {
+    const measurement = input.measurement ?? current.measurement;
+    const values = {
       ...(input.modalityId === undefined ? {} : { modalityId: input.modalityId }),
       ...(input.name === undefined ? {} : { name: input.name }),
-      ...(input.measurement === undefined
+      ...(input.measurement === undefined ? {} : { measurement }),
+      ...(input.measurement === undefined && input.kind === undefined
         ? {}
-        : { measurement: input.measurement, kind: kindFor(input.measurement, current.kind) }),
+        : { kind: kindFor(measurement, current.kind, input.kind) }),
       ...(input.better === undefined ? {} : { better: input.better }),
+      ...(input.distanceM === undefined ? {} : { distanceM: input.distanceM }),
+      ...(input.windMeasured === undefined ? {} : { windMeasured: input.windMeasured }),
     };
+    if (MARK_RULES.some((key) => values[key] !== undefined && values[key] !== current[key])) {
+      await lockDisciplineRow(tx, current.id);
+      if (await disciplineHasMarks(tx, current.id)) throw disciplineInUse();
+    }
+    return values;
   },
 });
+
+/** The CBAt programme only suggests: an unknown category has none (M7-D15). */
+export async function listProgramme(
+  db: Db,
+  actor: Actor,
+  { categoryId, sex }: { categoryId: string; sex: Sex },
+): Promise<DisciplineRow[]> {
+  if (!can(actor, 'catalogs.read')) throw forbidden();
+  return programmeDisciplines(db, categoryId, sex);
+}
 
 // Document types
 
