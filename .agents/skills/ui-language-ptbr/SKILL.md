@@ -121,6 +121,10 @@ Use one term per concept, everywhere.
 | checklist ready / late     | Pronto / Atrasada                    | Competition checklist _(provisional)_      |
 | personal mark              | Marca pessoal                        | _(provisional)_                            |
 | fastest speed              | Velocidade mais rápida               | _(provisional)_                            |
+| competition result         | Resultado                            | Of one phase of a discipline               |
+| phase / heat / lane        | Fase / Série / Raia                  | Result sheet _(provisional)_               |
+| position / bib             | Colocação / Número de peito          | Result sheet _(provisional)_               |
+| attempt                    | Tentativa                            | Field events                               |
 
 Terms marked _(provisional)_ are not confirmed by the client. Keep each in a single label map or
 constant so it can change in one place. When you need a term that isn't here, pick the plainest

@@ -73,3 +73,31 @@ export const convokedLabel = (count: number): string => {
   if (count === 0) return 'Nenhum atleta foi adicionado.';
   return count === 1 ? '1 atleta convocado.' : `${count} atletas convocados.`;
 };
+
+export const RESULTS_ERROR = 'Não foi possível carregar os resultados.';
+export const NO_RESULTS = 'Nenhum resultado lançado ainda.';
+export const RESULT_SAVE_ERROR = 'Não foi possível salvar o resultado. Tente novamente.';
+export const NO_PARTICIPANTS_FOR_RESULT =
+  'Nenhum atleta neste evento ainda. Convoque na aba "Participantes".';
+
+/** The refusals of the results routes whose pt-BR `message` is shown as it comes (M7-D17, D18). */
+const RESULT_API_CODES = [
+  'validation_failed',
+  'invalid_mark',
+  'invalid_wind',
+  'result_status_conflict',
+  'discipline_not_found',
+  'category_not_found',
+  'result_staff_entered',
+  'forbidden',
+  'event_not_found',
+  'participation_not_found',
+  'result_not_found',
+  'result_exists',
+  'event_not_started',
+  'event_cancelled',
+  'discipline_inactive',
+];
+
+export const resultErrorMessage = (error: unknown, fallback: string): string =>
+  messageForError(error, RESULT_API_CODES, fallback);
