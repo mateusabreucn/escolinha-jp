@@ -6,10 +6,16 @@ import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { removeTrainingMarkReview, reviewTrainingMark } from './mark-reviews.service.js';
 import {
   athleteIdParamsSchema,
+  athleteMarksSchema,
+  athleteRecordsSchema,
   createPersonalMarkBodySchema,
+  highlightsBodySchema,
+  highlightsSchema,
+  marksQuerySchema,
   personalMarkIdParamsSchema,
   personalMarkSchema,
   putReviewBodySchema,
+  recordsQuerySchema,
   reviewParamsSchema,
   trainingMarkReviewSchema,
   updatePersonalMarkBodySchema,
@@ -20,6 +26,7 @@ import {
   removePersonalMark,
   type MarksDeps,
 } from './personal-marks.service.js';
+import { athleteMarks, athleteRecords, setRecordHighlights } from './records.service.js';
 
 export interface MarksRoutesOptions {
   db: Db;
@@ -38,8 +45,9 @@ const writeErrors = {
 };
 
 /**
- * Personal marks and staff reviews of training marks (M7 spec §5 Marks, M7-D19, D22). Every route
- * needs a session; non-GET requests also pass the Origin check.
+ * Records, mark history and highlights, personal marks and staff reviews of training marks (M7
+ * spec §5 Marks, M7-D19, D22, D23 to D29). Every route needs a session; non-GET requests also
+ * pass the Origin check. Marks are read one athlete at a time, never across athletes (M7-D27).
  */
 export const marksRoutes: FastifyPluginAsyncZod<MarksRoutesOptions> = (app, { db, now }) => {
   const deps: MarksDeps = { db, now };
@@ -49,6 +57,84 @@ export const marksRoutes: FastifyPluginAsyncZod<MarksRoutesOptions> = (app, { db
     if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     done(null, payload);
   });
+
+  app.get(
+    '/athletes/:id/records',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Records, fastest speed and highlighted disciplines of one athlete',
+        params: athleteIdParamsSchema,
+        querystring: recordsQuerySchema,
+        // 404: athlete_not_found.
+        response: {
+          200: athleteRecordsSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply
+        .code(200)
+        .send(await athleteRecords(deps, actor, request.params.id, request.query.origin));
+    },
+  );
+
+  app.get(
+    '/athletes/:id/marks',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Mark history of one athlete, with the chart series of one discipline',
+        params: athleteIdParamsSchema,
+        querystring: marksQuerySchema,
+        // 404: athlete_not_found.
+        response: {
+          200: athleteMarksSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply
+        .code(200)
+        .send(await athleteMarks(deps, actor, request.params.id, request.query));
+    },
+  );
+
+  app.put(
+    '/athletes/:id/record-highlights',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Choose the disciplines highlighted on the profile',
+        params: athleteIdParamsSchema,
+        body: highlightsBodySchema,
+        // 400 codes: validation_failed, discipline_not_found. 403: forbidden (a coach).
+        // 404: athlete_not_found. 409: discipline_inactive.
+        response: { 200: highlightsSchema, ...writeErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const chosen = await setRecordHighlights(
+        deps,
+        actor,
+        request.params.id,
+        request.body.disciplineIds,
+      );
+      return reply.code(200).send(chosen);
+    },
+  );
 
   app.post(
     '/athletes/:id/personal-marks',
