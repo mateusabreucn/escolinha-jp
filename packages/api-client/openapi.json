@@ -3122,6 +3122,164 @@
           }
         ]
       },
+      "AthleteMarks": {
+        "additionalProperties": false,
+        "properties": {
+          "canAddMark": {
+            "type": "boolean"
+          },
+          "marks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CompetitionMarkEntry"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonalMarkEntry"
+                },
+                {
+                  "$ref": "#/components/schemas/TrainingMarkEntry"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "corrected": {
+                  "type": "boolean"
+                },
+                "date": {
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "mark": {
+                  "type": "string"
+                },
+                "origin": {
+                  "enum": [
+                    "training",
+                    "competition"
+                  ],
+                  "type": "string"
+                },
+                "record": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "enum": [
+                    "competition_result",
+                    "personal_mark",
+                    "training"
+                  ],
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "date",
+                "value",
+                "mark",
+                "origin",
+                "source",
+                "corrected",
+                "record"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "marks",
+          "series",
+          "canAddMark"
+        ],
+        "type": "object"
+      },
+      "AthleteMarksInput": {
+        "properties": {
+          "canAddMark": {
+            "type": "boolean"
+          },
+          "marks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CompetitionMarkEntryInput"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonalMarkEntryInput"
+                },
+                {
+                  "$ref": "#/components/schemas/TrainingMarkEntryInput"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "properties": {
+                "corrected": {
+                  "type": "boolean"
+                },
+                "date": {
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "mark": {
+                  "type": "string"
+                },
+                "origin": {
+                  "enum": [
+                    "training",
+                    "competition"
+                  ],
+                  "type": "string"
+                },
+                "record": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "enum": [
+                    "competition_result",
+                    "personal_mark",
+                    "training"
+                  ],
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "date",
+                "value",
+                "mark",
+                "origin",
+                "source",
+                "corrected",
+                "record"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "marks",
+          "series",
+          "canAddMark"
+        ],
+        "type": "object"
+      },
       "AthletePicker": {
         "additionalProperties": false,
         "properties": {
@@ -3840,6 +3998,274 @@
             "$ref": "#/components/schemas/CoachAthleteProfileInput"
           }
         ]
+      },
+      "AthleteRecords": {
+        "additionalProperties": false,
+        "properties": {
+          "highlights": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "discipline": {
+                  "$ref": "#/components/schemas/MarkDiscipline"
+                },
+                "record": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMark"
+                    }
+                  ],
+                  "nullable": true
+                }
+              },
+              "required": [
+                "discipline",
+                "record"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "records": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "discipline": {
+                  "$ref": "#/components/schemas/MarkDiscipline"
+                },
+                "record": {
+                  "$ref": "#/components/schemas/RecordMark"
+                }
+              },
+              "required": [
+                "discipline",
+                "record"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "speed": {
+            "additionalProperties": false,
+            "nullable": true,
+            "properties": {
+              "corrected": {
+                "type": "boolean"
+              },
+              "date": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              "discipline": {
+                "$ref": "#/components/schemas/MarkDiscipline"
+              },
+              "enteredAs": {
+                "enum": [
+                  "staff",
+                  "family",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "kmh": {
+                "type": "number"
+              },
+              "mark": {
+                "type": "string"
+              },
+              "origin": {
+                "enum": [
+                  "training",
+                  "competition"
+                ],
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "competition_result",
+                  "personal_mark",
+                  "training"
+                ],
+                "type": "string"
+              },
+              "timing": {
+                "enum": [
+                  "electronic",
+                  "manual",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "title": {
+                "nullable": true,
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "wind": {
+                "nullable": true,
+                "type": "number"
+              }
+            },
+            "required": [
+              "value",
+              "mark",
+              "date",
+              "source",
+              "origin",
+              "title",
+              "timing",
+              "wind",
+              "enteredAs",
+              "corrected",
+              "discipline",
+              "kmh"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "speed",
+          "highlights",
+          "records"
+        ],
+        "type": "object"
+      },
+      "AthleteRecordsInput": {
+        "properties": {
+          "highlights": {
+            "items": {
+              "properties": {
+                "discipline": {
+                  "$ref": "#/components/schemas/MarkDisciplineInput"
+                },
+                "record": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMarkInput"
+                    }
+                  ],
+                  "nullable": true
+                }
+              },
+              "required": [
+                "discipline",
+                "record"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "records": {
+            "items": {
+              "properties": {
+                "discipline": {
+                  "$ref": "#/components/schemas/MarkDisciplineInput"
+                },
+                "record": {
+                  "$ref": "#/components/schemas/RecordMarkInput"
+                }
+              },
+              "required": [
+                "discipline",
+                "record"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "speed": {
+            "nullable": true,
+            "properties": {
+              "corrected": {
+                "type": "boolean"
+              },
+              "date": {
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                "type": "string"
+              },
+              "discipline": {
+                "$ref": "#/components/schemas/MarkDisciplineInput"
+              },
+              "enteredAs": {
+                "enum": [
+                  "staff",
+                  "family",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "kmh": {
+                "type": "number"
+              },
+              "mark": {
+                "type": "string"
+              },
+              "origin": {
+                "enum": [
+                  "training",
+                  "competition"
+                ],
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "competition_result",
+                  "personal_mark",
+                  "training"
+                ],
+                "type": "string"
+              },
+              "timing": {
+                "enum": [
+                  "electronic",
+                  "manual",
+                  null
+                ],
+                "nullable": true,
+                "type": "string"
+              },
+              "title": {
+                "nullable": true,
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "wind": {
+                "nullable": true,
+                "type": "number"
+              }
+            },
+            "required": [
+              "value",
+              "mark",
+              "date",
+              "source",
+              "origin",
+              "title",
+              "timing",
+              "wind",
+              "enteredAs",
+              "corrected",
+              "discipline",
+              "kmh"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "speed",
+          "highlights",
+          "records"
+        ],
+        "type": "object"
       },
       "AthleteSocioeconomic": {
         "additionalProperties": false,
@@ -7705,6 +8131,213 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "CompetitionMarkEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "corrected": {
+            "type": "boolean"
+          },
+          "countsForRecords": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/MarkDiscipline"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "eventId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "heat",
+              "qualification",
+              "semifinal",
+              "semifinal_by_time",
+              "final",
+              "final_by_time",
+              "single"
+            ],
+            "type": "string"
+          },
+          "resultId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "competition_result"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected",
+          "discipline",
+          "countsForRecords",
+          "resultId",
+          "eventId",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "CompetitionMarkEntryInput": {
+        "properties": {
+          "corrected": {
+            "type": "boolean"
+          },
+          "countsForRecords": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/MarkDisciplineInput"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "eventId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "heat",
+              "qualification",
+              "semifinal",
+              "semifinal_by_time",
+              "final",
+              "final_by_time",
+              "single"
+            ],
+            "type": "string"
+          },
+          "resultId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "competition_result"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected",
+          "discipline",
+          "countsForRecords",
+          "resultId",
+          "eventId",
+          "phase"
         ],
         "type": "object"
       },
@@ -13889,6 +14522,61 @@
         ],
         "type": "object"
       },
+      "MarkDiscipline": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "measurement": {
+            "enum": [
+              "time",
+              "distance",
+              "height",
+              "points"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "measurement"
+        ],
+        "type": "object"
+      },
+      "MarkDisciplineInput": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "measurement": {
+            "enum": [
+              "time",
+              "distance",
+              "height",
+              "points"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "measurement"
+        ],
+        "type": "object"
+      },
       "ParticipationDisciplines": {
         "additionalProperties": false,
         "properties": {
@@ -14111,6 +14799,315 @@
         ],
         "type": "object"
       },
+      "PersonalMarkEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "countsForRecords": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/MarkDiscipline"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "municipal",
+              "regional",
+              "state",
+              "national",
+              "international",
+              "school",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "personalMarkId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "position": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "personal_mark"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "AC",
+              "AL",
+              "AP",
+              "AM",
+              "BA",
+              "CE",
+              "DF",
+              "ES",
+              "GO",
+              "MA",
+              "MT",
+              "MS",
+              "MG",
+              "PA",
+              "PB",
+              "PR",
+              "PE",
+              "PI",
+              "RJ",
+              "RN",
+              "RS",
+              "RO",
+              "RR",
+              "SC",
+              "SP",
+              "SE",
+              "TO",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected",
+          "discipline",
+          "countsForRecords",
+          "personalMarkId",
+          "level",
+          "city",
+          "state",
+          "position",
+          "notes",
+          "canEdit"
+        ],
+        "type": "object"
+      },
+      "PersonalMarkEntryInput": {
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "countsForRecords": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/MarkDisciplineInput"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "municipal",
+              "regional",
+              "state",
+              "national",
+              "international",
+              "school",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "personalMarkId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "position": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "nullable": true,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "personal_mark"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "AC",
+              "AL",
+              "AP",
+              "AM",
+              "BA",
+              "CE",
+              "DF",
+              "ES",
+              "GO",
+              "MA",
+              "MT",
+              "MS",
+              "MG",
+              "PA",
+              "PB",
+              "PR",
+              "PE",
+              "PI",
+              "RJ",
+              "RN",
+              "RS",
+              "RO",
+              "RR",
+              "SC",
+              "SP",
+              "SE",
+              "TO",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected",
+          "discipline",
+          "countsForRecords",
+          "personalMarkId",
+          "level",
+          "city",
+          "state",
+          "position",
+          "notes",
+          "canEdit"
+        ],
+        "type": "object"
+      },
       "PersonalMarkInput": {
         "properties": {
           "athleteId": {
@@ -14275,6 +15272,184 @@
           "notes",
           "enteredAs",
           "canEdit"
+        ],
+        "type": "object"
+      },
+      "RecordHighlights": {
+        "additionalProperties": false,
+        "properties": {
+          "disciplineIds": {
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "disciplineIds"
+        ],
+        "type": "object"
+      },
+      "RecordHighlightsInput": {
+        "properties": {
+          "disciplineIds": {
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "disciplineIds"
+        ],
+        "type": "object"
+      },
+      "RecordMark": {
+        "additionalProperties": false,
+        "properties": {
+          "corrected": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "competition_result",
+              "personal_mark",
+              "training"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected"
+        ],
+        "type": "object"
+      },
+      "RecordMarkInput": {
+        "properties": {
+          "corrected": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "competition_result",
+              "personal_mark",
+              "training"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected"
         ],
         "type": "object"
       },
@@ -15024,6 +16199,253 @@
           "recordsResult",
           "resultMeasurement",
           "disciplineId"
+        ],
+        "type": "object"
+      },
+      "TrainingMarkEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "canReview": {
+            "type": "boolean"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "countsForRecords": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/MarkDiscipline"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "feedbackId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewState": {
+            "enum": [
+              "counted",
+              "excluded",
+              "corrected",
+              "lapsed"
+            ],
+            "type": "string"
+          },
+          "setNumber": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "training"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "typedMark": {
+            "type": "string"
+          },
+          "typedValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected",
+          "discipline",
+          "countsForRecords",
+          "feedbackId",
+          "itemId",
+          "setNumber",
+          "typedMark",
+          "typedValue",
+          "reviewState",
+          "reason",
+          "canReview"
+        ],
+        "type": "object"
+      },
+      "TrainingMarkEntryInput": {
+        "properties": {
+          "canReview": {
+            "type": "boolean"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "countsForRecords": {
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/MarkDisciplineInput"
+          },
+          "enteredAs": {
+            "enum": [
+              "staff",
+              "family",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "feedbackId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "mark": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "training",
+              "competition"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewState": {
+            "enum": [
+              "counted",
+              "excluded",
+              "corrected",
+              "lapsed"
+            ],
+            "type": "string"
+          },
+          "setNumber": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "training"
+            ],
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "electronic",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "typedMark": {
+            "type": "string"
+          },
+          "typedValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          },
+          "wind": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "mark",
+          "date",
+          "source",
+          "origin",
+          "title",
+          "timing",
+          "wind",
+          "enteredAs",
+          "corrected",
+          "discipline",
+          "countsForRecords",
+          "feedbackId",
+          "itemId",
+          "setNumber",
+          "typedMark",
+          "typedValue",
+          "reviewState",
+          "reason",
+          "canReview"
         ],
         "type": "object"
       },
@@ -19598,6 +21020,111 @@
         ]
       }
     },
+    "/api/athletes/{id}/marks": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "disciplineId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "competition"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteMarks"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Mark history of one athlete, with the chart series of one discipline",
+        "tags": [
+          "marks"
+        ]
+      }
+    },
     "/api/athletes/{id}/modalities": {
       "post": {
         "parameters": [
@@ -20205,6 +21732,187 @@
         "summary": "Set an athlete's photo (the previous file is kept)",
         "tags": [
           "athletes"
+        ]
+      }
+    },
+    "/api/athletes/{id}/record-highlights": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "disciplineIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "disciplineIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordHighlights"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Choose the disciplines highlighted on the profile",
+        "tags": [
+          "marks"
+        ]
+      }
+    },
+    "/api/athletes/{id}/records": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "competition"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteRecords"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Records, fastest speed and highlighted disciplines of one athlete",
+        "tags": [
+          "marks"
         ]
       }
     },

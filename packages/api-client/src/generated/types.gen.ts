@@ -610,6 +610,34 @@ export type AthleteListResponse = AthleteList | CoachAthleteList;
 
 export type AthleteListResponseInput = AthleteListInput | CoachAthleteListInput;
 
+export type AthleteMarks = {
+    canAddMark: boolean;
+    marks: Array<CompetitionMarkEntry | PersonalMarkEntry | TrainingMarkEntry>;
+    series: Array<{
+        corrected: boolean;
+        date: string;
+        mark: string;
+        origin: 'training' | 'competition';
+        record: boolean;
+        source: 'competition_result' | 'personal_mark' | 'training';
+        value: number;
+    }>;
+};
+
+export type AthleteMarksInput = {
+    canAddMark: boolean;
+    marks: Array<CompetitionMarkEntryInput | PersonalMarkEntryInput | TrainingMarkEntryInput>;
+    series: Array<{
+        corrected: boolean;
+        date: string;
+        mark: string;
+        origin: 'training' | 'competition';
+        record: boolean;
+        source: 'competition_result' | 'personal_mark' | 'training';
+        value: number;
+    }>;
+};
+
 export type AthletePicker = {
     athletes: Array<AthletePickerItem>;
     page: number;
@@ -751,6 +779,56 @@ export type AthleteProfileInput = {
 export type AthleteProfileResponse = AthleteProfile | CoachAthleteProfile;
 
 export type AthleteProfileResponseInput = AthleteProfileInput | CoachAthleteProfileInput;
+
+export type AthleteRecords = {
+    highlights: Array<{
+        discipline: MarkDiscipline;
+        record: RecordMark | null;
+    }>;
+    records: Array<{
+        discipline: MarkDiscipline;
+        record: RecordMark;
+    }>;
+    speed: {
+        corrected: boolean;
+        date: string;
+        discipline: MarkDiscipline;
+        enteredAs: 'staff' | 'family' | null;
+        kmh: number;
+        mark: string;
+        origin: 'training' | 'competition';
+        source: 'competition_result' | 'personal_mark' | 'training';
+        timing: 'electronic' | 'manual' | null;
+        title: string | null;
+        value: number;
+        wind: number | null;
+    } | null;
+};
+
+export type AthleteRecordsInput = {
+    highlights: Array<{
+        discipline: MarkDisciplineInput;
+        record: RecordMarkInput | null;
+    }>;
+    records: Array<{
+        discipline: MarkDisciplineInput;
+        record: RecordMarkInput;
+    }>;
+    speed: {
+        corrected: boolean;
+        date: string;
+        discipline: MarkDisciplineInput;
+        enteredAs: 'staff' | 'family' | null;
+        kmh: number;
+        mark: string;
+        origin: 'training' | 'competition';
+        source: 'competition_result' | 'personal_mark' | 'training';
+        timing: 'electronic' | 'manual' | null;
+        title: string | null;
+        value: number;
+        wind: number | null;
+    } | null;
+};
 
 export type AthleteSocioeconomic = {
     familyIncomeRange: string | null;
@@ -1528,6 +1606,42 @@ export type CoachGuardianListInput = {
 export type CoachInput = {
     id: string;
     name: string;
+};
+
+export type CompetitionMarkEntry = {
+    corrected: boolean;
+    countsForRecords: boolean;
+    date: string;
+    discipline: MarkDiscipline;
+    enteredAs: 'staff' | 'family' | null;
+    eventId: string;
+    mark: string;
+    origin: 'training' | 'competition';
+    phase: 'heat' | 'qualification' | 'semifinal' | 'semifinal_by_time' | 'final' | 'final_by_time' | 'single';
+    resultId: string;
+    source: 'competition_result';
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    value: number;
+    wind: number | null;
+};
+
+export type CompetitionMarkEntryInput = {
+    corrected: boolean;
+    countsForRecords: boolean;
+    date: string;
+    discipline: MarkDisciplineInput;
+    enteredAs: 'staff' | 'family' | null;
+    eventId: string;
+    mark: string;
+    origin: 'training' | 'competition';
+    phase: 'heat' | 'qualification' | 'semifinal' | 'semifinal_by_time' | 'final' | 'final_by_time' | 'single';
+    resultId: string;
+    source: 'competition_result';
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    value: number;
+    wind: number | null;
 };
 
 export type CompetitionResult = {
@@ -2760,6 +2874,18 @@ export type LoginInviteResultInput = {
     resent: boolean;
 };
 
+export type MarkDiscipline = {
+    id: string;
+    measurement: 'time' | 'distance' | 'height' | 'points';
+    name: string;
+};
+
+export type MarkDisciplineInput = {
+    id: string;
+    measurement: 'time' | 'distance' | 'height' | 'points';
+    name: string;
+};
+
 export type ParticipationDisciplines = {
     disciplineIds: Array<string>;
     warnings: Array<'individual_disciplines_over_limit'>;
@@ -2794,6 +2920,50 @@ export type PersonalMark = {
     wind: number | null;
 };
 
+export type PersonalMarkEntry = {
+    canEdit: boolean;
+    city: string | null;
+    corrected: boolean;
+    countsForRecords: boolean;
+    date: string;
+    discipline: MarkDiscipline;
+    enteredAs: 'staff' | 'family' | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    mark: string;
+    notes: string | null;
+    origin: 'training' | 'competition';
+    personalMarkId: string;
+    position: number | null;
+    source: 'personal_mark';
+    state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    value: number;
+    wind: number | null;
+};
+
+export type PersonalMarkEntryInput = {
+    canEdit: boolean;
+    city: string | null;
+    corrected: boolean;
+    countsForRecords: boolean;
+    date: string;
+    discipline: MarkDisciplineInput;
+    enteredAs: 'staff' | 'family' | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    mark: string;
+    notes: string | null;
+    origin: 'training' | 'competition';
+    personalMarkId: string;
+    position: number | null;
+    source: 'personal_mark';
+    state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    value: number;
+    wind: number | null;
+};
+
 export type PersonalMarkInput = {
     athleteId: string;
     canEdit: boolean;
@@ -2815,6 +2985,40 @@ export type PersonalMarkInput = {
     position: number | null;
     state: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
     timing: 'electronic' | 'manual' | null;
+    wind: number | null;
+};
+
+export type RecordHighlights = {
+    disciplineIds: Array<string>;
+};
+
+export type RecordHighlightsInput = {
+    disciplineIds: Array<string>;
+};
+
+export type RecordMark = {
+    corrected: boolean;
+    date: string;
+    enteredAs: 'staff' | 'family' | null;
+    mark: string;
+    origin: 'training' | 'competition';
+    source: 'competition_result' | 'personal_mark' | 'training';
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    value: number;
+    wind: number | null;
+};
+
+export type RecordMarkInput = {
+    corrected: boolean;
+    date: string;
+    enteredAs: 'staff' | 'family' | null;
+    mark: string;
+    origin: 'training' | 'competition';
+    source: 'competition_result' | 'personal_mark' | 'training';
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    value: number;
     wind: number | null;
 };
 
@@ -2966,6 +3170,52 @@ export type TrainingItemInput = {
     resultMeasurement: 'time' | 'distance' | 'height' | null;
     sets: number | null;
     target: string | null;
+};
+
+export type TrainingMarkEntry = {
+    canReview: boolean;
+    corrected: boolean;
+    countsForRecords: boolean;
+    date: string;
+    discipline: MarkDiscipline;
+    enteredAs: 'staff' | 'family' | null;
+    feedbackId: string;
+    itemId: string;
+    mark: string;
+    origin: 'training' | 'competition';
+    reason: string | null;
+    reviewState: 'counted' | 'excluded' | 'corrected' | 'lapsed';
+    setNumber: number;
+    source: 'training';
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    typedMark: string;
+    typedValue: number;
+    value: number;
+    wind: number | null;
+};
+
+export type TrainingMarkEntryInput = {
+    canReview: boolean;
+    corrected: boolean;
+    countsForRecords: boolean;
+    date: string;
+    discipline: MarkDisciplineInput;
+    enteredAs: 'staff' | 'family' | null;
+    feedbackId: string;
+    itemId: string;
+    mark: string;
+    origin: 'training' | 'competition';
+    reason: string | null;
+    reviewState: 'counted' | 'excluded' | 'corrected' | 'lapsed';
+    setNumber: number;
+    source: 'training';
+    timing: 'electronic' | 'manual' | null;
+    title: string | null;
+    typedMark: string;
+    typedValue: number;
+    value: number;
+    wind: number | null;
 };
 
 export type TrainingMarkReview = {
@@ -4804,6 +5054,46 @@ export type PutApiAthletesByIdLevelResponses = {
 
 export type PutApiAthletesByIdLevelResponse = PutApiAthletesByIdLevelResponses[keyof PutApiAthletesByIdLevelResponses];
 
+export type GetApiAthletesByIdMarksData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        disciplineId?: string;
+        origin?: 'all' | 'competition';
+        from?: string;
+        to?: string;
+    };
+    url: '/api/athletes/{id}/marks';
+};
+
+export type GetApiAthletesByIdMarksErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdMarksError = GetApiAthletesByIdMarksErrors[keyof GetApiAthletesByIdMarksErrors];
+
+export type GetApiAthletesByIdMarksResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteMarks;
+};
+
+export type GetApiAthletesByIdMarksResponse = GetApiAthletesByIdMarksResponses[keyof GetApiAthletesByIdMarksResponses];
+
 export type PostApiAthletesByIdModalitiesData = {
     body: {
         modalityId: string;
@@ -5031,6 +5321,88 @@ export type PutApiAthletesByIdPhotoResponses = {
 };
 
 export type PutApiAthletesByIdPhotoResponse = PutApiAthletesByIdPhotoResponses[keyof PutApiAthletesByIdPhotoResponses];
+
+export type PutApiAthletesByIdRecordHighlightsData = {
+    body: {
+        disciplineIds: Array<string>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/record-highlights';
+};
+
+export type PutApiAthletesByIdRecordHighlightsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiAthletesByIdRecordHighlightsError = PutApiAthletesByIdRecordHighlightsErrors[keyof PutApiAthletesByIdRecordHighlightsErrors];
+
+export type PutApiAthletesByIdRecordHighlightsResponses = {
+    /**
+     * Default Response
+     */
+    200: RecordHighlights;
+};
+
+export type PutApiAthletesByIdRecordHighlightsResponse = PutApiAthletesByIdRecordHighlightsResponses[keyof PutApiAthletesByIdRecordHighlightsResponses];
+
+export type GetApiAthletesByIdRecordsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        origin?: 'all' | 'competition';
+    };
+    url: '/api/athletes/{id}/records';
+};
+
+export type GetApiAthletesByIdRecordsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdRecordsError = GetApiAthletesByIdRecordsErrors[keyof GetApiAthletesByIdRecordsErrors];
+
+export type GetApiAthletesByIdRecordsResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteRecords;
+};
+
+export type GetApiAthletesByIdRecordsResponse = GetApiAthletesByIdRecordsResponses[keyof GetApiAthletesByIdRecordsResponses];
 
 export type GetApiAthletesByIdSocioeconomicData = {
     body?: never;
