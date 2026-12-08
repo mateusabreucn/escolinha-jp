@@ -33,6 +33,13 @@ const addDays = (day: string, count: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, 10);
 
 /**
+ * Whether a never opened event still counts as new (M7-D12): not cancelled, last Rio Verde day not
+ * over. The Agenda shows one week at a time, so an older one would keep the badge on for good.
+ */
+const canBeNew = (event: { cancelledAt: Date | null; endsAt: Date }, now: Date) =>
+  event.cancelledAt === null && !eventLastDayEnded(event, now);
+
+/**
  * `GET /athletes/:id/events` (M7-D14): management, admin, the athlete, linked guardians and a
  * coach of the athlete (`athleteEvents.read`); 404 for anyone else. The events touching the days
  * `from` to `to`: the athlete's participations (any answer) and the open events without one. An
@@ -111,7 +118,7 @@ export async function athleteAgenda(
         ...eventFields(row),
         ...athleteStanding(actor, row, athlete, participation, status, now),
         authorization,
-        isNew: participation !== null && !seen.has(row.id),
+        isNew: participation !== null && !seen.has(row.id) && canBeNew(row, now),
       };
     }),
   };
@@ -164,7 +171,7 @@ export async function eventNotices(deps: EventsDeps, actor: Actor): Promise<Even
         ) {
           result.actions.push({ kind: 'travel_authorization', ...notice });
         }
-        if (!seen.has(event.id)) result.unseen.push(notice);
+        if (!seen.has(event.id) && canBeNew(event, now)) result.unseen.push(notice);
         if (rsvp !== 'no' && eventFirstDay(event) <= today && today <= eventLastDay(event)) {
           result.today.push({ rsvp, ...notice });
         }

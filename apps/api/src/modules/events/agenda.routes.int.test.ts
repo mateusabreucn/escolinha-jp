@@ -428,6 +428,36 @@ describe('GET /me/event-notices', () => {
     expect(await unseen(athlete)).toEqual([[eventId, participationId]]);
   });
 
+  it('counts as new only events not cancelled whose last day has not ended', async () => {
+    const { guardian, athleteId } = await family();
+    const running = await convoked(athleteId, RUNNING);
+    // Ended at 09:00 Rio Verde today: the last day itself is not over.
+    const earlier = await convoked(athleteId, span('2026-12-08T11:00:00Z', '2026-12-08T12:00:00Z'));
+    // 22:00 to 23:00 of 7 Dec in Rio Verde, already 8 Dec in UTC.
+    const lastNight = await convoked(
+      athleteId,
+      span('2026-12-08T01:00:00Z', '2026-12-08T02:00:00Z'),
+    );
+    const past = await convoked(athleteId, ENDED);
+    const cancelled = await convoked(athleteId, CANCELLED());
+
+    const unseen = (await noticesOf(guardian, athleteId)).unseen.map((u) => u.event.id);
+    expect(unseen.sort()).toEqual([running.eventId, earlier.eventId].sort());
+
+    const rows = await agendaRows(
+      athleteId,
+      guardian,
+      [running, earlier, lastNight, past, cancelled].map((c) => c.eventId),
+    );
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.isNew]))).toEqual({
+      [running.eventId]: true,
+      [earlier.eventId]: true,
+      [lastNight.eventId]: false,
+      [past.eventId]: false,
+      [cancelled.eventId]: false,
+    });
+  });
+
   it("lists today's events the athlete did not refuse", async () => {
     const { guardian, athleteId } = await family();
     const today = await convoked(athleteId, TODAY, { rsvp: 'yes' });

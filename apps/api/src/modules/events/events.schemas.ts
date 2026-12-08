@@ -218,7 +218,7 @@ export const athleteAgendaSchema = z
         authorization: z
           .object({ status: z.enum(TRAVEL_AUTHORIZATION_STATUSES), overdue: z.boolean() })
           .nullable(),
-        /** "Nova": a participation on an event the caller has not opened yet. */
+        /** "Nova": not opened by the caller, not cancelled, last day not over. */
         isNew: z.boolean(),
       }),
     ),
@@ -243,7 +243,7 @@ export const eventNoticesSchema = z
         actions: z.array(
           z.object({ kind: z.enum(['rsvp', 'travel_authorization']), ...noticeFields }),
         ),
-        /** "Nova convocação": participations on events the caller has not opened. */
+        /** "Nova convocação": not opened by the caller, not cancelled, last day not over. */
         unseen: z.array(z.object(noticeFields)),
         /** "Hoje": events of today (Rio Verde) the athlete did not answer "Não vou" to. */
         today: z.array(z.object({ rsvp: z.enum(RSVPS), ...noticeFields })),
