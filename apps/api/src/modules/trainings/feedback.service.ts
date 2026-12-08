@@ -28,6 +28,7 @@ import {
   lockThread,
   markThreadRead,
   replaceResults,
+  repetitionOf,
   resultsOf,
   shareLockAssignment,
   shareLockTraining,
@@ -89,6 +90,37 @@ const invalidMark = (
     `Marca inválida em "${exercise}", repetição ${setNumber}. Escreva, por exemplo, ${MARK_EXAMPLES[measurement]}.`,
   );
 const invalidResult = (message: string) => new HttpError(400, 'invalid_result', message);
+
+// Repetitions under review (M7-D22)
+
+/** One recorded repetition of an answer, as a staff review of its mark needs it. */
+export interface ReviewableRepetition {
+  athleteId: string;
+  measurement: 'time' | 'distance' | 'height';
+  /** The stored value (ms or mm), null when the athlete left the repetition empty. */
+  value: number | null;
+}
+
+/**
+ * The repetition `setNumber` of `itemId` in the answer `feedbackId`, or undefined when the answer
+ * does not exist, the item is not in the answered training or records nothing, or the item has no
+ * such repetition. With `lock`, the answer is locked `FOR UPDATE` first (see `repetitionOf`).
+ * Reviews never write the answer: they only read it here.
+ */
+export async function reviewableRepetition(
+  db: DbExecutor,
+  key: { feedbackId: string; itemId: string; setNumber: number },
+  lock?: DbTransaction,
+): Promise<ReviewableRepetition | undefined> {
+  const row = await repetitionOf(db, key, lock);
+  if (!row?.recordsResult || row.resultMeasurement === null) return undefined;
+  if (row.resultMeasurement === 'points' || key.setNumber > (row.sets ?? 1)) return undefined;
+  return {
+    athleteId: row.athleteId,
+    measurement: row.resultMeasurement,
+    value: row.resultValue === null ? null : Number(row.resultValue),
+  };
+}
 
 // Answers
 

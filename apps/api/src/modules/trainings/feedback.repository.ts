@@ -4,9 +4,11 @@ import {
   athletes,
   people,
   trainingAssignments,
+  trainingBlocks,
   trainingFeedbackComments,
   trainingFeedbacks,
   trainingItemResults,
+  trainingItems,
   trainings,
   users,
 } from '../../db/schema/index.js';
@@ -67,6 +69,61 @@ export async function lockFeedback(
       ),
     )
     .for('update');
+  return row;
+}
+
+// One repetition of an answer, for a staff review of its mark (M7-D22)
+
+export interface RepetitionRow {
+  athleteId: string;
+  recordsResult: boolean;
+  resultMeasurement: (typeof trainingItems.$inferSelect)['resultMeasurement'];
+  sets: number | null;
+  /** The stored value of the repetition, null when the athlete left it empty. */
+  resultValue: string | null;
+}
+
+/**
+ * The answer's athlete, the item (when it belongs to the answered training) and the repetition's
+ * stored value. With `lock`, the answer is locked `FOR UPDATE` first: an answer replacement (which
+ * locks it the same way) and other reviews of it wait, so the value read holds until commit.
+ */
+export async function repetitionOf(
+  db: DbExecutor,
+  key: { feedbackId: string; itemId: string; setNumber: number },
+  lock?: DbTransaction,
+): Promise<RepetitionRow | undefined> {
+  if (lock) {
+    await lock
+      .select({ id: trainingFeedbacks.id })
+      .from(trainingFeedbacks)
+      .where(eq(trainingFeedbacks.id, key.feedbackId))
+      .for('update');
+  }
+  const [row] = await (lock ?? db)
+    .select({
+      athleteId: trainingFeedbacks.athleteId,
+      recordsResult: trainingItems.recordsResult,
+      resultMeasurement: trainingItems.resultMeasurement,
+      sets: trainingItems.sets,
+      resultValue: trainingItemResults.resultValue,
+    })
+    .from(trainingFeedbacks)
+    .innerJoin(trainingAssignments, eq(trainingAssignments.id, trainingFeedbacks.assignmentId))
+    .innerJoin(trainingBlocks, eq(trainingBlocks.trainingId, trainingAssignments.trainingId))
+    .innerJoin(
+      trainingItems,
+      and(eq(trainingItems.blockId, trainingBlocks.id), eq(trainingItems.id, key.itemId)),
+    )
+    .leftJoin(
+      trainingItemResults,
+      and(
+        eq(trainingItemResults.feedbackId, trainingFeedbacks.id),
+        eq(trainingItemResults.itemId, trainingItems.id),
+        eq(trainingItemResults.setNumber, key.setNumber),
+      ),
+    )
+    .where(eq(trainingFeedbacks.id, key.feedbackId));
   return row;
 }
 

@@ -143,7 +143,7 @@ describe('creating and editing the catalogue fields', () => {
       PATH,
       who,
       await body({
-        kind: 'relay',
+        kind: 'individual',
         distanceM: 400,
         windMeasured: true,
         official: true,
@@ -153,7 +153,7 @@ describe('creating and editing the catalogue fields', () => {
 
     expect(response.statusCode).toBe(201);
     expect(response.json()).toMatchObject({
-      kind: 'relay',
+      kind: 'individual',
       distanceM: 400,
       windMeasured: true,
       official: false,
@@ -204,6 +204,76 @@ describe('creating and editing the catalogue fields', () => {
       expect(response.json<ErrorBody>().error.code).toBe('validation_failed');
     },
   );
+});
+
+describe('the distance is only for an individual time discipline (M7-D15)', () => {
+  const body = async (extra: object = {}) => ({
+    modalityId: await modalityId(),
+    name: `Nova ${counter++}`,
+    measurement: 'time',
+    better: 'lower',
+    ...extra,
+  });
+
+  it.each([
+    ['a jump', { measurement: 'distance', better: 'higher', distanceM: 100 }],
+    ['a relay', { kind: 'relay', distanceM: 400 }],
+    ['a combined event', { measurement: 'points', better: 'higher', distanceM: 100 }],
+  ])('refuses a distance on %s at creation (400 distance_not_allowed)', async (_label, extra) => {
+    const response = await call('POST', PATH, await caller(['management']), await body(extra));
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json<ErrorBody>().error.code).toBe('distance_not_allowed');
+  });
+
+  it.each([
+    ['a distance on a jump', { measurement: 'distance', better: 'higher' }, { distanceM: 100 }],
+    ['a distance on a relay', { kind: 'relay' }, { distanceM: 400 }],
+    ['a new measurement that keeps the distance', {}, { measurement: 'distance' }],
+    ['a new kind that keeps the distance', {}, { kind: 'relay' }],
+  ] as const)('refuses an edit giving %s, database unchanged', async (_label, start, patch) => {
+    const who = await caller(['management']);
+    const discipline = await aDiscipline();
+    await db()
+      .update(disciplines)
+      .set({ distanceM: Object.keys(start).length > 0 ? null : 100, ...start })
+      .where(eq(disciplines.id, discipline.id));
+    const before = await stored(discipline.id);
+
+    const response = await call('PATCH', `${PATH}/${discipline.id}`, who, patch);
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json<ErrorBody>().error.code).toBe('distance_not_allowed');
+    expect(await stored(discipline.id)).toEqual(before);
+    expect(await auditOf(discipline.id)).toHaveLength(0);
+  });
+
+  it('takes a distance on an individual time discipline, and a change that drops it', async () => {
+    const who = await caller(['management']);
+    const created = await call('POST', PATH, who, await body({ distanceM: 150 }));
+    expect(created.statusCode).toBe(201);
+    const discipline = await aDiscipline();
+
+    const edited = await call('PATCH', `${PATH}/${discipline.id}`, who, {
+      measurement: 'distance',
+      better: 'higher',
+      distanceM: null,
+    });
+
+    expect(edited.statusCode).toBe(200);
+    expect(edited.json()).toMatchObject({ measurement: 'distance', distanceM: null });
+  });
+
+  it('still renames a row that kept a distance from before the rule', async () => {
+    const discipline = await aDiscipline();
+    await db().update(disciplines).set({ kind: 'relay' }).where(eq(disciplines.id, discipline.id));
+
+    const response = await call('PATCH', `${PATH}/${discipline.id}`, await caller(['management']), {
+      name: 'Revezamento antigo',
+    });
+
+    expect(response.statusCode).toBe(200);
+  });
 });
 
 describe('GET /catalogs/disciplines/programme', () => {
@@ -369,9 +439,10 @@ describe('409 discipline_in_use', () => {
   ];
 
   const CHANGES = [
-    ['measurement', { measurement: 'distance' }],
+    // A distance stays only on a flat run, so these two also drop it.
+    ['measurement', { measurement: 'distance', distanceM: null }],
     ['direction', { better: 'higher' }],
-    ['kind', { kind: 'relay' }],
+    ['kind', { kind: 'relay', distanceM: null }],
     ['distance', { distanceM: 200 }],
     ['distance to none', { distanceM: null }],
   ] as const;

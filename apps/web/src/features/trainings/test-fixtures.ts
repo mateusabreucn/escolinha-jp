@@ -55,6 +55,7 @@ export function item(overrides: Partial<TrainingItem> = {}): TrainingItem {
     notes: null,
     recordsResult: false,
     resultMeasurement: null,
+    disciplineId: null,
     ...overrides,
   };
 }

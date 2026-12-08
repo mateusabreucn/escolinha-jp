@@ -28,6 +28,12 @@ export const trainingItemSchema = z
     notes: optionalText(2000),
     recordsResult: z.boolean().default(false),
     resultMeasurement: z.enum(RESULT_MEASUREMENTS).nullish(),
+    /**
+     * The discipline the recorded repetitions count for (M7-D20, D21). Absent: the item keeps the
+     * link of the stored item it matches (same block kind, exercise, distance and measurement), so
+     * an editor that does not know the field never erases a link; `null` clears it.
+     */
+    disciplineId: z.uuid().nullish(),
   })
   .superRefine((item, ctx) => {
     if (item.recordsResult && !item.resultMeasurement) {
@@ -35,6 +41,13 @@ export const trainingItemSchema = z
         code: 'custom',
         path: ['resultMeasurement'],
         message: 'an item that records a result must say what it measures',
+      });
+    }
+    if (!item.recordsResult && item.disciplineId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['disciplineId'],
+        message: 'only an item that records a result counts for a discipline',
       });
     }
     if (!item.recordsResult && item.resultMeasurement) {

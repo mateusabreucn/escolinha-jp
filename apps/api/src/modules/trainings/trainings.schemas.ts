@@ -11,6 +11,8 @@ import { noNul } from '../../http/schemas.js';
 
 export const trainingIdParamsSchema = z.object({ id: z.uuid() });
 
+export const trainingItemParamsSchema = z.object({ id: z.uuid(), itemId: z.uuid() });
+
 const TITLE_MAX = 200;
 const GOAL_MAX = 2000;
 const NOTES_MAX = 4000;
@@ -33,6 +35,8 @@ export const trainingItemSchema = z
     notes: z.string().nullable(),
     recordsResult: z.boolean(),
     resultMeasurement: z.enum(RESULT_MEASUREMENTS).nullable(),
+    /** The discipline its recorded repetitions count for in the records (M7-D20, D21). */
+    disciplineId: z.uuid().nullable(),
   })
   .meta({ id: 'TrainingItem' });
 
@@ -113,6 +117,9 @@ export const updateTrainingBodySchema = z.object({
 
 /** The full replace of mode, blocks and items (M5-D6). */
 export const putTrainingContentBodySchema = trainingContentSchema;
+
+/** `PUT /trainings/:id/items/:itemId/discipline` (M7-D21): `null` removes the link. */
+export const putItemDisciplineBodySchema = z.object({ disciplineId: z.uuid().nullable() });
 
 export const putTrainingPdfBodySchema = z.object({
   file: z.file().describe('A PDF of at most 10 MB; the type is read from the content'),

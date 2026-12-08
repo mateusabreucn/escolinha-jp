@@ -26,16 +26,21 @@ import {
   insertTraining,
   isForeignKeyViolation,
   listTrainings as listTrainingRecords,
+  lockItemOfTraining,
+  lockLinkDisciplines,
   lockTraining,
   replaceContent,
+  setItemDiscipline,
   updateTraining as updateTrainingRow,
   type ContentInput,
   type ItemRow,
+  type LinkDiscipline,
   type TrainingRecord,
   type TrainingRow,
 } from './trainings.repository.js';
 import type {
   createTrainingBodySchema,
+  trainingItemSchema,
   trainingListQuerySchema,
   trainingListSchema,
   trainingSchema,
@@ -58,6 +63,7 @@ export interface RequestMeta {
 }
 
 type TrainingView = z.input<typeof trainingSchema>;
+type TrainingItemView = z.input<typeof trainingItemSchema>;
 
 const ENTITY = 'training';
 /** Appended to a duplicate's title (M5-D11). */
@@ -72,6 +78,24 @@ const trainingHasFeedback = () =>
     409,
     'training_has_feedback',
     'Este treino já tem respostas de atletas e o conteúdo não pode mais ser alterado. Duplique o treino para editar.',
+  );
+const trainingItemNotFound = () =>
+  notFound('training_item_not_found', 'Exercício não encontrado neste treino.');
+const disciplineNotFound = () =>
+  new HttpError(400, 'discipline_not_found', 'Prova não encontrada.');
+const disciplineInactive = () =>
+  new HttpError(409, 'discipline_inactive', 'Esta prova está desativada.');
+const disciplineNotLinkable = () =>
+  new HttpError(
+    400,
+    'discipline_not_linkable',
+    'Só um exercício que registra resultado pode contar para uma prova individual medida em tempo, distância ou altura.',
+  );
+const disciplineMeasurementMismatch = () =>
+  new HttpError(
+    400,
+    'discipline_measurement_mismatch',
+    'A prova é medida de outro jeito que o resultado deste exercício.',
   );
 const trainingInUse = () =>
   new HttpError(
@@ -125,7 +149,7 @@ export async function readableTraining(
   return record;
 }
 
-type WriteAction = 'trainings.update' | 'trainings.delete';
+type WriteAction = 'trainings.update' | 'trainings.delete' | 'trainings.linkDiscipline';
 
 /** Readable (else 404) and changeable by the actor (else 403). */
 async function writableTraining(
@@ -183,14 +207,18 @@ export async function trainingView(db: DbExecutor, id: string): Promise<Training
       id: block.id,
       kind: block.kind,
       position: block.position,
-      items: block.items.map((item) => ({
-        id: item.id,
-        ...itemFields(item),
-        resultMeasurement: resultMeasurementOf(item.resultMeasurement),
-      })),
+      items: block.items.map(itemView),
     })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function itemView(item: ItemRow): TrainingItemView {
+  return {
+    id: item.id,
+    ...itemFields(item),
+    resultMeasurement: resultMeasurementOf(item.resultMeasurement),
   };
 }
 
@@ -207,7 +235,6 @@ function itemFields(item: ItemRow): Omit<ItemRow, 'id' | 'blockId'> {
     notes: item.notes,
     recordsResult: item.recordsResult,
     resultMeasurement: item.resultMeasurement,
-    // Copied by a duplicate; no response schema lists it yet.
     disciplineId: item.disciplineId,
   };
 }
@@ -218,8 +245,91 @@ function resultMeasurementOf(value: ItemRow['resultMeasurement']): ResultMeasure
   return value;
 }
 
-/** The shared content schema's output as rows to insert. */
-function contentInput(content: TrainingContent): ContentInput {
+type StoredBlock = Awaited<ReturnType<typeof contentOf>>[number];
+type ContentItem = TrainingContent['blocks'][number]['items'][number];
+
+/**
+ * The link an item sent without `disciplineId` keeps (M7-D21): the one of the first stored item, not
+ * matched yet, in a block of the same kind with the same exercise, distance and measurement. So an
+ * editor that does not know the field (the panel before DEV-241) moves or edits other fields of an
+ * exercise without losing its link, and never hands a link to another exercise.
+ */
+function storedLinks(before: readonly StoredBlock[]) {
+  const taken = new Set<string>();
+  return (kind: StoredBlock['kind'], item: ContentItem): string | null => {
+    const match = before
+      .filter((block) => block.kind === kind)
+      .flatMap((block) => block.items)
+      .find(
+        (stored) =>
+          !taken.has(stored.id) &&
+          stored.disciplineId !== null &&
+          stored.recordsResult &&
+          item.recordsResult &&
+          stored.exercise === item.exercise &&
+          stored.distance === (item.distance ?? null) &&
+          stored.resultMeasurement === (item.resultMeasurement ?? null),
+      );
+    if (!match) return null;
+    taken.add(match.id);
+    return match.disciplineId;
+  };
+}
+
+/**
+ * Why `discipline` cannot be the record discipline of an item measuring `measurement` (M7-D21):
+ * only an individual discipline measured like the item. `newlyChosen` is false when the item
+ * already counts for it, so a link to a discipline deactivated since stays.
+ */
+function linkProblem(
+  discipline: LinkDiscipline | undefined,
+  measurement: ItemRow['resultMeasurement'],
+  newlyChosen: boolean,
+): HttpError | null {
+  if (!discipline) return disciplineNotFound();
+  if (newlyChosen && !discipline.active) return disciplineInactive();
+  if (discipline.kind !== 'individual' || discipline.measurement === 'points') {
+    return disciplineNotLinkable();
+  }
+  if (discipline.measurement !== measurement) return disciplineMeasurementMismatch();
+  return null;
+}
+
+/**
+ * The shared content schema's output as rows to insert. With `before` (a replace), an item sent
+ * without `disciplineId` keeps its stored link (`storedLinks`); every discipline sent is checked
+ * under a `FOR SHARE` lock, taken after the training's.
+ */
+async function contentInput(
+  tx: DbTransaction,
+  content: TrainingContent,
+  before: readonly StoredBlock[] = [],
+): Promise<ContentInput> {
+  const kept = storedLinks(before);
+  const items = content.blocks.flatMap((block) =>
+    block.items.map((item) => {
+      const stored = kept(block.kind, item);
+      return {
+        item,
+        stored,
+        disciplineId: item.disciplineId === undefined ? stored : item.disciplineId,
+      };
+    }),
+  );
+  const ids = [
+    ...new Set(items.flatMap(({ disciplineId }) => (disciplineId ? [disciplineId] : []))),
+  ];
+  const locked = await lockLinkDisciplines(tx, ids.sort());
+  for (const { item, stored } of items) {
+    if (item.disciplineId === undefined || item.disciplineId === null) continue;
+    const problem = linkProblem(
+      locked.get(item.disciplineId),
+      item.resultMeasurement ?? null,
+      item.disciplineId !== stored,
+    );
+    if (problem) throw problem;
+  }
+  let index = 0;
   return {
     blocks: content.blocks.map((block) => ({
       kind: block.kind,
@@ -235,8 +345,7 @@ function contentInput(content: TrainingContent): ContentInput {
         notes: item.notes ?? null,
         recordsResult: item.recordsResult,
         resultMeasurement: item.resultMeasurement ?? null,
-        // The content body has no discipline yet (M7-D21).
-        disciplineId: null,
+        disciplineId: items[index++]!.disciplineId,
       })),
     })),
   };
@@ -329,7 +438,7 @@ export async function createTraining(
   if (!can(actor, 'trainings.create')) throw coachRoleRequired();
   const id = await deps.db.transaction(async (tx) => {
     const coachId = await ownerCoachId(tx, actor);
-    const content = contentInput(body);
+    const content = await contentInput(tx, body);
     const row = await insertTraining(tx, {
       coachId,
       title: body.title,
@@ -382,8 +491,9 @@ export async function updateTraining(
 
 /**
  * `PUT /trainings/:id/content`: a full replace of mode, blocks and items in one transaction
- * (M5-D6). Under the training's row lock: the permission, then the lock rule, then delete and
- * insert. A feedback committed between the check and the delete would still be refused by the
+ * (M5-D6). Under the training's row lock: the permission, then the lock rule, then the record
+ * disciplines of the items (M7-D21; an item without the field keeps its stored link), then delete
+ * and insert. A feedback committed between the check and the delete would still be refused by the
  * results' foreign keys; that rollback answers the same 409.
  */
 export async function putTrainingContent(
@@ -398,7 +508,7 @@ export async function putTrainingContent(
       const { row } = await lockedTraining(tx, actor, id, 'trainings.update', todayOf(deps));
       await ensureUnlocked(tx, id);
       const before = await contentOf(tx, id);
-      const content = contentInput(body);
+      const content = await contentInput(tx, body, before);
       await replaceContent(tx, id, content);
       await updateTrainingRow(tx, id, { mode: body.mode });
       await recordAudit(tx, {
@@ -417,6 +527,52 @@ export async function putTrainingContent(
     throw error;
   }
   return trainingView(deps.db, id);
+}
+
+/**
+ * `PUT /trainings/:id/items/:itemId/discipline` (M7-D21): the discipline an exercise's recorded
+ * repetitions count for, or `null` for none. Not prescribed content, so it stays open after the
+ * content lock (M5-D6) and changes no answer. The training's editors: staff and the owner (403
+ * for a reader, 404 for anyone else). Locks the training `FOR UPDATE`, the item, then the
+ * discipline `FOR SHARE`. A link already in place writes nothing. Audited
+ * `training_item.discipline_link` with before and after.
+ */
+export async function linkItemDiscipline(
+  deps: TrainingsDeps,
+  actor: Actor,
+  trainingId: string,
+  itemId: string,
+  disciplineId: string | null,
+  meta: RequestMeta,
+): Promise<TrainingItemView> {
+  return deps.db.transaction(async (tx) => {
+    await lockedTraining(tx, actor, trainingId, 'trainings.linkDiscipline', todayOf(deps));
+    const item = await lockItemOfTraining(tx, trainingId, itemId);
+    if (!item) throw trainingItemNotFound();
+    if (disciplineId !== null) {
+      if (!item.recordsResult) throw disciplineNotLinkable();
+      const locked = await lockLinkDisciplines(tx, [disciplineId]);
+      const problem = linkProblem(
+        locked.get(disciplineId),
+        item.resultMeasurement,
+        disciplineId !== item.disciplineId,
+      );
+      if (problem) throw problem;
+    }
+    if (disciplineId === item.disciplineId) return itemView(item);
+    await setItemDiscipline(tx, itemId, disciplineId);
+    await recordAudit(tx, {
+      actor,
+      action: 'training_item.discipline_link',
+      entity: ENTITY,
+      entityId: trainingId,
+      before: { itemId, disciplineId: item.disciplineId },
+      after: { itemId, disciplineId },
+      keyFields: ['itemId'],
+      ip: meta.ip,
+    });
+    return itemView({ ...item, disciplineId });
+  });
 }
 
 /**

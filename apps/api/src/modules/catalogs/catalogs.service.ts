@@ -81,6 +81,12 @@ const invalidKind = () =>
     'invalid_kind',
     'Prova combinada é medida em pontos, e prova medida em pontos é combinada.',
   );
+const distanceNotAllowed = () =>
+  new HttpError(
+    400,
+    'distance_not_allowed',
+    'A distância só vale para prova individual medida em tempo (corridas rasas).',
+  );
 const disciplineInUse = () =>
   new HttpError(
     409,
@@ -402,6 +408,16 @@ function kindFor(
   return current === 'combined' ? 'individual' : current;
 }
 
+/**
+ * The distance feeds the speed record, so only a flat run carries one (M7-D15): an individual
+ * discipline measured in time.
+ */
+function assertDistanceFits(row: Pick<DisciplineRow, 'measurement' | 'kind' | 'distanceM'>) {
+  if (row.distanceM !== null && (row.kind !== 'individual' || row.measurement !== 'time')) {
+    throw distanceNotAllowed();
+  }
+}
+
 /** What stored marks are read and ranked by: frozen once there are any (M7-D15). */
 const MARK_RULES = ['measurement', 'better', 'kind', 'distanceM'] as const;
 
@@ -415,7 +431,9 @@ export const disciplinesService = catalogService<
   order: [asc(disciplines.name)],
   async prepareCreate(tx, input) {
     await assertModalityExists(tx, input.modalityId);
-    return { ...input, kind: kindFor(input.measurement, 'individual', input.kind) };
+    const kind = kindFor(input.measurement, 'individual', input.kind);
+    assertDistanceFits({ ...input, kind, distanceM: input.distanceM ?? null });
+    return { ...input, kind };
   },
   async preparePatch(tx, current, input) {
     if (input.modalityId !== undefined) await assertModalityExists(tx, input.modalityId);
@@ -431,6 +449,14 @@ export const disciplinesService = catalogService<
       ...(input.distanceM === undefined ? {} : { distanceM: input.distanceM }),
       ...(input.windMeasured === undefined ? {} : { windMeasured: input.windMeasured }),
     };
+    // Checked only when the edit touches a rule of it, so a row from before still renames.
+    if (
+      values.measurement !== undefined ||
+      values.kind !== undefined ||
+      values.distanceM !== undefined
+    ) {
+      assertDistanceFits({ ...current, ...values });
+    }
     if (MARK_RULES.some((key) => values[key] !== undefined && values[key] !== current[key])) {
       await lockDisciplineRow(tx, current.id);
       if (await disciplineHasMarks(tx, current.id)) throw disciplineInUse();

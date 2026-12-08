@@ -13,6 +13,7 @@ export * from './marks/mark.js';
 export * from './marks/wind.js';
 export * from './marks/labels.js';
 export * from './marks/records.js';
+export * from './marks/training-mark-review.js';
 export * from './marks/suggest-disciplines.js';
 export * from './marks/schemas.js';
 export * from './weeks/iso-week.js';
