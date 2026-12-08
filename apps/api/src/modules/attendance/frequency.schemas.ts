@@ -1,4 +1,4 @@
-import { ATTENDANCE_STATUSES, isValidMonth } from '@escolinha/shared';
+import { ATTENDANCE_STATUSES, EVENT_TYPES, isValidMonth } from '@escolinha/shared';
 import { z } from 'zod';
 
 // Requests
@@ -38,11 +38,15 @@ export const attendanceSummarySchema = z
 export const athleteDaySessionSchema = z
   .object({
     sessionId: z.uuid(),
-    assignmentId: z.uuid(),
-    training: z.object({ id: z.uuid(), title: z.string() }),
-    /** Null for an individual assignment. */
+    /** Null for an event roll call. */
+    assignmentId: z.uuid().nullable(),
+    /** Null for an event roll call. */
+    training: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+    /** Null for an individual assignment and for an event roll call. */
     group: z.object({ id: z.uuid(), name: z.string() }).nullable(),
-    /** `HH:mm`, null when the assignment has none. */
+    /** What labels an event roll call instead of training and group (M7-D35); null otherwise. */
+    event: z.object({ id: z.uuid(), title: z.string(), type: z.enum(EVENT_TYPES) }).nullable(),
+    /** `HH:mm`, null when the assignment has none and for an event roll call. */
     startTime: z.string().nullable(),
     endTime: z.string().nullable(),
     /** The stored mark; null = not marked. */

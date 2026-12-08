@@ -254,6 +254,19 @@ describe('POST /events/:id/attendance/:date', () => {
     expect(earlier.records.map((r) => r.athleteId).sort()).toEqual([yes, pending].sort());
   });
 
+  it('creates no record for a participant whose person is deleted (M6-D25)', async () => {
+    const { eventId, athleteId } = await oneAthlete();
+    const deleted = await createAthlete();
+    await participate(eventId, deleted);
+    await f.deletePersonOf(deleted);
+
+    const session = await opened(eventId);
+
+    const stored = (await snapshot(eventId)).records.map(({ record }) => record.athleteId);
+    expect(stored).toEqual([athleteId]);
+    expect(session.records.map((r) => r.athleteId)).toEqual([athleteId]);
+  });
+
   it('answers 200 with the same session when opened again', async () => {
     const { eventId } = await oneAthlete();
     const first = await opened(eventId);

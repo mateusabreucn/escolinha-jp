@@ -1,3 +1,4 @@
+import { eventTypeLabels } from '@escolinha/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -99,6 +100,42 @@ describe('"Minha área" → Frequência: the month', () => {
     const third = await day('03/12');
     expect(third).toHaveTextContent('Justificado');
     expect(third).toHaveTextContent('Afastado');
+  });
+
+  it('labels an event day with the event title and type, not a training and group', async () => {
+    mockAttendanceMonth((month) =>
+      attendanceMonth({
+        month,
+        days: [
+          {
+            date: '2026-12-04',
+            status: 'present',
+            sessions: [
+              attendanceSession({
+                assignmentId: null,
+                training: null,
+                group: null,
+                event: {
+                  id: '0198c7a0-0000-7000-8000-00000000c001',
+                  title: 'Festival de Atletismo',
+                  type: 'foundation_event',
+                },
+                startTime: null,
+                endTime: null,
+              }),
+            ],
+          },
+        ],
+      }),
+    );
+    renderRoutes(AREA);
+
+    const line = within(await day('04/12')).getByRole('listitem');
+    expect(line).toHaveTextContent('Festival de Atletismo');
+    expect(line).toHaveTextContent(eventTypeLabels.foundation_event);
+    expect(line).toHaveTextContent('Presente');
+    expect(line).not.toHaveTextContent('Treino individual');
+    expect(line).not.toHaveTextContent('Sem horário');
   });
 
   it('shows "Afastado" only when the training counts as excused', async () => {

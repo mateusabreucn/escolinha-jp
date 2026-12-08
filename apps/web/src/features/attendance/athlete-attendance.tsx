@@ -7,6 +7,7 @@ import {
   ATTENDANCE_STATUSES,
   attendanceStatusLabel,
   attendanceStatusLabels,
+  eventTypeLabels,
   type AttendanceStatus,
 } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -83,13 +84,21 @@ function SessionLine({ session }: { session: AthleteAttendanceSession }) {
   return (
     <li className="flex flex-col gap-1 border-t border-border pt-2 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="min-w-0 wrap-anywhere font-medium">{session.training.title}</span>{' '}
+        <span className="min-w-0 wrap-anywhere font-medium">
+          {session.event?.title ?? session.training?.title}
+        </span>{' '}
         <StatusBadge status={session.effectiveStatus} />
       </div>
-      <span className="flex flex-wrap gap-x-3 text-muted-foreground">
-        <span className="min-w-0 wrap-anywhere">{session.group?.name ?? INDIVIDUAL_TRAINING}</span>{' '}
-        <span>{timeRange(session)}</span>
-      </span>
+      {session.event ? (
+        <span className="text-muted-foreground">{eventTypeLabels[session.event.type]}</span>
+      ) : (
+        <span className="flex flex-wrap gap-x-3 text-muted-foreground">
+          <span className="min-w-0 wrap-anywhere">
+            {session.group?.name ?? INDIVIDUAL_TRAINING}
+          </span>{' '}
+          <span>{timeRange(session)}</span>
+        </span>
+      )}
       {(note !== null || session.justification === 'pending') && (
         <span className="flex flex-wrap gap-2">
           {note !== null && <Badge>{note}</Badge>}{' '}
