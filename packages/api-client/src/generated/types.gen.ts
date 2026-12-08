@@ -1534,6 +1534,32 @@ export type ConfirmationRequiredResponseInput = {
     };
 };
 
+export type ConvocationResult = {
+    added: Array<{
+        athleteId: string;
+        name: string;
+        participationId: string;
+    }>;
+    skipped: Array<{
+        athleteId: string;
+        name: string;
+        reason: 'already_participating' | 'athlete_inactive';
+    }>;
+};
+
+export type ConvocationResultInput = {
+    added: Array<{
+        athleteId: string;
+        name: string;
+        participationId: string;
+    }>;
+    skipped: Array<{
+        athleteId: string;
+        name: string;
+        reason: 'already_participating' | 'athlete_inactive';
+    }>;
+};
+
 export type CurrentUser = {
     derived: {
         athleteIds: Array<string>;
@@ -1932,6 +1958,7 @@ export type ErrorResponseInput = {
 
 export type EventCoachView = {
     access: 'open' | 'exclusive';
+    athletes: Array<EventOwnAthlete>;
     cancelReason: string | null;
     cancelledAt: string | null;
     categoryIds: Array<string>;
@@ -1958,6 +1985,7 @@ export type EventCoachView = {
 
 export type EventCoachViewInput = {
     access: 'open' | 'exclusive';
+    athletes: Array<EventOwnAthleteInput>;
     cancelReason: string | null;
     cancelledAt: string | null;
     categoryIds: Array<string>;
@@ -1988,18 +2016,7 @@ export type EventDetailInput = EventFullViewInput | EventCoachViewInput | EventF
 
 export type EventFamilyView = {
     access: 'open' | 'exclusive';
-    athletes: Array<{
-        athleteId: string;
-        canAnswer: boolean;
-        canJoin: boolean;
-        canUpload: boolean;
-        name: string;
-        participation: {
-            id: string;
-            origin: 'convoked' | 'joined';
-            rsvp: 'pending' | 'yes' | 'no';
-        } | null;
-    }>;
+    athletes: Array<EventOwnAthlete>;
     cancelReason: string | null;
     cancelledAt: string | null;
     categoryIds: Array<string>;
@@ -2024,18 +2041,7 @@ export type EventFamilyView = {
 
 export type EventFamilyViewInput = {
     access: 'open' | 'exclusive';
-    athletes: Array<{
-        athleteId: string;
-        canAnswer: boolean;
-        canJoin: boolean;
-        canUpload: boolean;
-        name: string;
-        participation: {
-            id: string;
-            origin: 'convoked' | 'joined';
-            rsvp: 'pending' | 'yes' | 'no';
-        } | null;
-    }>;
+    athletes: Array<EventOwnAthleteInput>;
     cancelReason: string | null;
     cancelledAt: string | null;
     categoryIds: Array<string>;
@@ -2060,6 +2066,7 @@ export type EventFamilyViewInput = {
 
 export type EventFullView = {
     access: 'open' | 'exclusive';
+    athletes: Array<EventOwnAthlete>;
     canCancel: boolean;
     canChangeAttendance: boolean;
     canDelete: boolean;
@@ -2096,6 +2103,7 @@ export type EventFullView = {
 
 export type EventFullViewInput = {
     access: 'open' | 'exclusive';
+    athletes: Array<EventOwnAthleteInput>;
     canCancel: boolean;
     canChangeAttendance: boolean;
     canDelete: boolean;
@@ -2160,6 +2168,150 @@ export type EventListItemInput = {
     state: string | null;
     title: string;
     type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+};
+
+export type EventOwnAthlete = {
+    athleteId: string;
+    canAnswer: boolean;
+    canJoin: boolean;
+    canUpload: boolean;
+    name: string;
+    participation: {
+        id: string;
+        origin: 'convoked' | 'joined';
+        rsvp: 'pending' | 'yes' | 'no';
+    } | null;
+};
+
+export type EventOwnAthleteInput = {
+    athleteId: string;
+    canAnswer: boolean;
+    canJoin: boolean;
+    canUpload: boolean;
+    name: string;
+    participation: {
+        id: string;
+        origin: 'convoked' | 'joined';
+        rsvp: 'pending' | 'yes' | 'no';
+    } | null;
+};
+
+export type EventParticipantChecklistRow = {
+    athleteId: string;
+    athleteStatus: 'active' | 'on_leave' | 'inactive';
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    disciplines: Array<{
+        id: string;
+        name: string;
+    }>;
+    name: string;
+    origin: 'convoked' | 'joined';
+    participationId: string;
+    rsvp: 'pending' | 'yes' | 'no';
+    rsvpAt: string | null;
+    travelAuthorization: {
+        required: boolean;
+        status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
+    };
+    warnings: Array<'individual_disciplines_over_limit'>;
+};
+
+export type EventParticipantChecklistRowInput = {
+    athleteId: string;
+    athleteStatus: 'active' | 'on_leave' | 'inactive';
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    disciplines: Array<{
+        id: string;
+        name: string;
+    }>;
+    name: string;
+    origin: 'convoked' | 'joined';
+    participationId: string;
+    rsvp: 'pending' | 'yes' | 'no';
+    rsvpAt: string | null;
+    travelAuthorization: {
+        required: boolean;
+        status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
+    };
+    warnings: Array<'individual_disciplines_over_limit'>;
+};
+
+export type EventParticipantList = {
+    participants: Array<EventParticipantChecklistRow>;
+    view: 'checklist';
+} | {
+    participants: Array<EventParticipantListRow>;
+    view: 'list';
+};
+
+export type EventParticipantListInput = {
+    participants: Array<EventParticipantChecklistRowInput>;
+    view: 'checklist';
+} | {
+    participants: Array<EventParticipantListRowInput>;
+    view: 'list';
+};
+
+export type EventParticipantListRow = {
+    athleteId: string;
+    athleteStatus: 'active' | 'on_leave' | 'inactive';
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    disciplines: Array<{
+        id: string;
+        name: string;
+    }>;
+    name: string;
+    origin: 'convoked' | 'joined';
+    participationId: string;
+    rsvp: 'pending' | 'yes' | 'no';
+    rsvpAt: string | null;
+    warnings: Array<'individual_disciplines_over_limit'>;
+};
+
+export type EventParticipantListRowInput = {
+    athleteId: string;
+    athleteStatus: 'active' | 'on_leave' | 'inactive';
+    category: {
+        id: string;
+        name: string;
+    } | null;
+    disciplines: Array<{
+        id: string;
+        name: string;
+    }>;
+    name: string;
+    origin: 'convoked' | 'joined';
+    participationId: string;
+    rsvp: 'pending' | 'yes' | 'no';
+    rsvpAt: string | null;
+    warnings: Array<'individual_disciplines_over_limit'>;
+};
+
+export type EventParticipation = {
+    athleteId: string;
+    eventId: string;
+    id: string;
+    origin: 'convoked' | 'joined';
+    rsvp: 'pending' | 'yes' | 'no';
+    rsvpAt: string | null;
+};
+
+export type EventParticipationInput = {
+    athleteId: string;
+    eventId: string;
+    id: string;
+    origin: 'convoked' | 'joined';
+    rsvp: 'pending' | 'yes' | 'no';
+    rsvpAt: string | null;
 };
 
 export type Feedback = {
@@ -2446,6 +2598,16 @@ export type LoginInviteResultInput = {
     email: string;
     loginStatus: 'invited';
     resent: boolean;
+};
+
+export type ParticipationDisciplines = {
+    disciplineIds: Array<string>;
+    warnings: Array<'individual_disciplines_over_limit'>;
+};
+
+export type ParticipationDisciplinesInput = {
+    disciplineIds: Array<string>;
+    warnings: Array<'individual_disciplines_over_limit'>;
 };
 
 export type ReviewQueue = {
@@ -7476,6 +7638,184 @@ export type PostApiEventsByIdCancelResponses = {
 
 export type PostApiEventsByIdCancelResponse = PostApiEventsByIdCancelResponses[keyof PostApiEventsByIdCancelResponses];
 
+export type PostApiEventsByIdConvocationsData = {
+    body: {
+        athleteIds?: Array<string>;
+        groupIds?: Array<string>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/convocations';
+};
+
+export type PostApiEventsByIdConvocationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEventsByIdConvocationsError = PostApiEventsByIdConvocationsErrors[keyof PostApiEventsByIdConvocationsErrors];
+
+export type PostApiEventsByIdConvocationsResponses = {
+    /**
+     * Default Response
+     */
+    200: ConvocationResult;
+};
+
+export type PostApiEventsByIdConvocationsResponse = PostApiEventsByIdConvocationsResponses[keyof PostApiEventsByIdConvocationsResponses];
+
+export type PostApiEventsByIdJoinData = {
+    body: {
+        athleteId: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/join';
+};
+
+export type PostApiEventsByIdJoinErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEventsByIdJoinError = PostApiEventsByIdJoinErrors[keyof PostApiEventsByIdJoinErrors];
+
+export type PostApiEventsByIdJoinResponses = {
+    /**
+     * Default Response
+     */
+    200: EventParticipation;
+    /**
+     * Default Response
+     */
+    201: EventParticipation;
+};
+
+export type PostApiEventsByIdJoinResponse = PostApiEventsByIdJoinResponses[keyof PostApiEventsByIdJoinResponses];
+
+export type GetApiEventsByIdParticipationsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/participations';
+};
+
+export type GetApiEventsByIdParticipationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEventsByIdParticipationsError = GetApiEventsByIdParticipationsErrors[keyof GetApiEventsByIdParticipationsErrors];
+
+export type GetApiEventsByIdParticipationsResponses = {
+    /**
+     * Default Response
+     */
+    200: EventParticipantList;
+};
+
+export type GetApiEventsByIdParticipationsResponse = GetApiEventsByIdParticipationsResponses[keyof GetApiEventsByIdParticipationsResponses];
+
+export type DeleteApiEventsByIdParticipationsByParticipationIdData = {
+    body?: never;
+    path: {
+        id: string;
+        participationId: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/participations/{participationId}';
+};
+
+export type DeleteApiEventsByIdParticipationsByParticipationIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiEventsByIdParticipationsByParticipationIdError = DeleteApiEventsByIdParticipationsByParticipationIdErrors[keyof DeleteApiEventsByIdParticipationsByParticipationIdErrors];
+
+export type DeleteApiEventsByIdParticipationsByParticipationIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiEventsByIdParticipationsByParticipationIdResponse = DeleteApiEventsByIdParticipationsByParticipationIdResponses[keyof DeleteApiEventsByIdParticipationsByParticipationIdResponses];
+
 export type PostApiEventsByIdSeenData = {
     body?: never;
     path: {
@@ -8134,6 +8474,96 @@ export type GetApiHealthResponses = {
 };
 
 export type GetApiHealthResponse = GetApiHealthResponses[keyof GetApiHealthResponses];
+
+export type PutApiParticipationsByIdDisciplinesData = {
+    body: {
+        disciplineIds: Array<string>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/participations/{id}/disciplines';
+};
+
+export type PutApiParticipationsByIdDisciplinesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiParticipationsByIdDisciplinesError = PutApiParticipationsByIdDisciplinesErrors[keyof PutApiParticipationsByIdDisciplinesErrors];
+
+export type PutApiParticipationsByIdDisciplinesResponses = {
+    /**
+     * Default Response
+     */
+    200: ParticipationDisciplines;
+};
+
+export type PutApiParticipationsByIdDisciplinesResponse = PutApiParticipationsByIdDisciplinesResponses[keyof PutApiParticipationsByIdDisciplinesResponses];
+
+export type PutApiParticipationsByIdRsvpData = {
+    body: {
+        rsvp: 'yes' | 'no';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/participations/{id}/rsvp';
+};
+
+export type PutApiParticipationsByIdRsvpErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiParticipationsByIdRsvpError = PutApiParticipationsByIdRsvpErrors[keyof PutApiParticipationsByIdRsvpErrors];
+
+export type PutApiParticipationsByIdRsvpResponses = {
+    /**
+     * Default Response
+     */
+    200: EventParticipation;
+};
+
+export type PutApiParticipationsByIdRsvpResponse = PutApiParticipationsByIdRsvpResponses[keyof PutApiParticipationsByIdRsvpResponses];
 
 export type GetApiPublicEnrollmentOptionsData = {
     body?: never;

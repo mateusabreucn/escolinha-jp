@@ -10,14 +10,24 @@ import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { readSingleFile } from '../files/files.multipart.js';
 import {
   cancelEventBodySchema,
+  convocationBodySchema,
+  convocationResultSchema,
   createEventBodySchema,
   eventDetailSchema,
   eventFullViewSchema,
   eventIdParamsSchema,
+  eventJoinBodySchema,
   eventListQuerySchema,
   eventListSchema,
+  eventParticipationParamsSchema,
+  eventParticipationSchema,
   eventTemplateContentSchema,
+  participantListSchema,
+  participationDisciplinesBodySchema,
+  participationDisciplinesSchema,
+  participationIdParamsSchema,
   putEventTemplateBodySchema,
+  rsvpBodySchema,
   updateEventBodySchema,
 } from './events.schemas.js';
 import {
@@ -32,6 +42,14 @@ import {
   updateEventAs,
   type EventsDeps,
 } from './events.service.js';
+import {
+  answerRsvp,
+  convoke,
+  joinEvent,
+  listParticipants,
+  removeParticipation,
+  setParticipationDisciplines,
+} from './participations.service.js';
 
 export interface EventsRoutesOptions {
   db: Db;
@@ -294,6 +312,156 @@ export const eventsRoutes: FastifyPluginAsyncZod<EventsRoutesOptions> = (app, { 
       const { actor } = sessionOf(request);
       await markEventSeen(deps, actor, request.params.id);
       return reply.code(204).send();
+    },
+  );
+
+  // Participations (M7-D5, D6, D7, D9)
+
+  app.post(
+    '/events/:id/convocations',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Convoke groups (members today) and athletes to an event',
+        params: eventIdParamsSchema,
+        body: convocationBodySchema,
+        // 400 codes: validation_failed, athlete_not_found, group_not_found. 409: event_cancelled.
+        response: { 200: convocationResultSchema, ...oneEventErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await convoke(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.post(
+    '/events/:id/join',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Join an open event for oneself or a linked athlete (answers "Vou")',
+        params: eventIdParamsSchema,
+        body: eventJoinBodySchema,
+        // 404 codes: event_not_found (also an exclusive event), athlete_not_found.
+        // 409: event_cancelled, event_started, athlete_inactive.
+        response: {
+          200: eventParticipationSchema,
+          201: eventParticipationSchema,
+          ...oneEventErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const { created, participation } = await joinEvent(
+        deps,
+        actor,
+        request.params.id,
+        request.body.athleteId,
+      );
+      return reply.code(created ? 201 : 200).send(participation);
+    },
+  );
+
+  app.get(
+    '/events/:id/participations',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'List the participants: checklist view for management, list view for coaches',
+        params: eventIdParamsSchema,
+        response: { 200: participantListSchema, ...oneEventErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await listParticipants(deps, actor, request.params.id));
+    },
+  );
+
+  app.delete(
+    '/events/:id/participations/:participationId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Remove an athlete from an event',
+        params: eventParticipationParamsSchema,
+        // 404 codes: event_not_found, participation_not_found.
+        // 409: event_cancelled, participation_has_records.
+        response: {
+          204: z.undefined().describe('No content'),
+          ...oneEventErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await removeParticipation(deps, actor, request.params.id, request.params.participationId, {
+        ip: request.ip,
+      });
+      return reply.code(204).send();
+    },
+  );
+
+  app.put(
+    '/participations/:id/rsvp',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Answer "Vou" or "Não vou" for a participation',
+        params: participationIdParamsSchema,
+        body: rsvpBodySchema,
+        // 404 codes: participation_not_found, event_not_found. 409: event_cancelled, event_started.
+        response: { 200: eventParticipationSchema, ...oneEventErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const participation = await answerRsvp(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(participation);
+    },
+  );
+
+  app.put(
+    '/participations/:id/disciplines',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Set the disciplines of a participation, with warnings that never block',
+        params: participationIdParamsSchema,
+        body: participationDisciplinesBodySchema,
+        // 400 codes: validation_failed, discipline_not_found.
+        // 409: event_cancelled, discipline_inactive.
+        response: {
+          200: participationDisciplinesSchema,
+          ...oneEventErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await setParticipationDisciplines(
+        deps,
+        actor,
+        request.params.id,
+        request.body.disciplineIds,
+      );
+      return reply.code(200).send(result);
     },
   );
 
