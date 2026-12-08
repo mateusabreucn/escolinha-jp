@@ -697,6 +697,8 @@ describe('POST /travel-authorizations/:id/review', () => {
       expect(await auditOf([id])).toEqual([
         expect.objectContaining({ action: 'travel_authorization.request_resubmission' }),
       ]);
+      // Free text about a minor: the audit says the note changed, never what it says.
+      expect(JSON.stringify(await auditOf([id]))).not.toContain('Falta a assinatura');
     }
   });
 
