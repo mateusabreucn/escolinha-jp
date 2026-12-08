@@ -5,6 +5,8 @@ import { AthleteAttendance } from '@/features/attendance/athlete-attendance';
 import { ATTENDANCE_TAB_LABEL } from '@/features/attendance/labels';
 import { formatDay } from '@/lib/format-day';
 import { maskPhone } from '@/lib/masks';
+import { MARKS_TAB_LABEL } from '@/features/marks/labels';
+import { MarksTab } from '@/features/marks/marks-tab';
 import { AthleteAvatar } from './athlete-photo';
 import { CoachHealthTab } from './coach-health-tab';
 import { Detail, Details } from './details';
@@ -15,6 +17,7 @@ import { StatusBadge } from './status-badge';
 const TABS = [
   { id: 'dados', label: 'Dados' },
   { id: 'esporte', label: 'Esporte' },
+  { id: 'marcas', label: MARKS_TAB_LABEL },
   { id: 'frequencia', label: ATTENDANCE_TAB_LABEL },
   { id: 'saude', label: 'Saúde' },
   { id: 'responsaveis', label: 'Responsáveis' },
@@ -46,8 +49,8 @@ function SportData({ profile }: { profile: CoachAthleteProfile }) {
 
 /**
  * The profile as a coach reads it (`view: coach`, M5-D1): exactly what that view carries, plus the
- * health and guardians reads it opens, all read only, and the athlete's attendance, where the coach
- * may send a justification (M6-D19). It never asks for socioeconomic data, documents or history.
+ * health and guardians reads it opens, all read only, the athlete's attendance, where the coach
+ * may send a justification (M6-D19), and their marks (M7-D28). It never asks for socioeconomic data, documents or history.
  * The tabs follow from the view: the panel does not know whom a coach coaches, the API does.
  */
 export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) {
@@ -77,6 +80,7 @@ export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) 
       <div role="tabpanel" id={`athlete-panel-${current.id}`} aria-label={current.label}>
         {current.id === 'dados' && <DataTab profile={profile} />}
         {current.id === 'esporte' && <SportData profile={profile} />}
+        {current.id === 'marcas' && <MarksTab athleteId={profile.id} />}
         {/* The panel has no list of coached athletes: this view is the API saying so, and a coach
             of the athlete may send a justification (M6-D14). */}
         {current.id === 'frequencia' && <AthleteAttendance athleteId={profile.id} canSubmit />}

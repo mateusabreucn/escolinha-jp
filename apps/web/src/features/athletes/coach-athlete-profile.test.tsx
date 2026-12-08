@@ -45,7 +45,7 @@ function expectReadOnly(panel: HTMLElement) {
 }
 
 describe('Athlete profile for a coach', () => {
-  it('shows the name, photo and status, and only the Dados, Esporte, Frequência, Saúde and Responsáveis tabs', async () => {
+  it('shows the name, photo and status, and only the Dados, Esporte, Marcas, Frequência, Saúde and Responsáveis tabs', async () => {
     renderRoutes(PATH);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
@@ -58,7 +58,7 @@ describe('Athlete profile for a coach', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Dados', 'Esporte', 'Frequência', 'Saúde', 'Responsáveis']);
+    ).toEqual(['Dados', 'Esporte', 'Marcas', 'Frequência', 'Saúde', 'Responsáveis']);
     for (const tab of within(tabs).getAllByRole('tab')) expect(tab).toHaveClass('min-h-11');
     expect(screen.queryByText(NO_ACCESS)).not.toBeInTheDocument();
   });
