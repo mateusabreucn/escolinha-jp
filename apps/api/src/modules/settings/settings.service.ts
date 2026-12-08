@@ -1,15 +1,24 @@
+import { Readable } from 'node:stream';
 import { can, type Actor, type AttendanceSettingsBody } from '@escolinha/shared';
 import type { Db } from '../../db/client.js';
-import { forbidden } from '../../http/errors.js';
+import { forbidden, notFound, rateLimited } from '../../http/errors.js';
+import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
+import type { FilesApi } from '../files/files.plugin.js';
+import type { ReadFile } from '../files/files.multipart.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor } from '../auth/auth.repository.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
   findAttendanceSettings,
+  findCompetitionSettings,
   lockAttendanceSettings,
+  lockCompetitionSettings,
   updateAttendanceSettings,
+  updateCompetitionSettings,
   type AttendanceSettingsRow,
+  type CompetitionSettingsRow,
 } from './settings.repository.js';
+import type { CompetitionSettingsBody } from './settings.schemas.js';
 
 export type AttendanceSettings = AttendanceSettingsRow;
 
@@ -73,4 +82,137 @@ export async function updateAttendanceSettingsAs(
     }
     return after;
   });
+}
+
+/** Configurações → Competições (M7-D31). */
+export interface CompetitionSettings {
+  cbatClubCode: string | null;
+  cbatClubAcronym: string | null;
+  /** The default travel authorization term; null until management uploads one. */
+  travelTemplate: { name: string; uploadedAt: string } | null;
+}
+
+export interface CompetitionSettingsDeps {
+  db: Db;
+  files: Pick<FilesApi, 'storeUpload'>;
+  /** Caps the templates read into memory at once, like the other uploads. */
+  uploadSlots: SubmissionSlots;
+}
+
+export const templateMissing = () =>
+  notFound('template_missing', 'Nenhum modelo de autorização foi enviado.');
+
+/**
+ * The default travel authorization template's file id, or null, for the events module (the
+ * template of an event without its own, M7-D11). No permission check: the caller has checked the
+ * actor reads the event.
+ */
+export async function defaultTravelTemplateFileId(db: DbExecutor): Promise<string | null> {
+  return (await findCompetitionSettings(db))?.travelAuthorizationTemplateFileId ?? null;
+}
+
+async function competitionSettingsOf(db: DbExecutor): Promise<CompetitionSettings> {
+  const row = await findCompetitionSettings(db);
+  return {
+    cbatClubCode: row?.cbatClubCode ?? null,
+    cbatClubAcronym: row?.cbatClubAcronym ?? null,
+    travelTemplate:
+      row?.templateName && row.templateUploadedAt
+        ? { name: row.templateName, uploadedAt: row.templateUploadedAt.toISOString() }
+        : null,
+  };
+}
+
+/** `GET /settings/competitions`: management and admin, 403 to anyone else. */
+export async function readCompetitionSettings(db: Db, actor: Actor): Promise<CompetitionSettings> {
+  if (!can(actor, 'settings.readCompetitions')) throw forbidden();
+  return competitionSettingsOf(db);
+}
+
+const settingsAuditOf = (row: CompetitionSettingsRow) => ({ ...row });
+
+/**
+ * `PATCH /settings/competitions`: the club's CBAt code and acronym (an empty value is stored as
+ * none), audited as `settings.update` with the fields that changed.
+ */
+export async function updateCompetitionSettingsAs(
+  db: Db,
+  actor: Actor,
+  body: CompetitionSettingsBody,
+  meta: RequestMeta,
+): Promise<CompetitionSettings> {
+  if (!can(actor, 'settings.updateCompetitions')) throw forbidden();
+  await db.transaction(async (tx) => {
+    const before = await lockCompetitionSettings(tx);
+    const values: Partial<CompetitionSettingsRow> = {};
+    if (body.cbatClubCode !== undefined) values.cbatClubCode = body.cbatClubCode || null;
+    if (body.cbatClubAcronym !== undefined) values.cbatClubAcronym = body.cbatClubAcronym || null;
+    const after = await updateCompetitionSettings(tx, values);
+    await recordSettingsChange(tx, actor, before, after, meta);
+  });
+  return competitionSettingsOf(db);
+}
+
+async function recordSettingsChange(
+  tx: DbExecutor,
+  actor: Actor,
+  before: CompetitionSettingsRow,
+  after: CompetitionSettingsRow,
+  meta: RequestMeta,
+): Promise<void> {
+  const changed = (Object.keys(after) as (keyof CompetitionSettingsRow)[]).some(
+    (field) => before[field] !== after[field],
+  );
+  if (!changed) return;
+  await recordAudit(tx, {
+    actor,
+    action: 'settings.update',
+    entity: 'foundation_settings',
+    entityId: null,
+    before: settingsAuditOf(before),
+    after: settingsAuditOf(after),
+    ip: meta.ip,
+  });
+}
+
+/**
+ * `PUT /settings/competitions/travel-template`: stores a new default template (PDF, 10 MB) and
+ * points the settings at it; the previous file stays stored, unreferenced. Audited as
+ * `settings.update`. The permission check runs before the body is read; a 429 answers when every
+ * upload slot is taken.
+ */
+export async function putTravelTemplate(
+  deps: CompetitionSettingsDeps,
+  actor: Actor,
+  readFile: () => Promise<ReadFile>,
+  meta: RequestMeta,
+): Promise<CompetitionSettings> {
+  if (!can(actor, 'settings.updateCompetitions')) throw forbidden();
+  if (!deps.uploadSlots.tryAcquire()) throw rateLimited();
+  try {
+    const file = await readFile();
+    await deps.db.transaction(async (tx) => {
+      const before = await lockCompetitionSettings(tx);
+      const stored = await deps.files.storeUpload(
+        tx,
+        { file: Readable.from(file.bytes), filename: file.filename },
+        { kind: 'event_authorization_template', uploadedBy: actor.userId },
+      );
+      const after = await updateCompetitionSettings(tx, {
+        travelAuthorizationTemplateFileId: stored.id,
+      });
+      await recordSettingsChange(tx, actor, before, after, meta);
+    });
+  } finally {
+    deps.uploadSlots.release();
+  }
+  return competitionSettingsOf(deps.db);
+}
+
+/** `GET /settings/competitions/travel-template`: the file id to stream; 404 `template_missing`. */
+export async function travelTemplateFileId(db: Db, actor: Actor): Promise<string> {
+  if (!can(actor, 'settings.readCompetitions')) throw forbidden();
+  const fileId = await defaultTravelTemplateFileId(db);
+  if (fileId === null) throw templateMissing();
+  return fileId;
 }

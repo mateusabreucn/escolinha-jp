@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { foundationSettings } from '../../db/schema/index.js';
+import { files, foundationSettings } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 
 /** The single row's id (`foundation_settings_single_row`). */
@@ -52,6 +52,57 @@ export async function updateAttendanceSettings(
     .set(values)
     .where(eq(foundationSettings.id, ROW_ID))
     .returning(columns);
+  if (!row) throw new Error('foundation settings update returned nothing');
+  return row;
+}
+
+export interface CompetitionSettingsRow {
+  cbatClubCode: string | null;
+  cbatClubAcronym: string | null;
+  travelAuthorizationTemplateFileId: string | null;
+}
+
+const competitionColumns = {
+  cbatClubCode: foundationSettings.cbatClubCode,
+  cbatClubAcronym: foundationSettings.cbatClubAcronym,
+  travelAuthorizationTemplateFileId: foundationSettings.travelAuthorizationTemplateFileId,
+};
+
+/** The competition columns with the template's name and upload time; undefined without the row. */
+export async function findCompetitionSettings(db: DbExecutor) {
+  const [row] = await db
+    .select({
+      ...competitionColumns,
+      templateName: files.originalName,
+      templateUploadedAt: files.createdAt,
+    })
+    .from(foundationSettings)
+    .leftJoin(files, eq(files.id, foundationSettings.travelAuthorizationTemplateFileId))
+    .where(eq(foundationSettings.id, ROW_ID));
+  return row;
+}
+
+/** The competition columns, locked for update; the row is created first when missing. */
+export async function lockCompetitionSettings(tx: DbTransaction): Promise<CompetitionSettingsRow> {
+  await tx.insert(foundationSettings).values({ id: ROW_ID }).onConflictDoNothing();
+  const [row] = await tx
+    .select(competitionColumns)
+    .from(foundationSettings)
+    .where(eq(foundationSettings.id, ROW_ID))
+    .for('update');
+  if (!row) throw new Error('foundation settings row is missing after its insert');
+  return row;
+}
+
+export async function updateCompetitionSettings(
+  tx: DbTransaction,
+  values: Partial<CompetitionSettingsRow>,
+): Promise<CompetitionSettingsRow> {
+  const [row] = await tx
+    .update(foundationSettings)
+    .set(values)
+    .where(eq(foundationSettings.id, ROW_ID))
+    .returning(competitionColumns);
   if (!row) throw new Error('foundation settings update returned nothing');
   return row;
 }

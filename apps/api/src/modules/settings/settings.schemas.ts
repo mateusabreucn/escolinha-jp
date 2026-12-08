@@ -15,3 +15,37 @@ export const attendanceSettingsSchema = z
     noticeEmail: z.string().nullable(),
   })
   .meta({ id: 'AttendanceSettings' });
+
+const clubText = (max: number) => z.string().trim().max(max);
+
+/** `PATCH /settings/competitions` (M7-D31): what changes; an empty value clears it. */
+export const updateCompetitionSettingsBodySchema = z
+  .strictObject({
+    /** The club's code in the CBAt registration system. */
+    cbatClubCode: clubText(20).optional(),
+    /** The club's acronym on result sheets (N14). */
+    cbatClubAcronym: clubText(15).optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { message: 'Informe ao menos um campo.' });
+export type CompetitionSettingsBody = z.infer<typeof updateCompetitionSettingsBodySchema>;
+
+const storedTemplateSchema = z.object({
+  name: z.string(),
+  uploadedAt: z.iso.datetime(),
+});
+
+/** Configurações → Competições (M7-D31). */
+export const competitionSettingsSchema = z
+  .object({
+    cbatClubCode: z.string().nullable(),
+    cbatClubAcronym: z.string().nullable(),
+    /** The default travel authorization term; null until management uploads one. */
+    travelTemplate: storedTemplateSchema.nullable(),
+  })
+  .meta({ id: 'CompetitionSettings' });
+
+export const putTravelTemplateBodySchema = z.object({
+  file: z.file().describe('A PDF of at most 10 MB; the type is read from the content'),
+});
+
+export const travelTemplateContentSchema = z.file().describe('The PDF, served inline');

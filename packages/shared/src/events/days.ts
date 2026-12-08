@@ -17,9 +17,15 @@ export function eventFirstDay(event: { startsAt: Instant }): string {
   return localDay(new Date(event.startsAt));
 }
 
-/** The Rio Verde day an event ends on; an end at 00:00 belongs to the day that begins there. */
+/**
+ * The Rio Verde day an event ends on. An end at exactly 00:00 closes the day before: a party from
+ * 20:00 to 00:00 has one day (DEV-218 review). Never before the first day, since an event ends
+ * after it starts: an end at 00:00 means the event started on an earlier day.
+ */
 export function eventLastDay(event: { endsAt: Instant }): string {
-  return localDay(new Date(event.endsAt));
+  const end = new Date(event.endsAt);
+  const day = localDay(end);
+  return end.getTime() === startOfLocalDay(day).getTime() ? addDays(day, -1) : day;
 }
 
 function dayCount(event: { startsAt: Instant; endsAt: Instant }): number {
