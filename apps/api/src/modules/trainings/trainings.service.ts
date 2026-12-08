@@ -207,6 +207,8 @@ function itemFields(item: ItemRow): Omit<ItemRow, 'id' | 'blockId'> {
     notes: item.notes,
     recordsResult: item.recordsResult,
     resultMeasurement: item.resultMeasurement,
+    // Copied by a duplicate; no response schema lists it yet.
+    disciplineId: item.disciplineId,
   };
 }
 
@@ -233,6 +235,8 @@ function contentInput(content: TrainingContent): ContentInput {
         notes: item.notes ?? null,
         recordsResult: item.recordsResult,
         resultMeasurement: item.resultMeasurement ?? null,
+        // The content body has no discipline yet (M7-D21).
+        disciplineId: null,
       })),
     })),
   };
