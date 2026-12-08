@@ -169,6 +169,18 @@ describe('the "Participantes" tab', () => {
     expect(within(ana).queryByRole('button', { name: 'Editar provas' })).toBeNull();
   });
 
+  it('offers no change on a cancelled event: a sent term can only be read', async () => {
+    mockChecklist(() => [
+      checklistRow(ANA, {
+        travelAuthorization: { required: true, status: 'pending', overdue: false },
+      }),
+    ]);
+    await openParticipants({ event: cancelled });
+    const ana = await card('Ana Lima');
+    expect(within(ana).getByRole('button', { name: 'Ver autorização' })).toBeVisible();
+    expect(within(ana).queryByRole('button', { name: 'Editar provas' })).toBeNull();
+  });
+
   it('offers no change on a cancelled event: remove', async () => {
     mockParticipantList(() => [listRow(ANA)]);
     await openParticipants({ coach: true, event: cancelled });
