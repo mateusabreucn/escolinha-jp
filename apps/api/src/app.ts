@@ -31,6 +31,7 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
 import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
+import { eventsRoutes } from './modules/events/events.routes.js';
 import { filesPlugin } from './modules/files/files.plugin.js';
 import { groupsRoutes } from './modules/groups/groups.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
@@ -174,5 +175,6 @@ export async function buildApp({
   await app.register(frequencyRoutes, { prefix: '/api', db, now });
   await app.register(monthsRoutes, { prefix: '/api', db, now });
   await app.register(settingsRoutes, { prefix: '/api', db });
+  await app.register(eventsRoutes, { prefix: '/api', db, now });
   return app;
 }
