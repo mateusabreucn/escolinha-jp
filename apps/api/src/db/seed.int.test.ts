@@ -175,7 +175,7 @@ describe('seed: catalog defaults (M4 spec 4.4)', () => {
     };
   }
 
-  it('seeds the CBAt categories, four levels, the modality tree and the document types', async () => {
+  it('seeds the CBAt categories, four levels, the CBAt catalogue and the document types', async () => {
     await runSeed(database.url, NO_ADMIN);
 
     const seeded = await catalogs();
@@ -207,10 +207,16 @@ describe('seed: catalog defaults (M4 spec 4.4)', () => {
         ['Barreiras', 'Corrida'],
         ['Saltos', 'Campo'],
         ['Arremessos', 'Campo'],
+        ['Obstáculos', 'Corrida'],
+        ['Marcha atlética', 'Corrida'],
+        ['Revezamentos', 'Corrida'],
+        ['Corrida de rua', 'Corrida'],
+        ['Lançamentos', 'Campo'],
+        ['Provas combinadas', null],
       ]),
     );
-    expect(seeded.modalities).toHaveLength(8);
-    expect(seeded.documentTypes).toHaveLength(4);
+    expect(seeded.modalities).toHaveLength(14);
+    expect(seeded.documentTypes).toHaveLength(7);
     for (const type of seeded.documentTypes) {
       // The public form shows these names to families: no placeholder note in them.
       expect(type.name.toLowerCase()).not.toContain('a confirmar');
@@ -222,7 +228,7 @@ describe('seed: catalog defaults (M4 spec 4.4)', () => {
       t.name.startsWith('Documento do responsável'),
     );
     expect(guardian).toMatchObject({ requirement: 'enrollment', minorsOnly: true });
-    expect(await db().select().from(disciplines)).toHaveLength(0);
+    expect(await db().select().from(disciplines)).toHaveLength(81);
     expect(await db().select().from(locations)).toHaveLength(0);
   });
 
@@ -263,8 +269,8 @@ describe('seed: catalog defaults (M4 spec 4.4)', () => {
     expect(after.categories).toHaveLength(7);
     expect(after.categories.find((c) => c.name === 'Sub-14 regional')?.ageMax).toBe(14);
     expect(after.levels.find((l) => l.name === 'Iniciante')?.active).toBe(false);
-    expect(after.modalities).toHaveLength(8);
-    expect(after.documentTypes).toHaveLength(4);
+    expect(after.modalities).toHaveLength(14);
+    expect(after.documentTypes).toHaveLength(7);
   });
 
   it('adds the defaults of a catalog that is still empty without touching the others', async () => {

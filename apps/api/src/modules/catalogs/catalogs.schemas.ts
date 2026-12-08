@@ -1,3 +1,4 @@
+import { DISCIPLINE_KINDS, MEASUREMENTS, SEXES } from '@escolinha/shared';
 import { z } from 'zod';
 import { noNul } from '../../http/schemas.js';
 
@@ -7,7 +8,6 @@ const positionSchema = z.int().min(0).max(10_000);
 /** Ages are whole years in the reference year (CBAt); `null` leaves that end open. */
 const ageSchema = z.int().min(0).max(120);
 
-export const MEASUREMENTS = ['time', 'distance', 'height', 'points'] as const;
 export const BETTER_DIRECTIONS = ['lower', 'higher'] as const;
 export const DOCUMENT_REQUIREMENTS = ['enrollment', 'competition', 'optional'] as const;
 
@@ -115,15 +115,29 @@ export const disciplineSchema = z
     name: z.string(),
     measurement: z.enum(MEASUREMENTS),
     better: z.enum(BETTER_DIRECTIONS),
+    /** Stable key of the seeded disciplines; null for the ones management creates. Read only. */
+    code: z.string().nullable(),
+    kind: z.enum(DISCIPLINE_KINDS),
+    /** Flat runs only, in metres: used for speed. */
+    distanceM: z.number().int().nullable(),
+    windMeasured: z.boolean(),
+    /** In the CBAt programme (N12). Read only. */
+    official: z.boolean(),
     active: z.boolean(),
   })
   .meta({ id: 'CatalogDiscipline' });
+
+const distanceMSchema = z.int().min(1).max(1_000_000);
 
 export const createDisciplineBodySchema = z.object({
   modalityId: z.uuid(),
   name: nameSchema,
   measurement: z.enum(MEASUREMENTS),
   better: z.enum(BETTER_DIRECTIONS),
+  /** Defaults to `combined` for points and `individual` otherwise. */
+  kind: z.enum(DISCIPLINE_KINDS).optional(),
+  distanceM: distanceMSchema.nullable().optional(),
+  windMeasured: z.boolean().optional(),
 });
 
 export const updateDisciplineBodySchema = z.object({
@@ -131,6 +145,15 @@ export const updateDisciplineBodySchema = z.object({
   name: nameSchema.optional(),
   measurement: z.enum(MEASUREMENTS).optional(),
   better: z.enum(BETTER_DIRECTIONS).optional(),
+  kind: z.enum(DISCIPLINE_KINDS).optional(),
+  distanceM: distanceMSchema.nullable().optional(),
+  windMeasured: z.boolean().optional(),
+});
+
+/** The CBAt programme of one category and sex. */
+export const programmeQuerySchema = z.object({
+  categoryId: z.uuid(),
+  sex: z.enum(SEXES),
 });
 
 // Document types

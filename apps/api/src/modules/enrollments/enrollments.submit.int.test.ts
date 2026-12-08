@@ -192,12 +192,20 @@ describe('GET /api/public/enrollment-options', () => {
       documentTypes: { id: string; name: string; minorsOnly: boolean }[];
     }>();
     expect(Object.keys(body).sort()).toEqual(['documentTypes', 'modalities']);
-    expect(body.modalities.map((modality) => modality.name)).toEqual(['Campo', 'Corrida']);
+    expect(body.modalities.map((modality) => modality.name)).toEqual([
+      'Campo',
+      'Corrida',
+      'Provas combinadas',
+    ]);
     const running = body.modalities.find((modality) => modality.name === 'Corrida')!;
     expect(running.children.map((child) => child.name)).toEqual([
       'Barreiras',
+      'Corrida de rua',
       'Fundo',
+      'Marcha atlética',
       'Meio-fundo',
+      'Obstáculos',
+      'Revezamentos',
       'Velocidade',
     ]);
     expect(Object.keys(running).sort()).toEqual(['children', 'id', 'name']);
