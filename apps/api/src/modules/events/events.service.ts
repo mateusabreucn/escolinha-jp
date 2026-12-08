@@ -10,6 +10,7 @@ import {
   startOfLocalDay,
   travelAuthorizationRequired,
   type Actor,
+  type DocumentStatus,
   type EventBody,
   type EventCancelBody,
   type EventRef,
@@ -47,6 +48,7 @@ import {
   updateEvent,
   type EventLock,
   type EventRow,
+  type FamilyAthleteRow,
   type NewEventRow,
   type OwnParticipationRow,
 } from './events.repository.js';
@@ -160,7 +162,7 @@ function auditSnapshot(row: EventRow, categoryIds: readonly string[]): Record<st
 }
 
 /** The fields of the list row and of every view, without the count. */
-function eventFields(row: EventRow) {
+export function eventFields(row: EventRow) {
   return {
     id: row.id,
     title: row.title,
@@ -309,54 +311,68 @@ async function ownAthletes(
     db,
     own.map((participation) => participation.id),
   );
-  const guardianOf = new Set(actor.derived.guardianOfAthleteIds);
-
   return listed.map((athlete) => {
     const participation = byAthlete.get(athlete.id) ?? null;
-    if (participation === null) {
-      const canJoin =
-        can(actor, 'eventParticipations.join', {
-          athleteId: athlete.id,
-          eventId: row.id,
-          access: row.access,
-        }) && joinProblem(row, athlete.status, now) === null;
-      return {
-        athleteId: athlete.id,
-        name: athlete.name,
-        participation: null,
-        canJoin,
-        canAnswer: false,
-        canUpload: false,
-      };
-    }
-    const ref: ParticipationRef = {
-      athleteId: athlete.id,
-      eventId: row.id,
-      access: row.access,
-      participationId: participation.id,
-    };
-    const answersAs = rsvpAnswersAs(actor, ref);
-    const status = latest.get(participation.id);
-    const canUpload =
-      guardianOf.has(athlete.id) &&
-      can(actor, 'travelAuthorizations.upload', ref) &&
-      row.cancelledAt === null &&
-      !eventLastDayEnded(row, now) &&
-      travelAuthorizationRequired(row, athlete.birthDate, participation.rsvp) &&
-      (status === undefined || status === 'resubmit_requested');
     return {
       athleteId: athlete.id,
       name: athlete.name,
-      participation: {
-        id: participation.id,
-        origin: participation.origin,
-        rsvp: participation.rsvp,
-      },
-      canJoin: false,
-      canAnswer: answersAs !== null && rsvpProblem(row, answersAs, now) === null,
-      canUpload,
+      ...athleteStanding(
+        actor,
+        row,
+        athlete,
+        participation,
+        participation ? latest.get(participation.id) : undefined,
+        now,
+      ),
     };
   });
+}
+
+/**
+ * One athlete on one event the caller sees: the participation and what the caller may do for them
+ * now ("Participar", "Vou" / "Não vou", "Enviar autorização assinada").
+ */
+export function athleteStanding(
+  actor: Actor,
+  row: EventRow,
+  athlete: FamilyAthleteRow,
+  participation: OwnParticipationRow | null,
+  latestStatus: DocumentStatus | undefined,
+  now: Date,
+): Pick<EventOwnAthlete, 'participation' | 'canJoin' | 'canAnswer' | 'canUpload'> {
+  if (participation === null) {
+    const canJoin =
+      can(actor, 'eventParticipations.join', {
+        athleteId: athlete.id,
+        eventId: row.id,
+        access: row.access,
+      }) && joinProblem(row, athlete.status, now) === null;
+    return { participation: null, canJoin, canAnswer: false, canUpload: false };
+  }
+  const ref: ParticipationRef = {
+    athleteId: athlete.id,
+    eventId: row.id,
+    access: row.access,
+    participationId: participation.id,
+  };
+  const answersAs = rsvpAnswersAs(actor, ref);
+  const canUpload =
+    actor.derived.guardianOfAthleteIds.includes(athlete.id) &&
+    can(actor, 'travelAuthorizations.upload', ref) &&
+    row.cancelledAt === null &&
+    !eventLastDayEnded(row, now) &&
+    travelAuthorizationRequired(row, athlete.birthDate, participation.rsvp) &&
+    (latestStatus === undefined || latestStatus === 'resubmit_requested');
+  return {
+    participation: {
+      id: participation.id,
+      origin: participation.origin,
+      rsvp: participation.rsvp,
+    },
+    canJoin: false,
+    canAnswer: answersAs !== null && rsvpProblem(row, answersAs, now) === null,
+    canUpload,
+  };
 }
 
 /** The view of a visible event this caller gets: full, coach or family (§5). */

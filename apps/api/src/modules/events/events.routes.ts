@@ -8,7 +8,11 @@ import { errorResponseSchema, HttpError } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { readSingleFile } from '../files/files.multipart.js';
+import { athleteAgenda, eventNotices } from './agenda.service.js';
 import {
+  agendaQuerySchema,
+  athleteAgendaSchema,
+  eventNoticesSchema,
   cancelEventBodySchema,
   convocationBodySchema,
   convocationResultSchema,
@@ -312,6 +316,50 @@ export const eventsRoutes: FastifyPluginAsyncZod<EventsRoutesOptions> = (app, { 
       const { actor } = sessionOf(request);
       await markEventSeen(deps, actor, request.params.id);
       return reply.code(204).send();
+    },
+  );
+
+  // The agenda and the notices (M7-D12, D14)
+
+  app.get(
+    '/athletes/:id/events',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "One athlete's agenda events between two days (at most 62)",
+        params: eventIdParamsSchema,
+        querystring: agendaQuerySchema,
+        // 400 codes: validation_failed, range_too_long. 404: athlete_not_found.
+        response: {
+          200: athleteAgendaSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply
+        .code(200)
+        .send(await athleteAgenda(deps, actor, request.params.id, request.query));
+    },
+  );
+
+  app.get(
+    '/me/event-notices',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'What the caller has to answer, has not opened and has today, per athlete',
+        response: { 200: eventNoticesSchema, 401: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await eventNotices(deps, actor));
     },
   );
 
