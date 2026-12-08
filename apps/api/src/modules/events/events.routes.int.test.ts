@@ -660,6 +660,17 @@ describe('GET /events/:id', () => {
     expect(body.athletes).toEqual([expect.objectContaining({ canAnswer: true, canUpload: false })]);
   });
 
+  it('offers the upload to the guardian of an athlete without a stored birth date', async () => {
+    const { athleteId, eventId, guardian } = await owedAuthorization();
+    const [athlete] = await db()
+      .select({ personId: athletes.personId })
+      .from(athletes)
+      .where(eq(athletes.id, athleteId));
+    await db().update(people).set({ birthDate: null }).where(eq(people.id, athlete!.personId));
+
+    expect(await canUploadOf(eventId, guardian)).toEqual([true]);
+  });
+
   it("closes the authorization upload once the event's last day is over", async () => {
     // Over since this morning, but today is still its last day.
     const today = await owedAuthorization({

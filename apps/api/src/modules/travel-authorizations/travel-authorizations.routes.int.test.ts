@@ -608,6 +608,13 @@ describe('GET /participations/:id/travel-authorizations', () => {
     expect((await versionsOf(participationId, athlete)).json<Summary>().canUpload).toBe(false);
   });
 
+  it('answers with cache-control no-store', async () => {
+    const { guardian, participationId } = await owed();
+    const response = await versionsOf(participationId, guardian);
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
   it('answers 403 to any coach, 404 to another family and an unknown id, 401 anonymous', async () => {
     const { participationId } = await owed({ access: 'open' });
     await storedVersion(participationId, 1, 'pending');
@@ -677,6 +684,20 @@ describe('POST /travel-authorizations/:id/review', () => {
         actorUserId: manager.userId,
       }),
     ]);
+  });
+
+  it('stores no review note when an approval carries one', async () => {
+    const { participationId } = await owed();
+    const id = await storedVersion(participationId, 1, 'pending');
+
+    const response = await review(id, await caller(['management']), {
+      decision: 'approved',
+      note: 'Conferido.',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<Version>().reviewNote).toBeNull();
+    const [row] = await versionRows(participationId);
+    expect(row).toMatchObject({ status: 'approved', reviewNote: null });
   });
 
   it('requests a new upload with a note on a pending or an approved version, audited, deleting nothing', async () => {
@@ -843,6 +864,12 @@ describe('GET /travel-authorizations?status=pending', () => {
       event: { id: second.eventId, title: 'Copa Rio Verde' },
       athlete: { id: second.athlete.athleteId, name: expect.any(String) as string },
     });
+  });
+
+  it('answers with cache-control no-store', async () => {
+    const response = await queue(await caller(['management']));
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
   });
 
   it('answers 403 to a coach and a family, 401 anonymous and 400 without the status', async () => {

@@ -342,7 +342,6 @@ async function ownAthletes(
       can(actor, 'travelAuthorizations.upload', ref) &&
       row.cancelledAt === null &&
       !eventLastDayEnded(row, now) &&
-      athlete.birthDate !== null &&
       travelAuthorizationRequired(row, athlete.birthDate, participation.rsvp) &&
       (status === undefined || status === 'resubmit_requested');
     return {
