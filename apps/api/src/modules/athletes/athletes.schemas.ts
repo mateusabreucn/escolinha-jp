@@ -2,6 +2,7 @@ import {
   ATHLETE_STATUSES,
   BLOOD_TYPES,
   brazilianStateSchema,
+  CBAT_NUMBER_MAX_LENGTH,
   GUARDIAN_RELATIONSHIPS,
   isValidCpf,
   SEXES,
@@ -419,6 +420,73 @@ export const putAthleteSocioeconomicBodySchema = z.strictObject({
 });
 
 export type PutAthleteSocioeconomicBody = z.output<typeof putAthleteSocioeconomicBodySchema>;
+
+// CBAt data (M7-D30)
+
+const cbatFields = {
+  /** The CBAt registration number: digits, at most 12, unique among athletes. */
+  cbatNumber: z.string().nullable(),
+  /** Until when the CBAt inscription is valid. */
+  cbatInscriptionValidUntil: z.iso.date().nullable(),
+};
+
+/** CBAt data with the SUS card number: management, admin, the athlete and linked guardians. */
+export const athleteCbatSchema = z
+  .object({
+    view: z.literal('full'),
+    ...cbatFields,
+    /** 15 digits. Same rule as the CPF: never a coach. */
+    susCardNumber: z.string().nullable(),
+  })
+  .meta({ id: 'AthleteCbat' });
+
+/** What a coach reads for an athlete they coach: its own type, with no SUS card number. */
+export const coachAthleteCbatSchema = z
+  .object({ view: z.literal('coach'), ...cbatFields })
+  .meta({ id: 'CoachAthleteCbat' });
+
+/** `GET /athletes/:id/cbat`. The serializer strips each body with the schema its `view` names. */
+export const athleteCbatResponseSchema = z
+  .discriminatedUnion('view', [athleteCbatSchema, coachAthleteCbatSchema])
+  .meta({ id: 'AthleteCbatResponse' });
+
+/** Trimmed; `null` or an empty string clears the stored value. */
+const clearable = <Output extends z.ZodType<string | null, string | null>>(value: Output) =>
+  z
+    .string()
+    .trim()
+    .max(40)
+    .transform((text) => (text === '' ? null : text))
+    .pipe(value)
+    .nullable();
+
+/**
+ * `PATCH /athletes/:id/cbat`: only the fields sent change; `null` or an empty string clears one.
+ * The SUS card number's 15 digits are checked by the service, which answers `invalid_sus_card`.
+ */
+export const updateAthleteCbatBodySchema = z
+  .strictObject({
+    /** Digits, at most 12. */
+    cbatNumber: clearable(
+      z
+        .string()
+        .regex(new RegExp(`^\\d{1,${CBAT_NUMBER_MAX_LENGTH}}$`), 'must contain only digits')
+        .nullable(),
+    ),
+    /** `YYYY-MM-DD`; a past date records an expired inscription. */
+    cbatInscriptionValidUntil: clearable(
+      z.iso
+        .date()
+        .refine((day) => day >= '1900-01-01', 'too far in the past')
+        .nullable(),
+    ),
+    /** 15 digits; spaces, dots and hyphens are accepted. */
+    susCardNumber: clearable(z.string().nullable()),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, 'send at least one field');
+
+export type UpdateAthleteCbatBody = z.output<typeof updateAthleteCbatBodySchema>;
 
 // Photo (M4-D5)
 

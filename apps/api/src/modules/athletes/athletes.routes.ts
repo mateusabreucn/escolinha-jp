@@ -10,6 +10,8 @@ import { localDay } from '../../lib/rio-verde-date.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import {
   addModalityBodySchema,
+  athleteCbatResponseSchema,
+  athleteCbatSchema,
   athleteHistoryQuerySchema,
   athleteHistorySchema,
   athleteIdParamsSchema,
@@ -31,12 +33,14 @@ import {
   linkGuardianBodySchema,
   loginInviteResultSchema,
   updateGuardianBodySchema,
+  updateAthleteCbatBodySchema,
   putAthleteHealthBodySchema,
   putAthletePhotoBodySchema,
   putAthleteSocioeconomicBodySchema,
   setLevelBodySchema,
   setStatusBodySchema,
 } from './athletes.schemas.js';
+import { getAthleteCbat, updateAthleteCbat } from './athletes.cbat.service.js';
 import {
   inviteAthlete,
   inviteGuardian,
@@ -356,6 +360,45 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
         ip: request.ip,
       });
       return reply.code(200).send(data);
+    },
+  );
+
+  app.get(
+    '/athletes/:id/cbat',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Get an athlete's CBAt data; a coach gets it without the SUS card number",
+        params: athleteIdParamsSchema,
+        response: { 200: athleteCbatResponseSchema, ...athleteErrors },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await getAthleteCbat(deps, actor, request.params.id));
+    },
+  );
+
+  app.patch(
+    '/athletes/:id/cbat',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "Update an athlete's CBAt number, inscription validity and SUS card number",
+        params: athleteIdParamsSchema,
+        body: updateAthleteCbatBodySchema,
+        // 400 codes: validation_failed, invalid_sus_card. 409: cbat_number_taken.
+        response: { 200: athleteCbatSchema, ...athleteErrors, 409: errorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const cbat = await updateAthleteCbat(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(cbat);
     },
   );
 
