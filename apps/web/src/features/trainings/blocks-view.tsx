@@ -1,9 +1,17 @@
-import type { Training } from '@escolinha/api-client';
+import type { Training, TrainingItem } from '@escolinha/api-client';
 import { blockKindLabels } from '@escolinha/shared';
+import type { ReactNode } from 'react';
 import { draftFromItem, itemSummary } from './editor-state';
 
 /** The blocks of a prescribed training as text, for whoever cannot edit them. */
-export function BlocksView({ blocks }: { blocks: Training['blocks'] }) {
+export function BlocksView({
+  blocks,
+  itemFooter,
+}: {
+  blocks: Training['blocks'];
+  /** What an editor of a locked training may still do on each item. */
+  itemFooter?: (item: TrainingItem) => ReactNode;
+}) {
   const filled = [...blocks]
     .sort((a, b) => a.position - b.position)
     .filter((block) => block.items.length > 0);
@@ -41,6 +49,7 @@ export function BlocksView({ blocks }: { blocks: Training['blocks'] }) {
                         {item.notes}
                       </span>
                     )}
+                    {itemFooter?.(item)}
                   </li>
                 );
               })}

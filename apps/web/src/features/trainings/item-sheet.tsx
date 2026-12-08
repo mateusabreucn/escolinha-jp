@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { emptyItem, validateItem, type ItemDraft, type ItemErrors } from './editor-state';
+import { DisciplineField } from './discipline-field';
 import { FormField, TEXTAREA_CLASS } from './form-parts';
 import { RESULT_MEASUREMENT_OPTIONS, resultMeasurementLabels } from './labels';
 
@@ -162,7 +163,12 @@ export function ItemSheet({ blockLabel, initial, onSubmit, onClose }: ItemSheetP
                 aria-describedby={describedBy}
                 value={draft.resultMeasurement}
                 onChange={(event) =>
-                  set('resultMeasurement', event.target.value as ResultMeasurement | '')
+                  // A link to a discipline measured otherwise is refused by the API.
+                  setDraft((current) => ({
+                    ...current,
+                    resultMeasurement: event.target.value as ResultMeasurement | '',
+                    disciplineId: null,
+                  }))
                 }
               >
                 <option value="">Escolha…</option>
@@ -174,6 +180,21 @@ export function ItemSheet({ blockLabel, initial, onSubmit, onClose }: ItemSheetP
               </Select>
             )}
           </FormField>
+        )}
+        {draft.recordsResult && draft.resultMeasurement !== '' && (
+          <DisciplineField
+            // Another measurement is another question: the suggestion is offered again.
+            key={draft.resultMeasurement}
+            id={id('discipline')}
+            exercise={draft.exercise}
+            distance={draft.distance}
+            measurement={draft.resultMeasurement}
+            value={draft.disciplineId}
+            linkedId={
+              initial?.resultMeasurement === draft.resultMeasurement ? initial.disciplineId : null
+            }
+            onChange={(disciplineId) => set('disciplineId', disciplineId)}
+          />
         )}
         {errors.text && (
           <p role="alert" className="text-sm font-medium text-danger">

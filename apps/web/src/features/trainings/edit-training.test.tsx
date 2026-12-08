@@ -11,6 +11,7 @@ import {
   errorBody,
   managementCoachUser,
   managementOnlyUser,
+  mockDisciplines,
   mockLibrary,
   mockTraining,
   otherCoachUser,
@@ -20,7 +21,10 @@ import {
 
 const PATH = `/treinos/${TRAINING_ID}`;
 
-beforeEach(() => mockSession(ownerUser));
+beforeEach(() => {
+  mockSession(ownerUser);
+  mockDisciplines([]);
+});
 
 /** Records the bodies of `PATCH /:id` and `PUT /:id/content`. */
 function mockSaves(result = training()) {
@@ -85,6 +89,7 @@ const SAVED_CONTENT = {
           notes: 'Saída agachada',
           recordsResult: true,
           resultMeasurement: 'time',
+          disciplineId: null,
         },
       ],
     },

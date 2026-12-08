@@ -28,6 +28,7 @@ import {
 } from './editor-state';
 import { FormField, TEXTAREA_CLASS } from './form-parts';
 import { saveErrorMessage } from './labels';
+import { LockedDisciplineField } from './locked-discipline-field';
 import { PdfPanel } from './pdf-panel';
 import { useInvalidateTrainings } from './use-invalidate-trainings';
 
@@ -43,7 +44,7 @@ function LockedNotice({ trainingId, canDuplicate }: { trainingId: string; canDup
     >
       <p>
         Este treino já tem respostas dos atletas, por isso os blocos e o PDF não podem mais ser
-        alterados. Título, objetivo e observações continuam editáveis.
+        alterados. Título, objetivo, observações e a prova de cada exercício continuam editáveis.
       </p>
       {canDuplicate ? (
         <DuplicateButton trainingId={trainingId} label="Duplicar para editar" />
@@ -212,7 +213,10 @@ export function TrainingEditor({
               modeUnsaved={training !== null && training.mode !== mode}
             />
           ) : locked && training ? (
-            <BlocksView blocks={training.blocks} />
+            <BlocksView
+              blocks={training.blocks}
+              itemFooter={(item) => <LockedDisciplineField trainingId={training.id} item={item} />}
+            />
           ) : (
             <BlocksEditor blocks={state.blocks} onChange={(blocks) => change({ blocks })} />
           )}

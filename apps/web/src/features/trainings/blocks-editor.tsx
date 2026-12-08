@@ -2,8 +2,10 @@ import { blockKindLabels, type BlockKind } from '@escolinha/shared';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { DISCIPLINE_LABEL, disciplineName } from './discipline-labels';
 import { itemSummary, moveItem, type BlockDraft, type ItemDraft } from './editor-state';
 import { ItemSheet } from './item-sheet';
+import { useLinkDisciplines } from './use-link-disciplines';
 
 const iconButtonClass = 'min-w-11 px-0';
 
@@ -25,6 +27,9 @@ export function BlocksEditor({
   onChange: (blocks: BlockDraft[]) => void;
 }) {
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const disciplines = useLinkDisciplines(
+    blocks.some((block) => block.items.some((item) => item.recordsResult)),
+  );
 
   function save(item: ItemDraft) {
     if (!sheet) return;
@@ -81,6 +86,11 @@ export function BlocksEditor({
                       {itemSummary(item) !== '' && (
                         <span className="break-words text-sm text-muted-foreground">
                           {itemSummary(item)}
+                        </span>
+                      )}
+                      {item.recordsResult && (
+                        <span className="break-words text-sm text-muted-foreground">
+                          {DISCIPLINE_LABEL}: {disciplineName(item.disciplineId, disciplines.data)}
                         </span>
                       )}
                       {item.notes.trim() !== '' && (
