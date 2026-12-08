@@ -311,6 +311,49 @@ export async function deleteEvent(tx: DbTransaction, eventId: string): Promise<v
   await tx.delete(events).where(eq(events.id, eventId));
 }
 
+/** Of `eventIds`, the ones the user has opened (`event_views`, M7-D12). */
+export async function seenEventIds(
+  db: DbExecutor,
+  userId: string,
+  eventIds: readonly string[],
+): Promise<Set<string>> {
+  if (eventIds.length === 0) return new Set();
+  const rows = await db
+    .select({ eventId: eventViews.eventId })
+    .from(eventViews)
+    .where(and(eq(eventViews.userId, userId), inArray(eventViews.eventId, [...eventIds])));
+  return new Set(rows.map((row) => row.eventId));
+}
+
+export interface ParticipationWithEventRow {
+  id: string;
+  athleteId: string;
+  rsvp: (typeof eventParticipations.$inferSelect)['rsvp'];
+  event: EventRow;
+}
+
+/**
+ * Every participation of `athleteIds` with its event, by start. The caller passes only athletes
+ * from `familyAthletes`, which leaves deleted people out (M6-D25).
+ */
+export async function participationsWithEvents(
+  db: DbExecutor,
+  athleteIds: readonly string[],
+): Promise<ParticipationWithEventRow[]> {
+  if (athleteIds.length === 0) return [];
+  return db
+    .select({
+      id: eventParticipations.id,
+      athleteId: eventParticipations.athleteId,
+      rsvp: eventParticipations.rsvp,
+      event: getTableColumns(events),
+    })
+    .from(eventParticipations)
+    .innerJoin(events, eq(events.id, eventParticipations.eventId))
+    .where(inArray(eventParticipations.athleteId, [...athleteIds]))
+    .orderBy(asc(events.startsAt), asc(events.title), asc(events.id));
+}
+
 /** Writes or refreshes the user's seen marker of the event (M7-D12). */
 export async function markSeen(
   db: DbExecutor,

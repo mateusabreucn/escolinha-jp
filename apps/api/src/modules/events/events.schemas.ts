@@ -183,6 +183,77 @@ export const putEventTemplateBodySchema = z.object({
 
 export const eventTemplateContentSchema = z.file().describe('The PDF, served inline');
 
+// The agenda and the notices (M7-D12, D14)
+
+/** Most calendar days one agenda request covers, both ends counted. */
+export const MAX_AGENDA_DAYS = 62;
+
+/** Years 2000 to 2099 only, like the month query. */
+const agendaDay = z.iso.date().regex(/^20/, 'the year must be 2000 to 2099');
+
+/** `GET /athletes/:id/events?from=&to=`: Rio Verde days, both included. */
+export const agendaQuerySchema = z
+  .object({ from: agendaDay, to: agendaDay })
+  .refine(({ from, to }) => from <= to, { path: ['to'], message: 'to must not be before from' });
+
+export const athleteAgendaSchema = z
+  .object({
+    athleteId: z.uuid(),
+    from: z.iso.date(),
+    to: z.iso.date(),
+    /** By start. */
+    events: z.array(
+      z.object({
+        ...eventFields,
+        ...ownAthleteSchema.pick({
+          participation: true,
+          canJoin: true,
+          canAnswer: true,
+          canUpload: true,
+        }).shape,
+        /**
+         * The travel authorization when one is required of this athlete; null when it is not, and
+         * always for who may not read it (a coach).
+         */
+        authorization: z
+          .object({ status: z.enum(TRAVEL_AUTHORIZATION_STATUSES), overdue: z.boolean() })
+          .nullable(),
+        /** "Nova": not opened by the caller, not cancelled, last day not over. */
+        isNew: z.boolean(),
+      }),
+    ),
+  })
+  .meta({ id: 'AthleteAgenda' });
+
+const noticeFields = { participationId: z.uuid(), event: z.object(eventFields) };
+
+/** `GET /me/event-notices`. Every count of the panel is the length of one of these lists. */
+export const eventNoticesSchema = z
+  .object({
+    /** Every athlete the caller acts for (self and linked), by name, also with nothing to show. */
+    athletes: z.array(
+      z.object({
+        athleteId: z.uuid(),
+        name: z.string(),
+        /**
+         * `rsvp`: no answer yet, on an event not cancelled and not started. `travel_authorization`:
+         * required and missing or to be sent again, until the event's last day ends. One
+         * participation may owe both.
+         */
+        actions: z.array(
+          z.object({ kind: z.enum(['rsvp', 'travel_authorization']), ...noticeFields }),
+        ),
+        /** "Nova convocação": not opened by the caller, not cancelled, last day not over. */
+        unseen: z.array(z.object(noticeFields)),
+        /** "Hoje": events of today (Rio Verde) the athlete did not answer "Não vou" to. */
+        today: z.array(z.object({ rsvp: z.enum(RSVPS), ...noticeFields })),
+      }),
+    ),
+    /** The review queue's size, for management and admin; null for anyone else. */
+    authorizationsToReview: z.number().int().nullable(),
+  })
+  .meta({ id: 'EventNotices' });
+
 // Participations (M7-D5, D6, D7, D9)
 
 export const participationIdParamsSchema = z.object({ id: z.uuid() });
@@ -316,6 +387,8 @@ export type ParticipantListRow = z.infer<typeof participantListRowSchema>;
 export type ParticipantChecklistRow = z.infer<typeof participantChecklistRowSchema>;
 export type EventOwnAthlete = z.infer<typeof ownAthleteSchema>;
 
+export type AthleteAgenda = z.infer<typeof athleteAgendaSchema>;
+export type EventNotices = z.infer<typeof eventNoticesSchema>;
 export type EventListItem = z.infer<typeof eventListItemSchema>;
 export type EventFullView = z.infer<typeof eventFullViewSchema>;
 export type EventCoachView = z.infer<typeof eventCoachViewSchema>;

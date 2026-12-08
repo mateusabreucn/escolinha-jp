@@ -438,6 +438,72 @@ export type AssignmentWeekInput = {
     week: string;
 };
 
+export type AthleteAgenda = {
+    athleteId: string;
+    events: Array<{
+        access: 'open' | 'exclusive';
+        authorization: {
+            overdue: boolean;
+            status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
+        } | null;
+        canAnswer: boolean;
+        canJoin: boolean;
+        canUpload: boolean;
+        cancelledAt: string | null;
+        city: string | null;
+        countsForAttendance: boolean;
+        endsAt: string;
+        id: string;
+        isNew: boolean;
+        location: string | null;
+        participation: {
+            id: string;
+            origin: 'convoked' | 'joined';
+            rsvp: 'pending' | 'yes' | 'no';
+        } | null;
+        requiresTravelAuthorization: boolean;
+        startsAt: string;
+        state: string | null;
+        title: string;
+        type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    }>;
+    from: string;
+    to: string;
+};
+
+export type AthleteAgendaInput = {
+    athleteId: string;
+    events: Array<{
+        access: 'open' | 'exclusive';
+        authorization: {
+            overdue: boolean;
+            status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
+        } | null;
+        canAnswer: boolean;
+        canJoin: boolean;
+        canUpload: boolean;
+        cancelledAt: string | null;
+        city: string | null;
+        countsForAttendance: boolean;
+        endsAt: string;
+        id: string;
+        isNew: boolean;
+        location: string | null;
+        participation: {
+            id: string;
+            origin: 'convoked' | 'joined';
+            rsvp: 'pending' | 'yes' | 'no';
+        } | null;
+        requiresTravelAuthorization: boolean;
+        startsAt: string;
+        state: string | null;
+        title: string;
+        type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    }>;
+    from: string;
+    to: string;
+};
+
 export type AthleteAttendanceMonth = {
     athlete: {
         fullName: string;
@@ -2410,6 +2476,128 @@ export type EventListItemInput = {
     state: string | null;
     title: string;
     type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+};
+
+export type EventNotices = {
+    athletes: Array<{
+        actions: Array<{
+            event: {
+                access: 'open' | 'exclusive';
+                cancelledAt: string | null;
+                city: string | null;
+                countsForAttendance: boolean;
+                endsAt: string;
+                id: string;
+                location: string | null;
+                requiresTravelAuthorization: boolean;
+                startsAt: string;
+                state: string | null;
+                title: string;
+                type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+            };
+            kind: 'rsvp' | 'travel_authorization';
+            participationId: string;
+        }>;
+        athleteId: string;
+        name: string;
+        today: Array<{
+            event: {
+                access: 'open' | 'exclusive';
+                cancelledAt: string | null;
+                city: string | null;
+                countsForAttendance: boolean;
+                endsAt: string;
+                id: string;
+                location: string | null;
+                requiresTravelAuthorization: boolean;
+                startsAt: string;
+                state: string | null;
+                title: string;
+                type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+            };
+            participationId: string;
+            rsvp: 'pending' | 'yes' | 'no';
+        }>;
+        unseen: Array<{
+            event: {
+                access: 'open' | 'exclusive';
+                cancelledAt: string | null;
+                city: string | null;
+                countsForAttendance: boolean;
+                endsAt: string;
+                id: string;
+                location: string | null;
+                requiresTravelAuthorization: boolean;
+                startsAt: string;
+                state: string | null;
+                title: string;
+                type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+            };
+            participationId: string;
+        }>;
+    }>;
+    authorizationsToReview: number | null;
+};
+
+export type EventNoticesInput = {
+    athletes: Array<{
+        actions: Array<{
+            event: {
+                access: 'open' | 'exclusive';
+                cancelledAt: string | null;
+                city: string | null;
+                countsForAttendance: boolean;
+                endsAt: string;
+                id: string;
+                location: string | null;
+                requiresTravelAuthorization: boolean;
+                startsAt: string;
+                state: string | null;
+                title: string;
+                type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+            };
+            kind: 'rsvp' | 'travel_authorization';
+            participationId: string;
+        }>;
+        athleteId: string;
+        name: string;
+        today: Array<{
+            event: {
+                access: 'open' | 'exclusive';
+                cancelledAt: string | null;
+                city: string | null;
+                countsForAttendance: boolean;
+                endsAt: string;
+                id: string;
+                location: string | null;
+                requiresTravelAuthorization: boolean;
+                startsAt: string;
+                state: string | null;
+                title: string;
+                type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+            };
+            participationId: string;
+            rsvp: 'pending' | 'yes' | 'no';
+        }>;
+        unseen: Array<{
+            event: {
+                access: 'open' | 'exclusive';
+                cancelledAt: string | null;
+                city: string | null;
+                countsForAttendance: boolean;
+                endsAt: string;
+                id: string;
+                location: string | null;
+                requiresTravelAuthorization: boolean;
+                startsAt: string;
+                state: string | null;
+                title: string;
+                type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+            };
+            participationId: string;
+        }>;
+    }>;
+    authorizationsToReview: number | null;
 };
 
 export type EventOwnAthlete = {
@@ -4617,6 +4805,44 @@ export type PostApiAthletesByIdDocumentsResponses = {
 };
 
 export type PostApiAthletesByIdDocumentsResponse = PostApiAthletesByIdDocumentsResponses[keyof PostApiAthletesByIdDocumentsResponses];
+
+export type GetApiAthletesByIdEventsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query: {
+        from: string & string;
+        to: string & string;
+    };
+    url: '/api/athletes/{id}/events';
+};
+
+export type GetApiAthletesByIdEventsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdEventsError = GetApiAthletesByIdEventsErrors[keyof GetApiAthletesByIdEventsErrors];
+
+export type GetApiAthletesByIdEventsResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteAgenda;
+};
+
+export type GetApiAthletesByIdEventsResponse = GetApiAthletesByIdEventsResponses[keyof GetApiAthletesByIdEventsResponses];
 
 export type GetApiAthletesByIdGuardiansData = {
     body?: never;
@@ -9590,6 +9816,31 @@ export type GetApiHealthResponses = {
 };
 
 export type GetApiHealthResponse = GetApiHealthResponses[keyof GetApiHealthResponses];
+
+export type GetApiMeEventNoticesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/event-notices';
+};
+
+export type GetApiMeEventNoticesErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+};
+
+export type GetApiMeEventNoticesError = GetApiMeEventNoticesErrors[keyof GetApiMeEventNoticesErrors];
+
+export type GetApiMeEventNoticesResponses = {
+    /**
+     * Default Response
+     */
+    200: EventNotices;
+};
+
+export type GetApiMeEventNoticesResponse = GetApiMeEventNoticesResponses[keyof GetApiMeEventNoticesResponses];
 
 export type PutApiParticipationsByIdDisciplinesData = {
     body: {
