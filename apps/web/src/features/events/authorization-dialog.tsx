@@ -1,59 +1,20 @@
 import {
-  client,
   getApiParticipationsByIdTravelAuthorizationsOptions,
   postApiTravelAuthorizationsByIdReviewMutation,
   type TravelAuthorizationVersion,
 } from '@escolinha/api-client';
-import { travelAuthorizationStatusLabels } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ExternalLink } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
-import { formatDateTime } from '@/lib/format-date-time';
+import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { AuthorizationUpload } from './authorization-upload';
+import { AuthorizationVersions } from './authorization-versions';
 import type { StaffEvent } from './event-details';
 import { useInvalidateParticipants } from './event-queries';
 import { ACTION_ERROR, AUTHORIZATION_ERROR, eventErrorMessage } from './labels';
 import type { ParticipantRow } from './pending';
-
-function Version({ version }: { version: TravelAuthorizationVersion }) {
-  const file = client.buildUrl({
-    url: '/api/travel-authorizations/{id}/file',
-    path: { id: version.id },
-  });
-  return (
-    <li
-      aria-label={`Versão ${version.version}`}
-      className="flex min-w-0 flex-col gap-1 rounded-md border border-border p-3 text-sm"
-    >
-      <p className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">Versão {version.version}</span>
-        <Badge>{travelAuthorizationStatusLabels[version.status]}</Badge>
-      </p>
-      <p className="[overflow-wrap:anywhere]">
-        {`Enviada por ${version.uploadedBy.name} em ${formatDateTime(version.uploadedAt)}`}
-      </p>
-      {version.reviewedBy && version.reviewedAt && (
-        <p>{`Analisada por ${version.reviewedBy.name} em ${formatDateTime(version.reviewedAt)}`}</p>
-      )}
-      {version.reviewNote && (
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">Recado: {version.reviewNote}</p>
-      )}
-      <a
-        href={file}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Abrir arquivo da versão ${version.version} (abre em uma nova aba)`}
-        className="inline-flex min-h-11 max-w-full items-center gap-2 self-start font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <span className="break-all">{version.originalName}</span>
-        <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-      </a>
-    </li>
-  );
-}
 
 /**
  * "Aprovar" for a pending version; "Pedir novo envio", with a required note, for a pending or an
@@ -152,7 +113,7 @@ function Review({ latest }: { latest: TravelAuthorizationVersion }) {
   );
 }
 
-/** The versions of a signed term and, on an event that is not cancelled, the review. */
+/** The versions of a signed term, the review (not on a cancelled event) and the upload. */
 export function AuthorizationDialog({
   event,
   row,
@@ -174,13 +135,15 @@ export function AuthorizationDialog({
     const [latest] = query.data.versions;
     body = (
       <div className="flex flex-col gap-4">
-        <ul aria-label="Versões" className="flex flex-col gap-2">
-          {query.data.versions.map((version) => (
-            <Version key={version.id} version={version} />
-          ))}
-        </ul>
+        <AuthorizationVersions versions={query.data.versions} />
         {/* Keyed: a newer version starts with a clean review. */}
         {latest && event.cancelledAt === null && <Review key={latest.id} latest={latest} />}
+        {/* The paper term a family handed in (M7-D11). */}
+        <AuthorizationUpload
+          participationId={row.participationId}
+          canUpload={query.data.canUpload}
+          label="Enviar autorização"
+        />
       </div>
     );
   } else if (query.isPending) {

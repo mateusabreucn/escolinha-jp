@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge, FormError } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
+import { AuthorizationUpload } from './authorization-upload';
 import { ChecklistFields } from './checklist-fields';
 import type { StaffEvent } from './event-details';
 import { useInvalidateParticipants } from './event-queries';
@@ -95,6 +96,18 @@ export function ParticipantCard({
           ))}
         </div>
         {hasChecklist(row) && <ChecklistFields row={row} />}
+        {/* Only management's rows carry the authorization, so a coach never gets this. */}
+        {hasChecklist(row) && (
+          <AuthorizationUpload
+            participationId={row.participationId}
+            canUpload={
+              open &&
+              row.travelAuthorization.required &&
+              ['missing', 'resubmit_requested'].includes(row.travelAuthorization.status)
+            }
+            label="Enviar autorização"
+          />
+        )}
         {(open || sent) && (
           <div className="flex flex-wrap gap-2">
             {sent && (

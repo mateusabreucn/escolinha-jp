@@ -37,10 +37,13 @@ function Item({ label, wide, children }: { label: string; wide?: boolean; childr
 /** One athlete's row of a discipline and phase, with the data of the CBAt sheet (M7-D17). */
 export function ResultCard({
   row,
+  title = row.athleteName,
   onEdit,
   onRemove,
 }: {
   row: CompetitionResult;
+  /** The athlete, or the discipline and phase where the athlete is already named. */
+  title?: string;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -50,7 +53,7 @@ export function ResultCard({
       <Card className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 id={nameId} className="min-w-0 font-semibold [overflow-wrap:anywhere]">
-            {row.athleteName}
+            {title}
           </h3>
           {row.medal && (
             <Badge tone="accent">{`Medalha de ${medalLabels[row.medal].toLowerCase()}`}</Badge>

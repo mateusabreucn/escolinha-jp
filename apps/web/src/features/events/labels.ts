@@ -46,6 +46,11 @@ const API_CODES = [
   'travel_authorization_not_found',
   'travel_authorization_not_latest',
   'travel_authorization_decided',
+  'travel_authorization_guardian_only',
+  'travel_authorization_not_required',
+  'travel_authorization_closed',
+  'travel_authorization_under_review',
+  'travel_authorization_approved',
 ];
 
 export const eventErrorMessage = (error: unknown, fallback: string): string =>

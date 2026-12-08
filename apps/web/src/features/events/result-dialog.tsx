@@ -79,11 +79,14 @@ const options = <T extends string>(values: readonly T[], labels: Record<T, strin
  */
 export function ResultDialog({
   eventId,
+  participationId,
   row,
   recorded,
   onClose,
 }: {
   eventId: string;
+  /** A family records for this participation: no athlete to choose, no participant list. */
+  participationId?: string;
   row: CompetitionResult | null;
   /** The event's results, to pre-fill a discipline the athlete has none for. */
   recorded: readonly CompetitionResult[];
@@ -91,7 +94,11 @@ export function ResultDialog({
 }) {
   const { actor } = useCurrentActor();
   const invalidate = useInvalidateResults();
-  const [draft, setDraft] = useState(() => draftOf(row));
+  const choosesAthlete = row === null && participationId === undefined;
+  const [draft, setDraft] = useState(() => ({
+    ...draftOf(row),
+    ...(participationId === undefined ? {} : { participationId }),
+  }));
   const [problems, setProblems] = useState<Problems>({});
   const catalog = useQuery({
     ...getApiCatalogsDisciplinesOptions(
@@ -101,7 +108,7 @@ export function ResultDialog({
   });
   const participants = useQuery({
     ...getApiEventsByIdParticipationsOptions({ path: { id: eventId } }),
-    enabled: row === null,
+    enabled: choosesAthlete,
     retry: false,
   });
   const categories = useCategories();
@@ -242,14 +249,14 @@ export function ResultDialog({
         }}
       />
     );
-  } else if (catalog.isPending || (!row && participants.isPending)) {
+  } else if (catalog.isPending || (choosesAthlete && participants.isPending)) {
     body = <LoadingNote />;
-  } else if (!row && athletes.length === 0) {
+  } else if (choosesAthlete && athletes.length === 0) {
     body = <p>{NO_PARTICIPANTS_FOR_RESULT}</p>;
   } else {
     body = (
       <form noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-4">
-        {!row &&
+        {choosesAthlete &&
           choice(
             'Atleta',
             draft.participationId,
@@ -405,7 +412,13 @@ export function ResultDialog({
 
   return (
     <Dialog
-      title={row ? `Editar resultado de ${row.athleteName}` : 'Lançar resultado'}
+      title={
+        row
+          ? `Editar resultado de ${row.athleteName}`
+          : participationId === undefined
+            ? 'Lançar resultado'
+            : 'Lançar meu resultado'
+      }
       onClose={onClose}
     >
       {body}
