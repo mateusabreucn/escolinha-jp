@@ -56,6 +56,12 @@ describe('event enums and pt-BR labels', () => {
         cbat_inscription_ends_before_event: 'Inscrição CBAt vence antes do fim do evento',
       },
     ],
+    [
+      'PARTICIPATION_WARNINGS',
+      shared.PARTICIPATION_WARNINGS,
+      shared.participationWarningLabels,
+      { individual_disciplines_over_limit: 'Sub-14 e Sub-16: mais de 3 provas individuais' },
+    ],
   ])('%s has one label per value', (_name, values, labels, expected) => {
     expect(labels).toEqual(expected);
     expect(values).toEqual(Object.keys(expected));
@@ -67,6 +73,7 @@ describe('event enums and pt-BR labels', () => {
       'eventTooLong',
       'travelAuthorizationRequired',
       'rollCallExpected',
+      'participationWarnings',
       'rsvpProblem',
       'joinProblem',
       'attendanceToggleOpen',

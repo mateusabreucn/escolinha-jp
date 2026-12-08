@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { rollCallExpected, travelAuthorizationRequired } from './participation.js';
+import {
+  participationWarnings,
+  rollCallExpected,
+  travelAuthorizationRequired,
+} from './participation.js';
 
 describe('rollCallExpected (M7-D33)', () => {
   it.each([
@@ -54,5 +58,21 @@ describe('travelAuthorizationRequired (M7-D11)', () => {
     ['2026-03-01T08:00:00-03:00', false],
   ])('treats someone born on 29 February as 18 from 1 March (%s)', (startsAt, required) => {
     expect(travelAuthorizationRequired({ ...event, startsAt }, '2008-02-29', 'yes')).toBe(required);
+  });
+});
+
+describe('participationWarnings (M7-D9)', () => {
+  const four = ['individual', 'individual', 'individual', 'individual'] as const;
+  const three = ['individual', 'individual', 'individual', 'relay', 'combined'] as const;
+
+  it.each([
+    ['u14', four, ['individual_disciplines_over_limit']],
+    ['u16', four, ['individual_disciplines_over_limit']],
+    ['u14', three, []],
+    ['u18', four, []],
+    ['adult', four, []],
+    [null, four, []],
+  ] as const)('category %s: %j', (category, kinds, expected) => {
+    expect(participationWarnings(category, kinds)).toEqual(expected);
   });
 });

@@ -1,6 +1,7 @@
 import { isMinorOn } from '../athletes/age.js';
 import { eventFirstDay, type Instant } from './days.js';
-import type { EventAccess, Rsvp } from './labels.js';
+import type { DisciplineKind } from '../marks/labels.js';
+import type { EventAccess, ParticipationWarning, Rsvp } from './labels.js';
 
 /**
  * Whether a participation goes into the frozen list of a roll call (M7-D33): on an open event only
@@ -20,4 +21,24 @@ export function travelAuthorizationRequired(
   return (
     event.requiresTravelAuthorization && rsvp !== 'no' && isMinorOn(birthDate, eventFirstDay(event))
   );
+}
+
+/** The categories with a cap on individual disciplines per competition (N12 §4º–§6º). */
+const CAPPED_CATEGORY_CODES: readonly string[] = ['u14', 'u16'];
+const MAX_CAPPED_INDIVIDUAL_DISCIPLINES = 3;
+
+/**
+ * Warnings on the disciplines of a participation, never a block (M7-D9): a Sub-14 or Sub-16
+ * athlete (by the seeded category code, in the event's year) in more than 3 individual
+ * disciplines. Relays and combined events do not count.
+ */
+export function participationWarnings(
+  categoryCode: string | null,
+  disciplineKinds: readonly DisciplineKind[],
+): ParticipationWarning[] {
+  if (categoryCode === null || !CAPPED_CATEGORY_CODES.includes(categoryCode)) return [];
+  const individual = disciplineKinds.filter((kind) => kind === 'individual').length;
+  return individual > MAX_CAPPED_INDIVIDUAL_DISCIPLINES
+    ? ['individual_disciplines_over_limit']
+    : [];
 }
