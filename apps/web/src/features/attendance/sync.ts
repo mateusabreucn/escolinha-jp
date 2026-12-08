@@ -5,6 +5,7 @@ import { withTimeout } from '@/lib/request-timeout';
 import { clockOffsetFrom } from './clock';
 import { readMarks, type QueuedMark } from './offline-db';
 import { applyBatchResult, failBatch, notifyQueueChanged, storeClockOffset } from './offline-queue';
+import { targetOf, type RollCallTarget } from './source';
 
 /**
  * - `idle`: nothing to send. `done`: every batch got an answer.
@@ -33,9 +34,16 @@ function chunks<T>(items: T[], size: number): T[][] {
   return result;
 }
 
+/** The 409s whose pt-BR message the API writes for "não enviadas" (M6-D7, M7-D34). */
+const WHOLE_BATCH_CONFLICTS = [
+  'attendance_month_closed',
+  'event_attendance_disabled',
+  'event_cancelled',
+];
+
 /** Answers the whole batch with the reason that every mark of it gets. */
 function wholeBatchReason(status: number, error: unknown): string | null {
-  if (status === 409) return messageForError(error, ['attendance_month_closed'], FAILED_REASON);
+  if (status === 409) return messageForError(error, WHOLE_BATCH_CONFLICTS, FAILED_REASON);
   if (status === 404) return NO_ACCESS_REASON;
   if (status === 400) return FAILED_REASON;
   return null;
@@ -58,16 +66,17 @@ async function signedInAs(userId: string): Promise<SyncOutcome | null> {
 
 // Told which roll call the server answered about, so whoever counts it reads it again.
 
-const answeredListeners = new Set<(assignmentId: string) => void>();
+const answeredListeners = new Set<(target: RollCallTarget) => void>();
 
-export function onMarksAnswered(listener: (assignmentId: string) => void): () => void {
+export function onMarksAnswered(listener: (target: RollCallTarget) => void): () => void {
   answeredListeners.add(listener);
   return () => answeredListeners.delete(listener);
 }
 
 function notifyAnswered([mark]: QueuedMark[]) {
-  if (!mark) return;
-  for (const listener of [...answeredListeners]) listener(mark.assignmentId);
+  const target = mark && targetOf(mark);
+  if (!target) return;
+  for (const listener of [...answeredListeners]) listener(target);
 }
 
 async function sendSession(userId: string, sessionId: string, marks: QueuedMark[]) {

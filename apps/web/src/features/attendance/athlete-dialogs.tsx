@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { messageForError, readApiError } from '@/features/auth/api-error';
+import { useInvalidateParticipants } from '@/features/events/event-queries';
 import { DialogActions, FormError } from '@/features/groups/ui-parts';
 import {
   AthleteTargetPicker,
@@ -15,6 +16,7 @@ import { FormField, TEXTAREA_CLASS } from '@/features/trainings/form-parts';
 import { invalidateRollCallCounts } from './invalidate-roll-call-counts';
 import { MONTH_CLOSED, ROLL_CALL_MESSAGE_CODES } from './labels';
 import { storeAddedRecord, storeRemovedAthlete } from './offline-queue';
+import type { RollCallTarget } from './source';
 
 const ACTION_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
 /** Most characters of a removal reason (M6-D9). */
@@ -26,7 +28,7 @@ const errorMessage = (error: unknown) =>
 interface SessionRef {
   userId: string;
   sessionId: string;
-  assignmentId: string;
+  target: RollCallTarget;
 }
 
 interface DialogProps {
@@ -46,12 +48,15 @@ const refusedByMonth = (error: unknown) => readApiError(error)?.code === 'attend
  */
 export function AddAthleteDialog({ session, monthClosed, onMonthRefused, onClose }: DialogProps) {
   const queryClient = useQueryClient();
+  const invalidateParticipants = useInvalidateParticipants();
   const [picked, setPicked] = useState<PickedAthlete | null>(null);
   const [missing, setMissing] = useState(false);
   const add = useMutation({
     ...postApiAttendanceSessionsByIdAthletesMutation(),
     onSuccess: async (record) => {
-      invalidateRollCallCounts(queryClient, session.assignmentId);
+      invalidateRollCallCounts(queryClient, session.target);
+      // On an exclusive event the athlete also became a participant (M7-D33).
+      if (session.target.kind === 'event') invalidateParticipants();
       await storeAddedRecord(session.userId, session.sessionId, record);
       onClose();
     },
@@ -117,7 +122,7 @@ export function RemoveAthleteDialog({
   const remove = useMutation({
     ...postApiAttendanceSessionsByIdAthletesByAthleteIdRemoveMutation(),
     onSuccess: async () => {
-      invalidateRollCallCounts(queryClient, session.assignmentId);
+      invalidateRollCallCounts(queryClient, session.target);
       await storeRemovedAthlete(session.userId, session.sessionId, athlete.athleteId);
       onClose();
     },

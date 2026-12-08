@@ -1,5 +1,6 @@
 import type { AttendanceRecord, CurrentUserWithContexts } from '@escolinha/api-client';
 import type { AttendanceStatus } from '@escolinha/shared';
+import { isOfTarget, targetOf, type RollCallTarget, type SourceFields } from './source';
 
 /**
  * The browser database of the offline roll call (M6-D6), on the raw IndexedDB API (three small
@@ -9,8 +10,11 @@ import type { AttendanceStatus } from '@escolinha/shared';
  * - `rollCalls`: the opened roll calls (header, frozen list, clock offset), per user and session.
  * - `marks`: the queue, one entry per tap, in tap order (auto-increment id).
  * - `session`: the last `GET /auth/me` answer of a user who opened a roll call, used only when the
- *   network is down: by `/chamada/:assignmentId`, and by the session error screen of the other
- *   routes to offer that user's stored roll calls.
+ *   network is down: by the roll call routes, and by the session error screen of the other routes to
+ *   offer that user's stored roll calls.
+ *
+ * A roll call is of a scheduled training or of an event day (`source.ts`). Event ones fit the same
+ * stores with no new version (M7-D34), so a phone with marks queued by M6 sends them as before.
  */
 const DB_NAME = 'escolinha-attendance';
 const DB_VERSION = 1;
@@ -33,10 +37,9 @@ export interface StoredRecord extends AttendanceRecord {
   revision?: number;
 }
 
-export interface StoredRollCall {
+export interface StoredRollCall extends SourceFields {
   userId: string;
   sessionId: string;
-  assignmentId: string;
   header: RollCallHeader;
   openedAt: string;
   /** What the server last said, updated by every answer; queued taps are shown over it. */
@@ -54,11 +57,10 @@ export interface StoredRollCall {
   removedAthletes?: Record<string, number>;
 }
 
-export interface QueuedMark {
+export interface QueuedMark extends SourceFields {
   id: number;
   userId: string;
   sessionId: string;
-  assignmentId: string;
   athleteId: string;
   fullName: string;
   status: AttendanceMark;
@@ -179,14 +181,32 @@ export function readMarks(userId: string): Promise<QueuedMark[]> {
   return transaction([MARKS], 'readonly', (tx) => getAllMarks(tx, userId));
 }
 
-export function readRollCallByAssignment(
+/**
+ * A training roll call is found by its index. An event one has no `assignmentId`, so it is not
+ * indexed: the user's roll calls are read by primary key range (arrays sort after every string).
+ */
+async function findRollCall(
+  tx: IDBTransaction,
   userId: string,
-  assignmentId: string,
+  target: RollCallTarget,
 ): Promise<StoredRollCall | undefined> {
-  return transaction([ROLL_CALLS], 'readonly', async (tx) => {
-    const index = tx.objectStore(ROLL_CALLS).index('byAssignment');
-    return (await requestResult(index.get([userId, assignmentId]))) as StoredRollCall | undefined;
-  });
+  const store = tx.objectStore(ROLL_CALLS);
+  if (target.kind === 'training') {
+    const index = store.index('byAssignment');
+    return (await requestResult(index.get([userId, target.assignmentId]))) as
+      StoredRollCall | undefined;
+  }
+  const mine = (await requestResult(
+    store.getAll(IDBKeyRange.bound([userId], [userId, []])),
+  )) as StoredRollCall[];
+  return mine.find((rollCall) => isOfTarget(rollCall, target));
+}
+
+export function readRollCall(
+  userId: string,
+  target: RollCallTarget,
+): Promise<StoredRollCall | undefined> {
+  return transaction([ROLL_CALLS], 'readonly', (tx) => findRollCall(tx, userId, target));
 }
 
 export function readCachedUser(): Promise<CachedUser | undefined> {
@@ -198,9 +218,9 @@ export function readCachedUser(): Promise<CachedUser | undefined> {
 
 /** A stored entry this screen can list: the database may hold what an older version wrote. */
 function isListable(rollCall: StoredRollCall): boolean {
-  const { assignmentId, header, records } = rollCall;
+  const { header, records } = rollCall;
   return (
-    typeof assignmentId === 'string' &&
+    targetOf(rollCall) !== null &&
     Array.isArray(records) &&
     typeof header?.title === 'string' &&
     typeof header.targetName === 'string' &&
@@ -269,12 +289,12 @@ export function forgetSignedOutUser(userId: string): Promise<void> {
 }
 
 /** Forgets the stored copy of a roll call the API no longer opens for this user. */
-export function forgetRollCall(userId: string, assignmentId: string): Promise<void> {
+export function forgetRollCall(userId: string, target: RollCallTarget): Promise<void> {
   return transaction([ROLL_CALLS], 'readwrite', async (tx) => {
-    const store = tx.objectStore(ROLL_CALLS);
-    const found = (await requestResult(store.index('byAssignment').get([userId, assignmentId]))) as
-      StoredRollCall | undefined;
-    if (found) await requestResult(store.delete([found.userId, found.sessionId]));
+    const found = await findRollCall(tx, userId, target);
+    if (found) {
+      await requestResult(tx.objectStore(ROLL_CALLS).delete([found.userId, found.sessionId]));
+    }
   });
 }
 

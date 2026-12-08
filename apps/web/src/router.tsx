@@ -11,7 +11,7 @@ import { LoginPage } from '@/features/auth/login-page';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { ResetPasswordPage } from '@/features/auth/reset-password-page';
 import { FrequencyPage } from '@/features/attendance/frequency-page';
-import { RollCallPage } from '@/features/attendance/roll-call-page';
+import { EventRollCallPage, RollCallPage } from '@/features/attendance/roll-call-page';
 import { ReviewQueuePage } from '@/features/documents/review-queue-page';
 import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-page';
 import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
@@ -69,14 +69,17 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    // The roll call works offline once opened (M6-D6): the only route that may fall back to the
-    // user remembered on this phone when the session cannot be checked for lack of network.
+    // The roll calls work offline once opened (M6-D6, M7-D34): the only routes that may fall back
+    // to the user remembered on this phone when the session cannot be checked for lack of network.
     element: (
       <RequireAuth allowOffline>
         <Layout />
       </RequireAuth>
     ),
-    children: [{ path: '/chamada/:assignmentId', element: <RollCallPage /> }],
+    children: [
+      { path: '/chamada/:assignmentId', element: <RollCallPage /> },
+      { path: '/chamada/evento/:eventId/:date', element: <EventRollCallPage /> },
+    ],
   },
   {
     element: (

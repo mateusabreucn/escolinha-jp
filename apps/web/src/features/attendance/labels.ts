@@ -1,5 +1,6 @@
 import { monthCloseAt, monthOf } from '@escolinha/shared';
 import { formatDateTime } from '@/lib/format-date-time';
+import { targetPath } from './source';
 
 export const ROLL_CALL_TITLE = 'Chamada';
 export const START_ROLL_CALL = 'Fazer chamada';
@@ -14,7 +15,7 @@ export function rollCallProgress(marked: number, expected: number): string {
 
 /** The path of the roll call screen of a scheduled training. */
 export function rollCallPath(assignmentId: string): string {
-  return `/chamada/${assignmentId}`;
+  return targetPath({ kind: 'training', assignmentId });
 }
 
 export const OPEN_STORED_ROLL_CALL = 'Abrir chamada guardada neste aparelho';
@@ -65,7 +66,20 @@ export const ROLL_CALL_MESSAGE_CODES = [
   'athlete_not_found',
   'athlete_already_in_session',
   'athlete_not_in_session',
+  'event_not_found',
+  'date_outside_event',
+  'event_cancelled',
+  'event_attendance_disabled',
 ] as const;
+
+export const EVENT_NOT_OPEN_YET = 'A chamada abre no dia do evento.';
+export const EVENT_NOT_TAKEN = 'Chamada não feita';
+export const EVENT_DAYS_ERROR = 'Não foi possível carregar a chamada.';
+
+/** "Dia 2 de 3": which day of the event a roll call is of. */
+export function eventDayLabel(number: number, total: number): string {
+  return `Dia ${number} de ${total}`;
+}
 
 const day = (instant: Date) => formatDateTime(instant.toISOString()).slice(0, 10);
 
