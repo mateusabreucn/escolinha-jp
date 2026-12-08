@@ -37,6 +37,12 @@ export function invalidateEventLists(queryClient: QueryClient) {
   return invalidateByName(queryClient, ['getApiEvents', 'getApiTravelAuthorizations']);
 }
 
+/** What families see of events: the agenda weeks and the notices. */
+export function useInvalidateFamilyEvents() {
+  const queryClient = useQueryClient();
+  return () => invalidateByName(queryClient, ['getApiAthletesByIdEvents', 'getApiMeEventNotices']);
+}
+
 /**
  * After a change to a participation or to its authorization: the participant list, the event (its
  * count, "Excluir", the approved authorizations), the versions, the lists and the badge.

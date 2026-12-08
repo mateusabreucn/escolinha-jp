@@ -63,7 +63,7 @@ async function signedIn(browser: Browser, session: Session | null, path = '/') {
 /** A pattern that finds this text, whatever characters the API wrote in it. */
 const containing = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
-const trainingsTab = (id: string) => `/minha-area/${id}?aba=treinos`;
+const trainingsTab = (id: string) => `/minha-area/${id}?aba=agenda`;
 
 const marksOf = (page: Page) => page.getByRole('group', { name: exercise });
 
@@ -221,7 +221,7 @@ test.describe('group, training, answer and comment', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(new RegExp(`/minha-area/${athleteId}`));
 
-    const tab = page.getByRole('tab', { name: /^Treinos/ });
+    const tab = page.getByRole('tab', { name: /^Agenda/ });
     await expect(tab).toHaveAccessibleName('Treinos 1 novidade');
     await tab.click();
     await expect(trainingCard(page).getByText('Novo', { exact: true })).toBeVisible();

@@ -37,7 +37,7 @@ beforeEach(() => {
   mockAthletes([maria, pedro]);
 });
 
-const PATH = `/minha-area/${MARIA_ID}?aba=treinos`;
+const PATH = `/minha-area/${MARIA_ID}?aba=agenda`;
 
 const news = () => athleteWeekItem({ seen: false, unreadComments: 2, feedback: feedback() });
 
@@ -52,17 +52,17 @@ const individual = () =>
     training: { ...athleteWeekItem().training, id: 'training-other', title: 'Força' },
   });
 
-const treinosTab = () => screen.findByRole('tab', { name: /^Treinos/ });
+const agendaTab = () => screen.findByRole('tab', { name: /^Agenda/ });
 const card = (title: string) => screen.findByRole('link', { name: new RegExp(title) });
 
-describe('Minha área, aba Treinos', () => {
+describe('Minha área, aba Agenda: treinos', () => {
   it('lists the week as cards per day with when, where, group, news and answer', async () => {
     mockSession(derivedUser([maria]));
     const calls = mockAthleteWeek((id, week) => athleteWeek(id, [news(), individual()], week));
 
     renderRoutes(PATH);
 
-    expect(await treinosTab()).toHaveAttribute('aria-selected', 'true');
+    expect(await agendaTab()).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('30/11/2026 a 06/12/2026')).toBeInTheDocument();
     const wednesday = await screen.findByRole('region', { name: 'quarta-feira, 02/12' });
     const first = within(wednesday).getByRole('link');
@@ -91,9 +91,7 @@ describe('Minha área, aba Treinos', () => {
 
     renderRoutes(`/minha-area/${MARIA_ID}`);
 
-    await waitFor(async () =>
-      expect(await treinosTab()).toHaveAccessibleName('Treinos 3 novidades'),
-    );
+    await waitFor(async () => expect(await agendaTab()).toHaveAccessibleName('Agenda 3 novidades'));
   });
 
   it('shows no badge when nothing is new', async () => {
@@ -103,7 +101,7 @@ describe('Minha área, aba Treinos', () => {
     renderRoutes(PATH);
 
     await card('Força');
-    expect(await treinosTab()).toHaveAccessibleName('Treinos');
+    expect(await agendaTab()).toHaveAccessibleName('Agenda');
   });
 
   it('marks a training seen and its comments read when its card is opened, clearing the badges', async () => {
@@ -129,7 +127,7 @@ describe('Minha área, aba Treinos', () => {
     expect(router.state.location.search).toContain(`treino=${ASSIGNMENT_ID}`);
     await waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]?.url.pathname).toBe(`/api/assignments/${ASSIGNMENT_ID}/seen`);
-    await waitFor(async () => expect(await treinosTab()).toHaveAccessibleName('Treinos'));
+    await waitFor(async () => expect(await agendaTab()).toHaveAccessibleName('Agenda'));
 
     await user.click(screen.getByRole('link', { name: 'Voltar à semana' }));
 
@@ -149,7 +147,7 @@ describe('Minha área, aba Treinos', () => {
 
     expect(await screen.findByText('07/12/2026 a 13/12/2026')).toBeInTheDocument();
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('week')).toBe('2026-W50'));
-    expect(router.state.location.search).toContain('aba=treinos');
+    expect(router.state.location.search).toContain('aba=agenda');
     expect(router.state.location.search).toContain('week=2026-W50');
 
     await user.click(screen.getByRole('button', { name: 'Esta semana' }));
@@ -162,7 +160,7 @@ describe('Minha área, aba Treinos', () => {
 
     renderRoutes(PATH);
 
-    expect(await screen.findByText('Nenhum treino nesta semana.')).toBeVisible();
+    expect(await screen.findByText('Nada na agenda desta semana.')).toBeVisible();
   });
 
   it('shows loading, then an error that can be tried again', async () => {
@@ -210,7 +208,7 @@ describe('Minha área, aba Treinos', () => {
     expect(await card('Treino do Pedro')).toBeVisible();
     expect(screen.queryByText('Treino da Maria')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);
-    expect(router.state.location.search).toContain('aba=treinos');
+    expect(router.state.location.search).toContain('aba=agenda');
 
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Área' }), MARIA_ID);
     expect(await card('Treino da Maria')).toBeVisible();
@@ -227,7 +225,7 @@ describe('Minha área, aba Treinos', () => {
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Área' }), PEDRO_ID);
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`));
-    expect(router.state.location.search).toBe(`?aba=treinos&week=${WEEK}`);
+    expect(router.state.location.search).toBe(`?aba=agenda&week=${WEEK}`);
   });
 
   it('says when the training in the address is not in the week', async () => {
@@ -240,12 +238,12 @@ describe('Minha área, aba Treinos', () => {
     expect(screen.getByRole('link', { name: 'Voltar à semana' })).toBeVisible();
   });
 
-  it('has no Treinos tab on the staff athlete page', async () => {
+  it('has no Agenda tab on the staff athlete page', async () => {
     mockSession(staffUser());
 
     renderRoutes(`/atletas/${MARIA_ID}`);
 
     await screen.findByRole('tab', { name: 'Dados' });
-    expect(screen.queryByRole('tab', { name: /^Treinos/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /^Agenda/ })).not.toBeInTheDocument();
   });
 });
