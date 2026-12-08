@@ -263,6 +263,8 @@ describe('M6 schema', () => {
       'attendance_records.removed_by -> users',
       'attendance_records.session_id -> attendance_sessions',
       'attendance_sessions.assignment_id -> training_assignments',
+      // Added by the M7 event sessions migration (M7-D33).
+      'attendance_sessions.event_id -> events',
       'attendance_sessions.opened_by -> users',
     ]);
     for (const row of rows) {
@@ -295,7 +297,10 @@ describe('M6 schema', () => {
           sql`insert into attendance_sessions (assignment_id, date, opened_by)
               values (${target}, ${date}, ${opener})`,
         );
-      expect(await rejection(insert(null, '2026-12-07', user))).toContain('23502');
+      // M7 made the column nullable: the one-source CHECK refuses it now (M7-D33).
+      expect(await rejection(insert(null, '2026-12-07', user))).toContain(
+        'attendance_sessions_one_source',
+      );
       expect(await rejection(insert(assignment, null, user))).toContain('23502');
       expect(await rejection(insert(assignment, '2026-12-07', null))).toContain('23502');
       expect(await rejection(insert(UNKNOWN, '2026-12-07', user))).toContain('23503');

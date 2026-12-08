@@ -64,6 +64,13 @@
       "when": 1796675007995,
       "tag": "0008_m7_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796725946945,
+      "tag": "0009_m7_event_sessions",
+      "breakpoints": true
     }
   ]
 }

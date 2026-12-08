@@ -147,7 +147,8 @@ export async function monthRecords(
     .select({
       athleteId: attendanceRecords.athleteId,
       sessionId: attendanceSessions.id,
-      assignmentId: attendanceSessions.assignmentId,
+      // The joined key, never null: this list has training sessions only.
+      assignmentId: trainingAssignments.id,
       date: attendanceSessions.date,
       status: attendanceRecords.status,
       note: attendanceRecords.note,
