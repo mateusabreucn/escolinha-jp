@@ -134,6 +134,7 @@ describe('can', () => {
       'travelAuthorizations.upload',
       'travelAuthorizations.read',
       'travelAuthorizations.review',
+      'travelAuthorizations.reviewQueue',
       'competitionResults.record',
       'competitionResults.update',
       'competitionResults.delete',

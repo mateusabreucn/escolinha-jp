@@ -42,6 +42,14 @@ describe('travelAuthorizations policy (M7 §4.1)', () => {
     },
   );
 
+  // The queue of every pending authorization (M7 §5): no resource, management and admin only.
+  it.each(matrixRows({ 'travelAuthorizations.reviewQueue': STAFF }))(
+    '$role → $action: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action)).toBe(allowed);
+    },
+  );
+
   it('denies every action, admin included, on an unusable participation', () => {
     for (const participation of UNUSABLE_PARTICIPATIONS) {
       for (const role of MATRIX_ROLES) {

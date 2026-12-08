@@ -1,4 +1,3 @@
-import { isMinorOn } from '../athletes/age.js';
 import type { DocumentRequirement, DocumentStatus } from '../athletes/labels.js';
 import {
   documentFolderStatus,
@@ -8,7 +7,7 @@ import {
 } from '../documents/folder.js';
 import { eventFirstDay, eventLastDay, eventStarted, type Instant } from './days.js';
 import type { CbatWarning, EventType, Rsvp, TravelAuthorizationStatus } from './labels.js';
-import { travelAuthorizationRequired } from './participation.js';
+import { minorOnEventStart, travelAuthorizationRequired } from './participation.js';
 
 export interface TravelAuthorizationState {
   required: boolean;
@@ -20,7 +19,7 @@ export interface TravelAuthorizationState {
 /** The authorization of one participation (M7-D11). `latestStatus` is `null` when none was sent. */
 export function evaluateTravelAuthorization(
   event: { requiresTravelAuthorization: boolean; startsAt: Instant },
-  birthDate: string,
+  birthDate: string | null,
   rsvp: Rsvp,
   latestStatus: DocumentStatus | null,
   now: Date,
@@ -46,7 +45,8 @@ export interface ChecklistInput<T extends ChecklistDocumentType = ChecklistDocum
     requiresTravelAuthorization: boolean;
   };
   athlete: {
-    birthDate: string;
+    /** Null counts as a minor (M4-D23). */
+    birthDate: string | null;
     cbatNumber: string | null;
     cbatInscriptionValidUntil: string | null;
   };
@@ -92,7 +92,7 @@ export function evaluateChecklist<T extends ChecklistDocumentType>(
   if (event.type !== 'external_competition') return null;
 
   const startDay = eventFirstDay(event);
-  const minor = isMinorOn(athlete.birthDate, startDay);
+  const minor = minorOnEventStart(event, athlete.birthDate);
   const documents = input.documentTypes
     .filter((type) => type.requirement === 'competition' && documentTypeApplies(type, minor))
     .map((type) => ({

@@ -37,6 +37,14 @@ describe('travelAuthorizationRequired (M7-D11)', () => {
     expect(travelAuthorizationRequired(event, '2012-05-01', rsvp)).toBe(required);
   });
 
+  it('counts an athlete without a stored birth date as a minor (M4-D23)', () => {
+    expect(travelAuthorizationRequired(event, null, 'yes')).toBe(true);
+    expect(travelAuthorizationRequired(event, null, 'no')).toBe(false);
+    expect(
+      travelAuthorizationRequired({ ...event, requiresTravelAuthorization: false }, null, 'yes'),
+    ).toBe(false);
+  });
+
   it('is never required when the event does not ask for it', () => {
     const noTrip = { ...event, requiresTravelAuthorization: false };
     expect(travelAuthorizationRequired(noTrip, '2012-05-01', 'yes')).toBe(false);
