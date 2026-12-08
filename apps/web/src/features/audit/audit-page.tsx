@@ -23,7 +23,10 @@ import { cn } from '@/lib/utils';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 
-/** pt-BR names for the fields the audited actions of M3 change; anything else shows as stored. */
+/**
+ * pt-BR names for audited fields; anything else shows as stored. A name is shared by every entity
+ * that records the field (`title` is also a training's), so each label has to be right for all.
+ */
 const FIELD_LABELS: Record<string, string> = {
   fullName: 'Nome',
   email: 'E-mail de login',
@@ -31,6 +34,31 @@ const FIELD_LABELS: Record<string, string> = {
   status: 'Situação',
   // M5 comment edit (DEV-172): the text of a training comment.
   body: 'Texto',
+  // M7 events.
+  title: 'Título',
+  type: 'Tipo',
+  access: 'Acesso',
+  startsAt: 'Início',
+  endsAt: 'Término',
+  location: 'Local',
+  city: 'Cidade',
+  state: 'UF',
+  level: 'Nível',
+  organizerName: 'Organizador',
+  description: 'Descrição',
+  infoUrl: 'Link de informações',
+  resultsUrl: 'Link de resultados',
+  showOnWebsite: 'Mostrar no site',
+  countsForAttendance: 'Conta na frequência',
+  requiresTravelAuthorization: 'Exige autorização de viagem',
+  authorizationTemplateFileId: 'Modelo de autorização de viagem',
+  cancelledAt: 'Cancelado em',
+  cancelReason: 'Motivo do cancelamento',
+  categoryIds: 'Categorias',
+  // M7 competition settings.
+  cbatClubCode: 'Código do clube na CBAt',
+  cbatClubAcronym: 'Sigla do clube na CBAt',
+  travelAuthorizationTemplateFileId: 'Modelo padrão de autorização de viagem',
 };
 
 interface Filters {

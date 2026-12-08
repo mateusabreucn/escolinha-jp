@@ -260,3 +260,53 @@ describe('/auditoria', () => {
     expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();
   });
 });
+
+describe('/auditoria field names of events and competition settings', () => {
+  const LABELS: Record<string, string> = {
+    title: 'Título',
+    type: 'Tipo',
+    access: 'Acesso',
+    startsAt: 'Início',
+    endsAt: 'Término',
+    location: 'Local',
+    city: 'Cidade',
+    state: 'UF',
+    level: 'Nível',
+    organizerName: 'Organizador',
+    description: 'Descrição',
+    infoUrl: 'Link de informações',
+    resultsUrl: 'Link de resultados',
+    showOnWebsite: 'Mostrar no site',
+    countsForAttendance: 'Conta na frequência',
+    requiresTravelAuthorization: 'Exige autorização de viagem',
+    authorizationTemplateFileId: 'Modelo de autorização de viagem',
+    cancelledAt: 'Cancelado em',
+    cancelReason: 'Motivo do cancelamento',
+    categoryIds: 'Categorias',
+    cbatClubCode: 'Código do clube na CBAt',
+    cbatClubAcronym: 'Sigla do clube na CBAt',
+    travelAuthorizationTemplateFileId: 'Modelo padrão de autorização de viagem',
+  };
+
+  it('names every field in pt-BR', async () => {
+    mockSession(adminUser);
+    const changes = Object.keys(LABELS).map((field) => ({
+      field,
+      kind: 'changed',
+      before: null,
+      after: '1',
+    }));
+    mockAudit([
+      {
+        entries: [{ ...grant, action: 'event.update', entity: 'event', changes }],
+        nextCursor: null,
+      },
+    ]);
+    renderRoutes('/auditoria');
+    const item = await screen.findByRole('listitem', { name: /Evento atualizado/ });
+    for (const [field, label] of Object.entries(LABELS)) {
+      expect(within(item).getByText(label, { selector: 'p' })).toBeVisible();
+      expect(within(item).queryByText(field)).toBeNull();
+    }
+  });
+});

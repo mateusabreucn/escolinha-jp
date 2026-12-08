@@ -9,6 +9,7 @@ import {
   Medal,
   ScrollText,
   Settings,
+  Trophy,
   Users,
   UsersRound,
   type LucideIcon,
@@ -16,6 +17,8 @@ import {
 import { FREQUENCY_NAV_LABEL } from '@/features/attendance/report-labels';
 import { canOpenFrequency } from '@/features/attendance/use-pending-justifications';
 import { canListAthletes } from '@/features/athletes/access';
+import { canSeeEvents } from '@/features/events/access';
+import { EVENTS_TITLE } from '@/features/events/labels';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
@@ -79,6 +82,8 @@ export const navItems: NavItem[] = [
     badge: 'pendingJustifications',
     visible: canOpenFrequency,
   },
+  // After "Frequência", so a coach finds it under "Mais" (spec M7 §4.2).
+  { label: EVENTS_TITLE, to: '/eventos', icon: Trophy, visible: canSeeEvents },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {
     label: 'Auditoria',

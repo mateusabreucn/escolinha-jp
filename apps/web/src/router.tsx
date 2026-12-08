@@ -16,6 +16,9 @@ import { ReviewQueuePage } from '@/features/documents/review-queue-page';
 import { EnrollmentDetailPage } from '@/features/enrollments/enrollment-detail-page';
 import { EnrollmentsPage } from '@/features/enrollments/enrollments-page';
 import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-page';
+import { EditEventPage, NewEventPage } from '@/features/events/event-form-page';
+import { EventPage } from '@/features/events/event-page';
+import { EventsPage } from '@/features/events/events-page';
 import { GroupDetailPage } from '@/features/groups/group-detail-page';
 import { GroupsPage } from '@/features/groups/groups-page';
 import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
@@ -94,6 +97,10 @@ export const routes: RouteObject[] = [
       { path: '/treinos/:id', element: <TrainingPage /> },
       { path: '/semana', element: <WeekPage /> },
       { path: '/atribuicoes/:id', element: <AssignmentPage /> },
+      { path: '/eventos', element: <EventsPage /> },
+      { path: '/eventos/novo', element: <NewEventPage /> },
+      { path: '/eventos/:id', element: <EventPage /> },
+      { path: '/eventos/:id/editar', element: <EditEventPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/frequencia', element: <FrequencyPage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
