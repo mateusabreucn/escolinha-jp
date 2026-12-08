@@ -57,6 +57,7 @@ export function listItem(overrides: Partial<EventListItem> = {}): EventListItem 
     requiresTravelAuthorization: true,
     cancelledAt: null,
     participantCount: 12,
+    authorizationsToReview: 0,
     ...overrides,
   };
 }
@@ -92,6 +93,7 @@ export function fullView(overrides: Partial<EventFullView> = {}): EventFullView 
     view: 'full',
     athletes: [],
     ownTemplate: null,
+    hasApprovedAuthorizations: false,
     createdAt: '2026-12-01T12:00:00.000Z',
     updatedAt: '2026-12-01T12:00:00.000Z',
     canEdit: true,

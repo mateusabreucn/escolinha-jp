@@ -3,7 +3,6 @@ import {
   postApiEventsMutation,
   putApiEventsByIdTemplateMutation,
   type EventFullView,
-  type PatchApiEventsByIdData,
 } from '@escolinha/api-client';
 import {
   BRAZILIAN_STATES,
@@ -196,9 +195,7 @@ export function EventForm({ event }: { event?: EventFullView }) {
         if (Object.keys(changes).length > 0) {
           saved = await update.mutateAsync({
             path: { id: event.id },
-            // The generated PATCH type wrongly allows only `null` for the two links; the API
-            // validates with the shared schema, which takes an https address (DEV-228 report).
-            body: changes as PatchApiEventsByIdData['body'],
+            body: changes,
           });
           wrote = true;
         }
