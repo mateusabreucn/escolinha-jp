@@ -377,8 +377,24 @@ describe('disciplines', () => {
     return programme;
   }
 
+  it.each(['female', 'male'] as const)(
+    "asks only the programme of a %s athlete's sex",
+    async (sex) => {
+      mockParticipantList(() => [listRow(ANA, { sex })]);
+      const programme = mockCatalog();
+      const { user } = await openParticipants({ coach: true });
+      await user.click(
+        within(await card('Ana Lima')).getByRole('button', { name: 'Editar provas' }),
+      );
+      await within(screen.getByRole('dialog')).findByRole('group', {
+        name: 'Sugeridas para as categorias do evento',
+      });
+      expect(programme).toEqual([`${CATEGORY_14}:${sex}`]);
+    },
+  );
+
   it("suggests the event categories' programme, keeps a deactivated one and saves", async () => {
-    mockParticipantList(() => [listRow(ANA, { disciplines: [old] })]);
+    mockParticipantList(() => [listRow(ANA, { disciplines: [old], sex: null })]);
     const programme = mockCatalog();
     const bodies: unknown[] = [];
     server.use(
@@ -395,6 +411,7 @@ describe('disciplines', () => {
     });
     expect(within(suggested).getByLabelText('800 m')).not.toBeChecked();
     expect(within(dialog).getByLabelText('60 m')).toBeChecked();
+    // No sex recorded: both programmes.
     expect(programme.sort()).toEqual([`${CATEGORY_14}:female`, `${CATEGORY_14}:male`]);
 
     await user.click(within(dialog).getByLabelText('100 m'));
