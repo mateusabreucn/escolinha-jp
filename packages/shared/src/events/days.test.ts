@@ -23,9 +23,47 @@ describe('event days in Rio Verde (M7-D2)', () => {
     expect(eventDays(event)).toEqual(['2028-02-28', '2028-02-29', '2028-03-01']);
   });
 
-  it('counts the day an event ends on, even at 00:00', () => {
-    const event = { startsAt: '2027-03-10T20:00:00-03:00', endsAt: '2027-03-11T00:00:00-03:00' };
-    expect(eventDays(event)).toEqual(['2027-03-10', '2027-03-11']);
+  // An end at exactly 00:00 in Rio Verde is the end of the day before (DEV-218 review): a party
+  // from 20:00 to 00:00 is one day, one roll call, and its checkbox closes at that midnight.
+  it.each([
+    ['20:00 to 00:00', '2027-03-10T20:00:00-03:00', '2027-03-11T00:00:00-03:00', ['2027-03-10']],
+    [
+      '20:00 to 00:01',
+      '2027-03-10T20:00:00-03:00',
+      '2027-03-11T00:01:00-03:00',
+      ['2027-03-10', '2027-03-11'],
+    ],
+    [
+      '20:00 to 23:59:59.999',
+      '2027-03-10T20:00:00-03:00',
+      '2027-03-10T23:59:59.999-03:00',
+      ['2027-03-10'],
+    ],
+    [
+      '00:00 to 00:00 the next day',
+      '2027-03-10T00:00:00-03:00',
+      '2027-03-11T00:00:00-03:00',
+      ['2027-03-10'],
+    ],
+    ['00:00 to 08:00', '2027-03-10T00:00:00-03:00', '2027-03-10T08:00:00-03:00', ['2027-03-10']],
+    [
+      '23:00 to 00:00 two days later',
+      '2027-03-10T23:00:00-03:00',
+      '2027-03-12T00:00:00-03:00',
+      ['2027-03-10', '2027-03-11'],
+    ],
+    // 03:00 UTC is 00:00 in Rio Verde: the UTC date must not decide.
+    ['given in UTC', '2027-03-10T23:00:00Z', '2027-03-11T03:00:00Z', ['2027-03-10']],
+  ])('an event from %s', (_name, startsAt, endsAt, days) => {
+    const event = { startsAt, endsAt };
+    expect(eventDays(event)).toEqual(days);
+    expect(eventLastDay(event)).toBe(days.at(-1));
+  });
+
+  it('closes the last day at the midnight an event ends on', () => {
+    const party = { endsAt: '2027-03-11T00:00:00-03:00' };
+    expect(eventLastDayEnded(party, new Date('2027-03-10T23:59:59.999-03:00'))).toBe(false);
+    expect(eventLastDayEnded(party, new Date('2027-03-11T00:00:00-03:00'))).toBe(true);
   });
 
   it('accepts Date values as well as ISO strings', () => {
@@ -38,7 +76,8 @@ describe('event days in Rio Verde (M7-D2)', () => {
 
   it.each([
     ['14 days', '2027-03-14T23:59:59-03:00', 14, false],
-    ['15 days', '2027-03-15T00:00:00-03:00', 15, true],
+    ['14 days, ending at 00:00 of the 15th', '2027-03-15T00:00:00-03:00', 14, false],
+    ['15 days', '2027-03-15T00:00:01-03:00', 15, true],
   ])('limits an event to 14 calendar days: %s', (_name, endsAt, count, tooLong) => {
     const event = { startsAt: '2027-03-01T00:00:00-03:00', endsAt };
     expect(MAX_EVENT_DAYS).toBe(14);

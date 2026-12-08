@@ -170,6 +170,27 @@ describe('CBAt warnings (M7-D10), never blocking', () => {
   });
 });
 
+describe('CBAt warnings of an event that ends at 00:00 (DEV-218 review)', () => {
+  // Ends at 00:00 of 13 March: its last day is the 12th, so an inscription valid until the 12th
+  // covers it.
+  const midnight = { ...event, endsAt: '2027-03-13T00:00:00-03:00' };
+
+  it.each([
+    ['2027-03-12', []],
+    ['2027-03-11', ['cbat_inscription_ends_before_event']],
+  ])('valid until %s', (validUntil, expected) => {
+    const result = checklist({
+      event: midnight,
+      athlete: {
+        birthDate: '2012-05-01',
+        cbatNumber: '123',
+        cbatInscriptionValidUntil: validUntil,
+      },
+    });
+    expect(result.cbatWarnings).toEqual(expected);
+  });
+});
+
 describe('evaluateTravelAuthorization: "Atrasada" from the start (M7-D11)', () => {
   const evaluate = (status: 'pending' | 'approved' | 'resubmit_requested' | null, at: string) =>
     evaluateTravelAuthorization(event, '2012-05-01', 'yes', status, new Date(at));

@@ -62,6 +62,12 @@ describe('attendanceToggleOpen (M7-D32)', () => {
     expect(attendanceToggleOpen(multiDay, new Date(now))).toBe(open);
   });
 
+  it('closes at the midnight an event ends on (DEV-218 review)', () => {
+    const party = { endsAt: '2027-03-13T00:00:00-03:00' };
+    expect(attendanceToggleOpen(party, new Date('2027-03-12T23:59:59-03:00'))).toBe(true);
+    expect(attendanceToggleOpen(party, new Date('2027-03-13T00:00:00-03:00'))).toBe(false);
+  });
+
   it('uses the Rio Verde day of an event that ends at 22:00 local', () => {
     const night = { endsAt: '2027-03-13T01:00:00Z' };
     expect(attendanceToggleOpen(night, new Date('2027-03-12T23:59:59-03:00'))).toBe(true);
