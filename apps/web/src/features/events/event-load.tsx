@@ -3,7 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { readApiError } from '@/features/auth/api-error';
+import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
+import { canSeeEvents } from './access';
+import { BackToAgenda } from './family-links';
 import { LOAD_ERROR, NOT_FOUND } from './labels';
 
 export function BackToEvents() {
@@ -20,6 +23,7 @@ export function BackToEvents() {
 /** Reads the event of the address, with its loading, not found and error states. */
 export function LoadEvent({ children }: { children: (event: EventDetail) => ReactNode }) {
   const { id = '' } = useParams();
+  const { actor } = useCurrentActor();
   const query = useQuery({ ...getApiEventsByIdOptions({ path: { id } }), retry: false });
 
   if (query.data) return children(query.data);
@@ -30,7 +34,7 @@ export function LoadEvent({ children }: { children: (event: EventDetail) => Reac
     return (
       <>
         <p>{NOT_FOUND}</p>
-        <BackToEvents />
+        {canSeeEvents(actor) ? <BackToEvents /> : <BackToAgenda />}
       </>
     );
   }

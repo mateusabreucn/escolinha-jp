@@ -12,10 +12,11 @@ import {
   useActingContext,
 } from './use-acting-context';
 import { newsCount } from './use-athlete-week';
+import { eventNewsCount, useEventNotices } from './use-event-notices';
 
 /**
- * This week's news of every area the user can open, in the order given: one week per athlete, the
- * same query as the "Treinos" tab. Zero while loading or when it cannot be read.
+ * The news of every area the user can open, in the order given, counted as on the "Agenda" tab:
+ * one week per athlete plus the event notices. Zero while loading or when it cannot be read.
  */
 function useNewsPerArea(entries: readonly ActingFor[]): number[] {
   const week = currentIsoWeek(new Date());
@@ -27,7 +28,11 @@ function useNewsPerArea(entries: readonly ActingFor[]): number[] {
       refetchOnWindowFocus: true,
     })),
   });
-  return weeks.map((query) => newsCount(query.data));
+  const notices = useEventNotices({ enabled: entries.length > 0 });
+  return weeks.map(
+    (query, index) =>
+      newsCount(query.data) + eventNewsCount(notices.data, entries[index]?.athleteId ?? ''),
+  );
 }
 
 /**

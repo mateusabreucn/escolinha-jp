@@ -1,21 +1,28 @@
-import { currentIsoWeek, isValidIsoWeek } from '@escolinha/shared';
+import { currentIsoWeek, eventFirstDay, isoWeekRange, isValidIsoWeek } from '@escolinha/shared';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { NewsBadge, newCommentsLabel, newsLabel } from '@/components/news-badge';
+import { wallTimeOf } from '@/features/events/event-time';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { locationName, timeRange } from '@/features/trainings/assignment-labels';
 import { WeekDays, WeekNavigator } from '@/features/trainings/week-view';
+import { EventCard, type AgendaEvent } from './event-card';
+import { EventNoticesBlock } from './event-notices';
 import { groupName } from './training-labels';
 import { TrainingView, type WeekTraining } from './training-view';
+import { useAthleteAgenda } from './use-athlete-agenda';
 import { newsCount, useAthleteWeek } from './use-athlete-week';
+import { eventNewsCount, useEventNotices } from './use-event-notices';
 
 const LOAD_ERROR = 'Não foi possível carregar os treinos.';
+const EVENTS_ERROR = 'Não foi possível carregar os eventos.';
+const NOTHING = 'Nada na agenda desta semana.';
 
 const linkClass =
   'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 const searchFor = (week: string, assignmentId?: string) =>
-  `?aba=treinos&week=${week}${assignmentId ? `&treino=${assignmentId}` : ''}`;
+  `?aba=agenda&week=${week}${assignmentId ? `&treino=${assignmentId}` : ''}`;
 
 function TrainingCard({ week, assignment }: { week: string; assignment: WeekTraining }) {
   return (
@@ -46,18 +53,48 @@ function TrainingCard({ week, assignment }: { week: string; assignment: WeekTrai
   );
 }
 
-/** The count on the "Treinos" tab: this week's news, whatever week is on screen. */
-export function TrainingsNews({ athleteId }: { athleteId: string }) {
+/**
+ * The count on the "Agenda" tab: this week's training news, whatever week is on screen, plus the
+ * event actions and new convocations (M7-D12).
+ */
+export function AgendaNews({ athleteId }: { athleteId: string }) {
   const week = useAthleteWeek(athleteId, currentIsoWeek(new Date()));
-  const count = newsCount(week.data);
+  const notices = useEventNotices();
+  const count = newsCount(week.data) + eventNewsCount(notices.data, athleteId);
   return <NewsBadge count={count} label={newsLabel(count)} className="ml-1" />;
 }
 
+type Entry = { id: string; date: string; startTime: string | null } & (
+  { training: WeekTraining } | { event: AgendaEvent }
+);
+
+/** Trainings and events as one list. An event that began before the week sits on its Monday. */
+function agendaEntries(week: string, trainings: WeekTraining[], events: AgendaEvent[]): Entry[] {
+  const monday = isoWeekRange(week).start;
+  return [
+    ...trainings.map((training) => ({
+      id: training.id,
+      date: training.date,
+      startTime: training.startTime,
+      training,
+    })),
+    ...events.map((event) => {
+      const first = eventFirstDay(event);
+      return {
+        id: event.id,
+        date: first < monday ? monday : first,
+        startTime: first < monday ? '00:00' : wallTimeOf(event.startsAt).time,
+        event,
+      };
+    }),
+  ];
+}
+
 /**
- * "Minha área" → "Treinos" (M5 spec §4.2): the athlete's week, and one training of it when the
- * address names one (`?aba=treinos&week=…&treino=…`).
+ * "Minha área" → "Agenda" (M7-D14): the notices, the athlete's week with trainings and events,
+ * and one training of it when the address names one (`?aba=agenda&week=…&treino=…`).
  */
-export function TrainingsTab({ athleteId }: { athleteId: string }) {
+export function AgendaTab({ athleteId }: { athleteId: string }) {
   const [params, setParams] = useSearchParams();
   const current = currentIsoWeek(new Date());
   const asked = params.get('week');
@@ -65,6 +102,7 @@ export function TrainingsTab({ athleteId }: { athleteId: string }) {
   const openedId = params.get('treino');
   // Coming back to the tab asks again: a coach may have scheduled or commented meanwhile.
   const query = useAthleteWeek(athleteId, week, 'always');
+  const agenda = useAthleteAgenda(athleteId, week);
 
   let body: ReactNode;
   if (query.data === undefined) {
@@ -80,27 +118,41 @@ export function TrainingsTab({ athleteId }: { athleteId: string }) {
     ) : (
       <p>Este treino não está nesta semana.</p>
     );
-  } else if (query.data.assignments.length === 0) {
-    body = <p>Nenhum treino nesta semana.</p>;
+  } else if (agenda.isPending) {
+    body = <LoadingNote />;
   } else {
+    const entries = agendaEntries(week, query.data.assignments, agenda.data?.events ?? []);
     body = (
-      <WeekDays
-        assignments={query.data.assignments}
-        card={(assignment) => (
-          <TrainingCard key={assignment.id} week={week} assignment={assignment} />
+      <>
+        {agenda.isError && (
+          <RetryNote message={EVENTS_ERROR} onRetry={() => void agenda.refetch()} />
         )}
-      />
+        {entries.length === 0 && !agenda.isError && <p>{NOTHING}</p>}
+        <WeekDays
+          assignments={entries}
+          card={(entry) =>
+            'event' in entry ? (
+              <EventCard key={entry.id} athleteId={athleteId} week={week} event={entry.event} />
+            ) : (
+              <TrainingCard key={entry.id} week={week} assignment={entry.training} />
+            )
+          }
+        />
+      </>
     );
   }
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       {openedId === null ? (
-        <WeekNavigator
-          week={week}
-          current={current}
-          onChange={(value) => setParams({ aba: 'treinos', week: value }, { replace: true })}
-        />
+        <>
+          <EventNoticesBlock athleteId={athleteId} week={week} />
+          <WeekNavigator
+            week={week}
+            current={current}
+            onChange={(value) => setParams({ aba: 'agenda', week: value }, { replace: true })}
+          />
+        </>
       ) : (
         <Link to={{ search: searchFor(week) }} className={linkClass}>
           Voltar à semana

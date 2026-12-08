@@ -63,7 +63,7 @@ async function signedIn(browser: Browser, session: Session | null, path = '/') {
 /** A pattern that finds this text, whatever characters the API wrote in it. */
 const containing = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
-const trainingsTab = (id: string) => `/minha-area/${id}?aba=treinos`;
+const agendaTab = (id: string) => `/minha-area/${id}?aba=agenda`;
 
 const marksOf = (page: Page) => page.getByRole('group', { name: exercise });
 
@@ -182,7 +182,7 @@ test.describe('group, training, answer and comment', () => {
   });
 
   test('an excluded athlete no longer sees the training', async ({ browser }) => {
-    const athlete = await signedIn(browser, excludedSession, trainingsTab(excludedId));
+    const athlete = await signedIn(browser, excludedSession, agendaTab(excludedId));
     // Seen before the exclusion, so its absence afterwards means something.
     await expect(trainingCard(athlete)).toBeVisible();
 
@@ -199,9 +199,9 @@ test.describe('group, training, answer and comment', () => {
       coach.getByRole('list', { name: 'Excluídos' }).getByRole('listitem', { name: excludedName }),
     ).toBeVisible();
     await athlete.reload();
-    await expect(athlete.getByText('Nenhum treino nesta semana.')).toBeVisible();
+    await expect(athlete.getByText('Nada na agenda desta semana.')).toBeVisible();
     await expect(trainingCard(athlete)).toHaveCount(0);
-    await athlete.goto(`${panel}${trainingsTab(excludedId)}&treino=${assignmentId}`);
+    await athlete.goto(`${panel}${agendaTab(excludedId)}&treino=${assignmentId}`);
     await expect(athlete.getByText('Este treino não está nesta semana.')).toBeVisible();
 
     // And the coach's screen counts only who the training still reaches.
@@ -221,8 +221,8 @@ test.describe('group, training, answer and comment', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(new RegExp(`/minha-area/${athleteId}`));
 
-    const tab = page.getByRole('tab', { name: /^Treinos/ });
-    await expect(tab).toHaveAccessibleName('Treinos 1 novidade');
+    const tab = page.getByRole('tab', { name: /^Agenda/ });
+    await expect(tab).toHaveAccessibleName('Agenda 1 novidade');
     await tab.click();
     await expect(trainingCard(page).getByText('Novo', { exact: true })).toBeVisible();
     await trainingCard(page).click();
@@ -288,7 +288,7 @@ test.describe('group, training, answer and comment', () => {
   });
 
   test('the athlete reads the comment and can still change the answer', async ({ browser }) => {
-    const page = await signedIn(browser, athleteSession, trainingsTab(athleteId));
+    const page = await signedIn(browser, athleteSession, agendaTab(athleteId));
     await expect(trainingCard(page)).toContainText('1 comentário novo');
     await trainingCard(page).click();
     const comment = page
