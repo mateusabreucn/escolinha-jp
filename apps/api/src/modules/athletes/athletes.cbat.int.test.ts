@@ -5,7 +5,8 @@ import { Writable } from 'node:stream';
 import type { StoredRole } from '@escolinha/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import postgres from 'postgres';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { nextCpf } from '../../../test/helpers/enrollment-forms.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
@@ -495,6 +496,40 @@ describe('PATCH /athletes/:id/cbat', () => {
     const everyRow = JSON.stringify(await db().select().from(auditLogs));
     expect(everyRow).not.toContain(STORED_SUS);
     expect(everyRow).not.toContain(NEW_SUS);
+  });
+
+  it('waits for a concurrent change and audits the value it replaced', async () => {
+    const manager = await caller(['management']);
+    const athlete = await createAthlete();
+    const theirs = nextCbatNumber();
+    const mine = nextCbatNumber();
+    const gate = postgres(database.url, { max: 2 });
+    const other = await gate.reserve();
+    try {
+      await other`begin`;
+      await other`update athletes set cbat_number = ${theirs} where id = ${athlete.id}`;
+      const pending = call('PATCH', url(athlete.id), manager, { cbatNumber: mine });
+      await vi.waitFor(
+        async () => {
+          const [row] = await gate<{ n: number }[]>`
+            select count(*)::int as n from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+          `;
+          expect(row?.n).toBe(1);
+        },
+        { timeout: 5000, interval: 20 },
+      );
+      await other`commit`;
+      expect((await pending).statusCode).toBe(200);
+    } finally {
+      other.release();
+      await gate.end();
+    }
+
+    const rows = await auditRows(athlete.id);
+    expect(rows.map((row) => row.changes)).toEqual([
+      { cbatNumber: { before: theirs, after: mine } },
+    ]);
   });
 
   it('writes no audit entry when the values sent are the stored ones', async () => {
