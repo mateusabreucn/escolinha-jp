@@ -11,6 +11,8 @@ import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { todayInBrazil } from '@/lib/format-day';
 import { AthleteInvite } from './athlete-invite';
 import { DocumentsTab } from '@/features/documents/documents-tab';
+import { MARKS_TAB_LABEL } from '@/features/marks/labels';
+import { MarksTab } from '@/features/marks/marks-tab';
 import { AthletePhoto } from './athlete-photo';
 import { CoachProfileView } from './coach-profile-view';
 import { GuardiansTab } from './guardians-tab';
@@ -26,6 +28,7 @@ import { StatusBadge } from './status-badge';
 type TabId =
   | 'dados'
   | 'esporte'
+  | 'marcas'
   | 'frequencia'
   | 'saude'
   | 'socioeconomico'
@@ -51,6 +54,11 @@ const TABS: readonly TabDefinition[] = [
     id: 'esporte',
     label: 'Esporte',
     visible: (actor, athleteId) => can(actor, 'athletes.read', { athleteId }),
+  },
+  {
+    id: 'marcas',
+    label: MARKS_TAB_LABEL,
+    visible: (actor, athleteId) => can(actor, 'athleteMarks.read', { athleteId }),
   },
   {
     id: 'frequencia',
@@ -200,6 +208,7 @@ export function AthleteProfile({
           >
             {tab.id === 'dados' && <PersonalDataTab profile={profile} actor={actor} />}
             {tab.id === 'esporte' && <SportTab profile={profile} canManage={canManage} />}
+            {tab.id === 'marcas' && <MarksTab athleteId={athleteId} />}
             {tab.id === 'frequencia' && (
               <AthleteAttendance
                 athleteId={athleteId}
