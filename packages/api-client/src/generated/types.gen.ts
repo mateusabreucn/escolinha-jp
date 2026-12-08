@@ -1500,6 +1500,24 @@ export type CoachInput = {
     name: string;
 };
 
+export type CompetitionSettings = {
+    cbatClubAcronym: string | null;
+    cbatClubCode: string | null;
+    travelTemplate: {
+        name: string;
+        uploadedAt: string;
+    } | null;
+};
+
+export type CompetitionSettingsInput = {
+    cbatClubAcronym: string | null;
+    cbatClubCode: string | null;
+    travelTemplate: {
+        name: string;
+        uploadedAt: string;
+    } | null;
+};
+
 export type ConfirmationRequiredResponse = {
     error: {
         affectedAthletes: number;
@@ -1910,6 +1928,238 @@ export type ErrorResponseInput = {
          */
         message: string;
     };
+};
+
+export type EventCoachView = {
+    access: 'open' | 'exclusive';
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    categoryIds: Array<string>;
+    city: string | null;
+    countsForAttendance: boolean;
+    description: string | null;
+    endsAt: string;
+    id: string;
+    infoUrl: string | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    location: string | null;
+    organizerName: string | null;
+    participantCount: number;
+    requiresTravelAuthorization: boolean;
+    resultsUrl: string | null;
+    showOnWebsite: boolean;
+    startsAt: string;
+    state: string | null;
+    templateAvailable: boolean;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    view: 'coach';
+};
+
+export type EventCoachViewInput = {
+    access: 'open' | 'exclusive';
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    categoryIds: Array<string>;
+    city: string | null;
+    countsForAttendance: boolean;
+    description: string | null;
+    endsAt: string;
+    id: string;
+    infoUrl: string | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    location: string | null;
+    organizerName: string | null;
+    participantCount: number;
+    requiresTravelAuthorization: boolean;
+    resultsUrl: string | null;
+    showOnWebsite: boolean;
+    startsAt: string;
+    state: string | null;
+    templateAvailable: boolean;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    view: 'coach';
+};
+
+export type EventDetail = EventFullView | EventCoachView | EventFamilyView;
+
+export type EventDetailInput = EventFullViewInput | EventCoachViewInput | EventFamilyViewInput;
+
+export type EventFamilyView = {
+    access: 'open' | 'exclusive';
+    athletes: Array<{
+        athleteId: string;
+        canAnswer: boolean;
+        canJoin: boolean;
+        canUpload: boolean;
+        name: string;
+        participation: {
+            id: string;
+            origin: 'convoked' | 'joined';
+            rsvp: 'pending' | 'yes' | 'no';
+        } | null;
+    }>;
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    categoryIds: Array<string>;
+    city: string | null;
+    countsForAttendance: boolean;
+    description: string | null;
+    endsAt: string;
+    id: string;
+    infoUrl: string | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    location: string | null;
+    organizerName: string | null;
+    requiresTravelAuthorization: boolean;
+    resultsUrl: string | null;
+    startsAt: string;
+    state: string | null;
+    templateAvailable: boolean;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    view: 'family';
+};
+
+export type EventFamilyViewInput = {
+    access: 'open' | 'exclusive';
+    athletes: Array<{
+        athleteId: string;
+        canAnswer: boolean;
+        canJoin: boolean;
+        canUpload: boolean;
+        name: string;
+        participation: {
+            id: string;
+            origin: 'convoked' | 'joined';
+            rsvp: 'pending' | 'yes' | 'no';
+        } | null;
+    }>;
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    categoryIds: Array<string>;
+    city: string | null;
+    countsForAttendance: boolean;
+    description: string | null;
+    endsAt: string;
+    id: string;
+    infoUrl: string | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    location: string | null;
+    organizerName: string | null;
+    requiresTravelAuthorization: boolean;
+    resultsUrl: string | null;
+    startsAt: string;
+    state: string | null;
+    templateAvailable: boolean;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    view: 'family';
+};
+
+export type EventFullView = {
+    access: 'open' | 'exclusive';
+    canCancel: boolean;
+    canChangeAttendance: boolean;
+    canDelete: boolean;
+    canEdit: boolean;
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    categoryIds: Array<string>;
+    city: string | null;
+    countsForAttendance: boolean;
+    createdAt: string;
+    description: string | null;
+    endsAt: string;
+    id: string;
+    infoUrl: string | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    location: string | null;
+    organizerName: string | null;
+    ownTemplate: {
+        name: string;
+        uploadedAt: string;
+    } | null;
+    participantCount: number;
+    requiresTravelAuthorization: boolean;
+    resultsUrl: string | null;
+    showOnWebsite: boolean;
+    startsAt: string;
+    state: string | null;
+    templateAvailable: boolean;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    updatedAt: string;
+    view: 'full';
+};
+
+export type EventFullViewInput = {
+    access: 'open' | 'exclusive';
+    canCancel: boolean;
+    canChangeAttendance: boolean;
+    canDelete: boolean;
+    canEdit: boolean;
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    categoryIds: Array<string>;
+    city: string | null;
+    countsForAttendance: boolean;
+    createdAt: string;
+    description: string | null;
+    endsAt: string;
+    id: string;
+    infoUrl: string | null;
+    level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+    location: string | null;
+    organizerName: string | null;
+    ownTemplate: {
+        name: string;
+        uploadedAt: string;
+    } | null;
+    participantCount: number;
+    requiresTravelAuthorization: boolean;
+    resultsUrl: string | null;
+    showOnWebsite: boolean;
+    startsAt: string;
+    state: string | null;
+    templateAvailable: boolean;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    updatedAt: string;
+    view: 'full';
+};
+
+export type EventListItem = {
+    access: 'open' | 'exclusive';
+    cancelledAt: string | null;
+    city: string | null;
+    countsForAttendance: boolean;
+    endsAt: string;
+    id: string;
+    location: string | null;
+    participantCount: number | null;
+    requiresTravelAuthorization: boolean;
+    startsAt: string;
+    state: string | null;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+};
+
+export type EventListItemInput = {
+    access: 'open' | 'exclusive';
+    cancelledAt: string | null;
+    city: string | null;
+    countsForAttendance: boolean;
+    endsAt: string;
+    id: string;
+    location: string | null;
+    participantCount: number | null;
+    requiresTravelAuthorization: boolean;
+    startsAt: string;
+    state: string | null;
+    title: string;
+    type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
 };
 
 export type Feedback = {
@@ -6959,6 +7209,395 @@ export type PostApiEnrollmentsByIdStartReviewResponses = {
 
 export type PostApiEnrollmentsByIdStartReviewResponse = PostApiEnrollmentsByIdStartReviewResponses[keyof PostApiEnrollmentsByIdStartReviewResponses];
 
+export type GetApiEventsData = {
+    body?: never;
+    path?: never;
+    query: {
+        month: string;
+        type?: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    };
+    url: '/api/events';
+};
+
+export type GetApiEventsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+};
+
+export type GetApiEventsError = GetApiEventsErrors[keyof GetApiEventsErrors];
+
+export type GetApiEventsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<EventListItem>;
+};
+
+export type GetApiEventsResponse = GetApiEventsResponses[keyof GetApiEventsResponses];
+
+export type PostApiEventsData = {
+    body: {
+        access?: 'open' | 'exclusive';
+        categoryIds?: Array<string>;
+        city?: string | null;
+        countsForAttendance?: boolean;
+        description?: string | null;
+        endsAt: string;
+        infoUrl?: '' | string | null;
+        level?: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+        location?: string | null;
+        organizerName?: string | null;
+        requiresTravelAuthorization?: boolean;
+        resultsUrl?: '' | string | null;
+        showOnWebsite?: boolean;
+        startsAt: string;
+        state?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+        title: string;
+        type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/events';
+};
+
+export type PostApiEventsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiEventsError = PostApiEventsErrors[keyof PostApiEventsErrors];
+
+export type PostApiEventsResponses = {
+    /**
+     * Default Response
+     */
+    201: EventFullView;
+};
+
+export type PostApiEventsResponse = PostApiEventsResponses[keyof PostApiEventsResponses];
+
+export type DeleteApiEventsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}';
+};
+
+export type DeleteApiEventsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiEventsByIdError = DeleteApiEventsByIdErrors[keyof DeleteApiEventsByIdErrors];
+
+export type DeleteApiEventsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiEventsByIdResponse = DeleteApiEventsByIdResponses[keyof DeleteApiEventsByIdResponses];
+
+export type GetApiEventsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}';
+};
+
+export type GetApiEventsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEventsByIdError = GetApiEventsByIdErrors[keyof GetApiEventsByIdErrors];
+
+export type GetApiEventsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: EventDetail;
+};
+
+export type GetApiEventsByIdResponse = GetApiEventsByIdResponses[keyof GetApiEventsByIdResponses];
+
+export type PatchApiEventsByIdData = {
+    body: {
+        access?: 'open' | 'exclusive';
+        categoryIds?: Array<string>;
+        city?: string | null;
+        countsForAttendance?: boolean;
+        description?: string | null;
+        endsAt?: string;
+        infoUrl?: null;
+        level?: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
+        location?: string | null;
+        organizerName?: string | null;
+        requiresTravelAuthorization?: boolean;
+        resultsUrl?: null;
+        showOnWebsite?: boolean;
+        startsAt?: string;
+        state?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
+        title?: string;
+        type?: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}';
+};
+
+export type PatchApiEventsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiEventsByIdError = PatchApiEventsByIdErrors[keyof PatchApiEventsByIdErrors];
+
+export type PatchApiEventsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: EventFullView;
+};
+
+export type PatchApiEventsByIdResponse = PatchApiEventsByIdResponses[keyof PatchApiEventsByIdResponses];
+
+export type PostApiEventsByIdCancelData = {
+    body: {
+        reason: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/cancel';
+};
+
+export type PostApiEventsByIdCancelErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEventsByIdCancelError = PostApiEventsByIdCancelErrors[keyof PostApiEventsByIdCancelErrors];
+
+export type PostApiEventsByIdCancelResponses = {
+    /**
+     * Default Response
+     */
+    200: EventFullView;
+};
+
+export type PostApiEventsByIdCancelResponse = PostApiEventsByIdCancelResponses[keyof PostApiEventsByIdCancelResponses];
+
+export type PostApiEventsByIdSeenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/seen';
+};
+
+export type PostApiEventsByIdSeenErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiEventsByIdSeenError = PostApiEventsByIdSeenErrors[keyof PostApiEventsByIdSeenErrors];
+
+export type PostApiEventsByIdSeenResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiEventsByIdSeenResponse = PostApiEventsByIdSeenResponses[keyof PostApiEventsByIdSeenResponses];
+
+export type GetApiEventsByIdTemplateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/template';
+};
+
+export type GetApiEventsByIdTemplateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEventsByIdTemplateError = GetApiEventsByIdTemplateErrors[keyof GetApiEventsByIdTemplateErrors];
+
+export type GetApiEventsByIdTemplateResponses = {
+    /**
+     * The PDF, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiEventsByIdTemplateResponse = GetApiEventsByIdTemplateResponses[keyof GetApiEventsByIdTemplateResponses];
+
+export type PutApiEventsByIdTemplateData = {
+    body: {
+        /**
+         * A PDF of at most 10 MB; the type is read from the content
+         */
+        file: Blob | File;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/template';
+};
+
+export type PutApiEventsByIdTemplateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PutApiEventsByIdTemplateError = PutApiEventsByIdTemplateErrors[keyof PutApiEventsByIdTemplateErrors];
+
+export type PutApiEventsByIdTemplateResponses = {
+    /**
+     * Default Response
+     */
+    200: EventFullView;
+};
+
+export type PutApiEventsByIdTemplateResponse = PutApiEventsByIdTemplateResponses[keyof PutApiEventsByIdTemplateResponses];
+
 export type GetApiGroupsData = {
     body?: never;
     path?: never;
@@ -7683,6 +8322,146 @@ export type PatchApiSettingsAttendanceResponses = {
 };
 
 export type PatchApiSettingsAttendanceResponse = PatchApiSettingsAttendanceResponses[keyof PatchApiSettingsAttendanceResponses];
+
+export type GetApiSettingsCompetitionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings/competitions';
+};
+
+export type GetApiSettingsCompetitionsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiSettingsCompetitionsError = GetApiSettingsCompetitionsErrors[keyof GetApiSettingsCompetitionsErrors];
+
+export type GetApiSettingsCompetitionsResponses = {
+    /**
+     * Default Response
+     */
+    200: CompetitionSettings;
+};
+
+export type GetApiSettingsCompetitionsResponse = GetApiSettingsCompetitionsResponses[keyof GetApiSettingsCompetitionsResponses];
+
+export type PatchApiSettingsCompetitionsData = {
+    body: {
+        cbatClubAcronym?: string;
+        cbatClubCode?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/settings/competitions';
+};
+
+export type PatchApiSettingsCompetitionsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PatchApiSettingsCompetitionsError = PatchApiSettingsCompetitionsErrors[keyof PatchApiSettingsCompetitionsErrors];
+
+export type PatchApiSettingsCompetitionsResponses = {
+    /**
+     * Default Response
+     */
+    200: CompetitionSettings;
+};
+
+export type PatchApiSettingsCompetitionsResponse = PatchApiSettingsCompetitionsResponses[keyof PatchApiSettingsCompetitionsResponses];
+
+export type GetApiSettingsCompetitionsTravelTemplateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings/competitions/travel-template';
+};
+
+export type GetApiSettingsCompetitionsTravelTemplateErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiSettingsCompetitionsTravelTemplateError = GetApiSettingsCompetitionsTravelTemplateErrors[keyof GetApiSettingsCompetitionsTravelTemplateErrors];
+
+export type GetApiSettingsCompetitionsTravelTemplateResponses = {
+    /**
+     * The PDF, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiSettingsCompetitionsTravelTemplateResponse = GetApiSettingsCompetitionsTravelTemplateResponses[keyof GetApiSettingsCompetitionsTravelTemplateResponses];
+
+export type PutApiSettingsCompetitionsTravelTemplateData = {
+    body: {
+        /**
+         * A PDF of at most 10 MB; the type is read from the content
+         */
+        file: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/settings/competitions/travel-template';
+};
+
+export type PutApiSettingsCompetitionsTravelTemplateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PutApiSettingsCompetitionsTravelTemplateError = PutApiSettingsCompetitionsTravelTemplateErrors[keyof PutApiSettingsCompetitionsTravelTemplateErrors];
+
+export type PutApiSettingsCompetitionsTravelTemplateResponses = {
+    /**
+     * Default Response
+     */
+    200: CompetitionSettings;
+};
+
+export type PutApiSettingsCompetitionsTravelTemplateResponse = PutApiSettingsCompetitionsTravelTemplateResponses[keyof PutApiSettingsCompetitionsTravelTemplateResponses];
 
 export type GetApiTrainingsData = {
     body?: never;
