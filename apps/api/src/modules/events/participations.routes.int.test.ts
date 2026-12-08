@@ -1105,3 +1105,82 @@ describe("the caller's own athletes on the staff views of GET /events/:id", () =
     ).toEqual([]);
   });
 });
+
+describe('visibility and the participation lock', () => {
+  it('answers 404 event_not_found to a join on an exclusive event, also for a coach who is a guardian of a convoked athlete', async () => {
+    const athlete = await f.createAthlete();
+    const sibling = await f.createAthlete();
+    const coach = await caller(['coach']);
+    const { athleteGuardians } = await import('../../db/schema/index.js');
+    await db()
+      .insert(athleteGuardians)
+      .values([
+        { athleteId: athlete, guardianPersonId: coach.personId, relationship: 'father' },
+        { athleteId: sibling, guardianPersonId: coach.personId, relationship: 'father' },
+      ]);
+    const guardian = await f.guardianOf(athlete);
+    const eventId = await insertEvent();
+    await participate(eventId, athlete);
+    const before = await snapshot(eventId);
+
+    for (const [who, athleteId] of [
+      [coach, sibling],
+      [coach, athlete],
+      [guardian, athlete],
+    ] as const) {
+      const response = await join(eventId, who, athleteId);
+      expect(response.statusCode).toBe(404);
+      expect(errorOf(response).code).toBe('event_not_found');
+    }
+    expect(await snapshot(eventId)).toEqual(before);
+  });
+
+  it("answers 404 participation_not_found, not 403, to another family on an open event's participation, database unchanged", async () => {
+    const owner = await f.athleteCaller();
+    const stranger = await f.athleteCaller();
+    const eventId = await insertEvent({ access: 'open' });
+    const id = await participate(eventId, owner.athleteId);
+    const d = await discipline();
+    const before = await snapshot(eventId);
+
+    for (const response of [
+      await setDisciplines(id, stranger, [d]),
+      await remove(eventId, id, stranger),
+      await setDisciplines(id, await f.guardianOf(stranger.athleteId), [d]),
+    ]) {
+      expect(response.statusCode).toBe(404);
+      expect(errorOf(response).code).toBe('participation_not_found');
+    }
+    expect(await snapshot(eventId)).toEqual(before);
+  });
+
+  it('waits for a removal being committed: the answer then finds no participation (404, never a 500)', async () => {
+    const member = await f.athleteCaller();
+    const eventId = await insertEvent();
+    const id = await participate(eventId, member.athleteId);
+    const response = await racingCommit(
+      (sql) => sql`delete from event_participations where id = ${id}`,
+      () => answer(id, member, 'yes'),
+    );
+    expect(response.statusCode).toBe(404);
+    expect(errorOf(response).code).toBe('participation_not_found');
+  });
+
+  it('waits for a result being committed: the removal then sees it (409, never a 500)', async () => {
+    const manager = await caller(['management']);
+    const eventId = await insertEvent(STARTED);
+    const id = await participate(eventId, await f.createAthlete());
+    const disciplineId = await discipline();
+    const response = await racingCommit(
+      (sql) => sql`
+        insert into competition_results
+          (participation_id, discipline_id, phase, position, entered_as, created_by)
+        values (${id}, ${disciplineId}, 'final', 1, 'staff', ${manager.userId})
+      `,
+      () => remove(eventId, id, manager),
+    );
+    expect(response.statusCode).toBe(409);
+    expect(errorOf(response).code).toBe('participation_has_records');
+    expect(await participationRow(id)).toBeDefined();
+  });
+});
