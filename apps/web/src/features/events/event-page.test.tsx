@@ -81,6 +81,12 @@ describe('/eventos/:id Detalhes', () => {
     expect(screen.getByRole('button', { name: 'Excluir evento' })).toBeVisible();
   });
 
+  it('hides each action the server refuses, one by one', async () => {
+    await open(fullView({ canEdit: true, canCancel: true, canDelete: false }));
+    expect(screen.getByRole('button', { name: 'Cancelar evento' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Excluir evento' })).toBeNull();
+  });
+
   it('follows the server flags, not the role', async () => {
     await open(fullView({ canEdit: false, canCancel: false, canDelete: false }));
     expect(screen.queryByRole('link', { name: 'Editar evento' })).toBeNull();
