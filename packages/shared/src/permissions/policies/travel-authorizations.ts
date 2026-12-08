@@ -23,9 +23,11 @@ const review: Rule<ParticipationRef> = (actor, participation) =>
  *   the athlete and for a coach who reads the event).
  * - `read` (file, versions, status): management, admin, the athlete, linked guardians.
  * - `review`: management and admin.
+ * - `reviewQueue`: the pending authorizations of every event; management and admin, no resource.
  */
 export const travelAuthorizationsPolicy = definePolicy('travelAuthorizations', {
   upload,
   read,
   review,
+  reviewQueue: isStaff,
 });

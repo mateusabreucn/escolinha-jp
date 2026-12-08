@@ -171,6 +171,14 @@ async function owedAuthorization(event: NewEvent = {}) {
   return { athleteId, guardian, eventId, participationId };
 }
 
+async function deletePerson(athleteId: string) {
+  const [row] = await db()
+    .select({ personId: athletes.personId })
+    .from(athletes)
+    .where(eq(athletes.id, athleteId));
+  await db().update(people).set({ deletedAt: NOW }).where(eq(people.id, row!.personId));
+}
+
 /** The objects written to this app's local storage. */
 async function storedObjects(): Promise<string[]> {
   return (await readdir(join(storageDir, 'files'))).sort();
@@ -253,6 +261,7 @@ interface ListRow {
   access: string;
   cancelledAt: string | null;
   participantCount: number | null;
+  authorizationsToReview: number | null;
 }
 
 const listIds = (response: { json: <T>() => T }) => response.json<ListRow[]>().map((row) => row.id);
@@ -281,6 +290,44 @@ describe('GET /events', () => {
         cancelledAt: null,
       });
       expect(rows.find((row) => row.id === open)?.participantCount).toBe(0);
+    }
+  });
+
+  it('gives management the authorizations waiting for review per event; coaches and families get null', async () => {
+    const event = await insertEvent({ requiresTravelAuthorization: true });
+    const quiet = await insertEvent({ requiresTravelAuthorization: true });
+    const manager = await caller(['management']);
+    const cancelled = await insertEvent({
+      requiresTravelAuthorization: true,
+      cancelledAt: new Date('2026-12-01T12:00:00Z'),
+      cancelledBy: manager.userId,
+      cancelReason: 'Chuva',
+    });
+    await sendAuthorization(await participate(cancelled, await f.createAthlete()), 1, 'pending');
+    const deletedAthlete = await f.createAthlete();
+    const ownAthlete = await f.createAthlete();
+    const guardian = await f.guardianOf(ownAthlete);
+    const pendings = [await f.createAthlete(), await f.createAthlete(), deletedAthlete];
+    for (const athlete of pendings) {
+      await sendAuthorization(await participate(event, athlete), 1, 'pending');
+    }
+    const resubmitted = await participate(event, await f.createAthlete());
+    await sendAuthorization(resubmitted, 1, 'pending');
+    await sendAuthorization(resubmitted, 2, 'resubmit_requested');
+    await sendAuthorization(await participate(event, await f.createAthlete()), 1, 'approved');
+    await sendAuthorization(await participate(quiet, await f.createAthlete()), 1, 'approved');
+    await deletePerson(deletedAthlete);
+    await participate(event, ownAthlete);
+
+    for (const who of [await caller(['management']), await caller(['admin'])]) {
+      const rows = (await call('GET', '/api/events?month=2026-12', who)).json<ListRow[]>();
+      expect(rows.find((row) => row.id === event)?.authorizationsToReview).toBe(2);
+      expect(rows.find((row) => row.id === quiet)?.authorizationsToReview).toBe(0);
+      expect(rows.find((row) => row.id === cancelled)?.authorizationsToReview).toBe(0);
+    }
+    for (const who of [await caller(['coach']), guardian]) {
+      const rows = (await call('GET', '/api/events?month=2026-12', who)).json<ListRow[]>();
+      for (const row of rows) expect(row.authorizationsToReview).toBeNull();
     }
   });
 
@@ -421,6 +468,7 @@ describe('POST /events', () => {
       participantCount: 0,
       cancelledAt: null,
       ownTemplate: null,
+      hasApprovedAuthorizations: false,
       canEdit: true,
       canCancel: true,
       canDelete: true,
@@ -498,6 +546,32 @@ describe('POST /events', () => {
 });
 
 describe('GET /events/:id', () => {
+  it('tells management the event has approved authorizations (latest version), for the edit warning', async () => {
+    const manager = await caller(['management']);
+    const approved = await insertEvent({ requiresTravelAuthorization: true });
+    await sendAuthorization(await participate(approved, await f.createAthlete()), 1, 'approved');
+    const undone = await insertEvent({ requiresTravelAuthorization: true });
+    const participation = await participate(undone, await f.createAthlete());
+    await sendAuthorization(participation, 1, 'approved');
+    await sendAuthorization(participation, 2, 'pending');
+    const deleted = await insertEvent({ requiresTravelAuthorization: true });
+    const gone = await f.createAthlete();
+    await sendAuthorization(await participate(deleted, gone), 1, 'approved');
+    await deletePerson(gone);
+
+    const read = async (id: string) =>
+      (await call('GET', `/api/events/${id}`, manager)).json<{
+        hasApprovedAuthorizations: boolean;
+      }>().hasApprovedAuthorizations;
+    expect(await read(approved)).toBe(true);
+    expect(await read(undone)).toBe(false);
+    expect(await read(deleted)).toBe(false);
+    const coachView = (await call('GET', `/api/events/${approved}`, await caller(['coach']))).json<
+      Record<string, unknown>
+    >();
+    expect(coachView).not.toHaveProperty('hasApprovedAuthorizations');
+  });
+
   it('answers the coach view to a coach: counts, no management flags', async () => {
     const id = await insertEvent({ showOnWebsite: false });
     await participate(id, await f.createAthlete());
@@ -586,6 +660,17 @@ describe('GET /events/:id', () => {
     expect(body.athletes).toEqual([expect.objectContaining({ canAnswer: true, canUpload: false })]);
   });
 
+  it('offers the upload to the guardian of an athlete without a stored birth date', async () => {
+    const { athleteId, eventId, guardian } = await owedAuthorization();
+    const [athlete] = await db()
+      .select({ personId: athletes.personId })
+      .from(athletes)
+      .where(eq(athletes.id, athleteId));
+    await db().update(people).set({ birthDate: null }).where(eq(people.id, athlete!.personId));
+
+    expect(await canUploadOf(eventId, guardian)).toEqual([true]);
+  });
+
   it("closes the authorization upload once the event's last day is over", async () => {
     // Over since this morning, but today is still its last day.
     const today = await owedAuthorization({
@@ -661,6 +746,31 @@ describe('GET /events/:id', () => {
 });
 
 describe('PATCH /events/:id', () => {
+  it('documents infoUrl and resultsUrl as an https address in the contract, as POST does', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/openapi.json' });
+    expect(response.statusCode).toBe(200);
+    type Body = { properties: Record<string, { anyOf?: { pattern?: string }[] }> };
+    const spec = response.json<{
+      paths: Record<
+        string,
+        Record<string, { requestBody: { content: { 'application/json': { schema: Body } } } }>
+      >;
+    }>();
+    const bodyOf = (path: string, method: string) =>
+      spec.paths[path]![method]!.requestBody.content['application/json'].schema.properties;
+    const created = bodyOf('/api/events', 'post');
+    const edited = bodyOf('/api/events/{id}', 'patch');
+    for (const field of ['infoUrl', 'resultsUrl']) {
+      expect(edited[field]!.anyOf).toContainEqual(
+        expect.objectContaining({
+          type: 'string',
+          pattern: expect.stringContaining('https') as string,
+        }),
+      );
+      expect(edited[field]).toEqual(created[field]);
+    }
+  });
+
   it('changes the fields sent and audits them with before and after', async () => {
     const manager = await caller(['management']);
     const u14 = await category('Sub-14');

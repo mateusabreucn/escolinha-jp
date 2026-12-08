@@ -75,10 +75,15 @@ export const eventBodySchema = z
   .superRefine(endsAfterItStarts);
 export type EventBody = z.infer<typeof eventBodySchema>;
 
-/** The body of `PATCH /events/:id`: only what changes; `null` clears. */
+/**
+ * The body of `PATCH /events/:id`: only what changes; `null` clears. The two addresses are
+ * optional already (`nullish`) and are set again after `.partial()`: wrapped twice, the OpenAPI
+ * transform documents them as `anyOf: []`, and the generated client then refuses an address.
+ */
 export const eventUpdateSchema = z
   .object(eventFields)
   .partial()
+  .extend({ infoUrl: eventFields.infoUrl, resultsUrl: eventFields.resultsUrl })
   .refine((body) => Object.keys(body).length > 0, { message: 'Informe ao menos um campo.' })
   .superRefine(endsAfterItStarts);
 export type EventUpdate = z.infer<typeof eventUpdateSchema>;

@@ -1,13 +1,14 @@
 import {
   can,
   categoryFor,
+  evaluateChecklist,
+  evaluateTravelAuthorization,
   eventFirstDay,
   joinProblem,
   localDay,
   participationWarnings,
   rsvpAnswersAs,
   rsvpProblem,
-  travelAuthorizationRequired,
   type Actor,
   type ConvocationBody,
   type DisciplineKind,
@@ -22,6 +23,7 @@ import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
   activeCategoryRanges,
   athleteSummaries,
+  competitionDocumentTypes,
   deleteParticipation,
   disciplinesOfParticipations,
   existingGroupIds,
@@ -30,6 +32,7 @@ import {
   groupMembersOn,
   insertParticipations,
   latestAuthorizationStatuses,
+  latestDocuments,
   lockDisciplines,
   lockParticipation,
   participantRows,
@@ -37,6 +40,7 @@ import {
   replaceParticipationDisciplines,
   updateRsvp,
   type CategoryRangeRow,
+  type ParticipationLock,
   type ParticipationRow,
 } from './events.repository.js';
 import type {
@@ -54,11 +58,12 @@ import {
 } from './events.service.js';
 
 // Participations of an event (M7-D5, D6, D7, D9). Every write locks the event row `FOR SHARE`
-// before it reads `access` and `cancelledAt`, then the participation `FOR UPDATE`, then the
+// before it reads `access` and `cancelledAt`, then the participation (`FOR UPDATE` for writes on
+// it, `FOR SHARE` for a travel authorization that hangs on it, `ParticipationLock`), then the
 // disciplines `FOR SHARE`: the order of `EventLock` in the repository. The checks run once without
 // any lock first, so a caller who may not write never holds one, and again under the locks.
 
-const participationNotFound = () =>
+export const participationNotFound = () =>
   notFound('participation_not_found', 'Participação não encontrada.');
 
 const PARTICIPATION_ENTITY = 'event_participation';
@@ -73,7 +78,7 @@ const participationView = (row: ParticipationRow): EventParticipation => ({
   rsvpAt: row.rsvpAt?.toISOString() ?? null,
 });
 
-interface LoadedParticipation {
+export interface LoadedParticipation {
   event: VisibleEvent;
   participation: ParticipationRow;
   ref: ParticipationRef;
@@ -81,15 +86,16 @@ interface LoadedParticipation {
 
 /**
  * The participation and its event as the caller may see them: 404 when either does not exist,
- * the event is hidden from the caller, or the participation is not theirs to see (families see
- * only their own athletes' participations, M7-D4). With a transaction, the event row is locked
- * `FOR SHARE` and then the participation `FOR UPDATE`.
+ * the athlete's person was deleted, the event is hidden from the caller, or the participation is
+ * not theirs to see (families see only their own athletes' participations, M7-D4). With a
+ * transaction, the event row is locked `FOR SHARE` and then the participation as `lock` says.
  */
-async function loadParticipation(
+export async function loadParticipation(
   db: DbExecutor,
   actor: Actor,
   id: string,
   tx?: DbTransaction,
+  lock: ParticipationLock = 'update',
 ): Promise<LoadedParticipation> {
   const found = await findParticipation(db, id);
   if (!found) throw participationNotFound();
@@ -100,7 +106,7 @@ async function loadParticipation(
       throw error;
     },
   );
-  const participation = tx ? await lockParticipation(tx, id) : found;
+  const participation = tx ? await lockParticipation(tx, id, lock) : found;
   if (!participation) throw participationNotFound();
   const ref: ParticipationRef = {
     athleteId: participation.athleteId,
@@ -245,11 +251,11 @@ export async function joinEvent(
     check(event);
     if (event.row.cancelledAt !== null) throw eventCancelled();
 
-    const existing = await findParticipationOf(tx, eventId, athleteId);
-    if (existing) return { created: false, participation: participationView(existing) };
-
+    // Before the existing participation: a deleted person is never answered for (M6-D25).
     const [athlete] = await athleteSummaries(tx, [athleteId]);
     if (!athlete) throw notFound('athlete_not_found', 'Atleta não encontrado.');
+    const existing = await findParticipationOf(tx, eventId, athleteId);
+    if (existing) return { created: false, participation: participationView(existing) };
     const problem = joinProblem(event.row, athlete.status, now);
     if (problem === 'event_started') {
       throw new HttpError(409, 'event_started', 'O evento já começou.');
@@ -444,7 +450,11 @@ export async function removeParticipation(
 
 /**
  * `GET /events/:id/participations`: management and admin get the checklist view, any coach the
- * list view (no checklist field). A family gets 403 on an event it sees, 404 otherwise.
+ * list view (no checklist field). A family gets 403 on an event it sees, 404 otherwise. Athletes
+ * whose person was deleted are left out (M6-D25).
+ *
+ * The checklist (M7-D10): the travel authorization on every event (M7-D11), and on a competition
+ * the documents it asks of each athlete judged on the start date, the CBAt warnings and "Pronto".
  */
 export async function listParticipants(
   deps: EventsDeps,
@@ -484,18 +494,57 @@ export async function listParticipants(
     return { view: 'list', participants: listRows };
   }
 
-  const latest = await latestAuthorizationStatuses(deps.db, ids);
+  const now = deps.now();
+  const competition = row.type === 'external_competition';
+  const [latest, types] = await Promise.all([
+    latestAuthorizationStatuses(deps.db, ids),
+    competition ? competitionDocumentTypes(deps.db) : Promise.resolve([]),
+  ]);
+  const documents = await latestDocuments(
+    deps.db,
+    rows.map((participant) => participant.athleteId),
+    types.map((type) => type.id),
+  );
+  const documentsOf = (athleteId: string) =>
+    new Map(
+      documents
+        .filter((document) => document.athleteId === athleteId)
+        .map((document) => [document.documentTypeId, document]),
+    );
+
   return {
     view: 'checklist',
     participants: listRows.map((listRow, index) => {
       const participant = rows[index]!;
+      const authorizationStatus = latest.get(participant.participationId) ?? null;
+      const checklist = evaluateChecklist(
+        {
+          event: row,
+          athlete: participant,
+          rsvp: participant.rsvp,
+          documentTypes: types,
+          documents: documentsOf(participant.athleteId),
+          authorizationStatus,
+        },
+        now,
+      );
       return {
         ...listRow,
-        travelAuthorization: {
-          required:
-            participant.birthDate !== null &&
-            travelAuthorizationRequired(row, participant.birthDate, participant.rsvp),
-          status: latest.get(participant.participationId) ?? 'missing',
+        travelAuthorization: evaluateTravelAuthorization(
+          row,
+          participant.birthDate,
+          participant.rsvp,
+          authorizationStatus,
+          now,
+        ),
+        checklist: checklist && {
+          documents: checklist.documents.map(({ type, status }) => ({
+            documentTypeId: type.id,
+            name: type.name,
+            status,
+          })),
+          cbatWarnings: checklist.cbatWarnings,
+          ready: checklist.ready,
         },
       };
     }),

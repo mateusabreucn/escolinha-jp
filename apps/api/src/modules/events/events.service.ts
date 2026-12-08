@@ -36,6 +36,7 @@ import {
   hasAttendanceSessions,
   hasParticipations,
   insertEvent,
+  latestAuthorizationCounts,
   latestAuthorizationStatuses,
   listEventsBetween,
   lockEvent,
@@ -176,9 +177,14 @@ function eventFields(row: EventRow) {
   };
 }
 
-const listItem = (row: EventRow, participantCount: number | null): EventListItem => ({
+const listItem = (
+  row: EventRow,
+  participantCount: number | null,
+  authorizationsToReview: number | null,
+): EventListItem => ({
   ...eventFields(row),
   participantCount,
+  authorizationsToReview,
 });
 
 /** `YYYY-MM` plus one month. */
@@ -190,7 +196,8 @@ function nextMonth(month: string): string {
 /**
  * `GET /events`: the events of a Rio Verde month the caller may see (M7-D4). Every signed-in user
  * may list; each row passes `events.read`, so a family gets open events and the exclusive ones of
- * their athletes only. The participant count goes only to who reads the participant list.
+ * their athletes only. The participant count goes only to who reads the participant list, the
+ * count of authorizations waiting for review only to who reviews them (M7-D12).
  */
 export async function listEvents(
   db: Db,
@@ -214,10 +221,19 @@ export async function listEvents(
     db,
     counted.map(({ row }) => row.id),
   );
+  const reviews = can(actor, 'travelAuthorizations.reviewQueue');
+  const toReview = reviews
+    ? await latestAuthorizationCounts(
+        db,
+        visible.map(({ row }) => row.id),
+        'pending',
+      )
+    : new Map<string, number>();
   return visible.map(({ row, ref }) =>
     listItem(
       row,
       can(actor, 'eventParticipations.readList', ref) ? (counts.get(row.id) ?? 0) : null,
+      reviews ? (toReview.get(row.id) ?? 0) : null,
     ),
   );
 }
@@ -259,6 +275,8 @@ async function fullView(
     ownTemplate: template
       ? { name: template.name, uploadedAt: template.uploadedAt.toISOString() }
       : null,
+    hasApprovedAuthorizations:
+      ((await latestAuthorizationCounts(db, [row.id], 'approved')).get(row.id) ?? 0) > 0,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     canEdit: open,
@@ -324,7 +342,6 @@ async function ownAthletes(
       can(actor, 'travelAuthorizations.upload', ref) &&
       row.cancelledAt === null &&
       !eventLastDayEnded(row, now) &&
-      athlete.birthDate !== null &&
       travelAuthorizationRequired(row, athlete.birthDate, participation.rsvp) &&
       (status === undefined || status === 'resubmit_requested');
     return {

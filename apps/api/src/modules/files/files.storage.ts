@@ -4,7 +4,12 @@ import { mkdir, open, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import type { AppConfig, R2Config } from '../../config/env.js';
 
 export interface StoredObjectMeta {
@@ -19,6 +24,8 @@ export interface StorageDriver {
   readonly bucket: string;
   put(key: string, body: Readable, meta: StoredObjectMeta): Promise<void>;
   get(key: string): Promise<Readable>;
+  /** Removes the object; an object that is not there is not an error. */
+  delete(key: string): Promise<void>;
 }
 
 const KEY_PATTERN = /^files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -62,6 +69,9 @@ export function createLocalStorageDriver(directory: string): StorageDriver {
       const handle = await open(pathFor(key), 'r');
       return handle.createReadStream();
     },
+    async delete(key) {
+      await rm(pathFor(key), { force: true });
+    },
   };
 }
 
@@ -70,7 +80,7 @@ export function createLocalStorageDriver(directory: string): StorageDriver {
  * R2's raw answer). Only the error's name leaves the driver, so no log line can hold a secret.
  */
 class StorageError extends Error {
-  constructor(operation: 'put' | 'get', error: unknown) {
+  constructor(operation: 'put' | 'get' | 'delete', error: unknown) {
     const name = error instanceof Error ? error.name : 'UnknownError';
     super(`Storage ${operation} failed (${name})`);
     this.name = 'StorageError';
@@ -115,6 +125,14 @@ export function createR2StorageDriver(config: R2Config): StorageDriver {
         return object.Body;
       } catch (error) {
         throw new StorageError('get', error);
+      }
+    },
+    async delete(key) {
+      assertKey(key);
+      try {
+        await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
+      } catch (error) {
+        throw new StorageError('delete', error);
       }
     },
   };

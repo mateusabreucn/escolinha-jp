@@ -2079,6 +2079,7 @@ export type EventFullView = {
     createdAt: string;
     description: string | null;
     endsAt: string;
+    hasApprovedAuthorizations: boolean;
     id: string;
     infoUrl: string | null;
     level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
@@ -2116,6 +2117,7 @@ export type EventFullViewInput = {
     createdAt: string;
     description: string | null;
     endsAt: string;
+    hasApprovedAuthorizations: boolean;
     id: string;
     infoUrl: string | null;
     level: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
@@ -2140,6 +2142,7 @@ export type EventFullViewInput = {
 
 export type EventListItem = {
     access: 'open' | 'exclusive';
+    authorizationsToReview: number | null;
     cancelledAt: string | null;
     city: string | null;
     countsForAttendance: boolean;
@@ -2156,6 +2159,7 @@ export type EventListItem = {
 
 export type EventListItemInput = {
     access: 'open' | 'exclusive';
+    authorizationsToReview: number | null;
     cancelledAt: string | null;
     city: string | null;
     countsForAttendance: boolean;
@@ -2203,6 +2207,15 @@ export type EventParticipantChecklistRow = {
         id: string;
         name: string;
     } | null;
+    checklist: {
+        cbatWarnings: Array<'cbat_number_missing' | 'cbat_inscription_missing' | 'cbat_inscription_ends_before_event'>;
+        documents: Array<{
+            documentTypeId: string;
+            name: string;
+            status: 'missing' | 'pending' | 'approved' | 'expired' | 'resubmit_requested';
+        }>;
+        ready: boolean;
+    } | null;
     disciplines: Array<{
         id: string;
         name: string;
@@ -2213,6 +2226,7 @@ export type EventParticipantChecklistRow = {
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
     travelAuthorization: {
+        overdue: boolean;
         required: boolean;
         status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
     };
@@ -2226,6 +2240,15 @@ export type EventParticipantChecklistRowInput = {
         id: string;
         name: string;
     } | null;
+    checklist: {
+        cbatWarnings: Array<'cbat_number_missing' | 'cbat_inscription_missing' | 'cbat_inscription_ends_before_event'>;
+        documents: Array<{
+            documentTypeId: string;
+            name: string;
+            status: 'missing' | 'pending' | 'approved' | 'expired' | 'resubmit_requested';
+        }>;
+        ready: boolean;
+    } | null;
     disciplines: Array<{
         id: string;
         name: string;
@@ -2236,6 +2259,7 @@ export type EventParticipantChecklistRowInput = {
     rsvp: 'pending' | 'yes' | 'no';
     rsvpAt: string | null;
     travelAuthorization: {
+        overdue: boolean;
         required: boolean;
         status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
     };
@@ -2784,6 +2808,128 @@ export type TrainingSummaryInput = {
     };
     title: string;
     updatedAt: string;
+};
+
+export type TravelAuthorizationQueue = {
+    authorizations: Array<TravelAuthorizationQueueItem>;
+};
+
+export type TravelAuthorizationQueueInput = {
+    authorizations: Array<TravelAuthorizationQueueItemInput>;
+};
+
+export type TravelAuthorizationQueueItem = {
+    athlete: {
+        id: string;
+        name: string;
+    };
+    event: {
+        endsAt: string;
+        id: string;
+        startsAt: string;
+        title: string;
+    };
+    id: string;
+    mimeType: string;
+    originalName: string;
+    participationId: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    reviewedBy: {
+        name: string;
+    } | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    uploadedBy: {
+        name: string;
+    };
+    version: number;
+};
+
+export type TravelAuthorizationQueueItemInput = {
+    athlete: {
+        id: string;
+        name: string;
+    };
+    event: {
+        endsAt: string;
+        id: string;
+        startsAt: string;
+        title: string;
+    };
+    id: string;
+    mimeType: string;
+    originalName: string;
+    participationId: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    reviewedBy: {
+        name: string;
+    } | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    uploadedBy: {
+        name: string;
+    };
+    version: number;
+};
+
+export type TravelAuthorizationSummary = {
+    canUpload: boolean;
+    overdue: boolean;
+    participationId: string;
+    required: boolean;
+    status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
+    versions: Array<TravelAuthorizationVersion>;
+};
+
+export type TravelAuthorizationSummaryInput = {
+    canUpload: boolean;
+    overdue: boolean;
+    participationId: string;
+    required: boolean;
+    status: 'missing' | 'pending' | 'approved' | 'resubmit_requested';
+    versions: Array<TravelAuthorizationVersionInput>;
+};
+
+export type TravelAuthorizationVersion = {
+    id: string;
+    mimeType: string;
+    originalName: string;
+    participationId: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    reviewedBy: {
+        name: string;
+    } | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    uploadedBy: {
+        name: string;
+    };
+    version: number;
+};
+
+export type TravelAuthorizationVersionInput = {
+    id: string;
+    mimeType: string;
+    originalName: string;
+    participationId: string;
+    reviewNote: string | null;
+    reviewedAt: string | null;
+    reviewedBy: {
+        name: string;
+    } | null;
+    sizeBytes: number;
+    status: 'pending' | 'approved' | 'resubmit_requested';
+    uploadedAt: string;
+    uploadedBy: {
+        name: string;
+    };
+    version: number;
 };
 
 export type UserList = {
@@ -7540,12 +7686,12 @@ export type PatchApiEventsByIdData = {
         countsForAttendance?: boolean;
         description?: string | null;
         endsAt?: string;
-        infoUrl?: null;
+        infoUrl?: '' | string | null;
         level?: 'municipal' | 'regional' | 'state' | 'national' | 'international' | 'school' | null;
         location?: string | null;
         organizerName?: string | null;
         requiresTravelAuthorization?: boolean;
-        resultsUrl?: null;
+        resultsUrl?: '' | string | null;
         showOnWebsite?: boolean;
         startsAt?: string;
         state?: 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO' | null;
@@ -8565,6 +8711,97 @@ export type PutApiParticipationsByIdRsvpResponses = {
 
 export type PutApiParticipationsByIdRsvpResponse = PutApiParticipationsByIdRsvpResponses[keyof PutApiParticipationsByIdRsvpResponses];
 
+export type GetApiParticipationsByIdTravelAuthorizationsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/participations/{id}/travel-authorizations';
+};
+
+export type GetApiParticipationsByIdTravelAuthorizationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiParticipationsByIdTravelAuthorizationsError = GetApiParticipationsByIdTravelAuthorizationsErrors[keyof GetApiParticipationsByIdTravelAuthorizationsErrors];
+
+export type GetApiParticipationsByIdTravelAuthorizationsResponses = {
+    /**
+     * Default Response
+     */
+    200: TravelAuthorizationSummary;
+};
+
+export type GetApiParticipationsByIdTravelAuthorizationsResponse = GetApiParticipationsByIdTravelAuthorizationsResponses[keyof GetApiParticipationsByIdTravelAuthorizationsResponses];
+
+export type PostApiParticipationsByIdTravelAuthorizationsData = {
+    body: {
+        /**
+         * A PDF, JPEG or PNG of at most 10 MB; the type is read from the content
+         */
+        file: Blob | File;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/participations/{id}/travel-authorizations';
+};
+
+export type PostApiParticipationsByIdTravelAuthorizationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiParticipationsByIdTravelAuthorizationsError = PostApiParticipationsByIdTravelAuthorizationsErrors[keyof PostApiParticipationsByIdTravelAuthorizationsErrors];
+
+export type PostApiParticipationsByIdTravelAuthorizationsResponses = {
+    /**
+     * Default Response
+     */
+    201: TravelAuthorizationVersion;
+};
+
+export type PostApiParticipationsByIdTravelAuthorizationsResponse = PostApiParticipationsByIdTravelAuthorizationsResponses[keyof PostApiParticipationsByIdTravelAuthorizationsResponses];
+
 export type GetApiPublicEnrollmentOptionsData = {
     body?: never;
     path?: never;
@@ -9385,6 +9622,126 @@ export type PutApiTrainingsByIdPdfResponses = {
 };
 
 export type PutApiTrainingsByIdPdfResponse = PutApiTrainingsByIdPdfResponses[keyof PutApiTrainingsByIdPdfResponses];
+
+export type GetApiTravelAuthorizationsData = {
+    body?: never;
+    path?: never;
+    query: {
+        status: 'pending';
+    };
+    url: '/api/travel-authorizations';
+};
+
+export type GetApiTravelAuthorizationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiTravelAuthorizationsError = GetApiTravelAuthorizationsErrors[keyof GetApiTravelAuthorizationsErrors];
+
+export type GetApiTravelAuthorizationsResponses = {
+    /**
+     * Default Response
+     */
+    200: TravelAuthorizationQueue;
+};
+
+export type GetApiTravelAuthorizationsResponse = GetApiTravelAuthorizationsResponses[keyof GetApiTravelAuthorizationsResponses];
+
+export type GetApiTravelAuthorizationsByIdFileData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/travel-authorizations/{id}/file';
+};
+
+export type GetApiTravelAuthorizationsByIdFileErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiTravelAuthorizationsByIdFileError = GetApiTravelAuthorizationsByIdFileErrors[keyof GetApiTravelAuthorizationsByIdFileErrors];
+
+export type GetApiTravelAuthorizationsByIdFileResponses = {
+    /**
+     * The signed term, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiTravelAuthorizationsByIdFileResponse = GetApiTravelAuthorizationsByIdFileResponses[keyof GetApiTravelAuthorizationsByIdFileResponses];
+
+export type PostApiTravelAuthorizationsByIdReviewData = {
+    body: {
+        decision: 'approved' | 'resubmit_requested';
+        note?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/travel-authorizations/{id}/review';
+};
+
+export type PostApiTravelAuthorizationsByIdReviewErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiTravelAuthorizationsByIdReviewError = PostApiTravelAuthorizationsByIdReviewErrors[keyof PostApiTravelAuthorizationsByIdReviewErrors];
+
+export type PostApiTravelAuthorizationsByIdReviewResponses = {
+    /**
+     * Default Response
+     */
+    200: TravelAuthorizationVersion;
+};
+
+export type PostApiTravelAuthorizationsByIdReviewResponse = PostApiTravelAuthorizationsByIdReviewResponses[keyof PostApiTravelAuthorizationsByIdReviewResponses];
 
 export type GetApiUsersData = {
     body?: never;

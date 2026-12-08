@@ -12,15 +12,21 @@ export function rollCallExpected(access: EventAccess, rsvp: Rsvp): boolean {
   return access === 'open' ? rsvp === 'yes' : rsvp !== 'no';
 }
 
+/**
+ * Under 18 on the event's start date. An athlete without a stored birth date counts as a minor,
+ * as in the digital folder (M4-D23): a trip never skips the term for want of a date.
+ */
+export function minorOnEventStart(event: { startsAt: Instant }, birthDate: string | null): boolean {
+  return birthDate === null || isMinorOn(birthDate, eventFirstDay(event));
+}
+
 /** Required for an athlete under 18 on the event's start date who did not say no (M7-D11). */
 export function travelAuthorizationRequired(
   event: { requiresTravelAuthorization: boolean; startsAt: Instant },
-  birthDate: string,
+  birthDate: string | null,
   rsvp: Rsvp,
 ): boolean {
-  return (
-    event.requiresTravelAuthorization && rsvp !== 'no' && isMinorOn(birthDate, eventFirstDay(event))
-  );
+  return event.requiresTravelAuthorization && rsvp !== 'no' && minorOnEventStart(event, birthDate);
 }
 
 /** The categories with a cap on individual disciplines per competition (N12 §4º–§6º). */

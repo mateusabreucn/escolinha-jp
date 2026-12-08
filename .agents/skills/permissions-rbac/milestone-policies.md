@@ -50,6 +50,7 @@ eventId, access }` before a participation exists; `ParticipationRef` adds `parti
 - `travelAuthorizations.upload`: management, admin, a **linked guardian**; never the athlete (any
   age), never a coach. `.read`: management, admin, the athlete, linked guardians. `.review`:
   management and admin. All take the loaded `ParticipationRef`.
+  `.reviewQueue` (no resource): management and admin.
 - `competitionResults.record` (`ParticipationRef`): event staff; the family on their athlete.
   `.update`, `.delete` (`ResultRef`): event staff on any row; the family on `enteredAs = family`
   rows only (403 `result_staff_entered`). `.readEvent` (`EventRef`): event staff; the family

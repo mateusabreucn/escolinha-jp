@@ -60,6 +60,21 @@ describe('evaluateChecklist (M7-D10)', () => {
     });
   });
 
+  it('treats an athlete without a stored birth date as a minor (M4-D23)', () => {
+    const minorsOnly = type('guardian-id', { minorsOnly: true });
+    const result = checklist({
+      athlete: { birthDate: null, cbatNumber: '123456', cbatInscriptionValidUntil: '2027-12-31' },
+      documentTypes: [identity, minorsOnly],
+      authorizationStatus: null,
+    });
+    expect(result.documents.map((document) => document.type.id)).toEqual([
+      'identity',
+      'guardian-id',
+    ]);
+    expect(result.authorization).toEqual({ required: true, status: 'missing', overdue: false });
+    expect(result.ready).toBe(false);
+  });
+
   it.each(['foundation_event', 'meeting', 'uniform_delivery', 'social', 'other'] as const)(
     'does not exist for a %s',
     (eventType) => {

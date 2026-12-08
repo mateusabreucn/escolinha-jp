@@ -1,11 +1,28 @@
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import {
+  athleteDocuments,
   athletes,
   attendanceRecords,
   attendanceSessions,
   categories,
   competitionResults,
   disciplines,
+  documentTypes,
   eventCategories,
   eventParticipations,
   events,
@@ -21,6 +38,19 @@ import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { EventType } from '@escolinha/shared';
 
 export type EventRow = typeof events.$inferSelect;
+
+/**
+ * An athlete whose person was not deleted: deleted people are left out of every event query, as
+ * elsewhere (M6-D25). Use with `athletes` and `people` joined.
+ */
+const personKept = isNull(people.deletedAt);
+
+/** `in (…)` over uuids for the raw queries; never called with an empty list. */
+const idList = (ids: readonly string[]): SQL =>
+  sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`, `,
+  );
 export type NewEventRow = typeof events.$inferInsert;
 
 /** Events that overlap `[from, to)`: they end after `from` and start before `to`. */
@@ -124,7 +154,7 @@ export async function replaceEventCategories(
   }
 }
 
-/** Participations of any RSVP, per event. Events without any are absent. */
+/** Participations of any RSVP, per event, without deleted people. Events without any are absent. */
 export async function participantCounts(
   db: DbExecutor,
   eventIds: readonly string[],
@@ -133,7 +163,9 @@ export async function participantCounts(
   const rows = await db
     .select({ eventId: eventParticipations.eventId, total: count() })
     .from(eventParticipations)
-    .where(inArray(eventParticipations.eventId, [...eventIds]))
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(and(inArray(eventParticipations.eventId, [...eventIds]), personKept))
     .groupBy(eventParticipations.eventId);
   return new Map(rows.map((row) => [row.eventId, row.total]));
 }
@@ -146,7 +178,10 @@ export interface OwnParticipationRow {
   rsvp: (typeof eventParticipations.$inferSelect)['rsvp'];
 }
 
-/** The participations of `athleteIds` (the athletes an actor acts for) in `eventIds`. */
+/**
+ * The participations of `athleteIds` (the athletes an actor acts for) in `eventIds`, without
+ * deleted people: such a participation gives no access to an exclusive event.
+ */
 export async function participationsOf(
   db: DbExecutor,
   eventIds: readonly string[],
@@ -162,10 +197,13 @@ export async function participationsOf(
       rsvp: eventParticipations.rsvp,
     })
     .from(eventParticipations)
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
     .where(
       and(
         inArray(eventParticipations.eventId, [...eventIds]),
         inArray(eventParticipations.athleteId, [...athleteIds]),
+        personKept,
       ),
     );
 }
@@ -177,7 +215,7 @@ export interface FamilyAthleteRow {
   birthDate: string | null;
 }
 
-/** Name, status and birth date of the athletes an actor acts for, by name. */
+/** Name, status and birth date of the athletes an actor acts for, by name; never a deleted one. */
 export async function familyAthletes(
   db: DbExecutor,
   athleteIds: readonly string[],
@@ -192,7 +230,7 @@ export async function familyAthletes(
     })
     .from(athletes)
     .innerJoin(people, eq(people.id, athletes.personId))
-    .where(inArray(athletes.id, [...athleteIds]))
+    .where(and(inArray(athletes.id, [...athleteIds]), personKept))
     .orderBy(asc(people.fullName), asc(athletes.id));
 }
 
@@ -211,6 +249,36 @@ export async function latestAuthorizationStatuses(
     .where(inArray(travelAuthorizations.participationId, [...participationIds]))
     .orderBy(travelAuthorizations.participationId, desc(travelAuthorizations.version));
   return new Map(rows.map((row) => [row.participationId, row.status]));
+}
+
+/**
+ * Per event, the participations whose latest authorization has `status`, on events not cancelled,
+ * without deleted people. Events without any are absent.
+ */
+export async function latestAuthorizationCounts(
+  db: DbExecutor,
+  eventIds: readonly string[],
+  status: (typeof travelAuthorizations.$inferSelect)['status'],
+): Promise<Map<string, number>> {
+  if (eventIds.length === 0) return new Map();
+  const rows = await db.execute<{ eventId: string; total: number }>(sql`
+    select ${eventParticipations.eventId} as "eventId", count(*)::int as total
+    from ${eventParticipations}
+    join ${events} on ${events.id} = ${eventParticipations.eventId}
+    join ${athletes} on ${athletes.id} = ${eventParticipations.athleteId}
+    join ${people} on ${people.id} = ${athletes.personId}
+    join lateral (
+      select ${travelAuthorizations.status} as status from ${travelAuthorizations}
+      where ${travelAuthorizations.participationId} = ${eventParticipations.id}
+      order by ${travelAuthorizations.version} desc limit 1
+    ) latest on true
+    where ${eventParticipations.eventId} in (${idList(eventIds)})
+      and ${events.cancelledAt} is null
+      and ${people.deletedAt} is null
+      and latest.status = ${status}
+    group by ${eventParticipations.eventId}
+  `);
+  return new Map(rows.map((row) => [row.eventId, row.total]));
 }
 
 export async function hasParticipations(db: DbExecutor, eventId: string): Promise<boolean> {
@@ -271,24 +339,47 @@ export async function fileSummary(
 
 export type ParticipationRow = typeof eventParticipations.$inferSelect;
 
+/** The participation; absent when the athlete's person was deleted (M6-D25). */
 export async function findParticipation(
   db: DbExecutor,
   id: string,
 ): Promise<ParticipationRow | undefined> {
-  const [row] = await db.select().from(eventParticipations).where(eq(eventParticipations.id, id));
+  const [row] = await db
+    .select(getTableColumns(eventParticipations))
+    .from(eventParticipations)
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(and(eq(eventParticipations.id, id), personKept));
   return row;
 }
 
-/** The participation, locked until the transaction ends. Taken after the event's lock. */
+/**
+ * How a transaction locks a participation row, always after the event's lock (`EventLock`):
+ *
+ * - `update`: writes on the participation itself (RSVP, disciplines, removal).
+ * - `share`: writes that hang on it (a travel authorization upload or review). They run together,
+ *   but never beside a removal or an RSVP change, so the participation and its RSVP stay as read
+ *   until they commit. A removal in flight is waited for and then seen as gone (404), never left
+ *   to the foreign key (a 500).
+ */
+export type ParticipationLock = 'update' | 'share';
+
+/**
+ * The participation, locked until the transaction ends (see `ParticipationLock`). Absent when it
+ * is gone or its athlete's person was deleted. Only the participation row is locked.
+ */
 export async function lockParticipation(
   tx: DbTransaction,
   id: string,
+  strength: ParticipationLock = 'update',
 ): Promise<ParticipationRow | undefined> {
   const [row] = await tx
-    .select()
+    .select(getTableColumns(eventParticipations))
     .from(eventParticipations)
-    .where(eq(eventParticipations.id, id))
-    .for('update');
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(and(eq(eventParticipations.id, id), personKept))
+    .for(strength, { of: eventParticipations });
   return row;
 }
 
@@ -373,7 +464,7 @@ export interface AthleteSummaryRow {
   birthDate: string | null;
 }
 
-/** Name, status and birth date of the given athletes; unknown ids are absent. */
+/** Name, status and birth date of the given athletes; unknown ids and deleted people are absent. */
 export async function athleteSummaries(
   db: DbExecutor,
   ids: readonly string[],
@@ -388,7 +479,7 @@ export async function athleteSummaries(
     })
     .from(athletes)
     .innerJoin(people, eq(people.id, athletes.personId))
-    .where(inArray(athletes.id, [...ids]));
+    .where(and(inArray(athletes.id, [...ids]), personKept));
 }
 
 /** Of `ids`, the ones that name an existing group. */
@@ -401,7 +492,7 @@ export async function existingGroupIds(db: DbExecutor, ids: readonly string[]) {
   return new Set(rows.map((row) => row.id));
 }
 
-/** The athletes with a membership of one of `groupIds` open on `day` (M5-D9). */
+/** The athletes with a membership of one of `groupIds` open on `day` (M5-D9), never deleted. */
 export async function groupMembersOn(
   db: DbExecutor,
   groupIds: readonly string[],
@@ -411,11 +502,14 @@ export async function groupMembersOn(
   const rows = await db
     .selectDistinct({ athleteId: groupMembers.athleteId })
     .from(groupMembers)
+    .innerJoin(athletes, eq(athletes.id, groupMembers.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
     .where(
       and(
         inArray(groupMembers.groupId, [...groupIds]),
         lte(groupMembers.joinedAt, day),
         or(isNull(groupMembers.leftAt), gt(groupMembers.leftAt, day)),
+        personKept,
       ),
     );
   return rows.map((row) => row.athleteId);
@@ -427,12 +521,14 @@ export interface ParticipantRow {
   name: string;
   athleteStatus: (typeof athletes.$inferSelect)['status'];
   birthDate: string | null;
+  cbatNumber: string | null;
+  cbatInscriptionValidUntil: string | null;
   origin: ParticipationRow['origin'];
   rsvp: ParticipationRow['rsvp'];
   rsvpAt: Date | null;
 }
 
-/** Every participation of the event with its athlete, by name. */
+/** Every participation of the event with its athlete, by name; never a deleted person. */
 export async function participantRows(db: DbExecutor, eventId: string): Promise<ParticipantRow[]> {
   return db
     .select({
@@ -441,6 +537,8 @@ export async function participantRows(db: DbExecutor, eventId: string): Promise<
       name: people.fullName,
       athleteStatus: athletes.status,
       birthDate: people.birthDate,
+      cbatNumber: athletes.cbatNumber,
+      cbatInscriptionValidUntil: athletes.cbatInscriptionValidUntil,
       origin: eventParticipations.origin,
       rsvp: eventParticipations.rsvp,
       rsvpAt: eventParticipations.rsvpAt,
@@ -448,7 +546,7 @@ export async function participantRows(db: DbExecutor, eventId: string): Promise<
     .from(eventParticipations)
     .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
     .innerJoin(people, eq(people.id, athletes.personId))
-    .where(eq(eventParticipations.eventId, eventId))
+    .where(and(eq(eventParticipations.eventId, eventId), personKept))
     .orderBy(asc(people.fullName), asc(eventParticipations.id));
 }
 
@@ -526,4 +624,63 @@ export async function activeCategoryRanges(db: DbExecutor): Promise<CategoryRang
     })
     .from(categories)
     .where(eq(categories.active, true));
+}
+
+// The competition checklist (M7-D10)
+
+export type ChecklistDocumentTypeRow = Pick<
+  typeof documentTypes.$inferSelect,
+  'id' | 'name' | 'requirement' | 'active' | 'minorsOnly'
+>;
+
+/** The active document types a competition asks for, by name. */
+export async function competitionDocumentTypes(
+  db: DbExecutor,
+): Promise<ChecklistDocumentTypeRow[]> {
+  return db
+    .select({
+      id: documentTypes.id,
+      name: documentTypes.name,
+      requirement: documentTypes.requirement,
+      active: documentTypes.active,
+      minorsOnly: documentTypes.minorsOnly,
+    })
+    .from(documentTypes)
+    .where(and(eq(documentTypes.requirement, 'competition'), eq(documentTypes.active, true)))
+    .orderBy(asc(documentTypes.name), asc(documentTypes.id));
+}
+
+export interface LatestDocumentRow {
+  athleteId: string;
+  documentTypeId: string;
+  status: (typeof athleteDocuments.$inferSelect)['status'];
+  expiresAt: string | null;
+}
+
+/** The latest version of each of `typeIds` per athlete; absent when none was sent. */
+export async function latestDocuments(
+  db: DbExecutor,
+  athleteIds: readonly string[],
+  typeIds: readonly string[],
+): Promise<LatestDocumentRow[]> {
+  if (athleteIds.length === 0 || typeIds.length === 0) return [];
+  return db
+    .selectDistinctOn([athleteDocuments.athleteId, athleteDocuments.documentTypeId], {
+      athleteId: athleteDocuments.athleteId,
+      documentTypeId: athleteDocuments.documentTypeId,
+      status: athleteDocuments.status,
+      expiresAt: athleteDocuments.expiresAt,
+    })
+    .from(athleteDocuments)
+    .where(
+      and(
+        inArray(athleteDocuments.athleteId, [...athleteIds]),
+        inArray(athleteDocuments.documentTypeId, [...typeIds]),
+      ),
+    )
+    .orderBy(
+      athleteDocuments.athleteId,
+      athleteDocuments.documentTypeId,
+      desc(athleteDocuments.version),
+    );
 }

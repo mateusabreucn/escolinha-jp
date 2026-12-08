@@ -2,7 +2,10 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createR2StorageDriver, newStorageKey } from './files.storage.js';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createLocalStorageDriver, createR2StorageDriver, newStorageKey } from './files.storage.js';
 
 const ACCESS_KEY_ID = 'leaky-access-key-id';
 const SECRET_ACCESS_KEY = 'leaky-secret-access-key';
@@ -65,6 +68,7 @@ describe('r2 driver errors', () => {
         }),
     ],
     ['get', () => driver().get(newStorageKey())],
+    ['delete', () => driver().delete(newStorageKey())],
   ])('a failed %s names the error but carries no key, secret or bucket', async (_op, action) => {
     const text = await serializedFailure(action);
 
@@ -113,8 +117,9 @@ describe('r2 driver checksums', () => {
       sizeBytes: 5,
     });
     await driver.get(newStorageKey());
+    await driver.delete(newStorageKey());
 
-    expect(seen.map((request) => request.method)).toEqual(['PUT', 'GET']);
+    expect(seen.map((request) => request.method)).toEqual(['PUT', 'GET', 'DELETE']);
     for (const { headers } of seen) {
       const names = Object.keys(headers).filter(
         (name) =>
@@ -123,6 +128,28 @@ describe('r2 driver checksums', () => {
           name === 'x-amz-trailer',
       );
       expect(names).toEqual([]);
+    }
+  });
+});
+
+/** A stored file whose transaction failed is removed again (DEV-229). */
+describe('local driver delete', () => {
+  it('removes the object, and does nothing for one that is not there', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'escolinha-storage-'));
+    try {
+      const driver = createLocalStorageDriver(directory);
+      const key = newStorageKey();
+      await driver.put(key, Readable.from(Buffer.from('%PDF-')), {
+        contentType: 'application/pdf',
+        sizeBytes: 5,
+      });
+      expect(await readdir(join(directory, 'files'))).toHaveLength(1);
+      await driver.delete(key);
+      expect(await readdir(join(directory, 'files'))).toEqual([]);
+      await expect(driver.delete(newStorageKey())).resolves.toBeUndefined();
+      await expect(driver.delete('../secrets')).rejects.toThrow(/files\/<uuid>/);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
     }
   });
 });
