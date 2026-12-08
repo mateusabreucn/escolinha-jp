@@ -26,7 +26,7 @@ export function FamilyEvent({ event }: { event: EventFamilyView }) {
         {event.organizerName && <Item label="Organizador">{event.organizerName}</Item>}
         {event.categoryIds.length > 0 && <CategoryNames ids={event.categoryIds} />}
       </dl>
-      <FamilyAthletes event={event} />
+      <FamilyAthletes event={event} withResults />
       {event.description && (
         <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{event.description}</p>
       )}

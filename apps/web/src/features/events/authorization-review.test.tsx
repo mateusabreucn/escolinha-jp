@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { useNativeMultipart } from '@/test/native-multipart';
 import {
   ANA,
   BRUNO,
@@ -20,6 +21,7 @@ import { mockWrite, useFixedToday } from './test-fixtures';
 import type { TravelAuthorizationVersion } from '@escolinha/api-client';
 
 useFixedToday();
+useNativeMultipart();
 
 const pendingRow = checklistRow(ANA, {
   rsvp: 'yes',
@@ -281,5 +283,84 @@ describe('the review dialog', () => {
     mockVersions(() => [version({ participationId: participationOf(ANA) })]);
     await user.click(within(dialog).getByRole('button', { name: 'Tentar novamente' }));
     expect(await within(dialog).findByRole('list', { name: 'Versões' })).toBeVisible();
+  });
+});
+
+describe('management sends the term for a family (paper delivered in person)', () => {
+  const SEND = 'Enviar autorização';
+  const missing = checklistRow(ANA, { rsvp: 'yes' });
+  const withStatus = (status: 'pending' | 'approved' | 'resubmit_requested', required = true) =>
+    checklistRow(ANA, {
+      rsvp: 'yes',
+      travelAuthorization: { required, status, overdue: false },
+    });
+
+  function mockUpload(done: () => void = () => undefined) {
+    const uploads: { participation: unknown; name: string | undefined }[] = [];
+    server.use(
+      http.post('*/api/participations/:id/travel-authorizations', async ({ request, params }) => {
+        const file = (await request.formData()).get('file') as File | null;
+        uploads.push({ participation: params.id, name: file?.name });
+        done();
+        return HttpResponse.json(version(), { status: 201 });
+      }),
+    );
+    return uploads;
+  }
+
+  const pdf = () => new File([new Uint8Array(10)], 'termo.pdf', { type: 'application/pdf' });
+
+  it('from the card of a participant with no term', async () => {
+    let row = missing;
+    mockChecklist(() => [row]);
+    const uploads = mockUpload(() => {
+      row = withStatus('pending');
+    });
+    const { user } = await openParticipants();
+    const ana = await card('Ana Lima');
+    await user.upload(within(ana).getByLabelText(SEND), pdf());
+    expect(await within(ana).findByRole('status')).toHaveTextContent('Autorização enviada.');
+    expect(uploads).toEqual([{ participation: participationOf(ANA), name: 'termo.pdf' }]);
+    await waitFor(() => expect(within(ana).queryByLabelText(SEND)).toBeNull());
+  });
+
+  it('from the card of a participant who must send it again', async () => {
+    mockChecklist(() => [withStatus('resubmit_requested')]);
+    await openParticipants();
+    expect(within(await card('Ana Lima')).getByLabelText(SEND)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['pending', withStatus('pending'), {}],
+    ['approved', withStatus('approved'), {}],
+    ['not required', withStatus('resubmit_requested', false), {}],
+    ['on a cancelled event', missing, { cancelledAt: '2026-12-02T12:00:00.000Z' }],
+  ])('is not offered when %s', async (_name, row, event) => {
+    mockChecklist(() => [row]);
+    await openParticipants({ event });
+    expect(within(await card('Ana Lima')).queryByLabelText(SEND)).toBeNull();
+  });
+
+  it('is never offered to a coach', async () => {
+    mockParticipantList(() => [listRow(ANA, { rsvp: 'yes' })]);
+    await openParticipants({ coach: true });
+    expect(within(await card('Ana Lima')).queryByLabelText(SEND)).toBeNull();
+  });
+
+  it('from inside the review dialog', async () => {
+    mockChecklist(() => [withStatus('resubmit_requested')]);
+    server.use(
+      http.get('*/api/participations/:id/travel-authorizations', () =>
+        HttpResponse.json({
+          ...summary([version({ status: 'resubmit_requested', reviewNote: 'x' })]),
+          canUpload: true,
+        }),
+      ),
+    );
+    const uploads = mockUpload();
+    const { user, dialog } = await openReview();
+    await user.upload(within(dialog).getByLabelText(SEND), pdf());
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Autorização enviada.');
+    expect(uploads).toHaveLength(1);
   });
 });
