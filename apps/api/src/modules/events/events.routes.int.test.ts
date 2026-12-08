@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import postgres from 'postgres';
@@ -9,6 +13,7 @@ import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import {
+  athleteGuardians,
   athletes,
   attendanceSessions,
   auditLogs,
@@ -19,15 +24,37 @@ import {
   eventViews,
   files,
   foundationSettings,
+  people,
+  travelAuthorizations,
 } from '../../db/schema/index.js';
+import type * as FilesMultipart from '../files/files.multipart.js';
 
 // Events API (M7 spec §5, M7-D2, D3, D4, D8, D11, D12, D32, D37): visibility, create, edit,
 // cancel, delete, templates and the seen marker. Convocation, join and RSVP are DEV-226.
+
+/**
+ * Runs after a route has read its uploaded file and before it goes on, so a test can change the
+ * database exactly between the two checks of an upload. Unset, the real reader is all that runs.
+ */
+const afterFileRead = vi.hoisted(() => ({ run: undefined as (() => Promise<void>) | undefined }));
+
+vi.mock('../files/files.multipart.js', async (importOriginal) => {
+  const original = await importOriginal<typeof FilesMultipart>();
+  return {
+    ...original,
+    readSingleFile: async (...args: Parameters<typeof original.readSingleFile>) => {
+      const file = await original.readSingleFile(...args);
+      await afterFileRead.run?.();
+      return file;
+    },
+  };
+});
 
 let database: TestDatabase;
 let connection: DbConnection;
 let app: FastifyInstance;
 let gate: postgres.Sql;
+let storageDir: string;
 const db = () => connection.db;
 
 /** 12:00 in Rio Verde on Tue 8 December 2026. */
@@ -41,7 +68,12 @@ const { call, caller } = f;
 beforeAll(async () => {
   database = await startTestDatabase();
   connection = createDb(database.url);
-  app = await buildApp({ config: testConfig(database.url), db: connection.db, now: () => NOW });
+  storageDir = await mkdtemp(join(tmpdir(), 'escolinha-events-'));
+  app = await buildApp({
+    config: testConfig(database.url, { localStorageDir: storageDir }),
+    db: connection.db,
+    now: () => NOW,
+  });
   gate = postgres(database.url, { max: 2, onnotice: () => undefined });
 });
 
@@ -50,6 +82,7 @@ afterAll(async () => {
   await gate.end({ timeout: 2 });
   await connection.close();
   await database.stop();
+  await rm(storageDir, { recursive: true, force: true });
 });
 
 type NewEvent = Partial<typeof events.$inferInsert>;
@@ -79,6 +112,68 @@ async function participate(eventId: string, athleteId: string, extra = {}) {
     .values({ eventId, athleteId, origin: 'convoked', addedBy: staff.userId, ...extra })
     .returning({ id: eventParticipations.id });
   return row!.id;
+}
+
+/** One version of a participation's signed authorization, as an upload and a review leave it. */
+async function sendAuthorization(
+  participationId: string,
+  version: number,
+  status: 'pending' | 'approved' | 'resubmit_requested',
+) {
+  const staff = await caller(['management']);
+  const [file] = await db()
+    .insert(files)
+    .values({
+      storageKey: `files/${randomUUID()}`,
+      bucket: 'local',
+      originalName: 'Autorizacao assinada.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 1,
+      kind: 'travel_authorization',
+      uploadedBy: staff.userId,
+    })
+    .returning({ id: files.id });
+  await db()
+    .insert(travelAuthorizations)
+    .values({
+      participationId,
+      version,
+      status,
+      fileId: file!.id,
+      uploadedBy: staff.userId,
+      ...(status === 'pending' ? {} : { reviewedBy: staff.userId, reviewedAt: NOW }),
+      ...(status === 'resubmit_requested' ? { reviewNote: 'Assinatura ilegível' } : {}),
+    });
+}
+
+interface FamilyAthlete {
+  athleteId: string;
+  canUpload: boolean;
+}
+
+/** The `athletes` of the family view `who` gets of an event. */
+async function familyAthletesOf(eventId: string, who: Caller): Promise<FamilyAthlete[]> {
+  const response = await call('GET', `/api/events/${eventId}`, who);
+  expect(response.statusCode).toBe(200);
+  return response.json<{ athletes: FamilyAthlete[] }>().athletes;
+}
+
+async function canUploadOf(eventId: string, who: Caller): Promise<boolean[]> {
+  return (await familyAthletesOf(eventId, who)).map((athlete) => athlete.canUpload);
+}
+
+/** A minor convoked to an event that requires the authorization, and a linked guardian. */
+async function owedAuthorization(event: NewEvent = {}) {
+  const athleteId = await f.createAthlete();
+  const guardian = await f.guardianOf(athleteId);
+  const eventId = await insertEvent({ requiresTravelAuthorization: true, ...event });
+  const participationId = await participate(eventId, athleteId);
+  return { athleteId, guardian, eventId, participationId };
+}
+
+/** The objects written to this app's local storage. */
+async function storedObjects(): Promise<string[]> {
+  return (await readdir(join(storageDir, 'files'))).sort();
 }
 
 async function category(name = 'Sub-16'): Promise<string> {
@@ -268,6 +363,21 @@ describe('GET /events', () => {
     );
   });
 
+  it.each(['list', 'event'] as const)(
+    'tells browsers and proxies never to keep the %s answer',
+    async (read) => {
+      const athlete = await f.createAthlete();
+      const guardian = await f.guardianOf(athlete);
+      const id = await insertEvent();
+      await participate(id, athlete);
+
+      const url = read === 'list' ? '/api/events?month=2026-12' : `/api/events/${id}`;
+      const response = await call('GET', url, guardian);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+    },
+  );
+
   it('answers 400 to a bad month or type and 401 without a session', async () => {
     const staff = await caller(['management']);
     for (const query of [
@@ -437,14 +547,78 @@ describe('GET /events/:id', () => {
     ]);
   });
 
+  it('lists to a guardian of two only the athlete who is in the exclusive event', async () => {
+    const convoked = await f.createAthlete();
+    const sibling = await f.createAthlete();
+    const guardian = await f.guardianOf(convoked);
+    await db()
+      .insert(athleteGuardians)
+      .values({ athleteId: sibling, guardianPersonId: guardian.personId, relationship: 'mother' });
+    const exclusive = await insertEvent();
+    await participate(exclusive, convoked);
+    const open = await insertEvent({ access: 'open' });
+
+    // On an open event both are offered, so the guardian is linked to the two of them.
+    expect((await familyAthletesOf(open, guardian)).map((row) => row.athleteId).sort()).toEqual(
+      [convoked, sibling].sort(),
+    );
+    expect((await familyAthletesOf(exclusive, guardian)).map((row) => row.athleteId)).toEqual([
+      convoked,
+    ]);
+  });
+
   it('lets the athlete answer but never upload the authorization', async () => {
     const member = await f.athleteCaller();
+    // A minor, so the authorization is owed: only who is asking keeps the upload closed.
+    await db()
+      .update(people)
+      .set({ birthDate: '2012-05-01' })
+      .where(eq(people.id, member.personId));
+    const guardian = await f.guardianOf(member.athleteId);
     const id = await insertEvent({ requiresTravelAuthorization: true });
     await participate(id, member.athleteId);
+
+    expect(await canUploadOf(id, guardian)).toEqual([true]);
     const body = (await call('GET', `/api/events/${id}`, member)).json<{
       athletes: { canAnswer: boolean; canUpload: boolean }[];
     }>();
     expect(body.athletes).toEqual([expect.objectContaining({ canAnswer: true, canUpload: false })]);
+  });
+
+  it("closes the authorization upload once the event's last day is over", async () => {
+    // Over since this morning, but today is still its last day.
+    const today = await owedAuthorization({
+      startsAt: new Date('2026-12-08T11:00:00Z'),
+      endsAt: new Date('2026-12-08T13:00:00Z'),
+    });
+    // Ended at 00:00 of today: its last day was yesterday.
+    const yesterday = await owedAuthorization({
+      startsAt: new Date('2026-12-07T23:00:00Z'),
+      endsAt: new Date('2026-12-08T03:00:00Z'),
+    });
+
+    expect(await canUploadOf(today.eventId, today.guardian)).toEqual([true]);
+    expect(await canUploadOf(yesterday.eventId, yesterday.guardian)).toEqual([false]);
+  });
+
+  it.each(['pending', 'approved'] as const)(
+    'closes the authorization upload while the latest one is %s',
+    async (status) => {
+      const { eventId, guardian, participationId } = await owedAuthorization();
+      expect(await canUploadOf(eventId, guardian)).toEqual([true]);
+
+      await sendAuthorization(participationId, 1, status);
+      expect(await canUploadOf(eventId, guardian)).toEqual([false]);
+    },
+  );
+
+  it('decides the authorization upload by the latest version, not an earlier one', async () => {
+    const { eventId, guardian, participationId } = await owedAuthorization();
+    await sendAuthorization(participationId, 1, 'resubmit_requested');
+    expect(await canUploadOf(eventId, guardian)).toEqual([true]);
+
+    await sendAuthorization(participationId, 2, 'pending');
+    expect(await canUploadOf(eventId, guardian)).toEqual([false]);
   });
 
   it('offers "Participar" on an open event that has not started, and nothing after the start', async () => {
@@ -941,6 +1115,38 @@ describe('PUT and GET /events/:id/template', () => {
 
     expect(await db().select({ id: files.id }).from(files)).toHaveLength(filesBefore.length);
     expect([await snapshot(id), await snapshot(cancelled)]).toEqual(before);
+  });
+});
+
+describe('PUT /events/:id/template racing a cancel', () => {
+  it('answers 409 event_cancelled when the event is cancelled while the file is read, and stores nothing', async () => {
+    const manager = await caller(['management']);
+    const id = await insertEvent();
+    const url = `/api/events/${id}/template`;
+    expect((await uploadTemplate(url, manager, fixtures.pdf())).statusCode).toBe(200);
+    const objects = await storedObjects();
+    expect(objects).not.toHaveLength(0);
+    const rows = await db().select({ id: files.id }).from(files);
+
+    // The event is live when the route first checks it, and cancelled before the read returns.
+    let cancelled: Awaited<ReturnType<typeof snapshot>> | undefined;
+    afterFileRead.run = async () => {
+      const response = await call('POST', `/api/events/${id}/cancel`, manager, { reason: 'Chuva' });
+      expect(response.statusCode).toBe(200);
+      cancelled = await snapshot(id);
+    };
+    try {
+      const response = await uploadTemplate(url, manager, fixtures.pdf(64), 'Outro termo.pdf');
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response).code).toBe('event_cancelled');
+    } finally {
+      afterFileRead.run = undefined;
+    }
+
+    expect(cancelled?.event?.authorizationTemplateFileId).toEqual(expect.any(String));
+    expect(await snapshot(id)).toEqual(cancelled);
+    expect(await db().select({ id: files.id }).from(files)).toHaveLength(rows.length);
+    expect(await storedObjects()).toEqual(objects);
   });
 });
 
