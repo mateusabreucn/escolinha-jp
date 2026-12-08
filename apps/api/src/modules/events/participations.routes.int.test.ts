@@ -705,6 +705,7 @@ describe('GET /events/:id/participations', () => {
       name: expect.any(String) as string,
       category: { id: u16, name: 'Sub-16' },
       athleteStatus: 'active',
+      sex: null,
       origin: 'convoked',
       rsvp: 'yes',
       rsvpAt: NOW.toISOString(),
