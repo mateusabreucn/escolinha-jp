@@ -2260,6 +2260,52 @@ export type ErrorResponseInput = {
     };
 };
 
+export type EventAttendanceDays = {
+    days: Array<{
+        date: string;
+        session: {
+            expected: number;
+            id: string;
+            marked: number;
+        } | null;
+    }>;
+};
+
+export type EventAttendanceDaysInput = {
+    days: Array<{
+        date: string;
+        session: {
+            expected: number;
+            id: string;
+            marked: number;
+        } | null;
+    }>;
+};
+
+export type EventAttendanceSession = {
+    date: string;
+    eventId: string;
+    id: string;
+    openedAt: string;
+    openedBy: {
+        fullName: string;
+        userId: string;
+    };
+    records: Array<AttendanceRecord>;
+};
+
+export type EventAttendanceSessionInput = {
+    date: string;
+    eventId: string;
+    id: string;
+    openedAt: string;
+    openedBy: {
+        fullName: string;
+        userId: string;
+    };
+    records: Array<AttendanceRecordInput>;
+};
+
 export type EventCoachView = {
     access: 'open' | 'exclusive';
     athletes: Array<EventOwnAthlete>;
@@ -8835,6 +8881,133 @@ export type PatchApiEventsByIdResponses = {
 };
 
 export type PatchApiEventsByIdResponse = PatchApiEventsByIdResponses[keyof PatchApiEventsByIdResponses];
+
+export type GetApiEventsByIdAttendanceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/attendance';
+};
+
+export type GetApiEventsByIdAttendanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEventsByIdAttendanceError = GetApiEventsByIdAttendanceErrors[keyof GetApiEventsByIdAttendanceErrors];
+
+export type GetApiEventsByIdAttendanceResponses = {
+    /**
+     * Default Response
+     */
+    200: EventAttendanceDays;
+};
+
+export type GetApiEventsByIdAttendanceResponse = GetApiEventsByIdAttendanceResponses[keyof GetApiEventsByIdAttendanceResponses];
+
+export type GetApiEventsByIdAttendanceByDateData = {
+    body?: never;
+    path: {
+        id: string;
+        date: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/attendance/{date}';
+};
+
+export type GetApiEventsByIdAttendanceByDateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiEventsByIdAttendanceByDateError = GetApiEventsByIdAttendanceByDateErrors[keyof GetApiEventsByIdAttendanceByDateErrors];
+
+export type GetApiEventsByIdAttendanceByDateResponses = {
+    /**
+     * Default Response
+     */
+    200: EventAttendanceSession;
+};
+
+export type GetApiEventsByIdAttendanceByDateResponse = GetApiEventsByIdAttendanceByDateResponses[keyof GetApiEventsByIdAttendanceByDateResponses];
+
+export type PostApiEventsByIdAttendanceByDateData = {
+    body?: never;
+    path: {
+        id: string;
+        date: string;
+    };
+    query?: never;
+    url: '/api/events/{id}/attendance/{date}';
+};
+
+export type PostApiEventsByIdAttendanceByDateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiEventsByIdAttendanceByDateError = PostApiEventsByIdAttendanceByDateErrors[keyof PostApiEventsByIdAttendanceByDateErrors];
+
+export type PostApiEventsByIdAttendanceByDateResponses = {
+    /**
+     * Default Response
+     */
+    200: EventAttendanceSession;
+    /**
+     * Default Response
+     */
+    201: EventAttendanceSession;
+};
+
+export type PostApiEventsByIdAttendanceByDateResponse = PostApiEventsByIdAttendanceByDateResponses[keyof PostApiEventsByIdAttendanceByDateResponses];
 
 export type PostApiEventsByIdCancelData = {
     body: {

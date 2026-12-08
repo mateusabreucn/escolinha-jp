@@ -85,11 +85,14 @@ export async function findEvent(db: DbExecutor, id: string): Promise<EventRow | 
  *
  * - `update`: the event's own writes (edit, cancel, delete, template). It waits for every
  *   participation write in flight on the event, and they wait for it.
+ * - `no key update`: opening a roll call and adding an athlete to one (M7-D33). They run alone on
+ *   the event: they freeze or extend who takes part, so no participation write runs beside them.
  * - `share`: participation writes (convocation, join, RSVP, disciplines, removal). They run
  *   together on one event but never beside an edit, a cancel or a delete, so the `access` and
- *   `cancelledAt` they read stay true until they commit.
+ *   `cancelledAt` they read stay true until they commit. Roll call marks and removals take it
+ *   too, then the session row, so `countsForAttendance` and `cancelledAt` hold for them.
  */
-export type EventLock = 'update' | 'share';
+export type EventLock = 'update' | 'no key update' | 'share';
 
 /** The event, locked until the transaction ends (see `EventLock`). */
 export async function lockEvent(
@@ -298,6 +301,16 @@ export async function hasAttendanceSessions(db: DbExecutor, eventId: string): Pr
     .where(eq(attendanceSessions.eventId, eventId))
     .limit(1);
   return row !== undefined;
+}
+
+/** The days of the event that have a roll call. */
+export async function attendanceSessionDates(db: DbExecutor, eventId: string): Promise<string[]> {
+  const rows = await db
+    .select({ date: attendanceSessions.date })
+    .from(attendanceSessions)
+    .where(eq(attendanceSessions.eventId, eventId))
+    .orderBy(asc(attendanceSessions.date));
+  return rows.map((row) => row.date);
 }
 
 /**

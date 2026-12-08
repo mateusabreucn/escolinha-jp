@@ -863,6 +863,28 @@ describe('PUT /participations/:id/disciplines', () => {
 });
 
 describe('DELETE /events/:id/participations/:participationId', () => {
+  it('removes a participation whose athlete only has roll call records elsewhere', async () => {
+    const manager = await caller(['management']);
+    const athlete = await f.createAthlete();
+    const eventId = await insertEvent(STARTED);
+    const otherEventId = await insertEvent(STARTED);
+    const id = await participate(eventId, athlete);
+    await participate(otherEventId, athlete);
+    const training = await f.scenario('2026-12-01');
+    const sessions = await db()
+      .insert(attendanceSessions)
+      .values([
+        { eventId: otherEventId, date: '2026-12-01', openedBy: manager.userId },
+        { assignmentId: training.assignmentId, date: '2026-12-01', openedBy: manager.userId },
+      ])
+      .returning({ id: attendanceSessions.id });
+    await db()
+      .insert(attendanceRecords)
+      .values(sessions.map((session) => ({ sessionId: session.id, athleteId: athlete })));
+
+    expect((await remove(eventId, id, manager)).statusCode).toBe(204);
+  });
+
   it('removes a participation with its disciplines for any coach, audited', async () => {
     const coach = await caller(['coach']);
     const athlete = await f.createAthlete();

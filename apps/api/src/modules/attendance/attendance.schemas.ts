@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 // Requests
 
+export const eventIdParamsSchema = z.object({ id: z.uuid() });
+export const eventDayParamsSchema = z.object({ id: z.uuid(), date: z.iso.date() });
 export const sessionIdParamsSchema = z.object({ id: z.uuid() });
 export const sessionAthleteParamsSchema = z.object({ id: z.uuid(), athleteId: z.uuid() });
 
@@ -56,19 +58,53 @@ export const attendanceRecordSchema = z
   })
   .meta({ id: 'AttendanceRecord' });
 
-/** A roll call with its frozen list (M6-D1, D5). */
+const sessionFields = {
+  openedAt: z.iso.datetime(),
+  openedBy: z.object({ userId: z.uuid(), fullName: z.string() }),
+  /** By name; removed records and athletes whose person was deleted are left out. */
+  records: z.array(attendanceRecordSchema),
+};
+
+/** A training roll call with its frozen list (M6-D1, D5). */
 export const attendanceSessionSchema = z
   .object({
     id: z.uuid(),
     assignmentId: z.uuid(),
     /** The assignment's date, frozen with the session (M6-D24). */
     date: z.iso.date(),
-    openedAt: z.iso.datetime(),
-    openedBy: z.object({ userId: z.uuid(), fullName: z.string() }),
-    /** By name; removed records and athletes whose person was deleted are left out. */
-    records: z.array(attendanceRecordSchema),
+    ...sessionFields,
   })
   .meta({ id: 'AttendanceSession' });
+
+/** The roll call of one event day (M7-D33). `personalized` is always false on its records. */
+export const eventAttendanceSessionSchema = z
+  .object({
+    id: z.uuid(),
+    eventId: z.uuid(),
+    /** The event day, in Rio Verde. */
+    date: z.iso.date(),
+    ...sessionFields,
+  })
+  .meta({ id: 'EventAttendanceSession' });
+
+/** Every day of an event, first to last, with its roll call summary or none. */
+export const eventAttendanceDaysSchema = z
+  .object({
+    days: z.array(
+      z.object({
+        date: z.iso.date(),
+        session: z
+          .object({
+            id: z.uuid(),
+            /** Listed records with a status or an accepted justification of the day. */
+            marked: z.int().nonnegative(),
+            expected: z.int().nonnegative(),
+          })
+          .nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'EventAttendanceDays' });
 
 /** The mark as the client sent it, echoed so the panel finds the queue entry it answers. */
 const sentMark = {

@@ -22,7 +22,7 @@ import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import { shareLockLiveAthlete } from './attendance.repository.js';
-import { lockedMonthState, monthClosed } from './attendance.service.js';
+import { lockedMonthState, monthClosed } from './month-gate.js';
 import {
   findJustification,
   findLiveAthlete,

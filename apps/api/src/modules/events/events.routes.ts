@@ -174,7 +174,8 @@ export const eventsRoutes: FastifyPluginAsyncZod<EventsRoutesOptions> = (app, { 
         summary: 'Change an event (access, dates, "Conta na frequência" and the other fields)',
         params: eventIdParamsSchema,
         body: updateEventBodySchema,
-        // 400 codes: as POST /events. 409: event_cancelled, event_attendance_locked.
+        // 400 codes: as POST /events. 409: event_cancelled, event_attendance_locked,
+        // event_has_attendance, attendance_month_closed.
         response: { 200: eventFullViewSchema, ...oneEventErrors, 409: errorResponseSchema },
       },
     },
@@ -196,7 +197,7 @@ export const eventsRoutes: FastifyPluginAsyncZod<EventsRoutesOptions> = (app, { 
         summary: 'Cancel an event with a reason (final)',
         params: eventIdParamsSchema,
         body: cancelEventBodySchema,
-        // 409 code: event_cancelled.
+        // 409 codes: event_cancelled, attendance_month_closed.
         response: { 200: eventFullViewSchema, ...oneEventErrors, 409: errorResponseSchema },
       },
     },
