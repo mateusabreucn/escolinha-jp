@@ -22,13 +22,16 @@ import { EVENTS_TITLE } from '@/features/events/labels';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
-export type NavBadge = 'unreadComments' | 'pendingJustifications';
+export type NavBadge = 'unreadComments' | 'pendingJustifications' | 'authorizationsToReview';
 
 export interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
-  /** The count shown next to the entry: unread comments (M5-D22) or justifications to decide. */
+  /**
+   * The count shown next to the entry: unread comments (M5-D22), justifications to decide or
+   * travel authorizations to review (M7-D12).
+   */
   badge?: NavBadge;
   /** Hides the item when it returns false. Hiding is UI only: the API checks every request. */
   visible?: (actor: Actor | null) => boolean;
@@ -83,7 +86,13 @@ export const navItems: NavItem[] = [
     visible: canOpenFrequency,
   },
   // After "Frequência", so a coach finds it under "Mais" (spec M7 §4.2).
-  { label: EVENTS_TITLE, to: '/eventos', icon: Trophy, visible: canSeeEvents },
+  {
+    label: EVENTS_TITLE,
+    to: '/eventos',
+    icon: Trophy,
+    badge: 'authorizationsToReview',
+    visible: canSeeEvents,
+  },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {
     label: 'Auditoria',

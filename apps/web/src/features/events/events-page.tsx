@@ -21,7 +21,13 @@ import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { canSeeEvents } from './access';
 import { EventBadges } from './event-badges';
 import { eventPeriod } from './event-time';
-import { EVENTS_TITLE, LIST_ERROR, NO_ACCESS, participantsLabel } from './labels';
+import {
+  authorizationsToReviewLabel,
+  EVENTS_TITLE,
+  LIST_ERROR,
+  NO_ACCESS,
+  participantsLabel,
+} from './labels';
 
 const COMPETITION: EventType = 'external_competition';
 
@@ -71,6 +77,12 @@ function EventCard({ event }: { event: EventListItem }) {
         {place && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{place}</p>}
         {event.participantCount !== null && (
           <p className="text-sm">{participantsLabel(event.participantCount)}</p>
+        )}
+        {/* Null for who does not review: the server decides who reads the number. */}
+        {!!event.authorizationsToReview && (
+          <p className="text-sm font-semibold">
+            {authorizationsToReviewLabel(event.authorizationsToReview)}
+          </p>
         )}
       </Card>
     </li>

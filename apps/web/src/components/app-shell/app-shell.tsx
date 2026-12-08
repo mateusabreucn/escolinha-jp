@@ -15,6 +15,8 @@ import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
 import { useQueuedMarks } from '@/features/attendance/use-offline-queue';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { authorizationsToReviewLabel } from '@/features/events/labels';
+import { useAuthorizationsToReview } from '@/features/events/use-authorizations-to-review';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { useUnreadWeekComments } from '@/features/trainings/use-unread-week-comments';
 import { cn } from '@/lib/utils';
@@ -41,11 +43,13 @@ const bottomBadgeClass = 'absolute left-1/2 top-1 ml-1';
 interface NavCounts {
   unreadComments: number;
   pendingJustifications: number;
+  authorizationsToReview: number;
 }
 
 const badgeLabels: Record<NavBadge, (count: number) => string> = {
   unreadComments: newCommentsLabel,
   pendingJustifications: pendingJustificationsLabel,
+  authorizationsToReview: authorizationsToReviewLabel,
 };
 
 /** The count of the badges of `kinds`, added up, with every non-zero one named. */
@@ -190,6 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const counts: NavCounts = {
     unreadComments: useUnreadWeekComments(actor),
     pendingJustifications: useDecidableJustifications(actor),
+    authorizationsToReview: useAuthorizationsToReview(actor),
   };
   const navigate = useNavigate();
   const userId = user?.id ?? null;

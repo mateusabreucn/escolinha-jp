@@ -23,11 +23,34 @@ const queryName = (queryKey: readonly unknown[]): unknown => {
   return typeof first === 'object' && first !== null && '_id' in first ? first._id : undefined;
 };
 
-/** Every cached month and filter of the list, so a change shows wherever the event appears. */
-export function invalidateEventLists(queryClient: QueryClient) {
+function invalidateByName(queryClient: QueryClient, names: readonly string[]) {
   return queryClient.invalidateQueries({
-    predicate: ({ queryKey }) => queryName(queryKey) === 'getApiEvents',
+    predicate: ({ queryKey }) => names.includes(queryName(queryKey) as string),
   });
+}
+
+/**
+ * Every cached month and filter of the list, so a change shows wherever the event appears, and the
+ * queue behind the badge on "Eventos", which leaves out cancelled events.
+ */
+export function invalidateEventLists(queryClient: QueryClient) {
+  return invalidateByName(queryClient, ['getApiEvents', 'getApiTravelAuthorizations']);
+}
+
+/**
+ * After a change to a participation or to its authorization: the participant list, the event (its
+ * count, "Excluir", the approved authorizations), the versions, the lists and the badge.
+ */
+export function useInvalidateParticipants() {
+  const queryClient = useQueryClient();
+  return () => {
+    void invalidateByName(queryClient, [
+      'getApiEventsByIdParticipations',
+      'getApiEventsById',
+      'getApiParticipationsByIdTravelAuthorizations',
+    ]);
+    void invalidateEventLists(queryClient);
+  };
 }
 
 /**

@@ -21,6 +21,8 @@ export const server = setupServer(
   http.get('*/api/assignments/:id/feedback', () => HttpResponse.json([])),
   // The decider's queue behind the badge on "Frequência": nothing to decide.
   http.get('*/api/attendance/justifications', () => HttpResponse.json({ justifications: [] })),
+  // The review queue behind the badge on "Eventos": nothing to review.
+  http.get('*/api/travel-authorizations', () => HttpResponse.json({ authorizations: [] })),
   // The "Chamada" section of a scheduled training: not opened yet.
   http.get('*/api/assignments/:id/attendance', () =>
     HttpResponse.json(

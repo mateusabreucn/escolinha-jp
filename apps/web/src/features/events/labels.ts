@@ -34,6 +34,18 @@ const API_CODES = [
   'file_type_not_allowed',
   'rate_limited',
   'forbidden',
+  // Participations and travel authorizations (M7-D6, D7, D9, D11).
+  'participation_not_found',
+  'participation_has_records',
+  'athlete_not_found',
+  'athlete_inactive',
+  'group_not_found',
+  'event_started',
+  'discipline_not_found',
+  'discipline_inactive',
+  'travel_authorization_not_found',
+  'travel_authorization_not_latest',
+  'travel_authorization_decided',
 ];
 
 export const eventErrorMessage = (error: unknown, fallback: string): string =>
@@ -41,3 +53,23 @@ export const eventErrorMessage = (error: unknown, fallback: string): string =>
 
 export const participantsLabel = (count: number): string =>
   count === 1 ? '1 participante' : `${count} participantes`;
+
+export const PARTICIPANTS_ERROR = 'Não foi possível carregar os participantes.';
+export const NO_PARTICIPANTS = 'Nenhum atleta neste evento ainda.';
+export const AUTHORIZATION_ERROR = 'Não foi possível carregar a autorização.';
+export const AUTHORIZATIONS_WARNING =
+  'Este evento tem autorizações aprovadas. Confira se o termo ainda vale.';
+
+/** Why a convocation left an athlete out (M7-D6). */
+export const skippedReasonLabels = {
+  already_participating: 'Já está no evento',
+  athlete_inactive: 'Atleta inativo',
+} as const;
+
+export const authorizationsToReviewLabel = (count: number): string =>
+  count === 1 ? '1 autorização para analisar' : `${count} autorizações para analisar`;
+
+export const convokedLabel = (count: number): string => {
+  if (count === 0) return 'Nenhum atleta foi adicionado.';
+  return count === 1 ? '1 atleta convocado.' : `${count} atletas convocados.`;
+};

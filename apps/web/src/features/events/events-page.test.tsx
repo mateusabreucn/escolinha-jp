@@ -155,3 +155,24 @@ describe('/eventos', () => {
     expect(screen.queryByRole('link', { name: 'Eventos' })).toBeNull();
   });
 });
+
+describe('/eventos authorizations to review', () => {
+  it.each([
+    [1, '1 autorização para analisar'],
+    [3, '3 autorizações para analisar'],
+  ])('shows %i on the card', async (count, text) => {
+    mockSession(managementUser);
+    mockList([listItem({ authorizationsToReview: count })]);
+    renderRoutes('/eventos');
+    const card = await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    expect(within(card).getByText(text)).toBeVisible();
+  });
+
+  it.each([0, null])('shows nothing when the server answers %s', async (count) => {
+    mockSession(managementUser);
+    mockList([listItem({ authorizationsToReview: count })]);
+    renderRoutes('/eventos');
+    const card = await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    expect(within(card).queryByText(/para analisar/)).toBeNull();
+  });
+});

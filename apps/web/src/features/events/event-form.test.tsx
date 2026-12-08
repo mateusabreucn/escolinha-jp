@@ -343,3 +343,47 @@ describe('/eventos/:id/editar', () => {
     expect(screen.queryByLabelText('Título')).toBeNull();
   });
 });
+
+describe('the warning about approved authorizations (M7-D11)', () => {
+  const WARNING = 'Este evento tem autorizações aprovadas. Confira se o termo ainda vale.';
+  const approved = () => fullView({ hasApprovedAuthorizations: true });
+
+  it.each([
+    ['Data de início', '2026-12-09'],
+    ['Hora de início', '07:00'],
+    ['Data de término', '2026-12-13'],
+    ['Hora de término', '19:00'],
+    ['Local', 'Outro estádio'],
+    ['Cidade', 'Anápolis'],
+    ['UF', 'MG'],
+  ])('shows when "%s" changes, and goes away when it is put back', async (label, value) => {
+    await openEdit(approved());
+    expect(screen.queryByText(WARNING)).toBeNull();
+    const before = screen.getByLabelText<HTMLInputElement>(label).value;
+    set(label, value);
+    expect(screen.getByText(WARNING)).toBeVisible();
+    set(label, before);
+    expect(screen.queryByText(WARNING)).toBeNull();
+  });
+
+  it('does not show when only the title changes', async () => {
+    await openEdit(approved());
+    set('Título', 'Copa Goiás 2026');
+    expect(screen.queryByText(WARNING)).toBeNull();
+  });
+
+  it('does not show without an approved authorization', async () => {
+    await openEdit();
+    set('Cidade', 'Anápolis');
+    expect(screen.queryByText(WARNING)).toBeNull();
+  });
+
+  it('does not stop the change from being saved', async () => {
+    const bodies = mockWrite('patch', '*/api/events/:id', saved);
+    const { user } = await openEdit(approved());
+    set('Cidade', 'Anápolis');
+    expect(screen.getByText(WARNING)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(bodies).toEqual([{ city: 'Anápolis' }]));
+  });
+});
