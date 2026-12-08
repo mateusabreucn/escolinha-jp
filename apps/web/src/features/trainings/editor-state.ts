@@ -21,6 +21,8 @@ export interface ItemDraft {
   notes: string;
   recordsResult: boolean;
   resultMeasurement: ResultMeasurement | '';
+  /** The discipline the repetitions count for; only on an item that records results. */
+  disciplineId: string | null;
 }
 
 export interface BlockDraft {
@@ -58,6 +60,7 @@ export function emptyItem(): ItemDraft {
     notes: '',
     recordsResult: false,
     resultMeasurement: '',
+    disciplineId: null,
   };
 }
 
@@ -80,6 +83,7 @@ export function draftFromItem(item: TrainingItem): ItemDraft {
     notes: item.notes ?? '',
     recordsResult: item.recordsResult,
     resultMeasurement: measurement ?? '',
+    disciplineId: item.recordsResult ? item.disciplineId : null,
   };
 }
 
@@ -122,7 +126,8 @@ function itemBody(item: ItemDraft, position: number): ItemBody {
     notes: textOrNull(item.notes),
     recordsResult: item.recordsResult,
     ...(item.recordsResult && item.resultMeasurement !== ''
-      ? { resultMeasurement: item.resultMeasurement }
+      ? // Always sent, `null` included: an item without the field keeps the stored link.
+        { resultMeasurement: item.resultMeasurement, disciplineId: item.disciplineId }
       : {}),
   };
 }

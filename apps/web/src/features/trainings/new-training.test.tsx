@@ -10,6 +10,7 @@ import {
   errorBody,
   managementCoachUser,
   managementOnlyUser,
+  mockDisciplines,
   mockLibrary,
   mockTraining,
   ownerUser,
@@ -18,7 +19,10 @@ import {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-beforeEach(() => mockSession(ownerUser));
+beforeEach(() => {
+  mockSession(ownerUser);
+  mockDisciplines([]);
+});
 
 /** `POST /api/trainings` answers 201 with a training and records every body. */
 function mockCreate() {
@@ -124,6 +128,7 @@ describe('New training', () => {
               notes: null,
               recordsResult: true,
               resultMeasurement: 'time',
+              disciplineId: null,
             },
           ],
         },

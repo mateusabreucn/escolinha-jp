@@ -1,4 +1,5 @@
 import type {
+  CatalogDiscipline,
   CurrentUser,
   Training,
   TrainingBlock,
@@ -167,4 +168,38 @@ export function mockTraining(initial: Training = training()) {
     ),
   );
   return box;
+}
+
+export function discipline(overrides: Partial<CatalogDiscipline> = {}): CatalogDiscipline {
+  return {
+    id: '20000000-0000-4000-8000-000000000001',
+    modalityId: '21000000-0000-4000-8000-000000000001',
+    code: null,
+    name: '100 m rasos',
+    measurement: 'time',
+    better: 'lower',
+    kind: 'individual',
+    distanceM: 100,
+    windMeasured: true,
+    official: true,
+    active: true,
+    ...overrides,
+  };
+}
+
+/**
+ * `GET /api/catalogs/disciplines` as the API answers it: the inactive ones only with
+ * `includeInactive`. Every request URL is recorded.
+ */
+export function mockDisciplines(list: CatalogDiscipline[] = [discipline()]) {
+  const urls: URL[] = [];
+  server.use(
+    http.get('*/api/catalogs/disciplines', ({ request }) => {
+      const url = new URL(request.url);
+      urls.push(url);
+      const all = url.searchParams.get('includeInactive') === 'true';
+      return HttpResponse.json(list.filter((row) => all || row.active));
+    }),
+  );
+  return urls;
 }

@@ -26,7 +26,21 @@ export const DUPLICATE_ERROR = 'Não foi possível duplicar o treino. Tente nova
 export const DELETE_ERROR = 'Não foi possível excluir o treino. Tente novamente.';
 export const IN_USE = 'Este treino já foi agendado e não pode ser excluído.';
 
+/** Refusals of a discipline link (M7-D21), from the content save or the item's own route. */
+const LINK_MESSAGES: Record<string, string> = {
+  discipline_not_found:
+    'Uma das provas escolhidas não existe mais. Escolha outra prova no exercício.',
+  discipline_inactive:
+    'Uma das provas escolhidas foi desativada. Escolha outra prova no exercício.',
+  discipline_not_linkable:
+    'Uma das provas escolhidas não vale para recordes de treino. Escolha outra prova no exercício.',
+  discipline_measurement_mismatch:
+    'Uma das provas escolhidas é medida de outro jeito que o resultado do exercício. Escolha outra prova.',
+  training_item_not_found: 'Este exercício não está mais no treino. Atualize a página.',
+};
+
 const SAVE_MESSAGES: Record<string, string> = {
+  ...LINK_MESSAGES,
   coach_role_required: 'Só quem tem o papel de treinador(a) pode criar treinos.',
   forbidden: 'Você não tem permissão para alterar este treino.',
   training_has_feedback: 'O conteúdo não foi alterado porque o treino recebeu respostas.',
@@ -36,6 +50,15 @@ const SAVE_MESSAGES: Record<string, string> = {
 export function saveErrorMessage(error: unknown): string {
   const code = readApiError(error)?.code;
   return (code && SAVE_MESSAGES[code]) || SAVE_ERROR;
+}
+
+export const LINK_ERROR = 'Não foi possível salvar a prova. Tente novamente.';
+
+/** A pt-BR sentence for a refused discipline link on a locked training. */
+export function linkErrorMessage(error: unknown): string {
+  const code = readApiError(error)?.code;
+  if (code === 'forbidden') return 'Você não tem permissão para alterar este treino.';
+  return (code && LINK_MESSAGES[code]) || LINK_ERROR;
 }
 
 export const PDF_TOO_LARGE = 'O arquivo passa de 10 MB. Escolha um PDF menor.';
