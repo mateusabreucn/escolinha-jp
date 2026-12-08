@@ -504,6 +504,24 @@ export type AthleteAttendanceSessionInput = {
     };
 };
 
+export type AthleteCbat = {
+    cbatInscriptionValidUntil: string | null;
+    cbatNumber: string | null;
+    susCardNumber: string | null;
+    view: 'full';
+};
+
+export type AthleteCbatInput = {
+    cbatInscriptionValidUntil: string | null;
+    cbatNumber: string | null;
+    susCardNumber: string | null;
+    view: 'full';
+};
+
+export type AthleteCbatResponse = AthleteCbat | CoachAthleteCbat;
+
+export type AthleteCbatResponseInput = AthleteCbatInput | CoachAthleteCbatInput;
+
 export type AthleteHealth = {
     allergies: string | null;
     bloodType: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | null;
@@ -1365,6 +1383,18 @@ export type CatalogTechnicalLevelInput = {
 export type Coach = {
     id: string;
     name: string;
+};
+
+export type CoachAthleteCbat = {
+    cbatInscriptionValidUntil: string | null;
+    cbatNumber: string | null;
+    view: 'coach';
+};
+
+export type CoachAthleteCbatInput = {
+    cbatInscriptionValidUntil: string | null;
+    cbatNumber: string | null;
+    view: 'coach';
 };
 
 export type CoachAthleteList = {
@@ -3976,6 +4006,92 @@ export type PostApiAthletesByIdAttendanceJustificationsResponses = {
 };
 
 export type PostApiAthletesByIdAttendanceJustificationsResponse = PostApiAthletesByIdAttendanceJustificationsResponses[keyof PostApiAthletesByIdAttendanceJustificationsResponses];
+
+export type GetApiAthletesByIdCbatData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/cbat';
+};
+
+export type GetApiAthletesByIdCbatErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdCbatError = GetApiAthletesByIdCbatErrors[keyof GetApiAthletesByIdCbatErrors];
+
+export type GetApiAthletesByIdCbatResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteCbatResponse;
+};
+
+export type GetApiAthletesByIdCbatResponse = GetApiAthletesByIdCbatResponses[keyof GetApiAthletesByIdCbatResponses];
+
+export type PatchApiAthletesByIdCbatData = {
+    body: {
+        cbatInscriptionValidUntil?: string | null;
+        cbatNumber?: string | null;
+        susCardNumber?: string | null;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/cbat';
+};
+
+export type PatchApiAthletesByIdCbatErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiAthletesByIdCbatError = PatchApiAthletesByIdCbatErrors[keyof PatchApiAthletesByIdCbatErrors];
+
+export type PatchApiAthletesByIdCbatResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteCbat;
+};
+
+export type PatchApiAthletesByIdCbatResponse = PatchApiAthletesByIdCbatResponses[keyof PatchApiAthletesByIdCbatResponses];
 
 export type GetApiAthletesByIdDocumentsData = {
     body?: never;

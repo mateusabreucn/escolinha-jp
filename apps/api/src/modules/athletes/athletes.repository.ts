@@ -329,6 +329,9 @@ export type AthleteChanges = Partial<
     | 'technicalLevelId'
     | 'status'
     | 'leftAt'
+    | 'cbatNumber'
+    | 'cbatInscriptionValidUntil'
+    | 'susCardNumber'
   >
 >;
 

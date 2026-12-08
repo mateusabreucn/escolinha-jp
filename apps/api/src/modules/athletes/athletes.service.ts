@@ -127,7 +127,8 @@ type SeeAction =
   | 'athleteHealth.read'
   | 'athleteSocioeconomic.read'
   | 'guardians.read'
-  | 'documents.read';
+  | 'documents.read'
+  | 'athleteCbat.read';
 
 /** Every athlete-scoped action checked on a loaded athlete, here and in the documents module. */
 type AthleteAction =
@@ -138,6 +139,7 @@ type AthleteAction =
   | 'athletes.readHistory'
   | 'athleteHealth.update'
   | 'athleteSocioeconomic.update'
+  | 'athleteCbat.update'
   | 'athletes.invite'
   | 'guardians.manage'
   | 'guardians.invite'

@@ -2612,6 +2612,89 @@
         ],
         "type": "object"
       },
+      "AthleteCbat": {
+        "additionalProperties": false,
+        "properties": {
+          "cbatInscriptionValidUntil": {
+            "format": "date",
+            "nullable": true,
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "cbatNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "susCardNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "full"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "cbatNumber",
+          "cbatInscriptionValidUntil",
+          "susCardNumber"
+        ],
+        "type": "object"
+      },
+      "AthleteCbatInput": {
+        "properties": {
+          "cbatInscriptionValidUntil": {
+            "format": "date",
+            "nullable": true,
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "cbatNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "susCardNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "full"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "cbatNumber",
+          "cbatInscriptionValidUntil",
+          "susCardNumber"
+        ],
+        "type": "object"
+      },
+      "AthleteCbatResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AthleteCbat"
+          },
+          {
+            "$ref": "#/components/schemas/CoachAthleteCbat"
+          }
+        ]
+      },
+      "AthleteCbatResponseInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AthleteCbatInput"
+          },
+          {
+            "$ref": "#/components/schemas/CoachAthleteCbatInput"
+          }
+        ]
+      },
       "AthleteHealth": {
         "additionalProperties": false,
         "properties": {
@@ -6911,6 +6994,59 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "CoachAthleteCbat": {
+        "additionalProperties": false,
+        "properties": {
+          "cbatInscriptionValidUntil": {
+            "format": "date",
+            "nullable": true,
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "cbatNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "coach"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "cbatNumber",
+          "cbatInscriptionValidUntil"
+        ],
+        "type": "object"
+      },
+      "CoachAthleteCbatInput": {
+        "properties": {
+          "cbatInscriptionValidUntil": {
+            "format": "date",
+            "nullable": true,
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "cbatNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "coach"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "cbatNumber",
+          "cbatInscriptionValidUntil"
         ],
         "type": "object"
       },
@@ -16966,6 +17102,186 @@
         "summary": "Submit a justification of absence, with an optional attachment",
         "tags": [
           "attendance"
+        ]
+      }
+    },
+    "/api/athletes/{id}/cbat": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteCbatResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Get an athlete's CBAt data; a coach gets it without the SUS card number",
+        "tags": [
+          "athletes"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "cbatInscriptionValidUntil": {
+                    "maxLength": 40,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "cbatNumber": {
+                    "maxLength": 40,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "susCardNumber": {
+                    "maxLength": 40,
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteCbat"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Update an athlete's CBAt number, inscription validity and SUS card number",
+        "tags": [
+          "athletes"
         ]
       }
     },
