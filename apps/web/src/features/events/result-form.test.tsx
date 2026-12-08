@@ -402,6 +402,21 @@ describe('editing a result', () => {
     expect(bodies).toEqual([{ position: 1 }]);
   });
 
+  it('shows the changed row after saving', async () => {
+    let rows = [result()];
+    const { user, dialog } = await openEditResult(result());
+    server.use(
+      http.get('*/api/events/:id/results', () => HttpResponse.json({ results: rows })),
+      http.patch(RESULT_PATH, () => {
+        rows = [result({ position: 7 })];
+        return HttpResponse.json(rows[0]);
+      }),
+    );
+    await type(user, dialog, 'Colocação', '7');
+    await save(user, dialog);
+    expect(await screen.findByText('7º')).toBeVisible();
+  });
+
   it('sends nothing when nothing changed', async () => {
     const bodies = mockWrite('patch', RESULT_PATH, saved(200));
     const { user, dialog } = await openEditResult(result());
