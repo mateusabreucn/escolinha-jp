@@ -37,6 +37,10 @@ export const CBAT_WARNINGS = [
 ] as const;
 export type CbatWarning = (typeof CBAT_WARNINGS)[number];
 
+/** Warnings on a participation's disciplines: they never block (M7-D9). */
+export const PARTICIPATION_WARNINGS = ['individual_disciplines_over_limit'] as const;
+export type ParticipationWarning = (typeof PARTICIPATION_WARNINGS)[number];
+
 export const eventTypeLabels: Record<EventType, string> = {
   external_competition: 'Competição',
   foundation_event: 'Evento da fundação',
@@ -72,4 +76,8 @@ export const cbatWarningLabels: Record<CbatWarning, string> = {
   cbat_number_missing: 'Sem número de registro CBAt',
   cbat_inscription_missing: 'Sem validade da inscrição CBAt',
   cbat_inscription_ends_before_event: 'Inscrição CBAt vence antes do fim do evento',
+};
+
+export const participationWarningLabels: Record<ParticipationWarning, string> = {
+  individual_disciplines_over_limit: 'Sub-14 e Sub-16: mais de 3 provas individuais',
 };

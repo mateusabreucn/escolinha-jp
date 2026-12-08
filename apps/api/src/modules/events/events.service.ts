@@ -44,15 +44,16 @@ import {
   participationsOf,
   replaceEventCategories,
   updateEvent,
+  type EventLock,
   type EventRow,
   type NewEventRow,
   type OwnParticipationRow,
 } from './events.repository.js';
 import type {
   EventDetail,
-  EventFamilyView,
   EventFullView,
   EventListItem,
+  EventOwnAthlete,
 } from './events.schemas.js';
 
 export interface EventsDeps {
@@ -66,8 +67,9 @@ export interface EventsDeps {
 const ENTITY = 'event';
 
 /** The same answer for an event that does not exist and one the caller may not see (M7-D4). */
-const eventNotFound = () => notFound('event_not_found', 'Evento não encontrado.');
-const eventCancelled = () => new HttpError(409, 'event_cancelled', 'Este evento foi cancelado.');
+export const eventNotFound = () => notFound('event_not_found', 'Evento não encontrado.');
+export const eventCancelled = () =>
+  new HttpError(409, 'event_cancelled', 'Este evento foi cancelado.');
 
 const PROBLEM_MESSAGES: Record<NonNullable<ReturnType<typeof eventProblem>>, string> = {
   invalid_event_period: 'O evento deve terminar depois de começar.',
@@ -77,12 +79,12 @@ const PROBLEM_MESSAGES: Record<NonNullable<ReturnType<typeof eventProblem>>, str
 };
 
 /** The athletes the actor acts for: themself and every linked athlete. */
-const actedFor = (actor: Actor): string[] => [
+export const actedFor = (actor: Actor): string[] => [
   ...new Set([...actor.derived.athleteIds, ...actor.derived.guardianOfAthleteIds]),
 ];
 
 /** The loaded event as the rules take it, with the actor's own participants. */
-function refOf(row: EventRow, own: readonly OwnParticipationRow[]): EventRef {
+export function refOf(row: EventRow, own: readonly OwnParticipationRow[]): EventRef {
   return {
     eventId: row.id,
     access: row.access,
@@ -91,7 +93,7 @@ function refOf(row: EventRow, own: readonly OwnParticipationRow[]): EventRef {
   };
 }
 
-interface VisibleEvent {
+export interface VisibleEvent {
   row: EventRow;
   ref: EventRef;
   own: OwnParticipationRow[];
@@ -100,15 +102,16 @@ interface VisibleEvent {
 /**
  * Loads the event and checks `events.read` on it: 404 when it does not exist or the caller may not
  * see it (an exclusive event without a participation of their athlete). With a transaction, the
- * row is locked first.
+ * row is locked first, `FOR UPDATE` unless `lock` says `share` (see `EventLock`).
  */
-async function visibleEvent(
+export async function visibleEvent(
   db: DbExecutor,
   actor: Actor,
   id: string,
   tx?: DbTransaction,
+  lock: EventLock = 'update',
 ): Promise<VisibleEvent> {
-  const row = tx ? await lockEvent(tx, id) : await findEvent(db, id);
+  const row = tx ? await lockEvent(tx, id, lock) : await findEvent(db, id);
   if (!row) throw eventNotFound();
   const own = await participationsOf(db, [id], actedFor(actor));
   const ref = refOf(row, own);
@@ -235,8 +238,14 @@ async function detailFields(db: DbExecutor, row: EventRow) {
   };
 }
 
-async function fullView(db: DbExecutor, row: EventRow, now: Date): Promise<EventFullView> {
+async function fullView(
+  db: DbExecutor,
+  actor: Actor,
+  row: EventRow,
+  now: Date,
+): Promise<EventFullView> {
   const fields = await detailFields(db, row);
+  const own = await participationsOf(db, [row.id], actedFor(actor));
   const count = (await participantCounts(db, [row.id])).get(row.id) ?? 0;
   const template = row.authorizationTemplateFileId
     ? await fileSummary(db, row.authorizationTemplateFileId)
@@ -256,19 +265,25 @@ async function fullView(db: DbExecutor, row: EventRow, now: Date): Promise<Event
     canCancel: open,
     canDelete: count === 0 && !(await hasAttendanceSessions(db, row.id)),
     canChangeAttendance: open && attendanceToggleOpen(row, now),
+    athletes: await ownAthletes(db, actor, row, own, now),
   };
 }
 
-async function familyView(
+/**
+ * The athletes the caller acts for on the event, in every view (M7-D4, D5, D7, D11): on an
+ * exclusive event only the ones with a participation, on an open one all of them, so "Participar"
+ * can be offered. Staff and coaches who are also the athlete or a guardian get them too, and
+ * answer in the staff window (`rsvpAnswersAs`). Only a linked guardian uploads an authorization,
+ * whatever other role they hold.
+ */
+async function ownAthletes(
   db: DbExecutor,
   actor: Actor,
-  { row, own }: VisibleEvent,
+  row: EventRow,
+  own: readonly OwnParticipationRow[],
   now: Date,
-): Promise<EventFamilyView> {
-  const fields = await detailFields(db, row);
+): Promise<EventOwnAthlete[]> {
   const byAthlete = new Map(own.map((participation) => [participation.athleteId, participation]));
-  // On an exclusive event only the athletes with a participation; on an open one every athlete
-  // the caller acts for, so "Participar" can be offered.
   const listed = (await familyAthletes(db, actedFor(actor))).filter(
     (athlete) => row.access === 'open' || byAthlete.has(athlete.id),
   );
@@ -276,8 +291,9 @@ async function familyView(
     db,
     own.map((participation) => participation.id),
   );
+  const guardianOf = new Set(actor.derived.guardianOfAthleteIds);
 
-  const athletes = listed.map((athlete) => {
+  return listed.map((athlete) => {
     const participation = byAthlete.get(athlete.id) ?? null;
     if (participation === null) {
       const canJoin =
@@ -304,6 +320,7 @@ async function familyView(
     const answersAs = rsvpAnswersAs(actor, ref);
     const status = latest.get(participation.id);
     const canUpload =
+      guardianOf.has(athlete.id) &&
       can(actor, 'travelAuthorizations.upload', ref) &&
       row.cancelledAt === null &&
       !eventLastDayEnded(row, now) &&
@@ -323,7 +340,6 @@ async function familyView(
       canUpload,
     };
   });
-  return { view: 'family', ...fields, athletes };
 }
 
 /** The view of a visible event this caller gets: full, coach or family (§5). */
@@ -333,18 +349,20 @@ async function viewFor(
   event: VisibleEvent,
   now: Date,
 ): Promise<EventDetail> {
-  if (can(actor, 'events.manage')) return fullView(db, event.row, now);
+  if (can(actor, 'events.manage')) return fullView(db, actor, event.row, now);
+  const fields = await detailFields(db, event.row);
+  const athletes = await ownAthletes(db, actor, event.row, event.own, now);
   if (can(actor, 'eventParticipations.readList', event.ref)) {
-    const fields = await detailFields(db, event.row);
     const count = (await participantCounts(db, [event.row.id])).get(event.row.id) ?? 0;
     return {
       view: 'coach',
       ...fields,
       showOnWebsite: event.row.showOnWebsite,
       participantCount: count,
+      athletes,
     };
   }
-  return familyView(db, actor, event, now);
+  return { view: 'family', ...fields, athletes };
 }
 
 /** `GET /events/:id`: 404 when the event does not exist or the caller may not see it. */
@@ -426,7 +444,7 @@ export async function createEvent(
     });
     return created;
   });
-  return fullView(deps.db, row, deps.now());
+  return fullView(deps.db, actor, row, deps.now());
 }
 
 /**
@@ -489,7 +507,7 @@ export async function updateEventAs(
     }
     return after;
   });
-  return fullView(deps.db, row, now);
+  return fullView(deps.db, actor, row, now);
 }
 
 /**
@@ -524,7 +542,7 @@ export async function cancelEvent(
     });
     return after;
   });
-  return fullView(deps.db, row, now);
+  return fullView(deps.db, actor, row, now);
 }
 
 /**
@@ -614,7 +632,7 @@ export async function putEventTemplate(
   } finally {
     deps.uploadSlots.release();
   }
-  return fullView(deps.db, row, deps.now());
+  return fullView(deps.db, actor, row, deps.now());
 }
 
 /**

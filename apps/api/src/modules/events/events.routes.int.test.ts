@@ -504,8 +504,9 @@ describe('GET /events/:id', () => {
     const response = await call('GET', `/api/events/${id}`, await caller(['coach']));
     expect(response.statusCode).toBe(200);
     const body = response.json<Record<string, unknown>>();
-    expect(body).toMatchObject({ view: 'coach', id, participantCount: 1 });
-    for (const field of ['canEdit', 'canDelete', 'canCancel', 'ownTemplate', 'athletes']) {
+    // `athletes` lists only the coach's own athletes (DEV-226): none here.
+    expect(body).toMatchObject({ view: 'coach', id, participantCount: 1, athletes: [] });
+    for (const field of ['canEdit', 'canDelete', 'canCancel', 'ownTemplate']) {
       expect(body).not.toHaveProperty(field);
     }
   });

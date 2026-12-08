@@ -1,13 +1,19 @@
-import { and, asc, count, desc, eq, gt, inArray, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import {
   athletes,
+  attendanceRecords,
   attendanceSessions,
   categories,
+  competitionResults,
+  disciplines,
   eventCategories,
   eventParticipations,
   events,
   eventViews,
   files,
+  groupMembers,
+  groups,
+  participationDisciplines,
   people,
   travelAuthorizations,
 } from '../../db/schema/index.js';
@@ -43,12 +49,24 @@ export async function findEvent(db: DbExecutor, id: string): Promise<EventRow | 
 }
 
 /**
- * The event, locked until the transaction ends. `FOR UPDATE` also makes a participation being
- * inserted (its foreign key takes `FOR KEY SHARE`) wait for this transaction, and the reverse, so
- * an access change, a cancel or a delete never races a convocation or a join.
+ * How a transaction locks an event row. Lock order, the same on every path so none can deadlock:
+ * the event row first, then the participation rows, then the discipline rows.
+ *
+ * - `update`: the event's own writes (edit, cancel, delete, template). It waits for every
+ *   participation write in flight on the event, and they wait for it.
+ * - `share`: participation writes (convocation, join, RSVP, disciplines, removal). They run
+ *   together on one event but never beside an edit, a cancel or a delete, so the `access` and
+ *   `cancelledAt` they read stay true until they commit.
  */
-export async function lockEvent(tx: DbTransaction, id: string): Promise<EventRow | undefined> {
-  const [row] = await tx.select().from(events).where(eq(events.id, id)).for('update');
+export type EventLock = 'update' | 'share';
+
+/** The event, locked until the transaction ends (see `EventLock`). */
+export async function lockEvent(
+  tx: DbTransaction,
+  id: string,
+  strength: EventLock = 'update',
+): Promise<EventRow | undefined> {
+  const [row] = await tx.select().from(events).where(eq(events.id, id)).for(strength);
   return row;
 }
 
@@ -247,4 +265,265 @@ export async function fileSummary(
     .from(files)
     .where(eq(files.id, fileId));
   return row;
+}
+
+// Participations (M7-D5, D6, D7, D9)
+
+export type ParticipationRow = typeof eventParticipations.$inferSelect;
+
+export async function findParticipation(
+  db: DbExecutor,
+  id: string,
+): Promise<ParticipationRow | undefined> {
+  const [row] = await db.select().from(eventParticipations).where(eq(eventParticipations.id, id));
+  return row;
+}
+
+/** The participation, locked until the transaction ends. Taken after the event's lock. */
+export async function lockParticipation(
+  tx: DbTransaction,
+  id: string,
+): Promise<ParticipationRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(eventParticipations)
+    .where(eq(eventParticipations.id, id))
+    .for('update');
+  return row;
+}
+
+export async function findParticipationOf(
+  db: DbExecutor,
+  eventId: string,
+  athleteId: string,
+): Promise<ParticipationRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(eventParticipations)
+    .where(
+      and(eq(eventParticipations.eventId, eventId), eq(eventParticipations.athleteId, athleteId)),
+    );
+  return row;
+}
+
+export type NewParticipationRow = typeof eventParticipations.$inferInsert;
+
+/**
+ * Inserts the participations, skipping athletes already in the event (unique event and athlete).
+ * Rows go in athlete id order, so two convocations of the same athletes take the unique index
+ * entries in the same order and never deadlock. Returns the rows inserted by this call only.
+ */
+export async function insertParticipations(
+  tx: DbTransaction,
+  values: readonly NewParticipationRow[],
+): Promise<ParticipationRow[]> {
+  if (values.length === 0) return [];
+  const sorted = [...values].sort((a, b) => (a.athleteId < b.athleteId ? -1 : 1));
+  return tx
+    .insert(eventParticipations)
+    .values(sorted)
+    .onConflictDoNothing({ target: [eventParticipations.eventId, eventParticipations.athleteId] })
+    .returning();
+}
+
+export async function updateRsvp(
+  tx: DbTransaction,
+  id: string,
+  values: Pick<ParticipationRow, 'rsvp' | 'rsvpBy' | 'rsvpAt'>,
+): Promise<ParticipationRow> {
+  const [row] = await tx
+    .update(eventParticipations)
+    .set(values)
+    .where(eq(eventParticipations.id, id))
+    .returning();
+  if (!row) throw new Error('event_participations update returned nothing');
+  return row;
+}
+
+/** Whether a result, a travel authorization or a roll call record not removed keeps it. */
+export async function participationHasRecords(
+  db: DbExecutor,
+  participation: Pick<ParticipationRow, 'id' | 'eventId' | 'athleteId'>,
+): Promise<boolean> {
+  const [row] = await db.execute<{ found: boolean }>(sql`
+    select
+      exists (select 1 from ${competitionResults}
+        where ${competitionResults.participationId} = ${participation.id})
+      or exists (select 1 from ${travelAuthorizations}
+        where ${travelAuthorizations.participationId} = ${participation.id})
+      or exists (select 1 from ${attendanceRecords}
+        join ${attendanceSessions} on ${attendanceSessions.id} = ${attendanceRecords.sessionId}
+        where ${attendanceSessions.eventId} = ${participation.eventId}
+          and ${attendanceRecords.athleteId} = ${participation.athleteId}
+          and ${attendanceRecords.removedAt} is null) as found
+  `);
+  return row?.found === true;
+}
+
+/** Deletes a participation and its disciplines. The caller checked it has no other record. */
+export async function deleteParticipation(tx: DbTransaction, id: string): Promise<void> {
+  await tx.delete(participationDisciplines).where(eq(participationDisciplines.participationId, id));
+  await tx.delete(eventParticipations).where(eq(eventParticipations.id, id));
+}
+
+export interface AthleteSummaryRow {
+  id: string;
+  name: string;
+  status: (typeof athletes.$inferSelect)['status'];
+  birthDate: string | null;
+}
+
+/** Name, status and birth date of the given athletes; unknown ids are absent. */
+export async function athleteSummaries(
+  db: DbExecutor,
+  ids: readonly string[],
+): Promise<AthleteSummaryRow[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select({
+      id: athletes.id,
+      name: people.fullName,
+      status: athletes.status,
+      birthDate: people.birthDate,
+    })
+    .from(athletes)
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(inArray(athletes.id, [...ids]));
+}
+
+/** Of `ids`, the ones that name an existing group. */
+export async function existingGroupIds(db: DbExecutor, ids: readonly string[]) {
+  if (ids.length === 0) return new Set<string>();
+  const rows = await db
+    .select({ id: groups.id })
+    .from(groups)
+    .where(inArray(groups.id, [...ids]));
+  return new Set(rows.map((row) => row.id));
+}
+
+/** The athletes with a membership of one of `groupIds` open on `day` (M5-D9). */
+export async function groupMembersOn(
+  db: DbExecutor,
+  groupIds: readonly string[],
+  day: string,
+): Promise<string[]> {
+  if (groupIds.length === 0) return [];
+  const rows = await db
+    .selectDistinct({ athleteId: groupMembers.athleteId })
+    .from(groupMembers)
+    .where(
+      and(
+        inArray(groupMembers.groupId, [...groupIds]),
+        lte(groupMembers.joinedAt, day),
+        or(isNull(groupMembers.leftAt), gt(groupMembers.leftAt, day)),
+      ),
+    );
+  return rows.map((row) => row.athleteId);
+}
+
+export interface ParticipantRow {
+  participationId: string;
+  athleteId: string;
+  name: string;
+  athleteStatus: (typeof athletes.$inferSelect)['status'];
+  birthDate: string | null;
+  origin: ParticipationRow['origin'];
+  rsvp: ParticipationRow['rsvp'];
+  rsvpAt: Date | null;
+}
+
+/** Every participation of the event with its athlete, by name. */
+export async function participantRows(db: DbExecutor, eventId: string): Promise<ParticipantRow[]> {
+  return db
+    .select({
+      participationId: eventParticipations.id,
+      athleteId: eventParticipations.athleteId,
+      name: people.fullName,
+      athleteStatus: athletes.status,
+      birthDate: people.birthDate,
+      origin: eventParticipations.origin,
+      rsvp: eventParticipations.rsvp,
+      rsvpAt: eventParticipations.rsvpAt,
+    })
+    .from(eventParticipations)
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
+    .where(eq(eventParticipations.eventId, eventId))
+    .orderBy(asc(people.fullName), asc(eventParticipations.id));
+}
+
+export interface ParticipationDisciplineRow {
+  participationId: string;
+  id: string;
+  name: string;
+  kind: (typeof disciplines.$inferSelect)['kind'];
+}
+
+/** The disciplines of the participations, by name. */
+export async function disciplinesOfParticipations(
+  db: DbExecutor,
+  participationIds: readonly string[],
+): Promise<ParticipationDisciplineRow[]> {
+  if (participationIds.length === 0) return [];
+  return db
+    .select({
+      participationId: participationDisciplines.participationId,
+      id: disciplines.id,
+      name: disciplines.name,
+      kind: disciplines.kind,
+    })
+    .from(participationDisciplines)
+    .innerJoin(disciplines, eq(disciplines.id, participationDisciplines.disciplineId))
+    .where(inArray(participationDisciplines.participationId, [...participationIds]))
+    .orderBy(asc(disciplines.name), asc(disciplines.id));
+}
+
+/**
+ * The given disciplines, locked `FOR SHARE` (after the event and the participation), so one being
+ * deactivated at that moment is waited for and seen.
+ */
+export async function lockDisciplines(tx: DbTransaction, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  return tx
+    .select({ id: disciplines.id, active: disciplines.active, kind: disciplines.kind })
+    .from(disciplines)
+    .where(inArray(disciplines.id, [...ids]))
+    .orderBy(asc(disciplines.id))
+    .for('share');
+}
+
+export async function replaceParticipationDisciplines(
+  tx: DbTransaction,
+  participationId: string,
+  ids: readonly string[],
+): Promise<void> {
+  await tx
+    .delete(participationDisciplines)
+    .where(eq(participationDisciplines.participationId, participationId));
+  if (ids.length > 0) {
+    await tx
+      .insert(participationDisciplines)
+      .values(ids.map((disciplineId) => ({ participationId, disciplineId })));
+  }
+}
+
+export type CategoryRangeRow = Pick<
+  typeof categories.$inferSelect,
+  'id' | 'name' | 'code' | 'ageMin' | 'ageMax' | 'position' | 'active'
+>;
+
+/** The active categories with their ranges and codes, for the computed category (M7-D9). */
+export async function activeCategoryRanges(db: DbExecutor): Promise<CategoryRangeRow[]> {
+  return db
+    .select({
+      id: categories.id,
+      name: categories.name,
+      code: categories.code,
+      ageMin: categories.ageMin,
+      ageMax: categories.ageMax,
+      position: categories.position,
+      active: categories.active,
+    })
+    .from(categories)
+    .where(eq(categories.active, true));
 }

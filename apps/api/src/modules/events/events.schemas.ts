@@ -1,12 +1,19 @@
 import {
+  ATHLETE_STATUSES,
   COMPETITION_LEVELS,
   EVENT_ACCESS,
   EVENT_TYPES,
   PARTICIPATION_ORIGINS,
+  PARTICIPATION_WARNINGS,
   RSVPS,
+  TRAVEL_AUTHORIZATION_STATUSES,
+  convocationBodySchema as sharedConvocationBodySchema,
   eventBodySchema,
   eventCancelBodySchema,
+  eventJoinBodySchema as sharedEventJoinBodySchema,
   eventUpdateSchema,
+  participationDisciplinesBodySchema as sharedParticipationDisciplinesBodySchema,
+  rsvpBodySchema as sharedRsvpBodySchema,
 } from '@escolinha/shared';
 import { z } from 'zod';
 
@@ -69,6 +76,41 @@ const detailFields = {
   templateAvailable: z.boolean(),
 };
 
+/** One athlete the caller acts for (self or linked), with what the caller may do for them. */
+const ownAthleteSchema = z
+  .object({
+    athleteId: z.uuid(),
+    name: z.string(),
+    /** The athlete's own participation; null when they have none (open events only). */
+    participation: z
+      .object({
+        id: z.uuid(),
+        origin: z.enum(PARTICIPATION_ORIGINS),
+        rsvp: z.enum(RSVPS),
+      })
+      .nullable(),
+    /** "Participar": open event, not cancelled, not started, athlete not inactive (M7-D5). */
+    canJoin: z.boolean(),
+    /**
+     * "Vou" / "Não vou": a participation, not cancelled; until the start for the family, at any
+     * time for staff and coaches, who answer as staff even for their own athletes (M7-D7).
+     */
+    canAnswer: z.boolean(),
+    /**
+     * "Enviar autorização assinada": a linked guardian (never the athlete), the authorization is
+     * required, none is waiting or approved, the event is not cancelled and its last day not over
+     * (M7-D11).
+     */
+    canUpload: z.boolean(),
+  })
+  .meta({ id: 'EventOwnAthlete' });
+
+/**
+ * The athletes the caller acts for, in every view: on an exclusive event only the ones with a
+ * participation, on an open one all of them. Empty for who acts for nobody.
+ */
+const ownAthletes = z.array(ownAthleteSchema);
+
 const storedTemplateSchema = z.object({ name: z.string(), uploadedAt: instant });
 
 /** Management and admin: everything, with what they may do now. */
@@ -90,6 +132,7 @@ export const eventFullViewSchema = z
     canDelete: z.boolean(),
     /** "Conta na frequência" may still change: not cancelled, last day not over (M7-D32). */
     canChangeAttendance: z.boolean(),
+    athletes: ownAthletes,
   })
   .meta({ id: 'EventFullView' });
 
@@ -100,32 +143,9 @@ export const eventCoachViewSchema = z
     ...detailFields,
     showOnWebsite: z.boolean(),
     participantCount: z.number().int(),
+    athletes: ownAthletes,
   })
   .meta({ id: 'EventCoachView' });
-
-/** One athlete the caller acts for (self or linked), with what the caller may do for them. */
-const familyAthleteSchema = z.object({
-  athleteId: z.uuid(),
-  name: z.string(),
-  /** The athlete's own participation; null when they have none (open events only). */
-  participation: z
-    .object({
-      id: z.uuid(),
-      origin: z.enum(PARTICIPATION_ORIGINS),
-      rsvp: z.enum(RSVPS),
-    })
-    .nullable(),
-  /** "Participar": open event, not cancelled, not started, athlete not inactive (M7-D5). */
-  canJoin: z.boolean(),
-  /** "Vou" / "Não vou": a participation, not cancelled, not started (M7-D7). */
-  canAnswer: z.boolean(),
-  /**
-   * "Enviar autorização assinada": a linked guardian (never the athlete), the authorization is
-   * required, none is waiting or approved, the event is not cancelled and its last day not over
-   * (M7-D11).
-   */
-  canUpload: z.boolean(),
-});
 
 /**
  * The athlete and guardians: the event and their own athletes only, never other participants or
@@ -135,7 +155,7 @@ export const eventFamilyViewSchema = z
   .object({
     view: z.literal('family'),
     ...detailFields,
-    athletes: z.array(familyAthleteSchema),
+    athletes: ownAthletes,
   })
   .meta({ id: 'EventFamilyView' });
 
@@ -148,6 +168,107 @@ export const putEventTemplateBodySchema = z.object({
 });
 
 export const eventTemplateContentSchema = z.file().describe('The PDF, served inline');
+
+// Participations (M7-D5, D6, D7, D9)
+
+export const participationIdParamsSchema = z.object({ id: z.uuid() });
+export const eventParticipationParamsSchema = z.object({
+  id: z.uuid(),
+  participationId: z.uuid(),
+});
+
+/** `POST /events/:id/convocations`, `POST /events/:id/join`, `PUT /participations/:id/…`. */
+export const convocationBodySchema = sharedConvocationBodySchema;
+export const eventJoinBodySchema = sharedEventJoinBodySchema;
+export const rsvpBodySchema = sharedRsvpBodySchema;
+export const participationDisciplinesBodySchema = sharedParticipationDisciplinesBodySchema;
+
+/** One participation, as the join and the RSVP routes answer it. */
+export const eventParticipationSchema = z
+  .object({
+    id: z.uuid(),
+    eventId: z.uuid(),
+    athleteId: z.uuid(),
+    origin: z.enum(PARTICIPATION_ORIGINS),
+    rsvp: z.enum(RSVPS),
+    /** When the last answer was recorded; null while `pending`. */
+    rsvpAt: instant.nullable(),
+  })
+  .meta({ id: 'EventParticipation' });
+
+/** `POST /events/:id/convocations`: who was added and who was skipped, with the reason (M7-D6). */
+export const convocationResultSchema = z
+  .object({
+    added: z.array(z.object({ athleteId: z.uuid(), participationId: z.uuid(), name: z.string() })),
+    skipped: z.array(
+      z.object({
+        athleteId: z.uuid(),
+        name: z.string(),
+        reason: z.enum(['already_participating', 'athlete_inactive']),
+      }),
+    ),
+  })
+  .meta({ id: 'ConvocationResult' });
+
+const participationWarnings = z.array(z.enum(PARTICIPATION_WARNINGS));
+
+/** `PUT /participations/:id/disciplines`: the stored list and its warnings, never a block. */
+export const participationDisciplinesSchema = z
+  .object({ disciplineIds: z.array(z.uuid()), warnings: participationWarnings })
+  .meta({ id: 'ParticipationDisciplines' });
+
+/** What every reader of the participant list sees of a row: no document or authorization. */
+const participantFields = {
+  participationId: z.uuid(),
+  athleteId: z.uuid(),
+  name: z.string(),
+  /** Computed from the birth year in the event's year (CBAt); null without a birth date. */
+  category: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  athleteStatus: z.enum(ATHLETE_STATUSES),
+  origin: z.enum(PARTICIPATION_ORIGINS),
+  rsvp: z.enum(RSVPS),
+  rsvpAt: instant.nullable(),
+  disciplines: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  warnings: participationWarnings,
+};
+
+/** A coach's row: the list fields only. It has no checklist field at all (M7-D10, G). */
+export const participantListRowSchema = z
+  .object(participantFields)
+  .meta({ id: 'EventParticipantListRow' });
+
+/**
+ * Management's row: the list fields and the checklist. The documents, CBAt warnings and "Pronto"
+ * come with the checklist issue (M7-11).
+ */
+export const participantChecklistRowSchema = z
+  .object({
+    ...participantFields,
+    travelAuthorization: z.object({
+      /** Minor on the event's start date, the event asks for it and RSVP is not `no` (M7-D11). */
+      required: z.boolean(),
+      status: z.enum(TRAVEL_AUTHORIZATION_STATUSES),
+    }),
+  })
+  .meta({ id: 'EventParticipantChecklistRow' });
+
+/** `GET /events/:id/participations`: management gets the checklist, any coach the list. */
+export const participantListSchema = z
+  .discriminatedUnion('view', [
+    z.object({
+      view: z.literal('checklist'),
+      participants: z.array(participantChecklistRowSchema),
+    }),
+    z.object({ view: z.literal('list'), participants: z.array(participantListRowSchema) }),
+  ])
+  .meta({ id: 'EventParticipantList' });
+
+export type EventParticipation = z.infer<typeof eventParticipationSchema>;
+export type ConvocationResult = z.infer<typeof convocationResultSchema>;
+export type ParticipantList = z.infer<typeof participantListSchema>;
+export type ParticipantListRow = z.infer<typeof participantListRowSchema>;
+export type ParticipantChecklistRow = z.infer<typeof participantChecklistRowSchema>;
+export type EventOwnAthlete = z.infer<typeof ownAthleteSchema>;
 
 export type EventListItem = z.infer<typeof eventListItemSchema>;
 export type EventFullView = z.infer<typeof eventFullViewSchema>;
