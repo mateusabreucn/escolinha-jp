@@ -594,11 +594,12 @@ describe('the three sources of a mark (M7-D23, D24)', () => {
     // A distance on a relay is refused by the catalogue; even then it would not count.
     const relay = await discipline({ kind: 'relay', distanceM: 400 });
     await result(athleteId, relay, 45_000);
+    await manual(athleteId, relay, 46_000);
     const view = await records(athleteId);
     expect(view.records).toEqual([]);
     expect(view.speed).toBeNull();
     const history = await marks(athleteId, `?disciplineId=${relay}`);
-    expect(history.marks).toMatchObject([{ value: 45_000, countsForRecords: false }]);
+    expect(history.marks.map((mark) => mark.countsForRecords)).toEqual([false, false]);
     expect(history.series).toEqual([]);
   });
 
