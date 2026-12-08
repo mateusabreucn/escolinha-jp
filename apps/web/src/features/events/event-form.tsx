@@ -37,6 +37,7 @@ import {
 } from './form-values';
 import {
   ATTENDANCE_HINT,
+  AUTHORIZATIONS_WARNING,
   eventErrorMessage,
   SAVE_ERROR,
   TEMPLATE_ERROR,
@@ -142,6 +143,25 @@ export function EventForm({ event }: { event?: EventFullView }) {
     control,
     name: ['type', 'access', 'categoryIds', 'requiresTravelAuthorization'],
   });
+  const [startDate, startTime, endDate, endTime, location, city, uf] = useWatch({
+    control,
+    name: ['startDate', 'startTime', 'endDate', 'endTime', 'location', 'city', 'state'],
+  });
+  // An approved term was signed for this trip: when and where. The approvals stay (M7-D11).
+  const tripChanged =
+    event?.hasApprovedAuthorizations === true &&
+    Object.keys(
+      changesBetween(initial, {
+        ...initial,
+        startDate,
+        startTime,
+        endDate,
+        endTime,
+        location,
+        city,
+        state: uf,
+      }),
+    ).length > 0;
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -433,6 +453,11 @@ export function EventForm({ event }: { event?: EventFullView }) {
         />
       </Section>
 
+      {tripChanged && (
+        <p role="status" className="rounded-md border border-danger p-3 text-sm font-medium">
+          {AUTHORIZATIONS_WARNING}
+        </p>
+      )}
       {problem && <FormError>{problem}</FormError>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
