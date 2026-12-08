@@ -32,6 +32,8 @@ export interface StoreUploadOptions {
 
 export interface StoredFile {
   id: string;
+  /** Internal: lets `discardUpload` remove the object. Never sent to a client. */
+  storageKey: string;
   kind: FileKind;
   originalName: string;
   mimeType: string;
@@ -54,6 +56,11 @@ export interface FilesService {
   ): Promise<StoredFile>;
   /** Loads the row and opens the object. 404 when the id is unknown. No permission check. */
   openFile(fileId: string): Promise<OpenedFile>;
+  /**
+   * Removes the object of an upload whose transaction rolled back (its row went with it), so no
+   * unreferenced copy of the file stays in the bucket.
+   */
+  discardUpload(stored: Pick<StoredFile, 'storageKey'>): Promise<void>;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,7 +109,8 @@ export function createFilesService({
      * held in memory (at most 10 MB) until they pass every check, so a refused file never reaches
      * the bucket. The row is inserted before the object is written: if the write fails, the error
      * rolls the caller's transaction back. If the caller's transaction fails after this returns,
-     * an unreferenced object may remain in the bucket; it is never served (no row points to it).
+     * the object stays in the bucket, unreferenced and never served, unless the caller passes the
+     * result to `discardUpload` after the rollback.
      */
     async storeUpload(tx, file, { kind, uploadedBy }) {
       const rule = ruleFor(kind);
@@ -137,6 +145,7 @@ export function createFilesService({
 
       return {
         id: row.id,
+        storageKey,
         kind: row.kind,
         originalName: row.originalName,
         mimeType: row.mimeType,
@@ -145,6 +154,10 @@ export function createFilesService({
         uploadedBy: row.uploadedBy,
         createdAt: row.createdAt,
       };
+    },
+
+    async discardUpload({ storageKey }) {
+      await storage.delete(storageKey);
     },
 
     async openFile(fileId) {

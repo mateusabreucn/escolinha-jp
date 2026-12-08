@@ -21,6 +21,11 @@ export interface FilesApi {
     options: StoreUploadOptions,
   ): Promise<StoredFile>;
   /**
+   * Removes the stored object of an upload whose transaction failed after `storeUpload` returned
+   * (the `files` row rolled back with it). Call it only after the rollback.
+   */
+  discardUpload(stored: Pick<StoredFile, 'storageKey'>): Promise<void>;
+  /**
    * Streams the file to `reply` inline (it opens in the browser), with its stored (detected) type,
    * `nosniff`, `Cache-Control: private, no-store` and `FILE_CSP` as its only CSP. **No permission check**: the caller must
    * have checked the caller may see this file before calling it. 404 for an unknown id. The panel
@@ -65,6 +70,7 @@ export const filesPlugin = fp<FilesPluginOptions>(
 
     app.decorate('files', {
       storeUpload: (tx, file, options) => service.storeUpload(tx, file, options),
+      discardUpload: (stored) => service.discardUpload(stored),
       async sendFile(reply, fileId) {
         const { row, body } = await service.openFile(fileId);
         return reply
