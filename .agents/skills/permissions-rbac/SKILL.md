@@ -13,15 +13,16 @@ Source: system spec §3.2–3.4 (`docs/superpowers/specs/2026-11-12-escolinha-jp
 | ------------------------------------------------------------ | ----------------------------------------- |
 | `StoredRole`, `DerivedRole`, `Actor`, `hasRole` (rules only) | `types.ts`                                |
 | Athlete rules; coach, group, assignment rules (M5)           | `athlete-access.ts`, `coach-access.ts`    |
-| Roll call, justification and report refs (M6)                | `attendance-access.ts`                    |
+| Roll call, justification and report refs (M6, events M7)     | `attendance-access.ts`                    |
+| Event, participation, result and personal mark refs (M7)     | `event-access.ts`                         |
 | `definePolicy`                                               | `define-policy.ts`                        |
 | One module's rules                                           | `policies/<module>.ts`                    |
 | The list of policies, one export line per module (M3-D14)    | `registry.ts`                             |
 | `can()`, the `Action` type                                   | `can.ts`                                  |
 | Matrix tests, one row per role × action                      | `policies/<module>.test.ts`               |
 
-Import `can`, `definePolicy`, `Actor`, the `*Ref` types and `justificationSubmitOutcome` from
-`@escolinha/shared`.
+Import `can`, `definePolicy`, `Actor`, the `*Ref` types, `justificationSubmitOutcome` and
+`rsvpAnswersAs` from `@escolinha/shared`.
 
 ## The one rule
 
@@ -89,22 +90,19 @@ switcher, plus `coachId` and `coachedAthleteCount`. Rules read `actor.derived`, 
   nothing. They read answers and post in threads (`feedback.read`, `feedbackComments.*`).
 - `trainings.create`, `.duplicate`, `assignments.customize`: `coach` role even for staff (M5-D5, D10).
 
-## Attendance (M6 spec §4.1)
+## Attendance (M6) and events, competitions, marks (M7)
 
-- `attendance.open` (`AssignmentRef`), `.mark`, `.manageAthletes`, `.read`
-  (`AttendanceSessionRef { sessionId, assignment }`): `managesAssignment`, nothing else.
-- `attendance.readAthlete`, `attendanceJustifications.read` (`AthleteRef` or the loaded
-  justification): staff, self, linked guardian, coach of the athlete (health tier, M6-D19).
-- `attendance.report`: `{ kind: 'report' }` staff and coaches; each row
-  `{ kind: 'athlete', athleteId }` staff or a coach of that athlete. The API keeps the rows `can()`
-  allows; it never reads `coachedAthleteIds` itself.
-- `attendanceJustifications.submit` (`AthleteRef`): readers above. `justificationSubmitOutcome`
-  answers `accepted` (staff, coach of the athlete, even if also family), `pending` or `denied`;
-  the API stores that status. `decide` (`AttendanceJustificationRef`): staff and coach of the
-  athlete, never on a `cancelled` one. `cancel`: the submitter, while `pending`, and only if they
-  still read the athlete (an unlinked guardian or ex-coach cannot).
-- `attendanceMonths.reopen`, `.close`, `settings.readAttendance`, `.updateAttendance`: staff.
-- The panel gets flags for coach-of-athlete answers (`can()` says no there, M5-D1).
+Every action, its ref and who holds it: [`milestone-policies.md`](milestone-policies.md). Read it
+before touching attendance, events, participations, travel authorizations, results or marks. The
+rules that matter most:
+
+- Event staff (`isEventStaff`) = management, admin and **any** coach; "coach of the athlete"
+  (M5-D1) is narrower and governs personal marks, mark reviews, records, CBAt data and the agenda.
+- An `exclusive` event exists for a family only through a participation of their athlete (404).
+- Coaches never get the checklist, travel authorizations or the SUS card number. Only a linked
+  guardian or management uploads an authorization, never the athlete.
+- Family edits only `enteredAs = family` rows. Time windows are 409s in the service, not rules.
+- Refs must be whole: a missing id, list, `access` or `enteredAs` denies everyone, admin included.
 
 ## Worked example: a relationship rule (athletes)
 

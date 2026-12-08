@@ -1,5 +1,5 @@
 // Test support for the M6 matrix tests; excluded from the build (tsconfig.build.json).
-import type { AttendanceJustificationRef, AttendanceSessionRef } from '../attendance-access.js';
+import type { AttendanceJustificationRef, TrainingSessionRef } from '../attendance-access.js';
 import type { AssignmentRef } from '../coach-access.js';
 import { ACTOR_USER_ID } from './matrix-actors.js';
 import {
@@ -11,7 +11,7 @@ import {
 
 const OTHER_USER_ID = 'user-2';
 
-const session = (sessionId: string, assignment: AssignmentRef): AttendanceSessionRef => ({
+const session = (sessionId: string, assignment: AssignmentRef): TrainingSessionRef => ({
   sessionId,
   assignment,
 });

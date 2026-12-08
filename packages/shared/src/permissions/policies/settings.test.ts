@@ -13,4 +13,12 @@ describe('settings policy', () => {
       expect(check(MATRIX_ACTORS[role], action)).toBe(allowed);
     },
   );
+
+  // M7-D31: Configurações → Competições, management and admin only.
+  it.each(matrixRows({ 'settings.readCompetitions': STAFF, 'settings.updateCompetitions': STAFF }))(
+    '$role → $action: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action)).toBe(allowed);
+    },
+  );
 });

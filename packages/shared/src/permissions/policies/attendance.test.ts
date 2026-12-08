@@ -18,6 +18,7 @@ import {
   SESSION_OF_OWN_INDIVIDUAL,
   UNUSABLE_ASSIGNMENTS,
 } from '../testing/m6-resources.js';
+import { COMBINED_ACTORS, EVENT_DAY, EVENT_SESSION } from '../testing/m7-resources.js';
 import type { Actor } from '../types.js';
 
 const check = can as (actor: Actor, action: string, resource?: unknown) => boolean;
@@ -144,6 +145,72 @@ describe('attendance policy: one athlete and the report', () => {
     for (const resource of reports) {
       for (const role of ALL_ROLES) {
         expect(check(MATRIX_ACTORS[role], 'attendance.report', resource)).toBe(false);
+      }
+    }
+  });
+});
+
+describe('attendance policy: event roll calls (M7-D33)', () => {
+  // M7 §4.1: management, admin and any coach; never the family.
+  const STAFF_AND_ANY_COACH = [...STAFF, ...COACHES];
+
+  it.each(matrixRows({ 'attendance.open': STAFF_AND_ANY_COACH }))(
+    '$role → $action on an event day: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action, EVENT_DAY)).toBe(allowed);
+    },
+  );
+
+  it.each(
+    matrixRows(Object.fromEntries(SESSION_ACTIONS.map((action) => [action, STAFF_AND_ANY_COACH]))),
+  )('$role → $action on an event roll call: $allowed', ({ role, action, allowed }) => {
+    expect(check(MATRIX_ACTORS[role], action, EVENT_SESSION)).toBe(allowed);
+  });
+
+  it('keeps reading a training roll call with or without its kind', () => {
+    const tagged = { kind: 'training', ...SESSION_OF_OTHERS_INDIVIDUAL };
+    expect(check(MATRIX_ACTORS['coach of athlete'], 'attendance.mark', tagged)).toBe(true);
+    expect(check(MATRIX_ACTORS.coach, 'attendance.mark', tagged)).toBe(false);
+  });
+
+  it('gives a coach who is also family of a participant the coach right, and family nothing', () => {
+    expect(check(COMBINED_ACTORS.coachAndGuardianOfOther, 'attendance.mark', EVENT_SESSION)).toBe(
+      true,
+    );
+    expect(
+      check(COMBINED_ACTORS.athleteAndGuardianOfAthlete, 'attendance.mark', EVENT_SESSION),
+    ).toBe(false);
+  });
+
+  it('denies every action, admin included, on an unusable event reference', () => {
+    const days = [
+      { kind: 'event', eventId: '' },
+      { kind: 'event' },
+      { kind: 'event', eventId: undefined },
+      { kind: 'event', eventId: 42 },
+      { eventId: 'event-1' }, // no kind: read as an assignment, which it is not
+      { kind: 'meeting', eventId: 'event-1' },
+    ];
+    const sessions = [
+      { ...EVENT_SESSION, sessionId: '' },
+      { ...EVENT_SESSION, sessionId: undefined },
+      { ...EVENT_SESSION, eventId: '' },
+      { ...EVENT_SESSION, eventId: undefined },
+      { kind: 'event', sessionId: 'session-5' },
+      // An event session carrying an assignment is still an event session: it needs its event.
+      { kind: 'event', sessionId: 'session-5', assignment: SESSION_OF_COACHED_GROUP.assignment },
+      { sessionId: 'session-5', eventId: 'event-1' }, // no kind: a training session without one
+      { kind: 'meeting', sessionId: 'session-5', eventId: 'event-1' },
+      { kind: 'other', ...SESSION_OF_COACHED_GROUP },
+    ];
+    for (const role of ALL_ROLES) {
+      for (const day of days) {
+        expect(check(MATRIX_ACTORS[role], 'attendance.open', day)).toBe(false);
+      }
+      for (const session of sessions) {
+        for (const action of SESSION_ACTIONS) {
+          expect(check(MATRIX_ACTORS[role], action, session)).toBe(false);
+        }
       }
     }
   });

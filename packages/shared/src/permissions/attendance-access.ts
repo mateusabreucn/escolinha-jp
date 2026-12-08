@@ -7,16 +7,41 @@ import {
   type AthleteRef,
 } from './athlete-access.js';
 import { isUsableAssignment, managesAssignment, type AssignmentRef } from './coach-access.js';
+import { isEventStaff } from './event-access.js';
 import type { Actor } from './types.js';
 
-// Attendance rules (M6 spec §4.1). They add no relationship rule of their own: sessions follow
-// the assignment's managers (`managesAssignment`), athletes follow `athlete-access.ts`.
+// Attendance rules (M6 spec §4.1, M7-D33). They add no relationship rule of their own: training
+// sessions follow the assignment's managers (`managesAssignment`), event sessions management,
+// admin and any coach, athletes follow `athlete-access.ts`.
 
-/** A loaded roll call (`attendance_sessions`) with the assignment it was opened on (M6-D1). */
-export interface AttendanceSessionRef {
+/**
+ * A loaded training roll call (`attendance_sessions`) with the assignment it was opened on
+ * (M6-D1). `kind` may be left out: every M6 caller builds it without one.
+ */
+export interface TrainingSessionRef {
+  kind?: 'training';
   sessionId: string;
   assignment: AssignmentRef;
 }
+
+/** A loaded event roll call: one per event day (M7-D33). */
+export interface EventSessionRef {
+  kind: 'event';
+  sessionId: string;
+  eventId: string;
+}
+
+/** A loaded roll call, of a training assignment or of an event day. */
+export type AttendanceSessionRef = TrainingSessionRef | EventSessionRef;
+
+/** An event day before its roll call exists (`attendance.open`, M7-D33). */
+export interface EventDayRef {
+  kind: 'event';
+  eventId: string;
+}
+
+/** What a roll call is opened on: a training assignment, or an event day. */
+export type AttendanceSourceRef = AssignmentRef | EventDayRef;
 
 /**
  * A loaded justification (M6-D14): its athlete, its status and the user who submitted it
@@ -43,15 +68,47 @@ export type JustificationSubmitOutcome = 'denied' | 'pending' | 'accepted';
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value !== '';
 
-/** A session with a non-empty id on a usable assignment. */
-export const isUsableSession = (session: AttendanceSessionRef | null | undefined): boolean =>
-  isNonEmptyString(session?.sessionId) && isUsableAssignment(session.assignment);
+/**
+ * A session with a non-empty id: an event one (`kind: 'event'`) on a non-empty event id, a
+ * training one (no kind, or `'training'`) on a usable assignment. Any other kind is unusable.
+ */
+export function isUsableSession(session: AttendanceSessionRef | null | undefined): boolean {
+  if (!isNonEmptyString(session?.sessionId)) return false;
+  if (session.kind === 'event') return isNonEmptyString(session.eventId);
+  if (session.kind === undefined || session.kind === 'training') {
+    return isUsableAssignment(session.assignment);
+  }
+  return false;
+}
 
-/** The roll call's managers: the managers of its assignment (M6-D3), on a usable session. */
-export const managesSession = (
+/**
+ * The roll call's managers, on a usable session: for a training, the managers of its assignment
+ * (M6-D3); for an event day, management, admin and any coach (M7-D33).
+ */
+export function managesSession(
   actor: Actor,
   session: AttendanceSessionRef | null | undefined,
-): boolean => isUsableSession(session) && managesAssignment(actor, session?.assignment);
+): boolean {
+  if (!isUsableSession(session)) return false;
+  const usable = session as AttendanceSessionRef;
+  if (usable.kind === 'event') return isEventStaff(actor);
+  return managesAssignment(actor, usable.assignment);
+}
+
+/**
+ * Who opens a roll call: on a training assignment its managers (M6-D3); on an event day (a usable
+ * event id) management, admin and any coach (M7-D33). The 409s (checkbox, cancelled, dates,
+ * month) are the service's.
+ */
+export function opensRollCall(
+  actor: Actor,
+  source: AttendanceSourceRef | null | undefined,
+): boolean {
+  if (source !== null && typeof source === 'object' && 'kind' in source) {
+    return source.kind === 'event' && isNonEmptyString(source.eventId) && isEventStaff(actor);
+  }
+  return managesAssignment(actor, source);
+}
 
 /**
  * Who decides an athlete's justifications, and whose submission is therefore accepted at once
