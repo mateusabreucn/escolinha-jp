@@ -240,7 +240,9 @@ describe('the roll call of an event day', () => {
     await waitFor(() =>
       expect(within(row('Ana Lima')).getByRole('button', { name: 'Presente' })).toBeDisabled(),
     );
-    expect(screen.getByRole('region', { name: 'Não enviadas' })).toHaveTextContent(CANCELLED);
+    expect(await screen.findByRole('region', { name: 'Não enviadas' })).toHaveTextContent(
+      CANCELLED,
+    );
   });
 
   it('shows only the refusal when the day was never opened', async () => {
