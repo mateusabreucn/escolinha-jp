@@ -195,6 +195,25 @@ describe('PATCH /events/:id from open to exclusive', () => {
     expect(idsOf(await participationsOf(eventId))).toEqual([kept]);
   });
 
+  it('creates nothing for an athlete whose person was deleted', async () => {
+    const eventId = await insertEvent();
+    const gone = await createAthlete();
+    const kept = await createAthlete();
+    const session = await openDay(eventId);
+    await addTo(session, gone);
+    await addTo(session, kept);
+    await f.deletePersonOf(gone);
+
+    expect((await patch(eventId, { access: 'exclusive' })).statusCode).toBe(200);
+
+    expect(idsOf(await participationsOf(eventId))).toEqual([kept]);
+    const [audit] = await convokeAudits(eventId);
+    expect(audit?.changes).toMatchObject({
+      addedCount: { after: 1 },
+      athleteIds: { after: [kept] },
+    });
+  });
+
   it('creates nothing for an athlete without any record, nor for another event', async () => {
     const eventId = await insertEvent();
     const otherEvent = await insertEvent();

@@ -457,7 +457,7 @@ describe('the M6 writes on an event session', () => {
       (eventId: string) => patch(eventId, { countsForAttendance: false }),
     ],
     ['event_cancelled', cancel],
-  ])('refuses every write with %s, changing nothing', async (code, change) => {
+  ])('refuses mark, add and open with %s, changing nothing', async (code, change) => {
     const { eventId, athleteId } = await oneAthlete();
     const session = await opened(eventId);
     const extra = await createAthlete();
@@ -466,8 +466,36 @@ describe('the M6 writes on an event session', () => {
 
     expectError(await mark(session.id, coach, [present(athleteId)]), 409, code);
     expectError(await addAthlete(session.id, coach, extra), 409, code);
-    expectError(await removeAthlete(session.id, coach, athleteId, 'Engano'), 409, code);
     expectError(await open(eventId, coach), 409, code);
+    expect(await snapshot(eventId)).toEqual(before);
+  });
+
+  it('refuses to remove an athlete from the roll call of a cancelled event, changing nothing', async () => {
+    const { eventId, athleteId } = await oneAthlete();
+    const session = await opened(eventId);
+    expect((await cancel(eventId)).statusCode).toBe(200);
+    const before = await snapshot(eventId);
+
+    expectError(
+      await removeAthlete(session.id, coach, athleteId, 'Engano'),
+      409,
+      'event_cancelled',
+    );
+    expect(await snapshot(eventId)).toEqual(before);
+  });
+
+  it('keeps refusing a cancelled event that also stopped counting, with event_cancelled', async () => {
+    const { eventId, athleteId } = await oneAthlete();
+    const session = await opened(eventId);
+    expect((await patch(eventId, { countsForAttendance: false })).statusCode).toBe(200);
+    expect((await cancel(eventId)).statusCode).toBe(200);
+    const before = await snapshot(eventId);
+
+    expectError(
+      await removeAthlete(session.id, coach, athleteId, 'Engano'),
+      409,
+      'event_cancelled',
+    );
     expect(await snapshot(eventId)).toEqual(before);
   });
 
@@ -490,6 +518,66 @@ describe('the M6 writes on an event session', () => {
 
     await f.reopen('2026-12-01', manager, { closesAt: new Date('2027-01-10T15:00:00Z') });
     expect((await mark(session.id, coach, [present(athleteId)])).statusCode).toBe(200);
+  });
+});
+
+describe('removing an athlete from the roll call of an event that does not count (DEV-251)', () => {
+  /** An event whose roll call has one athlete, then stops counting for attendance. */
+  async function uncheckedWithRollCall() {
+    const { eventId, athleteId, participationId } = await oneAthlete();
+    const session = await opened(eventId);
+    expect((await patch(eventId, { countsForAttendance: false })).statusCode).toBe(200);
+    return { eventId, athleteId, participationId, session };
+  }
+
+  it('lets staff remove the athlete, audited, and then the participation can be removed', async () => {
+    const { eventId, athleteId, participationId, session } = await uncheckedWithRollCall();
+    expectError(
+      await removeParticipation(eventId, participationId),
+      409,
+      'participation_has_records',
+    );
+
+    const removal = await removeAthlete(session.id, coach, athleteId, 'Engano');
+
+    expect(removal.statusCode, removal.body).toBe(204);
+    const { record } = (await snapshot(eventId)).records[0]!;
+    expect(record).toMatchObject({ athleteId, removedBy: coach.userId });
+    expect(record.removedAt).not.toBeNull();
+    expect(await auditOf(session.id, 'attendance.athlete_remove')).toHaveLength(1);
+
+    const participation = await removeParticipation(eventId, participationId);
+    expect(participation.statusCode, participation.body).toBe(204);
+    expect((await snapshot(eventId)).participations).toHaveLength(0);
+  });
+
+  it('still refuses to mark and to add, changing nothing', async () => {
+    const { athleteId, eventId, session } = await uncheckedWithRollCall();
+    const extra = await createAthlete();
+    const before = await snapshot(eventId);
+
+    expectError(
+      await mark(session.id, coach, [present(athleteId)]),
+      409,
+      'event_attendance_disabled',
+    );
+    expectError(await addAthlete(session.id, coach, extra), 409, 'event_attendance_disabled');
+    expect(await snapshot(eventId)).toEqual(before);
+  });
+
+  it('answers 404 to anyone who is not event staff, changing nothing', async () => {
+    const { athleteId, eventId, session } = await uncheckedWithRollCall();
+    const family = await f.athleteCaller();
+    await participate(eventId, family.athleteId);
+    const before = await snapshot(eventId);
+
+    expectError(
+      await removeAthlete(session.id, family, athleteId, 'Engano'),
+      404,
+      'attendance_session_not_found',
+    );
+    expect((await removeAthlete(session.id, null, athleteId, 'Engano')).statusCode).toBe(401);
+    expect(await snapshot(eventId)).toEqual(before);
   });
 });
 
