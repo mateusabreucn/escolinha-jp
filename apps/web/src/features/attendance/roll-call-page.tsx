@@ -375,7 +375,10 @@ function RefusedEventRollCall({
     queryFn: () => readEventRollCall(userId, source),
     retry: false,
   });
-  if (query.isPending) return <LoadingNote />;
+  // The refused marks come from the offline database: the screen is shown with them, never
+  // locked first and listing them a moment later.
+  const marksRead = useQueuedMarks(userId) !== undefined;
+  if (query.isPending || !marksRead) return <LoadingNote />;
   if (!query.data) return fallback;
   return (
     <RollCallScreen
