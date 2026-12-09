@@ -80,11 +80,14 @@ describe('event enums and pt-BR labels', () => {
       'evaluateChecklist',
       'evaluateTravelAuthorization',
       'googleCalendarUrl',
-      'buildEventsIcs',
       'eventProblem',
     ] as const) {
       expect(typeof shared[name]).toBe('function');
     }
     expect(shared.eventBodySchema).toBeDefined();
+  });
+
+  it('has no ICS builder: the feed is built by the API (DEV-252)', () => {
+    expect(shared).not.toHaveProperty('buildEventsIcs');
   });
 });
