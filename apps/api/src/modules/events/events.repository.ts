@@ -315,7 +315,8 @@ export async function attendanceSessionDates(db: DbExecutor, eventId: string): P
 
 /**
  * The athletes with a record that is not removed in any roll call of the event and no
- * participation in it (M7-D4, D33: what an open event's roll call adds leaves none).
+ * participation in it (M7-D4, D33: what an open event's roll call adds leaves none). Athletes whose
+ * person was deleted are left out, as in every event query (M6-D25).
  */
 export async function rollCallAthletesWithoutParticipation(
   db: DbExecutor,
@@ -325,6 +326,8 @@ export async function rollCallAthletesWithoutParticipation(
     .selectDistinct({ athleteId: attendanceRecords.athleteId })
     .from(attendanceRecords)
     .innerJoin(attendanceSessions, eq(attendanceSessions.id, attendanceRecords.sessionId))
+    .innerJoin(athletes, eq(athletes.id, attendanceRecords.athleteId))
+    .innerJoin(people, eq(people.id, athletes.personId))
     .leftJoin(
       eventParticipations,
       and(
@@ -337,6 +340,7 @@ export async function rollCallAthletesWithoutParticipation(
         eq(attendanceSessions.eventId, eventId),
         isNull(attendanceRecords.removedAt),
         isNull(eventParticipations.id),
+        personKept,
       ),
     );
   return rows.map((row) => row.athleteId);

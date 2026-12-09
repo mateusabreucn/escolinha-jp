@@ -237,8 +237,8 @@ export const attendanceRoutes: FastifyPluginAsyncZod<AttendanceRoutesOptions> = 
         params: sessionAthleteParamsSchema,
         body: removeAthleteBodySchema,
         // 204 also when already removed (nothing changes). 404: attendance_session_not_found,
-        // athlete_not_in_session. 409 attendance_month_closed, and on an event day event_cancelled,
-        // event_attendance_disabled.
+        // athlete_not_in_session. 409 attendance_month_closed, and on a cancelled event day
+        // event_cancelled (an event that does not count for attendance still takes the removal).
         response: { 204: noContent, ...writeErrors },
       },
     },

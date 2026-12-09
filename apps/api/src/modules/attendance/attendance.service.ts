@@ -99,10 +99,15 @@ export const eventAttendanceDisabled = () =>
     'Este evento não conta na frequência, por isso não tem chamada.',
   );
 
-/** Refuses a write on the roll calls of an event that takes none now (M7-D8, D32). */
-export function ensureEventTakesRollCalls(event: EventRow): void {
+/**
+ * Refuses a write on the roll calls of an event that takes none now (M7-D8, D32). A removal
+ * (`removal`) is also taken while the event does not count: it changes no number, and a
+ * participation can only be removed once its athlete is out of the roll call (DEV-251). A
+ * cancelled event refuses every write.
+ */
+export function ensureEventTakesRollCalls(event: EventRow, removal = false): void {
   if (event.cancelledAt !== null) throw eventCancelled();
-  if (!event.countsForAttendance) throw eventAttendanceDisabled();
+  if (!event.countsForAttendance && !removal) throw eventAttendanceDisabled();
 }
 
 /** A locked session, with its event row when it is an event day's (M7-D33). */
@@ -120,7 +125,7 @@ interface LockedSession {
  * `eventLock` is `share` for writes that only touch records, so a cancel, an edit or a delete waits
  * for them, and `no key update` for the write that also creates a participation. The rule needs no
  * loaded data there, so a caller who may not write takes no lock. 409 `event_cancelled`,
- * `event_attendance_disabled`.
+ * `event_attendance_disabled` (not for a `removal`, see `ensureEventTakesRollCalls`).
  */
 async function lockedSession(
   tx: DbTransaction,
@@ -128,6 +133,7 @@ async function lockedSession(
   sessionId: string,
   action: 'attendance.mark' | 'attendance.manageAthletes',
   eventLock: EventLock,
+  removal = false,
 ): Promise<LockedSession> {
   const found = await findSessionById(tx, sessionId);
   if (!found) throw sessionNotFound();
@@ -138,7 +144,7 @@ async function lockedSession(
     const event = await lockEvent(tx, found.eventId, eventLock);
     const session = await lockSession(tx, sessionId);
     if (!event || !session) throw sessionNotFound();
-    ensureEventTakesRollCalls(event);
+    ensureEventTakesRollCalls(event, removal);
     return { session, event };
   }
 
@@ -512,7 +518,8 @@ export async function addAthlete(
 /**
  * `POST /attendance/sessions/:id/athletes/:athleteId/remove`: soft removal with a reason (M6-D9).
  * The reason may hold personal details, so the audit records that it was set, never its value.
- * Removing a removed record changes nothing.
+ * Removing a removed record changes nothing. An event that does not count for attendance still
+ * takes it, so its participations can be removed (DEV-251); a cancelled one does not.
  */
 export async function removeAthlete(
   deps: AttendanceDeps,
@@ -530,6 +537,7 @@ export async function removeAthlete(
       sessionId,
       'attendance.manageAthletes',
       'share',
+      true,
     );
     const reopeningId = await ensureMonthOpen(tx, session.date, now);
     const [record] = await lockRecords(tx, session.id, [athleteId]);
