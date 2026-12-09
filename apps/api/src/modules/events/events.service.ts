@@ -40,6 +40,7 @@ import {
   hasAttendanceSessions,
   hasParticipations,
   insertEvent,
+  insertParticipations,
   latestAuthorizationCounts,
   latestAuthorizationStatuses,
   listEventsBetween,
@@ -48,6 +49,7 @@ import {
   participantCounts,
   participationsOf,
   replaceEventCategories,
+  rollCallAthletesWithoutParticipation,
   updateEvent,
   type EventLock,
   type EventRow,
@@ -497,9 +499,52 @@ async function ensureRollCallMonthsOpen(
 }
 
 /**
+ * An open event takes no participation from its roll calls (M6-D9), so turning it exclusive gives
+ * `convoked`/`yes` to every athlete with a live record and none (M7-D4, D33): nobody stays in the
+ * attendance of an event their family can no longer see. Runs under the event's lock, which
+ * roll call adds also take, so none slips in between. Audited `event.convoke`, ids and counts only.
+ */
+async function convokeRollCallAthletes(
+  tx: DbTransaction,
+  actor: Actor,
+  eventId: string,
+  now: Date,
+  meta: RequestMeta,
+): Promise<void> {
+  const athleteIds = await rollCallAthletesWithoutParticipation(tx, eventId);
+  const inserted = await insertParticipations(
+    tx,
+    athleteIds.map((athleteId) => ({
+      eventId,
+      athleteId,
+      origin: 'convoked' as const,
+      rsvp: 'yes' as const,
+      rsvpBy: actor.userId,
+      rsvpAt: now,
+      addedBy: actor.userId,
+    })),
+  );
+  if (inserted.length === 0) return;
+  await recordAudit(tx, {
+    actor,
+    action: 'event.convoke',
+    entity: ENTITY,
+    entityId: eventId,
+    after: {
+      groupIds: [],
+      addedCount: inserted.length,
+      skippedCount: 0,
+      athleteIds: inserted.map((p) => p.athleteId).sort(),
+    },
+    ip: meta.ip,
+  });
+}
+
+/**
  * `PATCH /events/:id`: the fields sent, checked against the merged event (400 as create). Turning
  * an event exclusive clears "Mostrar no site" (M7-D37); athletes without a participation stop
- * seeing it at once (M7-D4). "Conta na frequência" changes only until the last day ends (409
+ * seeing it at once (M7-D4), except those with a live roll call record, who get a participation
+ * (see `convokeRollCallAthletes`). "Conta na frequência" changes only until the last day ends (409
  * `event_attendance_locked`, M7-D32). A cancelled event answers 409 `event_cancelled`. The event
  * row is locked, so the edit never races a delete, a cancel or a participation being created.
  * Audited `event.update` with before and after. With roll calls: new dates must keep every day
@@ -547,6 +592,9 @@ export async function updateEventAs(
 
     const beforeCategories = await categoryIdsOf(tx, id);
     const after = await updateEvent(tx, id, values);
+    if (before.access === 'open' && after.access === 'exclusive') {
+      await convokeRollCallAthletes(tx, actor, id, now, meta);
+    }
     if (body.categoryIds !== undefined) await replaceEventCategories(tx, id, body.categoryIds);
     // Read back, in the same order as before: the order they were sent in is not a change.
     const afterCategories = await categoryIdsOf(tx, id);

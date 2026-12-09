@@ -314,6 +314,35 @@ export async function attendanceSessionDates(db: DbExecutor, eventId: string): P
 }
 
 /**
+ * The athletes with a record that is not removed in any roll call of the event and no
+ * participation in it (M7-D4, D33: what an open event's roll call adds leaves none).
+ */
+export async function rollCallAthletesWithoutParticipation(
+  db: DbExecutor,
+  eventId: string,
+): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ athleteId: attendanceRecords.athleteId })
+    .from(attendanceRecords)
+    .innerJoin(attendanceSessions, eq(attendanceSessions.id, attendanceRecords.sessionId))
+    .leftJoin(
+      eventParticipations,
+      and(
+        eq(eventParticipations.eventId, eventId),
+        eq(eventParticipations.athleteId, attendanceRecords.athleteId),
+      ),
+    )
+    .where(
+      and(
+        eq(attendanceSessions.eventId, eventId),
+        isNull(attendanceRecords.removedAt),
+        isNull(eventParticipations.id),
+      ),
+    );
+  return rows.map((row) => row.athleteId);
+}
+
+/**
  * Deletes an event with what only describes it: its categories and seen markers. The caller has
  * checked, under the event's lock, that no participation or roll call session points to it. Its
  * template file stays stored, unreferenced.
