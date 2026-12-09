@@ -89,8 +89,28 @@ export function discipline(
   measurement: 'time' | 'distance' | 'height' | 'points',
   better: 'lower' | 'higher',
   active = true,
+  extra: Partial<{
+    code: string | null;
+    kind: 'individual' | 'relay' | 'combined';
+    distanceM: number | null;
+    windMeasured: boolean;
+    official: boolean;
+  }> = {},
 ) {
-  return { id, modalityId, name, measurement, better, active };
+  return {
+    id,
+    modalityId,
+    name,
+    measurement,
+    better,
+    active,
+    code: null,
+    kind: 'individual' as const,
+    distanceM: null,
+    windMeasured: false,
+    official: false,
+    ...extra,
+  };
 }
 
 export function documentType(

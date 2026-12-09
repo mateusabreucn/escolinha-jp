@@ -10,6 +10,7 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { todayInBrazil } from '@/lib/format-day';
 import { AthleteInvite } from './athlete-invite';
+import { CbatSection } from './cbat-section';
 import { DocumentsTab } from '@/features/documents/documents-tab';
 import { MARKS_TAB_LABEL } from '@/features/marks/labels';
 import { MarksTab } from '@/features/marks/marks-tab';
@@ -206,7 +207,17 @@ export function AthleteProfile({
             aria-label={tab.label}
             hidden={!active}
           >
-            {tab.id === 'dados' && <PersonalDataTab profile={profile} actor={actor} />}
+            {tab.id === 'dados' && (
+              <div className="flex flex-col gap-6">
+                <PersonalDataTab profile={profile} actor={actor} />
+                {can(actor, 'athleteCbat.read', { athleteId }) && (
+                  <CbatSection
+                    athleteId={athleteId}
+                    canEdit={can(actor, 'athleteCbat.update', { athleteId })}
+                  />
+                )}
+              </div>
+            )}
             {tab.id === 'esporte' && <SportTab profile={profile} canManage={canManage} />}
             {tab.id === 'marcas' && <MarksTab athleteId={athleteId} />}
             {tab.id === 'frequencia' && (

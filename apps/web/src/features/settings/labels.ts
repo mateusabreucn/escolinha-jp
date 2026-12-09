@@ -12,6 +12,10 @@ export const CATALOG_ERROR_CODES = [
   'not_found',
   'validation_failed',
   'forbidden',
+  // Disciplines (M7-D15)
+  'invalid_kind',
+  'distance_not_allowed',
+  'discipline_in_use',
 ];
 
 /** pt-BR label of every measurement; a new value in the API fails to compile until labelled. */
@@ -23,6 +27,23 @@ export const measurementLabels: Record<CatalogDiscipline['measurement'], string>
 };
 
 export const MEASUREMENTS = Object.keys(measurementLabels) as CatalogDiscipline['measurement'][];
+
+export const kindLabels: Record<CatalogDiscipline['kind'], string> = {
+  individual: 'Individual',
+  relay: 'Revezamento',
+  combined: 'Prova combinada',
+};
+
+export const KINDS = Object.keys(kindLabels) as CatalogDiscipline['kind'][];
+
+/** The distance of a flat running event, written as the athletes read it: `1.000 m`. */
+export const distanceLabel = (distanceM: number) => `${distanceM.toLocaleString('pt-BR')} m`;
+
+/** Where a row came from: the CBAt programme, an extra record distance or the club's own. */
+export function disciplineOriginLabel(discipline: Pick<CatalogDiscipline, 'official' | 'code'>) {
+  if (discipline.official) return 'Oficial CBAt';
+  return discipline.code === null ? 'Cadastrada pela gestão' : 'Distância extra de recordes';
+}
 
 export const betterLabels: Record<CatalogDiscipline['better'], string> = {
   lower: 'Menor é melhor',

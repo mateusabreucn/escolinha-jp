@@ -29,6 +29,9 @@ export const ATHLETE_ERROR_CODES = [
   'email_conflict',
   'link_conflict',
   'athlete_minor',
+  // CBAt data
+  'cbat_number_taken',
+  'invalid_sus_card',
 ];
 
 /** Shown for an action this version of the panel has no pt-BR label for. Never the raw code. */
@@ -63,6 +66,9 @@ export const FIELD_LABELS: Record<string, string> = {
   emergencyContactName: 'Contato de emergência',
   emergencyContactPhone: 'Telefone de emergência',
   imageConsent: 'Uso de imagem',
+  cbatNumber: 'Nº de registro CBAt',
+  cbatInscriptionValidUntil: 'Inscrição CBAt válida até',
+  susCardNumber: 'Cartão SUS',
   status: 'Situação',
   technicalLevelId: 'Nível técnico',
   modalityId: 'Modalidade',

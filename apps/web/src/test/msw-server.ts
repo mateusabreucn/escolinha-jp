@@ -30,6 +30,17 @@ export const server = setupServer(
       events: [],
     });
   }),
+  // The CBAt section of an athlete's "Dados" tab and the calendar link of "Minha conta": nothing
+  // registered, no link yet.
+  http.get('*/api/athletes/:id/cbat', () =>
+    HttpResponse.json({
+      view: 'full',
+      cbatNumber: null,
+      cbatInscriptionValidUntil: null,
+      susCardNumber: null,
+    }),
+  ),
+  http.get('*/api/me/calendar-feed', () => HttpResponse.json({ active: false, createdAt: null })),
   http.post('*/api/events/:id/seen', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/assignments/:id/feedback', () => HttpResponse.json([])),
   // The decider's queue behind the badge on "Frequência": nothing to decide.

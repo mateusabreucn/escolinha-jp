@@ -47,6 +47,24 @@ export function SettingsPage() {
               </Card>
             </li>
           </ul>
+          <ul aria-label="Competições" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <li>
+              <Card className="p-0">
+                <Link
+                  to="/configuracoes/competicoes"
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="font-semibold">Competições</span>
+                    <span className="text-sm text-muted-foreground">
+                      Código e sigla do clube na CBAt e o modelo de autorização de viagem
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+                </Link>
+              </Card>
+            </li>
+          </ul>
         </div>
       </CatalogsGate>
     </div>
