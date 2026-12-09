@@ -14,7 +14,9 @@ first thing you do with one, before reading code.
    the comments. Then read the spec section and the plan task the header points to.
 2. **Check the model.** If your model differs from the issue's model label (`opus`, `sonnet`,
    `haiku`), warn Mateus in one line (expected vs current) and continue. The label is a
-   recommendation; native runs use one model for a whole milestone.
+   recommendation; native runs use one model for a whole milestone. "Recommended model: Sonnet"
+   means the Sonnet row of `.agents/models.md` for the tool in use (Haiku and Opus the same way).
+   A different model only warns, as this step already says.
 3. **Check blockers.** Every issue in "Blocked by" must be Done or merged into `dev`. If one is not,
    stop and say which. Exception: Mateus told you to stack the work on the blocker's branch.
 4. **Load the skills** in "Skills to load", and only those. Load another project skill later only

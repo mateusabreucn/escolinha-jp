@@ -81,6 +81,8 @@ function makeRepo(options: RepoOptions = {}): string {
     write(join(root, '.agents', 'agents', `${agent.name}.md`), document(agent));
     link(root, 'agents', agent);
   }
+  write(join(root, '.agents', 'models.md'), '# Models\n');
+  write(join(root, '.agents', 'providers.md'), '# Providers\n');
   write(
     join(root, 'AGENTS.md'),
     [
@@ -146,8 +148,8 @@ describe('checkAgents', () => {
 
   it('rejects a symlink pointing elsewhere', () => {
     const errors = checkAgents(makeRepo({ skills: [{ name: 'foo', link: 'wrong' }] }));
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain('../../.agents/skills/foo');
+    expect(errors.join('\n')).toContain('../../.agents/skills/foo');
+    expect(errors.join('\n')).toContain('outside .agents');
   });
 
   it('rejects a skill missing from the AGENTS.md index', () => {
@@ -191,9 +193,9 @@ describe('checkAgents', () => {
     const root = makeRepo();
     symlinkSync('../../.agents/skills/gone', join(root, '.claude', 'skills', 'gone'));
     const errors = checkAgents(root);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain('.claude/skills/gone');
-    expect(errors[0]).toContain('no source');
+    expect(errors.join('\n')).toContain('.claude/skills/gone');
+    expect(errors.join('\n')).toContain('no source');
+    expect(errors.join('\n')).toContain('broken');
   });
 
   it('rejects a skill written straight into .claude/skills', () => {
@@ -258,6 +260,37 @@ describe('command line', () => {
     expect(result.stderr).toBe('');
     expect(result.stdout).toMatch(/^agents:check OK \(\d+ skills, \d+ agents\)/);
     expect(result.status).toBe(0);
+  });
+});
+
+describe('provider layout', () => {
+  it('rejects a repo without models.md and providers.md', () => {
+    const root = makeRepo();
+    rmSync(join(root, '.agents', 'models.md'), { force: true });
+    rmSync(join(root, '.agents', 'providers.md'), { force: true });
+    const errors = checkAgents(root).join('\n');
+    expect(errors).toContain('.agents/models.md');
+    expect(errors).toContain('.agents/providers.md');
+  });
+
+  it('rejects a broken symlink under .cursor', () => {
+    const root = makeRepo();
+    mkdirSync(join(root, '.cursor'), { recursive: true });
+    symlinkSync('../.agents/missing-target', join(root, '.cursor', 'agents'));
+    const errors = checkAgents(root).join('\n');
+    expect(errors).toContain('.cursor/agents');
+    expect(errors).toContain('broken');
+  });
+
+  it('rejects a plugin skill name that providers.md does not list', () => {
+    const root = makeRepo();
+    write(
+      join(root, '.agents', 'skills', 'foo', 'SKILL.md'),
+      `${document({ name: 'foo' })}\nLoad \`madeupplugin:extra-skill\`.\n`,
+    );
+    const errors = checkAgents(root).join('\n');
+    expect(errors).toContain('madeupplugin:extra-skill');
+    expect(errors).toContain('providers.md');
   });
 });
 

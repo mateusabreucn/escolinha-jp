@@ -3,7 +3,7 @@
  * and the AGENTS.md index agree. Run with `pnpm agents:check`. No dependencies.
  */
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const MAX_SKILL_LINES = 200;
@@ -105,11 +105,117 @@ function checkOrphanLinks(root: string, kind: 'skills' | 'agents', valid: string
     );
 }
 
+/** `namespace:skill` whose namespace is at least 8 letters, the shape of a plugin skill name. */
+const PLUGIN_SKILL = /(?<![\w./-])([a-z][a-z0-9]{7,}:[a-z][a-z0-9-]+)\b/g;
+
+function checkDoc(root: string, name: string): string | undefined {
+  return existsSync(join(root, '.agents', name)) ? undefined : `.agents/${name} is missing`;
+}
+
+/** Markdown files under a directory, without following symlinks. */
+function listMarkdown(directory: string): string[] {
+  if (!existsSync(directory)) return [];
+  const files: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...listMarkdown(path));
+    else if (entry.isFile() && entry.name.endsWith('.md')) files.push(path);
+  }
+  return files;
+}
+
+function countOccurrences(haystack: string, needle: string): number {
+  let count = 0;
+  let from = 0;
+  while (from <= haystack.length) {
+    const index = haystack.indexOf(needle, from);
+    if (index === -1) return count;
+    count += 1;
+    from = index + needle.length;
+  }
+  return count;
+}
+
+/** Plugin skill names used in skills, subagents and the issue template, with the first file. */
+function pluginSkillUses(root: string): Map<string, string> {
+  const uses = new Map<string, string>();
+  const directories = ['skills', 'agents', 'templates'].map((kind) => join(root, '.agents', kind));
+  for (const file of directories.flatMap((directory) => listMarkdown(directory))) {
+    const content = readFileSync(file, 'utf8');
+    for (const match of content.matchAll(PLUGIN_SKILL)) {
+      const name = match[1]!;
+      if (!uses.has(name)) uses.set(name, relative(root, file));
+    }
+  }
+  return uses;
+}
+
+function checkPluginSkills(root: string): string[] {
+  const providersPath = join(root, '.agents', 'providers.md');
+  const providers = existsSync(providersPath) ? readFileSync(providersPath, 'utf8') : '';
+  const errors: string[] = [];
+  for (const [name, file] of pluginSkillUses(root)) {
+    const count = countOccurrences(providers, name);
+    if (count === 0) {
+      errors.push(`plugin skill "${name}" used in ${file} is not listed in .agents/providers.md`);
+    } else if (count > 1) {
+      errors.push(
+        `plugin skill "${name}" is listed ${count} times in .agents/providers.md; list it once`,
+      );
+    }
+  }
+  return errors;
+}
+
+function checkToolSymlink(root: string, rel: string, full: string): string | undefined {
+  const actual = readlinkSync(full);
+  if (actual.startsWith('/')) {
+    return `${rel} is an absolute symlink (${actual}): point it at a relative path inside .agents/`;
+  }
+  const resolved = resolve(dirname(full), actual);
+  const inside = relative(join(root, '.agents'), resolved);
+  if (inside.startsWith('..')) {
+    return `${rel} points outside .agents/ (${actual})`;
+  }
+  if (!existsSync(resolved)) return `${rel} is a broken symlink (${actual})`;
+  return undefined;
+}
+
+/** Every symlink under `.cursor/` and `.claude/` is relative and lands inside `.agents/`. */
+function checkToolSymlinks(root: string): string[] {
+  const errors: string[] = [];
+  const walk = (relDir: string) => {
+    const absolute = join(root, relDir);
+    if (!existsSync(absolute)) return;
+    for (const entry of readdirSync(absolute, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue;
+      const rel = `${relDir}/${entry.name}`;
+      const full = join(root, rel);
+      if (entry.isSymbolicLink()) {
+        const error = checkToolSymlink(root, rel, full);
+        if (error) errors.push(error);
+        continue;
+      }
+      if (entry.isDirectory()) walk(rel);
+    }
+  };
+  walk('.cursor');
+  walk('.claude');
+  return errors;
+}
+
 export function checkAgents(root: string): string[] {
   const agentsMdPath = join(root, 'AGENTS.md');
   if (!existsSync(agentsMdPath)) return ['AGENTS.md not found'];
   const agentsMd = readFileSync(agentsMdPath, 'utf8');
   const errors: string[] = [];
+  const models = checkDoc(root, 'models.md');
+  const providers = checkDoc(root, 'providers.md');
+  if (models) errors.push(models);
+  if (providers) errors.push(providers);
+  errors.push(...checkToolSymlinks(root));
+  errors.push(...checkPluginSkills(root));
 
   const { skills, agents } = listAgents(root);
   errors.push(...checkStrayEntries(root, 'skills', skills));

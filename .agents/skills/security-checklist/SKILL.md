@@ -1,6 +1,6 @@
 ---
 name: security-checklist
-description: Use when an issue is labelled security, before merge: authorization, input validation, data tiers, secrets and headers checklist, then run securitymaxxing:diff.
+description: Use when an issue is labelled security, before merge: authorization, input validation, data tiers, secrets and headers checklist, then run the security-diff skill.
 ---
 
 # Security checklist
@@ -69,5 +69,5 @@ one updates this skill with the real file paths.
 
 ## Then run the automated review
 
-Run `securitymaxxing:diff` on the branch. Fix every confirmed finding or record why it doesn't
+Run the `security-diff` skill on the branch. Fix every confirmed finding or record why it doesn't
 apply. Put the result in the PR under "How to test" (one line: findings fixed, or none).

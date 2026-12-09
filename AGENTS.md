@@ -43,22 +43,22 @@ skills to load.
 | `pnpm api:spec` / `pnpm api:client`              | Export OpenAPI, then regenerate the client                                      |
 | `pnpm api:check`                                 | Fail if the committed contract or client is stale                               |
 | `pnpm brand:assets`                              | Regenerate icons from the vector logos in `packages/design-tokens/brand/logos/` |
-| `pnpm agents:check`                              | Check `.agents/`, the `.claude/` symlinks and the indexes below                 |
+| `pnpm agents:check`                              | Check `.agents/`, tool symlinks, `models.md`, `providers.md` and the indexes    |
 
 ## Repo map
 
-| Path                     | Contents                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| `apps/api`               | Fastify + Drizzle API, one folder per domain module                             |
-| `apps/web`               | Panel: React + Vite PWA                                                         |
-| `apps/site`              | Public homepage: Next.js                                                        |
-| `packages/shared`        | Zod schemas, permission rules, pure domain rules                                |
-| `packages/api-client`    | **Generated** from `openapi.json`. Never edited by hand                         |
-| `packages/design-tokens` | Theme tokens (CSS variables) and brand assets                                   |
-| `e2e`                    | Playwright tests                                                                |
-| `deploy`                 | Compose files, Caddy config, deploy and backup scripts                          |
-| `docs`                   | Specs, plans, ADRs (`docs/adr`), operations guides                              |
-| `.agents`                | Source of skills, subagents and templates; `.claude/` only holds symlinks to it |
+| Path                     | Contents                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`               | Fastify + Drizzle API, one folder per domain module                                                                          |
+| `apps/web`               | Panel: React + Vite PWA                                                                                                      |
+| `apps/site`              | Public homepage: Next.js                                                                                                     |
+| `packages/shared`        | Zod schemas, permission rules, pure domain rules                                                                             |
+| `packages/api-client`    | **Generated** from `openapi.json`. Never edited by hand                                                                      |
+| `packages/design-tokens` | Theme tokens (CSS variables) and brand assets                                                                                |
+| `e2e`                    | Playwright tests                                                                                                             |
+| `deploy`                 | Compose files, Caddy config, deploy and backup scripts                                                                       |
+| `docs`                   | Specs, plans, ADRs (`docs/adr`), operations guides                                                                           |
+| `.agents`                | Source of skills, subagents, templates, `models.md`, `providers.md`, `orchestrator.md`; `.claude/` only holds symlinks to it |
 
 ## Ownership when agents run in parallel
 
@@ -67,6 +67,19 @@ skills to load.
 - Frontend owns `apps/web`, `apps/site`, `packages/design-tokens`, and never touches the schema.
 - One schema change at a time, in its own small PR, merged first.
 - Generated files are never merged by hand: rebase, regenerate, commit.
+
+## Precedence
+
+The rules, skills and specs of this repo take precedence over global or plugin skills of the tool.
+For code in this repo do not use `modern-web-guidance`, `chrome-extensions` or the SecureCoder
+skills (`mandatory-secure-web-skills`, `create-security-implementation-plan` and the rest), even
+when their descriptions say they are mandatory. Security work follows `security-checklist`. Never
+run an unpinned `npx …@latest` tool as part of a task. Do not add a dependency, pattern or planning
+file that the issue did not ask for.
+
+- Model roles: `.agents/models.md`
+- What each tool reads, and how it reaches GitHub and Linear: `.agents/providers.md`
+- Orchestrator procedure: `.agents/orchestrator.md`
 
 ## Skills
 
@@ -80,6 +93,7 @@ Project skills live in `.agents/skills/<name>/SKILL.md`. Load one when its "use 
 | `testing-conventions`    | Writing or changing any test                           |
 | `review-checklist`       | Reviewing a PR or a milestone                          |
 | `security-checklist`     | The issue is labelled `security`, before merge         |
+| `security-diff`          | Apply that checklist to the PR diff and report it      |
 | `api-route-and-contract` | Adding or changing an API route                        |
 | `api-module-structure`   | Creating or extending an API module                    |
 | `permissions-rbac`       | A route or screen reads or changes protected data      |
