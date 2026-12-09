@@ -6,6 +6,7 @@ const GENERATED_PREFIXES = [
   'getApiAthletesByIdAttendance',
   'getApiAttendance',
   'getApiAssignmentsByIdAttendance',
+  'getApiEventsByIdAttendance',
 ];
 
 function readsAttendance(queryKey: QueryKey): boolean {

@@ -12,10 +12,12 @@ import { FamilyEvent } from './family-event';
 import { BackToAgenda, useAgendaState } from './family-links';
 import { ParticipantsTab } from './participants-tab';
 import { ResultsTab } from './results-tab';
+import { RollCallTab } from './roll-call-tab';
 
 const TABS = [
   { id: 'detalhes', label: 'Detalhes' },
   { id: 'participantes', label: 'Participantes' },
+  { id: 'chamada', label: 'Chamada' },
   { id: 'resultados', label: 'Resultados' },
 ] as const;
 
@@ -23,8 +25,15 @@ function EventScreen({ event }: { event: StaffEvent }) {
   const notice = (useLocation().state as EventPageState | null)?.notice;
   const fromAgenda = useAgendaState();
   const [params, setParams] = useSearchParams();
-  // Results are recorded from the event's first day (M7-D17).
-  const tabs = TABS.filter((tab) => tab.id !== 'resultados' || resultsOpen(event, new Date()));
+  // Results are recorded from the event's first day (M7-D17); the roll call exists only on an
+  // event that counts for attendance (M7-D32).
+  const offered = {
+    detalhes: true,
+    participantes: true,
+    chamada: event.countsForAttendance,
+    resultados: resultsOpen(event, new Date()),
+  };
+  const tabs = TABS.filter((tab) => offered[tab.id]);
   const current = tabs.find((tab) => tab.id === params.get('aba'))?.id ?? 'detalhes';
   return (
     <>
@@ -33,7 +42,6 @@ function EventScreen({ event }: { event: StaffEvent }) {
       <EventBadges event={event} />
       {notice && <FormError>{notice}</FormError>}
       <FamilyAthletes event={event} />
-      {/* Roll call adds its tab. */}
       <div
         role="tablist"
         aria-label="Seções do evento"
@@ -48,7 +56,7 @@ function EventScreen({ event }: { event: StaffEvent }) {
             aria-selected={current === tab.id}
             aria-controls={`event-panel-${tab.id}`}
             className={cn(
-              'min-h-11 flex-1 border-b-2 px-2 sm:min-w-24 sm:flex-none sm:px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary',
+              'min-h-11 flex-1 border-b-2 px-1 sm:min-w-24 sm:flex-none sm:px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary',
               current === tab.id
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -62,6 +70,7 @@ function EventScreen({ event }: { event: StaffEvent }) {
       <div role="tabpanel" id={`event-panel-${current}`} aria-labelledby={`event-tab-${current}`}>
         {current === 'detalhes' && <EventDetails event={event} />}
         {current === 'participantes' && <ParticipantsTab event={event} />}
+        {current === 'chamada' && <RollCallTab event={event} />}
         {current === 'resultados' && <ResultsTab event={event} />}
       </div>
     </>

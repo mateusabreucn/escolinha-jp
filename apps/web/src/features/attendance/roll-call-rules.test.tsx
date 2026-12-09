@@ -6,7 +6,7 @@ import { deferred, detail } from '@/features/trainings/assignment-fixtures';
 import { coachUser, errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
-import { readRollCallByAssignment } from './offline-db';
+import { readRollCall } from './offline-db';
 import { queueTaps, storeOpenedRollCall } from './offline-queue';
 import {
   ANA,
@@ -162,7 +162,10 @@ describe('a stale answer superseded by a later tap', () => {
     await waitFor(() => expect(batches).toHaveLength(2));
     await waitFor(() => expect(saveState()).toHaveTextContent('1 pendente'));
 
-    const stored = await readRollCallByAssignment(coachUser.id, ASSIGNMENT_ID);
+    const stored = await readRollCall(coachUser.id, {
+      kind: 'training',
+      assignmentId: ASSIGNMENT_ID,
+    });
     const ana = stored?.records.find((item) => item.athleteId === ANA);
     expect(ana?.status).toBeNull();
     expect(ana?.overridden).toBeFalsy();
@@ -250,7 +253,9 @@ describe('a failed opening', () => {
     const { queryClient } = openScreen();
     await settledOpen(queryClient);
 
-    expect(await readRollCallByAssignment(coachUser.id, ASSIGNMENT_ID)).toBeDefined();
+    expect(
+      await readRollCall(coachUser.id, { kind: 'training', assignmentId: ASSIGNMENT_ID }),
+    ).toBeDefined();
     expect(await row('Ana Lima')).toBeVisible();
   });
 
@@ -266,7 +271,9 @@ describe('a failed opening', () => {
     const { queryClient } = openScreen();
     await settledOpen(queryClient);
 
-    expect(await readRollCallByAssignment(coachUser.id, ASSIGNMENT_ID)).toBeDefined();
+    expect(
+      await readRollCall(coachUser.id, { kind: 'training', assignmentId: ASSIGNMENT_ID }),
+    ).toBeDefined();
     expect(await row('Ana Lima')).toBeVisible();
   });
 });
@@ -297,7 +304,10 @@ describe('an open answer in flight', () => {
         // The open answer (read before the batch) arrives once the stale answer is stored.
         await putAnswered.promise;
         await waitFor(async () => {
-          const stored = await readRollCallByAssignment(coachUser.id, ASSIGNMENT_ID);
+          const stored = await readRollCall(coachUser.id, {
+            kind: 'training',
+            assignmentId: ASSIGNMENT_ID,
+          });
           expect(stored?.records.find((item) => item.athleteId === ANA)?.overridden).toBe(true);
         });
         return HttpResponse.json(

@@ -5,7 +5,7 @@ import {
   forgetSignedOutUser,
   readCachedUser,
   readMarks,
-  readRollCallByAssignment,
+  readRollCall,
   writeCachedUser,
 } from './offline-db';
 import {
@@ -141,8 +141,12 @@ describe('signing out', () => {
 
     await forgetSignedOutUser(USER);
 
-    expect(await readRollCallByAssignment(USER, ASSIGNMENT_ID)).toBeDefined();
-    expect(await readRollCallByAssignment(USER, OTHER_ASSIGNMENT)).toBeUndefined();
+    expect(
+      await readRollCall(USER, { kind: 'training', assignmentId: ASSIGNMENT_ID }),
+    ).toBeDefined();
+    expect(
+      await readRollCall(USER, { kind: 'training', assignmentId: OTHER_ASSIGNMENT }),
+    ).toBeUndefined();
     expect(await readCachedUser()).toBeUndefined();
     expect(await readMarks(USER)).toHaveLength(1);
   });

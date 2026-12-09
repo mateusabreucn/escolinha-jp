@@ -29,9 +29,7 @@ export function useAttendanceSync(userId: string | null) {
         void queryClient.invalidateQueries({ queryKey: getApiAuthMeQueryKey() });
       }
     });
-    const stopCounting = onMarksAnswered((assignmentId) =>
-      invalidateRollCallCounts(queryClient, assignmentId),
-    );
+    const stopCounting = onMarksAnswered((target) => invalidateRollCallCounts(queryClient, target));
     const onVisible = () => {
       if (document.visibilityState === 'visible') run();
     };

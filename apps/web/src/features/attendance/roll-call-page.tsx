@@ -1,9 +1,4 @@
-import {
-  getApiAssignmentsById,
-  postApiAssignmentsByIdAttendance,
-  type AssignmentDetail,
-  type CurrentUserWithContexts,
-} from '@escolinha/api-client';
+import type { CurrentUserWithContexts } from '@escolinha/api-client';
 import { attendanceStatusLabel, type AttendanceStatus } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
@@ -11,17 +6,14 @@ import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { isNetworkFailure, messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { withTimeout } from '@/lib/request-timeout';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
   SCHEDULED_NOT_FOUND,
   longDay,
-  targetName,
   timeRange,
   weekOfDay,
 } from '@/features/trainings/assignment-labels';
 import { AddAthleteDialog, RemoveAthleteDialog } from './athlete-dialogs';
-import { clockOffsetFrom } from './clock';
 import {
   NEVER_OPENED_OFFLINE,
   MONTH_CLOSED,
@@ -36,20 +28,13 @@ import {
   lastChangeDay,
   pendingCount,
 } from './labels';
-import {
-  forgetRollCall,
-  readRollCallByAssignment,
-  writeCachedUser,
-  type AttendanceMark,
-  type QueuedMark,
-  type RollCallHeader,
-  type StoredRecord,
-  type StoredRollCall,
-} from './offline-db';
-import { discardMark, queueTaps, storeOpenedRollCall } from './offline-queue';
+import type { AttendanceMark, QueuedMark, StoredRecord, StoredRollCall } from './offline-db';
+import { discardMark, queueTaps } from './offline-queue';
+import { isEventRefusal, isGone, openAndStore, readEventRollCall } from './open-roll-call';
 import { rollCallQueryKey } from './query-keys';
 import { shortMoment } from './report-labels';
 import { RollCallRow, type RowView } from './roll-call-row';
+import { isOfTarget, targetKey, type EventSource, type RollCallTarget } from './source';
 import { requestSync } from './sync';
 import { useOnline, useQueuedMarks, useStoredRollCall, useSyncState } from './use-offline-queue';
 import { useRollCallMonth } from './use-roll-call-month';
@@ -57,60 +42,19 @@ import { useRollCallMonth } from './use-roll-call-month';
 const linkClass =
   'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-function headerOf(detail: AssignmentDetail): RollCallHeader {
-  return {
-    title: detail.training.title,
-    targetName: targetName(detail.target),
-    date: detail.date,
-    startTime: detail.startTime,
-    endTime: detail.endTime,
-    locationName: detail.location?.name ?? null,
-  };
-}
-
-/**
- * Opens the roll call online (M6-D4: 201 new, 200 existing) and keeps it on this phone with the
- * training's header and the clock offset read from the answer. The user is remembered for an
- * offline reload of this route only (M6-D6).
- */
-async function openAndStore(
-  userId: string,
-  signedIn: CurrentUserWithContexts | null,
-  assignmentId: string,
-) {
-  // What this phone knew when the request left: anything a sync, an add or a removal writes
-  // after this is newer than the answer, and is kept over it.
-  const baseRevision = (await readRollCallByAssignment(userId, assignmentId))?.revision ?? 0;
-  const sentAt = Date.now();
-  let opened;
-  try {
-    // Both throw the API's error body, or the `TypeError` (`TimeoutError`) of a request that got
-    // no answer (in time).
-    opened = await withTimeout((signal) =>
-      postApiAssignmentsByIdAttendance({ path: { id: assignmentId }, throwOnError: true, signal }),
+function BackLink({ target, date }: { target: RollCallTarget; date?: string }) {
+  if (target.kind === 'event') {
+    return (
+      <Link to={`/eventos/${target.eventId}?aba=chamada`} className={linkClass}>
+        Voltar ao evento
+      </Link>
     );
-  } catch (error) {
-    // No longer managed (or gone): the list of athletes leaves this phone; marks still queued or
-    // refused stay listed on the screen with "Descartar".
-    if (readApiError(error)?.code === 'assignment_not_found') {
-      await forgetRollCall(userId, assignmentId);
-    }
-    throw error;
   }
-  const receivedAt = Date.now();
-  // The header is part of the opening: a hanging read must not keep "Carregando…" either.
-  const detail = await withTimeout((signal) =>
-    getApiAssignmentsById({ path: { id: assignmentId }, throwOnError: true, signal }),
+  return (
+    <Link to={date ? `/semana?week=${weekOfDay(date)}` : '/semana'} className={linkClass}>
+      Voltar à semana
+    </Link>
   );
-  await storeOpenedRollCall(
-    userId,
-    opened.data,
-    headerOf(detail.data),
-    clockOffsetFrom(opened.response, sentAt, receivedAt),
-    baseRevision,
-  );
-  if (signedIn) await writeCachedUser(signedIn);
-  return opened.data.id;
 }
 
 /** What the effective status counts as on screen (M6-D15), with the taps still queued. */
@@ -248,12 +192,20 @@ function rowViews(rollCall: StoredRollCall, pending: QueuedMark[]): RowView[] {
 
 function RollCallScreen({
   rollCall,
+  target,
   userId,
   canWriteOnline,
+  refusal,
+  onRefusedMarks,
 }: {
   rollCall: StoredRollCall;
+  target: RollCallTarget;
   userId: string;
   canWriteOnline: boolean;
+  /** Why the event takes no changes now: the roll call is only shown. */
+  refusal?: string;
+  /** Marks were refused: whoever opened the roll call asks again whether it still takes them. */
+  onRefusedMarks?: () => void;
 }) {
   const marks = (useQueuedMarks(userId) ?? []).filter(
     (mark) => mark.sessionId === rollCall.sessionId,
@@ -269,8 +221,13 @@ function RollCallScreen({
   const session = { userId, sessionId: rollCall.sessionId };
   const { header } = rollCall;
   const month = useRollCallMonth(header.date, rollCall.clockOffsetMs, failed.length);
+  const locked = month.closed || refusal !== undefined;
+  const canChangeList = canWriteOnline && refusal === undefined;
+  useEffect(() => {
+    if (failed.length > 0) onRefusedMarks?.();
+  }, [failed.length]);
   const dialogProps = {
-    session: { ...session, assignmentId: rollCall.assignmentId },
+    session: { ...session, target },
     monthClosed: month.closed,
     onMonthRefused: month.refetch,
     onClose: () => setDialog(null),
@@ -300,7 +257,9 @@ function RollCallScreen({
   }
 
   const unmarked = views.filter((view) => view.shown === null);
-  const place = [timeRange(header), header.locationName ?? 'Sem local'].join(' · ');
+  const location = header.locationName ?? 'Sem local';
+  // An event day has no times of its own (M7 spec §4.2).
+  const place = target.kind === 'event' ? location : `${timeRange(header)} · ${location}`;
 
   return (
     <>
@@ -310,7 +269,11 @@ function RollCallScreen({
         <p>{header.targetName}</p>
         <p className="text-sm text-muted-foreground">{longDay(header.date)}</p>
         <p className="text-sm text-muted-foreground">{place}</p>
-        {month.closed ? (
+        {refusal !== undefined ? (
+          <p role="alert" className="text-sm font-semibold">
+            {refusal}
+          </p>
+        ) : month.closed ? (
           <p className="text-sm font-semibold">{MONTH_CLOSED}</p>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -319,7 +282,8 @@ function RollCallScreen({
           </p>
         )}
       </div>
-      <SaveState {...save} />
+      {/* A roll call only shown has nothing to call "Salvo". */}
+      {(refusal === undefined || save.tone !== 'ok') && <SaveState {...save} />}
       {storeError && (
         <p role="alert" className="text-sm font-medium text-danger">
           Não foi possível guardar a marcação neste aparelho. Tente de novo.
@@ -329,7 +293,7 @@ function RollCallScreen({
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"
-          disabled={month.closed || unmarked.length === 0}
+          disabled={locked || unmarked.length === 0}
           onClick={() =>
             void queue(
               unmarked.map(({ record }) => ({
@@ -342,7 +306,7 @@ function RollCallScreen({
         >
           Marcar todos presentes
         </Button>
-        {canWriteOnline && (
+        {canChangeList && (
           <Button
             type="button"
             variant="outline"
@@ -362,8 +326,8 @@ function RollCallScreen({
             <RollCallRow
               key={view.record.athleteId}
               view={view}
-              canRemove={canWriteOnline}
-              locked={month.closed}
+              canRemove={canChangeList}
+              locked={locked}
               onMark={(status) =>
                 void queue([
                   { athleteId: view.record.athleteId, fullName: view.record.fullName, status },
@@ -375,9 +339,7 @@ function RollCallScreen({
         </ul>
       )}
       <OfflineHelp />
-      <Link to={`/semana?week=${weekOfDay(header.date)}`} className={linkClass}>
-        Voltar à semana
-      </Link>
+      <BackLink target={target} date={header.date} />
       {dialog?.kind === 'add' && <AddAthleteDialog {...dialogProps} />}
       {dialog?.kind === 'remove' && (
         <RemoveAthleteDialog
@@ -392,22 +354,59 @@ function RollCallScreen({
   );
 }
 
+/**
+ * A cancelled or unchecked event day: its marks stay readable (M7-D35), with the reason on top. The
+ * marks this phone could not send are listed too.
+ */
+function RefusedEventRollCall({
+  userId,
+  source,
+  refusal,
+  fallback,
+}: {
+  userId: string;
+  source: EventSource;
+  refusal: string;
+  /** Shown when there is no roll call to look at. */
+  fallback: ReactNode;
+}) {
+  const query = useQuery({
+    queryKey: [...rollCallQueryKey(userId, targetKey(source)), 'read'],
+    queryFn: () => readEventRollCall(userId, source),
+    retry: false,
+  });
+  // The refused marks come from the offline database: the screen is shown with them, never
+  // locked first and listing them a moment later.
+  const marksRead = useQueuedMarks(userId) !== undefined;
+  if (query.isPending || !marksRead) return <LoadingNote />;
+  if (!query.data) return fallback;
+  return (
+    <RollCallScreen
+      rollCall={query.data}
+      target={source}
+      userId={userId}
+      canWriteOnline={false}
+      refusal={refusal}
+    />
+  );
+}
+
 function RollCall({
   user,
   offline,
-  assignmentId,
+  target,
 }: {
   user: CurrentUserWithContexts;
   offline: boolean;
-  assignmentId: string;
+  target: RollCallTarget;
 }) {
   const online = useOnline();
-  const stored = useStoredRollCall(user.id, assignmentId);
+  const stored = useStoredRollCall(user.id, target);
   // Only a user the API just confirmed is remembered, never the cached one.
   const signedIn = offline ? null : user;
   const opening = useQuery({
-    queryKey: rollCallQueryKey(user.id, assignmentId),
-    queryFn: () => openAndStore(user.id, signedIn, assignmentId),
+    queryKey: rollCallQueryKey(user.id, targetKey(target)),
+    queryFn: () => openAndStore(user.id, signedIn, target),
     retry: false,
     // Offline the request must still be tried: its failure is what shows the stored copy.
     networkMode: 'always',
@@ -419,36 +418,62 @@ function RollCall({
   }, []);
 
   const apiError = readApiError(opening.error);
+  const gone = isGone(target, apiError?.code);
   const refused =
     apiError !== null && (ROLL_CALL_MESSAGE_CODES as readonly string[]).includes(apiError.code);
 
-  // Marks this phone holds for this training, shown when the roll call itself cannot be.
-  const unsent = (useQueuedMarks(user.id) ?? []).filter(
-    (mark) => mark.assignmentId === assignmentId,
-  );
+  // Marks this phone holds for this roll call, shown when the roll call itself cannot be.
+  const unsent = (useQueuedMarks(user.id) ?? []).filter((mark) => isOfTarget(mark, target));
   const unsentList = unsent.length > 0 ? <NotSent marks={unsent} /> : null;
+  const refusalMessage = () => messageForError(opening.error, ROLL_CALL_MESSAGE_CODES, OPEN_ERROR);
+  const refusalNote = () => (
+    <>
+      <p role="alert">{refusalMessage()}</p>
+      {unsentList}
+      {target.kind === 'event' && <BackLink target={target} />}
+    </>
+  );
 
   let body: ReactNode;
-  if (apiError?.code === 'assignment_not_found') {
+  if (gone) {
     body = (
       <div className="flex flex-col items-start gap-3">
-        <p>{SCHEDULED_NOT_FOUND}</p>
+        <p>
+          {target.kind === 'training' ? SCHEDULED_NOT_FOUND : (apiError?.message ?? OPEN_ERROR)}
+        </p>
         {unsentList}
-        <Link to="/semana" className={linkClass}>
-          Voltar à semana
-        </Link>
+        {target.kind === 'training' ? (
+          <BackLink target={target} />
+        ) : (
+          <Link to="/eventos" className={linkClass}>
+            Voltar aos eventos
+          </Link>
+        )}
       </div>
     );
-  } else if (refused) {
+  } else if (target.kind === 'event' && isEventRefusal(apiError?.code)) {
     body = (
-      <>
-        <p role="alert">{messageForError(opening.error, ROLL_CALL_MESSAGE_CODES, OPEN_ERROR)}</p>
-        {unsentList}
-      </>
+      <RefusedEventRollCall
+        userId={user.id}
+        source={target}
+        refusal={refusalMessage()}
+        fallback={refusalNote()}
+      />
     );
+  } else if (refused) {
+    body = refusalNote();
   } else if (stored) {
     body = (
-      <RollCallScreen rollCall={stored} userId={user.id} canWriteOnline={online && !offline} />
+      <RollCallScreen
+        rollCall={stored}
+        target={target}
+        userId={user.id}
+        canWriteOnline={online && !offline}
+        onRefusedMarks={
+          // The event may have been cancelled or unchecked since it was opened.
+          target.kind === 'event' ? () => void opening.refetch({ cancelRefetch: false }) : undefined
+        }
+      />
     );
   } else if (stored === undefined || opening.isPending) {
     body = <LoadingNote />;
@@ -471,6 +496,19 @@ function RollCall({
   return <div className="mx-auto flex max-w-2xl flex-col gap-4">{body}</div>;
 }
 
+function RollCallRoute({ target }: { target: RollCallTarget }) {
+  const { user, offline } = useCurrentActor();
+  if (!user) return <LoadingNote />;
+  return (
+    <RollCall
+      key={`${user.id}:${targetKey(target)}`}
+      user={user}
+      offline={offline}
+      target={target}
+    />
+  );
+}
+
 /**
  * `/chamada/:assignmentId` (M6 spec §4.2): the roll call of a scheduled training, made to work
  * without signal once opened (M6-D6). Every tap goes to this phone's queue first; the screen says
@@ -478,14 +516,11 @@ function RollCall({
  */
 export function RollCallPage() {
   const { assignmentId = '' } = useParams();
-  const { user, offline } = useCurrentActor();
-  if (!user) return <LoadingNote />;
-  return (
-    <RollCall
-      key={`${user.id}:${assignmentId}`}
-      user={user}
-      offline={offline}
-      assignmentId={assignmentId}
-    />
-  );
+  return <RollCallRoute target={{ kind: 'training', assignmentId }} />;
+}
+
+/** `/chamada/evento/:eventId/:date` (M7-D34): the same screen for one day of an event. */
+export function EventRollCallPage() {
+  const { eventId = '', date = '' } = useParams();
+  return <RollCallRoute target={{ kind: 'event', eventId, date }} />;
 }

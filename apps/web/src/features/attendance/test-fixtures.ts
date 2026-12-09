@@ -3,6 +3,7 @@ import type {
   AttendanceRecord,
   AttendanceSession,
   CurrentUser,
+  EventAttendanceSession,
 } from '@escolinha/api-client';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -12,10 +13,11 @@ import {
   detail,
   mockAssignment,
 } from '@/features/trainings/assignment-fixtures';
+import { EVENT_ID, coachView } from '@/features/events/test-fixtures';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 
-export { ASSIGNMENT_ID, TODAY };
+export { ASSIGNMENT_ID, EVENT_ID, TODAY };
 export const ROLL_CALL_PATH = `/chamada/${ASSIGNMENT_ID}`;
 export const SESSION_ID = '0198c7a0-0000-7000-8000-00000000a001';
 
@@ -73,6 +75,28 @@ export function session(records: AttendanceRecord[] = RECORDS): AttendanceSessio
   return {
     id: SESSION_ID,
     assignmentId: ASSIGNMENT_ID,
+    date: TODAY,
+    openedAt: OPENED_AT,
+    openedBy: { userId: '0198c7a0-0000-7000-8000-00000000c001', fullName: 'Caio Treinador' },
+    records,
+  };
+}
+
+export const EVENT_SESSION_ID = '0198c7a0-0000-7000-8000-00000000a002';
+/** The second of the three days of the event of these tests is `TODAY`. */
+export const EVENT_PATH = `/chamada/evento/${EVENT_ID}/${TODAY}`;
+
+/** 01/12 08:00 to 03/12 18:00 in Rio Verde, counting for attendance. */
+export const attendanceEvent = coachView({
+  startsAt: '2026-12-01T11:00:00.000Z',
+  endsAt: '2026-12-03T21:00:00.000Z',
+  countsForAttendance: true,
+});
+
+export function eventSession(records: AttendanceRecord[] = RECORDS): EventAttendanceSession {
+  return {
+    id: EVENT_SESSION_ID,
+    eventId: EVENT_ID,
     date: TODAY,
     openedAt: OPENED_AT,
     openedBy: { userId: '0198c7a0-0000-7000-8000-00000000c001', fullName: 'Caio Treinador' },
@@ -172,6 +196,31 @@ export function mockRollCall({
     }),
   );
   return { batches };
+}
+
+/** The roll call of an event day online, as `mockRollCall` is for a scheduled training. */
+export function mockEventRollCall({
+  user = coachUser,
+  records = RECORDS,
+  marks = applyAll,
+}: { user?: CurrentUser; records?: AttendanceRecord[]; marks?: MarksAnswer } = {}) {
+  mockSession(user);
+  mockMonth();
+  const batches: SentMark[][] = [];
+  const sessionIds: string[] = [];
+  server.use(
+    http.get('*/api/events/:id', () => HttpResponse.json(attendanceEvent)),
+    http.post('*/api/events/:id/attendance/:date', () =>
+      HttpResponse.json(eventSession(records), { headers: serverHeaders() }),
+    ),
+    http.put('*/api/attendance/sessions/:id/records', async ({ request, params }) => {
+      const body = (await request.json()) as { records: SentMark[] };
+      batches.push(body.records);
+      sessionIds.push(String(params.id));
+      return marks(body.records);
+    }),
+  );
+  return { batches, sessionIds };
 }
 
 /** A request the server never answers (weak signal): only a timeout ends it. */

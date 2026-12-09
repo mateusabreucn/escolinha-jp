@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button';
 import { longDay } from '@/features/trainings/assignment-labels';
 import { todayInBrazil } from '@/lib/format-day';
 import { cn } from '@/lib/utils';
-import { OPEN_STORED_ROLL_CALL, rollCallPath } from './labels';
+import { OPEN_STORED_ROLL_CALL } from './labels';
 import { readOfferedRollCalls, type StoredRollCall } from './offline-db';
+import { targetOf, targetPath } from './source';
 
 /**
  * The way back to a roll call kept on this phone, for the session error screen when `/auth/me` got
- * no answer (M6-D6). It only links: `/chamada/:assignmentId` decides what opens. Nothing is shown
+ * no answer (M6-D6). It only links: the roll call route decides what opens. Nothing is shown
  * when there is nothing to offer or the browser refuses the database.
  */
 export function StoredRollCalls() {
@@ -25,12 +26,17 @@ export function StoredRollCalls() {
     };
   }, []);
 
-  const [first, ...others] = rollCalls;
+  // Every offered roll call names its source (`isListable`).
+  const offered = rollCalls.flatMap((rollCall) => {
+    const target = targetOf(rollCall);
+    return target ? [{ ...rollCall, path: targetPath(target) }] : [];
+  });
+  const [first, ...others] = offered;
   if (!first) return null;
   if (others.length === 0) {
     return (
       <Button asChild variant="outline">
-        <Link to={rollCallPath(first.assignmentId)}>{OPEN_STORED_ROLL_CALL}</Link>
+        <Link to={first.path}>{OPEN_STORED_ROLL_CALL}</Link>
       </Button>
     );
   }
@@ -40,10 +46,10 @@ export function StoredRollCalls() {
         {OPEN_STORED_ROLL_CALL}
       </h2>
       <ul className="flex flex-col gap-2">
-        {rollCalls.map(({ sessionId, assignmentId, header }) => (
+        {offered.map(({ sessionId, path, header }) => (
           <li key={sessionId}>
             <Link
-              to={rollCallPath(assignmentId)}
+              to={path}
               className={cn(
                 'flex min-h-11 flex-col rounded-md border border-border p-3 hover:bg-muted',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',

@@ -2,6 +2,7 @@ import type {
   AttendanceMarksResult,
   AttendanceRecord,
   AttendanceSession,
+  EventAttendanceSession,
 } from '@escolinha/api-client';
 import {
   MARKS,
@@ -16,6 +17,7 @@ import {
   type StoredRecord,
   type StoredRollCall,
 } from './offline-db';
+import { sourceFields, targetOf, type RollCallTarget } from './source';
 
 // Change notifications: the screens re-read the database when the queue or a roll call changes,
 // in this tab and in the others (a second tab shows the same counts).
@@ -77,7 +79,9 @@ export async function queueTaps(userId: string, sessionId: string, taps: Tap[]):
   if (taps.length === 0) return;
   await transaction([ROLL_CALLS, MARKS], 'readwrite', async (tx) => {
     const rollCall = await getRollCallIn(tx, userId, sessionId);
-    if (!rollCall) throw new Error('roll call not stored');
+    const target = rollCall && targetOf(rollCall);
+    // A mark that could not say where it belongs is never queued.
+    if (!rollCall || !target) throw new Error('roll call not stored');
     const times = correctedTimes(rollCall, taps.length);
     const marks = tx.objectStore(MARKS);
     for (const [index, tap] of taps.entries()) {
@@ -85,7 +89,7 @@ export async function queueTaps(userId: string, sessionId: string, taps: Tap[]):
         marks.add({
           userId,
           sessionId,
-          assignmentId: rollCall.assignmentId,
+          ...sourceFields(target),
           ...tap,
           markedAt: times[index],
           state: 'pending',
@@ -107,15 +111,25 @@ export async function queueTaps(userId: string, sessionId: string, taps: Tap[]):
   notifyQueueChanged();
 }
 
+function targetOfSession(session: AttendanceSession | EventAttendanceSession): RollCallTarget {
+  return 'eventId' in session
+    ? { kind: 'event', eventId: session.eventId, date: session.date }
+    : { kind: 'training', assignmentId: session.assignmentId };
+}
+
+/** The list in the order of a roll call. */
+export const byName = (a: StoredRecord, b: StoredRecord) =>
+  a.fullName.localeCompare(b.fullName, 'pt-BR');
+
 /**
- * Stores what `POST /assignments/:id/attendance` answered. The list is the server's, except where
+ * Stores what opening a roll call answered. The list is the server's, except where
  * this phone learned something newer after the request left (`baseRevision`): a sync answer, an
  * athlete added or removed. Those win, so an older opening answer never rolls them back. The clock
  * offset is replaced only by a real measurement and the order guard is kept.
  */
 export async function storeOpenedRollCall(
   userId: string,
-  session: AttendanceSession,
+  session: AttendanceSession | EventAttendanceSession,
   header: RollCallHeader,
   clockOffsetMs: number | null,
   baseRevision = 0,
@@ -143,12 +157,12 @@ export async function storeOpenedRollCall(
     for (const local of known.values()) {
       if (!fromServer.has(local.athleteId) && newer(local.revision)) records.push(local);
     }
-    records.sort((a, b) => a.fullName.localeCompare(b.fullName, 'pt-BR'));
+    records.sort(byName);
 
     const rollCall: StoredRollCall = {
       userId,
       sessionId: session.id,
-      assignmentId: session.assignmentId,
+      ...sourceFields(targetOfSession(session)),
       header,
       openedAt: session.openedAt,
       records,
@@ -192,7 +206,7 @@ export async function storeAddedRecord(
     const records = [
       ...rollCall.records.filter((record) => record.athleteId !== added.athleteId),
       { ...added, revision },
-    ].sort((a, b) => a.fullName.localeCompare(b.fullName, 'pt-BR'));
+    ].sort(byName);
     const removedAthletes = { ...rollCall.removedAthletes };
     delete removedAthletes[added.athleteId];
     await requestResult(

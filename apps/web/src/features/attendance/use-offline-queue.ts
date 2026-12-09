@@ -1,11 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import {
-  readMarks,
-  readRollCallByAssignment,
-  type QueuedMark,
-  type StoredRollCall,
-} from './offline-db';
+import { readMarks, readRollCall, type QueuedMark, type StoredRollCall } from './offline-db';
 import { onQueueChange } from './offline-queue';
+import { targetKey, type RollCallTarget } from './source';
 import { getSyncState, onSyncStateChange } from './sync';
 
 /**
@@ -47,11 +43,11 @@ export function useQueuedMarks(userId: string | null): QueuedMark[] | undefined 
 /** `null` when this phone has no copy of the roll call yet. */
 export function useStoredRollCall(
   userId: string,
-  assignmentId: string,
+  target: RollCallTarget,
 ): StoredRollCall | null | undefined {
   return useDatabaseValue(
-    async () => (await readRollCallByAssignment(userId, assignmentId)) ?? null,
-    `roll-call:${userId}:${assignmentId}`,
+    async () => (await readRollCall(userId, target)) ?? null,
+    `roll-call:${userId}:${targetKey(target)}`,
   );
 }
 
