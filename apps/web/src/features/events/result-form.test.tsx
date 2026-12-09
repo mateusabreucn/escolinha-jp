@@ -1,5 +1,5 @@
 import type { CompetitionResult } from '@escolinha/api-client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +18,7 @@ import {
   openResults,
   result,
   SPRINT,
+  startedOneDay,
 } from './result-fixtures';
 import { CATEGORY_16, mockWrite, useFixedToday } from './test-fixtures';
 
@@ -86,6 +87,7 @@ describe('a new result', () => {
           timing: 'electronic',
           qualification: 'by_place',
           notes: 'Largada refeita',
+          resultDate: '2026-12-07',
         },
       ],
     ]);
@@ -305,6 +307,95 @@ describe('a new result', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Não foi possível salvar o resultado. Tente novamente.',
     );
+  });
+});
+
+describe('the date of the result', () => {
+  const DATE = 'Data da prova';
+  const pickDay = (dialog: HTMLElement, day: string) =>
+    fireEvent.change(field(dialog, DATE), { target: { value: day } });
+
+  it('starts on the first day of the event, within the days of the event', async () => {
+    const { dialog } = await openNewResult();
+    expect(field(dialog, DATE)).toHaveAttribute('type', 'date');
+    expect(field(dialog, DATE)).toHaveValue('2026-12-07');
+    expect(field(dialog, DATE)).toHaveAttribute('min', '2026-12-07');
+    expect(field(dialog, DATE)).toHaveAttribute('max', '2026-12-09');
+  });
+
+  it('sends the first day when it was not touched', async () => {
+    const bodies = mockWrite('post', RESULTS_PATH, saved(201));
+    const { user, dialog } = await openNewResult();
+    await choose(user, dialog, '100 m');
+    await save(user, dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([expect.objectContaining({ resultDate: '2026-12-07' })]);
+  });
+
+  it('sends the day chosen', async () => {
+    const bodies = mockWrite('post', RESULTS_PATH, saved(201));
+    const { user, dialog } = await openNewResult();
+    await choose(user, dialog, '100 m');
+    pickDay(dialog, '2026-12-09');
+    await save(user, dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([expect.objectContaining({ resultDate: '2026-12-09' })]);
+  });
+
+  it('is shown for a one-day event, with that day as the only one', async () => {
+    const bodies = mockWrite('post', RESULTS_PATH, saved(201));
+    const { user, dialog } = await openNewResult([listRow(ANA)], [], startedOneDay);
+    expect(field(dialog, DATE)).toHaveValue('2026-12-07');
+    expect(field(dialog, DATE)).toHaveAttribute('min', '2026-12-07');
+    expect(field(dialog, DATE)).toHaveAttribute('max', '2026-12-07');
+    await choose(user, dialog, '100 m');
+    await save(user, dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([expect.objectContaining({ resultDate: '2026-12-07' })]);
+  });
+
+  it('asks for a day before sending', async () => {
+    const bodies = mockWrite('post', RESULTS_PATH, saved(201));
+    const { user, dialog } = await openNewResult();
+    await choose(user, dialog, '100 m');
+    pickDay(dialog, '');
+    await save(user, dialog);
+    expect(field(dialog, DATE)).toHaveAccessibleDescription('Informe a data da prova.');
+    expect(field(dialog, DATE)).toHaveAttribute('aria-invalid', 'true');
+    expect(bodies).toHaveLength(0);
+  });
+
+  it('shows result_date_out_of_event under the field and keeps the day', async () => {
+    const message = 'A data da prova deve ser um dia do evento.';
+    mockWrite('post', RESULTS_PATH, refused('result_date_out_of_event', message));
+    const { user, dialog } = await openNewResult();
+    await choose(user, dialog, '100 m');
+    pickDay(dialog, '2026-12-20');
+    await save(user, dialog);
+    await waitFor(() => expect(field(dialog, DATE)).toHaveAccessibleDescription(message));
+    expect(field(dialog, DATE)).toHaveAttribute('aria-invalid', 'true');
+    expect(field(dialog, DATE)).toHaveValue('2026-12-20');
+    // Shown once, under the field.
+    expect(within(dialog).getAllByText(message)).toHaveLength(1);
+  });
+
+  it('shows the stored day when editing, and sends nothing for it when unchanged', async () => {
+    const bodies = mockWrite('patch', RESULT_PATH, saved(200));
+    const { user, dialog } = await openEditResult(result({ resultDate: '2026-12-08' }));
+    expect(field(dialog, DATE)).toHaveValue('2026-12-08');
+    await type(user, dialog, 'Colocação', '2');
+    await save(user, dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([{ position: 2 }]);
+  });
+
+  it('sends only the day when only the day changed', async () => {
+    const bodies = mockWrite('patch', RESULT_PATH, saved(200));
+    const { user, dialog } = await openEditResult(result({ resultDate: '2026-12-08' }));
+    pickDay(dialog, '2026-12-09');
+    await save(user, dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([{ resultDate: '2026-12-09' }]);
   });
 });
 

@@ -237,6 +237,11 @@ test.describe('competition: from the convocation to the personal record', () => 
       '100 m',
     );
     await dialog.getByLabel('Fase', { exact: true }).selectOption({ label: 'Prova única' });
+    // The day of the result starts on the first day of the event and cannot leave its days.
+    const day = dialog.getByLabel('Data da prova', { exact: true });
+    await expect(day).toHaveValue(today);
+    await expect(day).toHaveAttribute('min', today);
+    await expect(day).toHaveAttribute('max', tomorrow);
     await dialog.getByLabel('Marca', { exact: true }).fill('12"34');
     await dialog.getByLabel('Colocação', { exact: true }).fill('1');
     await dialog.getByLabel('Cronometragem', { exact: true }).selectOption({ label: 'Eletrônica' });
@@ -250,6 +255,8 @@ test.describe('competition: from the convocation to the personal record', () => 
     await expect(row).toContainText('1º');
     await expect(row).toContainText('Eletrônica');
     await expect(row).toContainText('Medalha de ouro');
+    // The event lasts two days, so the row says on which one it happened.
+    await expect(row).toContainText(today.split('-').reverse().join('/'));
     await page.context().close();
   });
 

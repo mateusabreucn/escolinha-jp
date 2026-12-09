@@ -15,6 +15,7 @@ import {
   resultStatusLabels,
   TIMING_METHODS,
   timingMethodLabels,
+  eventDays,
   type Measurement,
 } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -78,13 +79,14 @@ const options = <T extends string>(values: readonly T[], labels: Record<T, strin
  * what the new status or discipline no longer has.
  */
 export function ResultDialog({
-  eventId,
+  event,
   participationId,
   row,
   recorded,
   onClose,
 }: {
-  eventId: string;
+  /** The event, whose days are the ones a result may have happened on. */
+  event: { id: string; startsAt: string; endsAt: string };
   /** A family records for this participation: no athlete to choose, no participant list. */
   participationId?: string;
   row: CompetitionResult | null;
@@ -95,8 +97,9 @@ export function ResultDialog({
   const { actor } = useCurrentActor();
   const invalidate = useInvalidateResults();
   const choosesAthlete = row === null && participationId === undefined;
+  const days = eventDays(event);
   const [draft, setDraft] = useState(() => ({
-    ...draftOf(row),
+    ...draftOf(row, days[0] ?? ''),
     ...(participationId === undefined ? {} : { participationId }),
   }));
   const [problems, setProblems] = useState<Problems>({});
@@ -107,7 +110,7 @@ export function ResultDialog({
     retry: false,
   });
   const participants = useQuery({
-    ...getApiEventsByIdParticipationsOptions({ path: { id: eventId } }),
+    ...getApiEventsByIdParticipationsOptions({ path: { id: event.id } }),
     enabled: choosesAthlete,
     retry: false,
   });
@@ -188,6 +191,8 @@ export function ResultDialog({
   // The API's refusal of the mark or the wind is written under its field.
   const markError = code === 'invalid_mark' && showMark ? message : undefined;
   const windError = code === 'invalid_wind' && showWind ? message : undefined;
+  const dateError =
+    problems.resultDate ?? (code === 'result_date_out_of_event' ? message : undefined);
 
   const text = (
     name: 'position' | 'heatNumber' | 'lane' | 'bib' | 'dqRule' | 'points',
@@ -300,6 +305,18 @@ export function ResultDialog({
           </>,
           problems.phase,
         )}
+        <Field label="Data da prova" error={dateError}>
+          {(control) => (
+            <Input
+              {...control}
+              type="date"
+              min={days[0]}
+              max={days.at(-1)}
+              value={draft.resultDate}
+              onChange={(e) => set({ resultDate: e.target.value })}
+            />
+          )}
+        </Field>
         {choice(
           'Situação',
           draft.status,
@@ -399,7 +416,7 @@ export function ResultDialog({
             />
           )}
         </Field>
-        {message && !markError && !windError && <FormError>{message}</FormError>}
+        {message && !markError && !windError && !dateError && <FormError>{message}</FormError>}
         <DialogActions
           submitLabel="Salvar"
           pendingLabel="Salvando…"

@@ -1,5 +1,5 @@
 import type { CompetitionResult } from '@escolinha/api-client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -102,6 +102,38 @@ describe("the athlete's own results", () => {
     expect(
       await within(await athlete()).findByRole('listitem', { name: '100 m · Final' }),
     ).toBeVisible();
+  });
+
+  it('asks the day of the result within the days of the event, the first one by default', async () => {
+    mockPage(familyView(STARTED), () => []);
+    const bodies = mockWrite('post', '*/api/participations/:id/results', () =>
+      HttpResponse.json(own({ enteredAs: 'family' }), { status: 201 }),
+    );
+    const user = userEvent.setup();
+    renderRoutes(PATH);
+
+    await user.click(await within(await athlete()).findByRole('button', { name: RECORD }));
+    const dialog = await screen.findByRole('dialog', { name: RECORD });
+    await within(dialog).findByLabelText('Fase');
+    const date = within(dialog).getByLabelText('Data da prova');
+    expect(date).toHaveValue('2026-12-02');
+    expect(date).toHaveAttribute('min', '2026-12-02');
+    expect(date).toHaveAttribute('max', '2026-12-04');
+    fireEvent.change(date, { target: { value: '2026-12-04' } });
+    await user.selectOptions(within(dialog).getByLabelText('Prova'), SPRINT.id);
+    await user.selectOptions(within(dialog).getByLabelText('Fase'), 'final');
+    await user.type(within(dialog).getByLabelText('Marca'), '12,50');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([expect.objectContaining({ resultDate: '2026-12-04' })]);
+  });
+
+  it('shows the day of each result on an event of several days', async () => {
+    mockPage(familyView(STARTED), () => [own({ resultDate: '2026-12-03' })]);
+    renderRoutes(PATH);
+    const row = await within(await athlete()).findByRole('listitem', { name: '100 m · Final' });
+    expect(within(row).getByText('Data da prova')).toBeVisible();
+    expect(within(row).getByText('03/12/2026')).toBeVisible();
   });
 
   it('cannot edit or delete a result entered by staff', async () => {

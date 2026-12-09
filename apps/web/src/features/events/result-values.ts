@@ -44,6 +44,8 @@ export interface ResultDraft {
   participationId: string;
   disciplineId: string;
   phase: ResultPhase | '';
+  /** The day it happened, `YYYY-MM-DD`: one of the event's days. */
+  resultDate: string;
   status: ResultStatus;
   mark: string;
   position: string;
@@ -78,11 +80,13 @@ function attemptDrafts(attempts: CompetitionResult['attempts']): AttemptDraft[] 
   return (attempts ?? []).map((attempt) => ({ ...emptyAttempt, ...attempt }));
 }
 
-export function draftOf(row: CompetitionResult | null): ResultDraft {
+/** The form of a new result, on `firstDay` of the event, or of the stored row. */
+export function draftOf(row: CompetitionResult | null, firstDay: string): ResultDraft {
   return {
     participationId: row?.participationId ?? '',
     disciplineId: row?.discipline.id ?? '',
     phase: row?.phase ?? '',
+    resultDate: row?.resultDate ?? firstDay,
     status: row?.status ?? 'ok',
     mark: row?.mark ?? '',
     position: text(row?.position ?? null),
@@ -129,6 +133,7 @@ function fields(draft: ResultDraft, traits: DisciplineTraits) {
   return {
     disciplineId: draft.disciplineId,
     phase: draft.phase as ResultPhase,
+    resultDate: draft.resultDate,
     status: draft.status,
     mark: draft.status === 'ok' ? orNull(draft.mark) : null,
     position: numberOrNull(draft.position),
@@ -155,10 +160,11 @@ export function createBody(draft: ResultDraft, traits: DisciplineTraits): Create
 
 /** The stored row in the same shape, to compare with what the form would send. */
 function storedFields(row: CompetitionResult): ReturnType<typeof fields> {
-  const draft = draftOf(row);
+  const draft = draftOf(row, row.resultDate);
   return {
     disciplineId: row.discipline.id,
     phase: row.phase,
+    resultDate: row.resultDate,
     status: row.status,
     mark: row.mark,
     position: row.position,
@@ -211,6 +217,7 @@ export function draftProblems(draft: ResultDraft, traits: DisciplineTraits | nul
   if (!draft.participationId) problems.participationId = 'Escolha o atleta.';
   if (!draft.disciplineId) problems.disciplineId = 'Escolha a prova.';
   if (!draft.phase) problems.phase = 'Escolha a fase.';
+  if (!draft.resultDate) problems.resultDate = 'Informe a data da prova.';
   for (const [name, min, max] of NUMBERS) {
     if (name === 'points' && traits?.measurement === 'points') continue;
     const value = draft[name].trim();

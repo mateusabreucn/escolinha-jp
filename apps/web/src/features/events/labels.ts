@@ -102,6 +102,7 @@ const RESULT_API_CODES = [
   'event_not_started',
   'event_cancelled',
   'discipline_inactive',
+  'result_date_out_of_event',
 ];
 
 export const resultErrorMessage = (error: unknown, fallback: string): string =>

@@ -68,7 +68,7 @@ function Athlete({
       )}
       {participation && withResults && resultsOpen(event, new Date()) && (
         <FamilyResults
-          eventId={event.id}
+          event={event}
           participationId={participation.id}
           open={event.cancelledAt === null}
         />

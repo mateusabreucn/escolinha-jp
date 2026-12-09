@@ -12,6 +12,7 @@ import {
   mockResults,
   openResults,
   result,
+  startedOneDay,
 } from './result-fixtures';
 import { mockWrite, useFixedToday } from './test-fixtures';
 
@@ -33,6 +34,33 @@ const names = (list: HTMLElement) =>
   within(list)
     .getAllByRole('heading', { level: 3 })
     .map((heading) => heading.textContent);
+
+describe('the date of each result', () => {
+  it('is listed with the result when the event lasts more than one day', async () => {
+    mockDisciplines();
+    mockResults(() => [
+      result({ ...bruno, resultDate: '2026-12-08' }),
+      result({ ...carla, resultDate: '2026-12-09' }),
+    ]);
+    await openResults({ coach: true });
+    const list = await group('100 m · Final');
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    const [first, second] = items.map((item) => within(item));
+    expect(first?.getByText('Data da prova')).toBeVisible();
+    expect(first?.getByText('08/12/2026')).toBeVisible();
+    expect(second?.getByText('09/12/2026')).toBeVisible();
+  });
+
+  it('is left out when the event has one day only', async () => {
+    mockDisciplines();
+    mockResults(() => [result({ ...bruno })]);
+    await openResults({ coach: true, event: startedOneDay });
+    const list = await group('100 m · Final');
+    expect(within(list).queryByText('Data da prova')).toBeNull();
+    expect(within(list).queryByText('07/12/2026')).toBeNull();
+  });
+});
 
 describe('the "Resultados" tab', () => {
   it('appears from the event day, even before the start time', async () => {

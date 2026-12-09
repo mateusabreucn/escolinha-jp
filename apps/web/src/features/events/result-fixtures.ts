@@ -15,10 +15,16 @@ import {
   mockEvent,
 } from './test-fixtures';
 
-/** Started before "today" (08/12/2026), so results are open. */
+/** Started before "today" (08/12/2026), so results are open: three days, 07 to 09/12/2026. */
 export const started = {
   startsAt: '2026-12-07T11:00:00.000Z',
   endsAt: '2026-12-09T21:00:00.000Z',
+};
+
+/** The same event on one day only (07/12/2026). */
+export const startedOneDay = {
+  startsAt: '2026-12-07T11:00:00.000Z',
+  endsAt: '2026-12-07T21:00:00.000Z',
 };
 
 function discipline(
@@ -116,11 +122,15 @@ export async function openResults(
 }
 
 /** Opens the form of a new result, with the catalog and the participants loaded. */
-export async function openNewResult(participants = [listRow(ANA)], rows: CompetitionResult[] = []) {
+export async function openNewResult(
+  participants = [listRow(ANA)],
+  rows: CompetitionResult[] = [],
+  event?: Parameters<typeof fullView>[0],
+) {
   mockDisciplines();
   mockParticipantList(() => participants);
   mockResults(() => rows);
-  const opened = await openResults({ coach: true });
+  const opened = await openResults({ coach: true, event });
   await opened.user.click(await screen.findByRole('button', { name: 'Lançar resultado' }));
   const dialog = await screen.findByRole('dialog', { name: 'Lançar resultado' });
   await within(dialog).findByLabelText('Fase');
@@ -128,11 +138,14 @@ export async function openNewResult(participants = [listRow(ANA)], rows: Competi
 }
 
 /** Opens the form of an existing result. */
-export async function openEditResult(row: CompetitionResult) {
+export async function openEditResult(
+  row: CompetitionResult,
+  event?: Parameters<typeof fullView>[0],
+) {
   mockDisciplines();
   mockParticipantList(() => [listRow(ANA)]);
   mockResults(() => [row]);
-  const opened = await openResults({ coach: true });
+  const opened = await openResults({ coach: true, event });
   await opened.user.click(await screen.findByRole('button', { name: 'Editar' }));
   const dialog = await screen.findByRole('dialog', { name: 'Editar resultado de Ana Lima' });
   await within(dialog).findByLabelText('Fase');
