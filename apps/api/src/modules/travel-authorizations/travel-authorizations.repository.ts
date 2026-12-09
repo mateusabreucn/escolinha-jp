@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   athletes,
@@ -147,10 +147,6 @@ export interface QueueRow extends VersionRow {
  * deleted people (M6-D25), oldest upload first.
  */
 export async function pendingQueue(db: DbExecutor): Promise<QueueRow[]> {
-  const latest = sql`${travelAuthorizations.version} = (
-    select max(later.version) from ${travelAuthorizations} later
-    where later.participation_id = ${travelAuthorizations.participationId}
-  )`;
   return db
     .select({
       ...versionColumns,
@@ -174,13 +170,39 @@ export async function pendingQueue(db: DbExecutor): Promise<QueueRow[]> {
     .innerJoin(events, eq(events.id, eventParticipations.eventId))
     .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
     .innerJoin(athletePerson, eq(athletePerson.id, athletes.personId))
-    .where(
-      and(
-        eq(travelAuthorizations.status, 'pending'),
-        latest,
-        isNull(events.cancelledAt),
-        isNull(athletePerson.deletedAt),
-      ),
-    )
+    .where(pendingCondition())
     .orderBy(asc(travelAuthorizations.uploadedAt), asc(travelAuthorizations.id));
+}
+
+/**
+ * How many rows `pendingQueue` lists, counted in SQL: the notices of management only need the
+ * number, not the queue.
+ */
+export async function countPendingQueue(db: DbExecutor): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(travelAuthorizations)
+    .innerJoin(
+      eventParticipations,
+      eq(eventParticipations.id, travelAuthorizations.participationId),
+    )
+    .innerJoin(events, eq(events.id, eventParticipations.eventId))
+    .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
+    .innerJoin(athletePerson, eq(athletePerson.id, athletes.personId))
+    .where(pendingCondition());
+  return row?.total ?? 0;
+}
+
+/** The queue rule, shared by the list and its count (M6-D25: deleted people stay out). */
+function pendingCondition(): SQL {
+  const latest = sql`${travelAuthorizations.version} = (
+    select max(later.version) from ${travelAuthorizations} later
+    where later.participation_id = ${travelAuthorizations.participationId}
+  )`;
+  return and(
+    eq(travelAuthorizations.status, 'pending'),
+    latest,
+    isNull(events.cancelledAt),
+    isNull(athletePerson.deletedAt),
+  )!;
 }

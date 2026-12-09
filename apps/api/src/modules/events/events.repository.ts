@@ -35,7 +35,7 @@ import {
   travelAuthorizations,
 } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
-import type { EventType } from '@escolinha/shared';
+import { localDay, startOfLocalDay, type EventType } from '@escolinha/shared';
 
 export type EventRow = typeof events.$inferSelect;
 
@@ -379,14 +379,22 @@ export interface ParticipationWithEventRow {
 }
 
 /**
- * Every participation of `athleteIds` with its event, by start. The caller passes only athletes
- * from `familyAthletes`, which leaves deleted people out (M6-D25).
+ * The participations of `athleteIds` on events whose last Rio Verde day is not over at `now`, with
+ * the event, by start: the only ones a notice can come from, so the read does not grow with the
+ * years. An end at 00:00 closes the day before, which is why the test is `endsAt` after the start
+ * of today. A cancelled event stays only if it starts by the end of today, since the "today" list
+ * still shows it as cancelled; a later cancelled one can never produce a notice. The caller passes
+ * only athletes from `familyAthletes`, which leaves deleted people out (M6-D25).
  */
 export async function participationsWithEvents(
   db: DbExecutor,
   athleteIds: readonly string[],
+  now: Date,
 ): Promise<ParticipationWithEventRow[]> {
   if (athleteIds.length === 0) return [];
+  const todayStart = startOfLocalDay(localDay(now));
+  // 26 hours after the start of today is always inside tomorrow in Rio Verde.
+  const tomorrowStart = startOfLocalDay(localDay(new Date(todayStart.getTime() + 26 * 3_600_000)));
   return db
     .select({
       id: eventParticipations.id,
@@ -396,7 +404,13 @@ export async function participationsWithEvents(
     })
     .from(eventParticipations)
     .innerJoin(events, eq(events.id, eventParticipations.eventId))
-    .where(inArray(eventParticipations.athleteId, [...athleteIds]))
+    .where(
+      and(
+        inArray(eventParticipations.athleteId, [...athleteIds]),
+        gt(events.endsAt, todayStart),
+        or(isNull(events.cancelledAt), lt(events.startsAt, tomorrowStart)),
+      ),
+    )
     .orderBy(asc(events.startsAt), asc(events.title), asc(events.id));
 }
 
