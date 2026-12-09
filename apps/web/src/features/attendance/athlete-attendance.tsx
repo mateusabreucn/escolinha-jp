@@ -90,7 +90,9 @@ function SessionLine({ session }: { session: AthleteAttendanceSession }) {
         <StatusBadge status={session.effectiveStatus} />
       </div>
       {session.event ? (
-        <span className="text-muted-foreground">{eventTypeLabels[session.event.type]}</span>
+        <span className="min-w-0 wrap-anywhere text-muted-foreground">
+          {eventTypeLabels[session.event.type]}
+        </span>
       ) : (
         <span className="flex flex-wrap gap-x-3 text-muted-foreground">
           <span className="min-w-0 wrap-anywhere">
