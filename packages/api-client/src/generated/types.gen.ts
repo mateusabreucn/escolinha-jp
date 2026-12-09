@@ -1762,6 +1762,7 @@ export type CompetitionResult = {
     points: number | null;
     position: number | null;
     qualification: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+    resultDate: string;
     status: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
     timing: 'electronic' | 'manual' | null;
     wind: number | null;
@@ -1809,6 +1810,7 @@ export type CompetitionResultInput = {
     points: number | null;
     position: number | null;
     qualification: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+    resultDate: string;
     status: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
     timing: 'electronic' | 'manual' | null;
     wind: number | null;
@@ -8072,6 +8074,7 @@ export type PatchApiCompetitionResultsByIdData = {
         points?: number | null;
         position?: number | null;
         qualification?: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+        resultDate?: string | null;
         status?: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
         timing?: 'electronic' | 'manual' | null;
         wind?: string | null;
@@ -10224,6 +10227,7 @@ export type PostApiParticipationsByIdResultsData = {
         points?: number | null;
         position?: number | null;
         qualification?: 'by_place' | 'by_time' | 'by_referee' | 'by_jury' | 'by_draw' | null;
+        resultDate?: string | null;
         status?: 'ok' | 'dns' | 'dnf' | 'dq' | 'nm';
         timing?: 'electronic' | 'manual' | null;
         wind?: string | null;

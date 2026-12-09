@@ -60,6 +60,8 @@ const resultFields = {
   /** Absent: the athlete's category in the event's year. */
   categoryId: z.uuid().nullish(),
   phase: z.enum(RESULT_PHASES),
+  /** Absent or null: the event's first day. The API checks it is one of the event's days. */
+  resultDate: z.iso.date().nullish(),
   heatNumber: z.number().int().min(1).max(99).nullish(),
   lane: z.number().int().min(1).max(20).nullish(),
   bib: optionalText(10),

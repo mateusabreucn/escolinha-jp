@@ -101,7 +101,7 @@ async function collectMarks(
       discipline: disciplineOf(row),
       value: Number(row.markValue),
       mark: row.markText ?? '',
-      date: localDay(row.startsAt),
+      date: row.resultDate ?? localDay(row.startsAt),
       origin: 'competition',
       title: row.eventTitle,
       timing: row.timing,

@@ -38,6 +38,23 @@ describe('competitionResultBodySchema (M7-D17)', () => {
     expect(competitionResultBodySchema.parse(full)).toEqual(full);
   });
 
+  it('accepts a result date as a calendar day, or null', () => {
+    expect(
+      competitionResultBodySchema.parse({ ...result, resultDate: '2026-12-10' }),
+    ).toMatchObject({ resultDate: '2026-12-10' });
+    expect(competitionResultBodySchema.parse({ ...result, resultDate: null })).toMatchObject({
+      resultDate: null,
+    });
+    expect(competitionResultBodySchema.parse(result)).not.toHaveProperty('resultDate');
+  });
+
+  it.each(['10/12/2026', '2026-02-30', '2026-12-10T12:00:00Z', '', 20_261_210])(
+    'rejects the result date %j',
+    (resultDate) => {
+      expect(ok(competitionResultBodySchema, { ...result, resultDate })).toBe(false);
+    },
+  );
+
   it.each([
     ['phase', 'finals'],
     ['status', 'foul'],
@@ -103,6 +120,11 @@ describe('competitionResultBodySchema (M7-D17)', () => {
     expect(competitionResultUpdateSchema.parse({ position: 2 })).toEqual({ position: 2 });
     expect(competitionResultUpdateSchema.parse({ mark: null })).toEqual({ mark: null });
     expect(ok(competitionResultUpdateSchema, {})).toBe(false);
+    expect(competitionResultUpdateSchema.parse({ resultDate: null })).toEqual({ resultDate: null });
+    expect(competitionResultUpdateSchema.parse({ resultDate: '2026-12-10' })).toEqual({
+      resultDate: '2026-12-10',
+    });
+    expect(ok(competitionResultUpdateSchema, { resultDate: '10/12/2026' })).toBe(false);
   });
 });
 

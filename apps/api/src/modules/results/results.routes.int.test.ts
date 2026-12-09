@@ -220,6 +220,7 @@ interface Result {
   medal: string | null;
   enteredAs: string;
   canEdit: boolean;
+  resultDate: string;
 }
 interface ResultList {
   results: Result[];
@@ -815,6 +816,230 @@ describe('DELETE /competition-results/:id', () => {
       position: { before: 2, after: null },
       mark: { before: '12"50', after: null },
     });
+  });
+});
+
+// The scene event runs from Mon 7 to Thu 10 December 2026 in Rio Verde (DEV-255, M7-D17).
+describe('the result date (DEV-255)', () => {
+  const FIRST_DAY = '2026-12-07';
+  const LAST_DAY = '2026-12-10';
+
+  it('answers the first day of the event when no date is sent, and stores none', async () => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+
+    const response = await create(participationId, coach, {
+      disciplineId,
+      phase: 'final',
+      position: 1,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json<Result>().resultDate).toBe(FIRST_DAY);
+    const [row] = await rowsOf(participationId);
+    expect(row!.resultDate).toBeNull();
+  });
+
+  it('answers the first day for a date sent as null', async () => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+
+    const response = await create(participationId, coach, {
+      disciplineId,
+      phase: 'final',
+      position: 1,
+      resultDate: null,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json<Result>().resultDate).toBe(FIRST_DAY);
+    const [row] = await rowsOf(participationId);
+    expect(row!.resultDate).toBeNull();
+  });
+
+  it.each([
+    ['the first day', FIRST_DAY],
+    ['a day in the middle', '2026-12-08'],
+    ['the last day', LAST_DAY],
+  ])('keeps a date on %s', async (_name, resultDate) => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+
+    const response = await create(participationId, coach, {
+      disciplineId,
+      phase: 'final',
+      position: 1,
+      resultDate,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json<Result>().resultDate).toBe(resultDate);
+    const [row] = await rowsOf(participationId);
+    expect(row!.resultDate).toBe(resultDate);
+  });
+
+  it('lets a family record a date of its own athlete', async () => {
+    const { member, participationId, disciplineId } = await scene();
+
+    const response = await create(participationId, member, {
+      disciplineId,
+      phase: 'final',
+      position: 1,
+      resultDate: LAST_DAY,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json<Result>()).toMatchObject({ enteredAs: 'family', resultDate: LAST_DAY });
+  });
+
+  it('counts the last day by the Rio Verde clock, even when the event ends at 00:00 UTC the day after', async () => {
+    const coach = await caller(['coach']);
+    // 21:00 on Thu 10 December in Rio Verde is 00:00 UTC on Fri 11 December.
+    const { participationId, disciplineId } = await scene({
+      endsAt: new Date('2026-12-11T00:00:00Z'),
+    });
+
+    const response = await create(participationId, coach, {
+      disciplineId,
+      phase: 'final',
+      position: 1,
+      resultDate: LAST_DAY,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json<Result>().resultDate).toBe(LAST_DAY);
+  });
+
+  it.each([
+    ['before the first day', '2026-12-06'],
+    ['after the last day', '2026-12-11'],
+  ])(
+    'answers 400 result_date_out_of_event to a date %s, database unchanged',
+    async (_name, resultDate) => {
+      const coach = await caller(['coach']);
+      const { participationId, disciplineId } = await scene();
+      await refused(
+        () =>
+          create(participationId, coach, { disciplineId, phase: 'final', position: 1, resultDate }),
+        400,
+        'result_date_out_of_event',
+      );
+    },
+  );
+
+  it.each([
+    ['a date in the wrong format', '10/12/2026'],
+    ['a day that does not exist', '2026-02-30'],
+    ['a number', 20_261_210],
+  ])('answers 400 validation_failed to %s, database unchanged', async (_name, resultDate) => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+    await refused(
+      () =>
+        create(participationId, coach, { disciplineId, phase: 'final', position: 1, resultDate }),
+      400,
+      'validation_failed',
+    );
+  });
+
+  it('audits the date set at the creation, and none when it is left out', async () => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+    const other = await discipline();
+
+    const dated = await create(participationId, coach, {
+      disciplineId,
+      phase: 'final',
+      position: 1,
+      resultDate: LAST_DAY,
+    });
+    const undated = await create(participationId, coach, {
+      disciplineId: other,
+      phase: 'final',
+      position: 2,
+    });
+
+    const [datedAudit] = await auditFor(dated.json<Result>().id);
+    expect(datedAudit!.changes).toMatchObject({ resultDate: { before: null, after: LAST_DAY } });
+    const [undatedAudit] = await auditFor(undated.json<Result>().id);
+    expect(undatedAudit!.changes).not.toHaveProperty('resultDate');
+  });
+
+  it('changes the date on an edit and audits before and after', async () => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+    const id = await insertResult(participationId, disciplineId, { position: 4 });
+
+    const response = await edit(id, coach, { resultDate: LAST_DAY });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<Result>()).toMatchObject({ resultDate: LAST_DAY, position: 4 });
+    expect(await rowById(id)).toMatchObject({ resultDate: LAST_DAY, updatedBy: coach.userId });
+    const [audit] = await auditFor(id);
+    expect(audit!.changes).toMatchObject({ resultDate: { before: null, after: LAST_DAY } });
+  });
+
+  it('goes back to the first day when an edit sends null', async () => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+    const id = await insertResult(participationId, disciplineId, { resultDate: LAST_DAY });
+
+    const response = await edit(id, coach, { resultDate: null });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<Result>().resultDate).toBe(FIRST_DAY);
+    expect((await rowById(id))!.resultDate).toBeNull();
+  });
+
+  it('keeps the date when an edit does not send it', async () => {
+    const coach = await caller(['coach']);
+    const { participationId, disciplineId } = await scene();
+    const id = await insertResult(participationId, disciplineId, { resultDate: LAST_DAY });
+
+    const response = await edit(id, coach, { position: 2 });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<Result>().resultDate).toBe(LAST_DAY);
+    expect((await rowById(id))!.resultDate).toBe(LAST_DAY);
+  });
+
+  it.each([
+    ['before the first day', '2026-12-06'],
+    ['after the last day', '2026-12-11'],
+  ])(
+    'answers 400 result_date_out_of_event to an edit with a date %s, database unchanged',
+    async (_name, resultDate) => {
+      const coach = await caller(['coach']);
+      const { participationId, disciplineId } = await scene();
+      const id = await insertResult(participationId, disciplineId, { position: 4 });
+      await refused(() => edit(id, coach, { resultDate }), 400, 'result_date_out_of_event');
+    },
+  );
+
+  it('answers the first day for an old row with no date, on an edit of something else and on the list', async () => {
+    const coach = await caller(['coach']);
+    const { eventId, participationId, disciplineId } = await scene();
+    const id = await insertResult(participationId, disciplineId, { position: 4 });
+    expect((await rowById(id))!.resultDate).toBeNull();
+
+    const listed = await list(eventId, coach);
+    expect(listed.json<ResultList>().results.map((r) => r.resultDate)).toEqual([FIRST_DAY]);
+
+    const edited = await edit(id, coach, { position: 3 });
+    expect(edited.json<Result>().resultDate).toBe(FIRST_DAY);
+    expect((await rowById(id))!.resultDate).toBeNull();
+  });
+
+  it('lists each result with its own date', async () => {
+    const coach = await caller(['coach']);
+    const { eventId, participationId, disciplineId } = await scene();
+    const other = await discipline({ name: 'Z 200 m' });
+    await insertResult(participationId, disciplineId, { resultDate: LAST_DAY });
+    await insertResult(participationId, other, { resultDate: null });
+
+    const body = (await list(eventId, coach)).json<ResultList>();
+
+    expect(body.results.map((r) => r.resultDate).sort()).toEqual([FIRST_DAY, LAST_DAY]);
   });
 });
 

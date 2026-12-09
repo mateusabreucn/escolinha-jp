@@ -126,6 +126,7 @@ async function manual(
 
 interface EventOptions {
   startsAt?: Date;
+  endsAt?: Date;
   title?: string;
   cancelled?: boolean;
 }
@@ -138,7 +139,7 @@ async function event(options: EventOptions = {}): Promise<string> {
       title: options.title ?? `Troféu ${randomUUID().slice(0, 8)}`,
       type: 'external_competition',
       startsAt,
-      endsAt: new Date(startsAt.getTime() + 3_600_000),
+      endsAt: options.endsAt ?? new Date(startsAt.getTime() + 3_600_000),
       createdBy: staff.userId,
       ...(options.cancelled
         ? { cancelledAt: NOW, cancelledBy: staff.userId, cancelReason: 'Chuva' }
@@ -155,8 +156,8 @@ async function result(
   value: number | null,
   options: EventOptions & Partial<typeof competitionResults.$inferInsert> = {},
 ): Promise<{ resultId: string; eventId: string }> {
-  const { startsAt, title, cancelled, ...values } = options;
-  const eventId = await event({ startsAt, title, cancelled });
+  const { startsAt, endsAt, title, cancelled, ...values } = options;
+  const eventId = await event({ startsAt, endsAt, title, cancelled });
   const [participation] = await db()
     .insert(eventParticipations)
     .values({ eventId, athleteId, origin: 'convoked', addedBy: staff.userId })
@@ -998,6 +999,55 @@ describe('the history and the chart (M7-D29)', () => {
     for (const query of ['?from=2026-13-01', '?to=ontem', '?disciplineId=100m']) {
       expect((await getMarks(athleteId, staff, query)).statusCode).toBe(400);
     }
+  });
+});
+
+describe('the result date of a multi-day competition (DEV-255)', () => {
+  // Rio Verde 10 to 12 October 2026.
+  const MULTI_DAY = {
+    startsAt: new Date('2026-10-10T12:00:00Z'),
+    endsAt: new Date('2026-10-12T20:00:00Z'),
+  };
+
+  it('dates the record, the history and the chart by the result date, not the first day', async () => {
+    const { athleteId } = await scene();
+    const disciplineId = await discipline();
+    await result(athleteId, disciplineId, 12_000, { ...MULTI_DAY, resultDate: '2026-10-12' });
+
+    expect(recordOf(await records(athleteId), disciplineId)?.date).toBe('2026-10-12');
+    const view = await marks(athleteId, `?disciplineId=${disciplineId}`);
+    expect(view.marks.map((mark) => mark.date)).toEqual(['2026-10-12']);
+    expect(view.series.map((point) => point.date)).toEqual(['2026-10-12']);
+  });
+
+  it('keeps the first day for a result with no date', async () => {
+    const { athleteId } = await scene();
+    const disciplineId = await discipline();
+    await result(athleteId, disciplineId, 12_000, { ...MULTI_DAY });
+
+    expect(recordOf(await records(athleteId), disciplineId)?.date).toBe('2026-10-10');
+    const view = await marks(athleteId, `?disciplineId=${disciplineId}`);
+    expect(view.marks.map((mark) => mark.date)).toEqual(['2026-10-10']);
+  });
+
+  it('filters the history by the result date', async () => {
+    const { athleteId } = await scene();
+    const disciplineId = await discipline();
+    await result(athleteId, disciplineId, 12_000, { ...MULTI_DAY, resultDate: '2026-10-12' });
+
+    const first = await marks(athleteId, `?disciplineId=${disciplineId}&to=2026-10-11`);
+    const last = await marks(athleteId, `?disciplineId=${disciplineId}&from=2026-10-12`);
+    expect(first.marks).toHaveLength(0);
+    expect(last.marks).toHaveLength(1);
+  });
+
+  it('keeps the earliest date on a tie by the result date', async () => {
+    const { athleteId } = await scene();
+    const disciplineId = await discipline();
+    await result(athleteId, disciplineId, 12_000, { ...MULTI_DAY, resultDate: '2026-10-12' });
+    await manual(athleteId, disciplineId, 12_000, { date: '2026-10-11' });
+
+    expect(recordOf(await records(athleteId), disciplineId)?.date).toBe('2026-10-11');
   });
 });
 

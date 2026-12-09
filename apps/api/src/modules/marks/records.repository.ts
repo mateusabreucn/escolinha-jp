@@ -40,6 +40,7 @@ export function competitionMarkRows(db: DbExecutor, athleteId: string, disciplin
       eventId: events.id,
       eventTitle: events.title,
       startsAt: events.startsAt,
+      resultDate: competitionResults.resultDate,
       phase: competitionResults.phase,
       markText: competitionResults.markText,
       markValue: competitionResults.markValue,

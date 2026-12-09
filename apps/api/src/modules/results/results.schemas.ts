@@ -28,6 +28,8 @@ export const competitionResultSchema = z
     /** The category competed in. */
     category: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     phase: z.enum(RESULT_PHASES),
+    /** The Rio Verde day it happened: the one set, else the event's first day (DEV-255). */
+    resultDate: z.iso.date(),
     heatNumber: z.number().int().nullable(),
     lane: z.number().int().nullable(),
     bib: z.string().nullable(),
