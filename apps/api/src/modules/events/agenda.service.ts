@@ -11,7 +11,7 @@ import {
   type Actor,
 } from '@escolinha/shared';
 import { HttpError, notFound } from '../../http/errors.js';
-import { pendingQueue } from '../travel-authorizations/travel-authorizations.repository.js';
+import { countPendingQueue } from '../travel-authorizations/travel-authorizations.repository.js';
 import {
   familyAthletes,
   latestAuthorizationStatuses,
@@ -129,10 +129,12 @@ export async function athleteAgenda(
  * family's participation is ever read. Management and admin also get the size of the review queue.
  */
 export async function eventNotices(deps: EventsDeps, actor: Actor): Promise<EventNotices> {
+  const now = deps.now();
   const athletes = await familyAthletes(deps.db, actedFor(actor));
   const participations = await participationsWithEvents(
     deps.db,
     athletes.map((athlete) => athlete.id),
+    now,
   );
   const latest = await latestAuthorizationStatuses(
     deps.db,
@@ -143,7 +145,6 @@ export async function eventNotices(deps: EventsDeps, actor: Actor): Promise<Even
     actor.userId,
     participations.map((participation) => participation.event.id),
   );
-  const now = deps.now();
   const today = localDay(now);
 
   return {
@@ -179,7 +180,7 @@ export async function eventNotices(deps: EventsDeps, actor: Actor): Promise<Even
       return result;
     }),
     authorizationsToReview: can(actor, 'travelAuthorizations.reviewQueue')
-      ? (await pendingQueue(deps.db)).length
+      ? await countPendingQueue(deps.db)
       : null,
   };
 }

@@ -16,6 +16,11 @@ import {
   people,
   travelAuthorizations,
 } from '../../db/schema/index.js';
+import {
+  countPendingQueue,
+  pendingQueue,
+} from '../travel-authorizations/travel-authorizations.repository.js';
+import { participationsWithEvents } from './events.repository.js';
 
 // The agenda events of one athlete and the panel notices (M7 spec §5, M7-D12, D14; DEV-234).
 
@@ -537,6 +542,58 @@ describe('GET /me/event-notices', () => {
     // A coach or a user with no athlete gets no athlete rows.
     expect((await notices(coach)).athletes).toEqual([]);
     expect((await notices(staff)).athletes).toEqual([]);
+  });
+
+  it('leaves an old event and a past event out of the read, with the same answers', async () => {
+    const { guardian, athleteId } = await family();
+    const running = await convoked(athleteId, RUNNING);
+    const today = await convoked(athleteId, TODAY, { rsvp: 'yes' });
+    // Ends 00:00 of today: its last day was yesterday, so it is over.
+    const midnight = await convoked(
+      athleteId,
+      span('2026-12-07T23:00:00Z', '2026-12-08T03:00:00Z'),
+    );
+    const past = await convoked(athleteId, ENDED);
+    const old = await convoked(athleteId, span('2024-03-02T11:00:00Z', '2024-03-02T20:00:00Z'));
+    const cancelled = await convoked(athleteId, { ...TOMORROW, ...CANCELLED() });
+    const cancelledToday = await convoked(athleteId, { ...TODAY, ...CANCELLED() });
+
+    const read = await participationsWithEvents(db(), [athleteId], NOW);
+    expect(read.map((row) => row.event.id).sort()).toEqual(
+      [running.eventId, today.eventId, cancelledToday.eventId].sort(),
+    );
+
+    const found = await noticesOf(guardian, athleteId);
+    const shown = [...found.actions, ...found.unseen, ...found.today].map((n) => n.event.id);
+    for (const hidden of [midnight, past, old, cancelled]) {
+      expect(shown).not.toContain(hidden.eventId);
+    }
+    expect(found.unseen.map((u) => u.event.id).sort()).toEqual(
+      [running.eventId, today.eventId].sort(),
+    );
+    expect(found.today.map((t) => t.event.id).sort()).toEqual(
+      [running.eventId, today.eventId, cancelledToday.eventId].sort(),
+    );
+  });
+
+  it('counts the pending authorizations in SQL as the queue lists them', async () => {
+    const { athleteId } = await family();
+    const before = await countPendingQueue(db());
+    expect(before).toBe((await pendingQueue(db())).length);
+    const waiting = await convoked(athleteId, TERM);
+    await storedVersion(waiting.participationId, 1, 'pending');
+    const decided = await convoked(athleteId, TERM);
+    await storedVersion(decided.participationId, 1, 'pending');
+    await storedVersion(decided.participationId, 2, 'approved');
+    const cancelled = await convoked(athleteId, { ...TERM, ...CANCELLED() });
+    await storedVersion(cancelled.participationId, 1, 'pending');
+    const gone = await f.createAthlete();
+    const removed = await convoked(gone, TERM);
+    await storedVersion(removed.participationId, 1, 'pending');
+    await setPerson(gone, { deletedAt: NOW });
+
+    expect(await countPendingQueue(db())).toBe(before + 1);
+    expect(await countPendingQueue(db())).toBe((await pendingQueue(db())).length);
   });
 
   it('answers 401 without a session', async () => {
