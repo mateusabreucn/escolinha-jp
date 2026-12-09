@@ -7,3 +7,10 @@ export function todayInRioVerde(): string {
     day: '2-digit',
   }).format(new Date());
 }
+
+/** A calendar day (`YYYY-MM-DD`) some days after another. */
+export function addDays(day: string, days: number): string {
+  const moved = new Date(`${day}T12:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10);
+}
