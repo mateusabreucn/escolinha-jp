@@ -8,6 +8,7 @@ import { maskPhone } from '@/lib/masks';
 import { MARKS_TAB_LABEL } from '@/features/marks/labels';
 import { MarksTab } from '@/features/marks/marks-tab';
 import { AthleteAvatar } from './athlete-photo';
+import { CbatSection } from './cbat-section';
 import { CoachHealthTab } from './coach-health-tab';
 import { Detail, Details } from './details';
 import { GuardiansTab } from './guardians-tab';
@@ -78,7 +79,13 @@ export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) 
         onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
       />
       <div role="tabpanel" id={`athlete-panel-${current.id}`} aria-label={current.label}>
-        {current.id === 'dados' && <DataTab profile={profile} />}
+        {current.id === 'dados' && (
+          <div className="flex flex-col gap-6">
+            <DataTab profile={profile} />
+            {/* The API sends a coach the view without the SUS card number (M7-D30). */}
+            <CbatSection athleteId={profile.id} canEdit={false} />
+          </div>
+        )}
         {current.id === 'esporte' && <SportData profile={profile} />}
         {current.id === 'marcas' && <MarksTab athleteId={profile.id} />}
         {/* The panel has no list of coached athletes: this view is the API saying so, and a coach

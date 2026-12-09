@@ -22,6 +22,7 @@ import { EventsPage } from '@/features/events/events-page';
 import { GroupDetailPage } from '@/features/groups/group-detail-page';
 import { GroupsPage } from '@/features/groups/groups-page';
 import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
+import { CompetitionSettingsPage } from '@/features/settings/competition-settings-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -113,6 +114,7 @@ export const routes: RouteObject[] = [
       { path: '/auditoria', element: <AuditPage /> },
       { path: '/configuracoes', element: <SettingsPage /> },
       { path: '/configuracoes/frequencia', element: <AttendanceSettingsPage /> },
+      { path: '/configuracoes/competicoes', element: <CompetitionSettingsPage /> },
       { path: '/configuracoes/:catalog', element: <CatalogPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

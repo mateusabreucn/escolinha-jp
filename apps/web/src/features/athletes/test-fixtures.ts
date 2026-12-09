@@ -1,4 +1,5 @@
 import type {
+  AthleteCbat,
   AthleteHealth,
   AthleteHistoryEntry,
   AthleteSocioeconomic,
@@ -8,6 +9,7 @@ import type {
   CatalogCategory,
   CatalogModality,
   CatalogTechnicalLevel,
+  CoachAthleteCbat,
   CoachAthleteProfile,
   CoachAthleteSummary,
   CoachGuardian,
@@ -291,4 +293,29 @@ export function mockCoachGuardians(guardians: CoachGuardian[] = [coachGuardian()
   server.use(
     http.get('*/api/athletes/:id/guardians', () => HttpResponse.json({ view: 'coach', guardians })),
   );
+}
+
+/** The CBAt data of the full view (with the SUS card number). */
+export function cbat(overrides: Partial<AthleteCbat> = {}): AthleteCbat {
+  return {
+    view: 'full',
+    cbatNumber: '123456',
+    cbatInscriptionValidUntil: '2027-03-31',
+    susCardNumber: '898001234567890',
+    ...overrides,
+  };
+}
+
+/** What a coach of the athlete reads: no SUS card number. */
+export function coachCbat(overrides: Partial<CoachAthleteCbat> = {}): CoachAthleteCbat {
+  return {
+    view: 'coach',
+    cbatNumber: '123456',
+    cbatInscriptionValidUntil: '2027-03-31',
+    ...overrides,
+  };
+}
+
+export function mockCbat(value: AthleteCbat | CoachAthleteCbat = cbat()) {
+  server.use(http.get('*/api/athletes/:id/cbat', () => HttpResponse.json(value)));
 }

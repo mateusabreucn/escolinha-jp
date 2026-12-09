@@ -12,6 +12,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDateTime } from '@/lib/format-date-time';
+import { CalendarFeedSection } from './calendar-feed-section';
 import { deviceLabel } from './device-label';
 
 const GENERIC_ERROR = 'Não foi possível encerrar a sessão. Tente novamente.';
@@ -192,6 +193,7 @@ export function AccountPage() {
       ) : (
         <>
           <Profile user={user} />
+          {can(actor, 'calendarFeed.manage') && <CalendarFeedSection />}
           <Sessions actor={actor} />
         </>
       )}
