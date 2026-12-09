@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { entryKey, HistoryEntry } from './history-entry';
+import { ProgressChart } from './progress-chart';
 
 const HISTORY_ERROR = 'Não foi possível carregar o histórico.';
 
@@ -20,8 +21,10 @@ export function MarkHistory({
   disciplines: readonly MarkDiscipline[];
 }) {
   const selectId = useId();
+  const chartId = useId();
   const [chosen, setChosen] = useState('');
-  const disciplineId = disciplines.some((d) => d.id === chosen) ? chosen : disciplines[0]?.id;
+  const discipline = disciplines.find((d) => d.id === chosen) ?? disciplines[0];
+  const disciplineId = discipline?.id;
   const history = useQuery({
     ...getApiAthletesByIdMarksOptions({
       path: { id: athleteId },
@@ -31,7 +34,7 @@ export function MarkHistory({
     retry: false,
   });
 
-  if (disciplineId === undefined) {
+  if (discipline === undefined) {
     return <p className="text-sm text-muted-foreground">Nenhuma marca registrada ainda.</p>;
   }
   return (
@@ -55,11 +58,19 @@ export function MarkHistory({
           onRetry={() => void history.refetch()}
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {history.data.marks.map((entry) => (
-            <HistoryEntry key={entryKey(entry)} athleteId={athleteId} entry={entry} />
-          ))}
-        </ul>
+        <>
+          <section aria-labelledby={chartId} className="flex min-w-0 flex-col gap-2">
+            <h3 id={chartId} className="font-medium">
+              Evolução
+            </h3>
+            <ProgressChart discipline={discipline} series={history.data.series} />
+          </section>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {history.data.marks.map((entry) => (
+              <HistoryEntry key={entryKey(entry)} athleteId={athleteId} entry={entry} />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
