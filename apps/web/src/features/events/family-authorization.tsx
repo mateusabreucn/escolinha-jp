@@ -1,7 +1,7 @@
 import { getApiParticipationsByIdTravelAuthorizationsOptions } from '@escolinha/api-client';
 import { travelAuthorizationStatusLabels } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { RetryNote } from '@/features/groups/ui-parts';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { AuthorizationUpload } from './authorization-upload';
 import { AuthorizationVersions } from './authorization-versions';
 import { AUTHORIZATION_ERROR } from './labels';
@@ -20,7 +20,9 @@ export function FamilyAuthorization({ participationId }: { participationId: stri
   if (!query.data) {
     return query.isError ? (
       <RetryNote message={AUTHORIZATION_ERROR} onRetry={() => void query.refetch()} />
-    ) : null;
+    ) : (
+      <LoadingNote />
+    );
   }
   const { required, status, overdue, canUpload, versions } = query.data;
   if (!required && versions.length === 0) return null;

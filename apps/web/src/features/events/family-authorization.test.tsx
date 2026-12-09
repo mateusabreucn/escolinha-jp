@@ -109,6 +109,36 @@ describe('travel authorization on the family event page', () => {
     expect(within(area).queryByLabelText(SEND)).toBeNull();
   });
 
+  it('shows a loading note while the authorization loads, then the section replaces it', async () => {
+    mockPage();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('*/api/participations/:id/travel-authorizations', async ({ params }) => {
+        await gate;
+        return HttpResponse.json({
+          ...summary([]),
+          participationId: params.id,
+          canUpload: true,
+        });
+      }),
+    );
+    renderRoutes(PATH);
+
+    const athlete = await screen.findByRole('group', { name: 'Maria Souza' });
+    expect(await within(athlete).findByRole('status')).toHaveTextContent('Carregando…');
+    expect(within(athlete).queryByRole('region', { name: 'Autorização de viagem' })).toBeNull();
+
+    release();
+
+    expect(
+      await within(athlete).findByRole('region', { name: 'Autorização de viagem' }),
+    ).toBeVisible();
+    expect(within(athlete).queryByText('Carregando…')).toBeNull();
+  });
+
   it('shows the version history, the review note and "Atrasada"', async () => {
     mockPage();
     mockSummary(() => ({
