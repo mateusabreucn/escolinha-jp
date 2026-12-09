@@ -5,6 +5,7 @@ import {
   competitionResults,
   disciplines,
   eventParticipations,
+  events,
   people,
 } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
@@ -95,9 +96,12 @@ const viewQuery = (db: DbExecutor) =>
       disciplineName: disciplines.name,
       measurement: disciplines.measurement,
       categoryName: categories.name,
+      /** For the date of a result that has none of its own. */
+      eventStartsAt: events.startsAt,
     })
     .from(competitionResults)
     .innerJoin(eventParticipations, eq(eventParticipations.id, competitionResults.participationId))
+    .innerJoin(events, eq(events.id, eventParticipations.eventId))
     .innerJoin(athletes, eq(athletes.id, eventParticipations.athleteId))
     .innerJoin(people, eq(people.id, athletes.personId))
     .innerJoin(disciplines, eq(disciplines.id, competitionResults.disciplineId))

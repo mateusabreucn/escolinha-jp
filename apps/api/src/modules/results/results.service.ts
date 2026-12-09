@@ -1,5 +1,7 @@
 import {
   can,
+  eventDays,
+  eventFirstDay,
   medalOf,
   parseMark,
   parseWind,
@@ -81,6 +83,20 @@ function windowProblem(event: VisibleEvent, now: Date): HttpError | null {
   return null;
 }
 
+const resultDateOutOfEvent = () =>
+  new HttpError(
+    400,
+    'result_date_out_of_event',
+    'A data do resultado precisa estar entre o primeiro e o último dia do evento.',
+  );
+
+/** A date sent for a result must be one of the event's Rio Verde days (`null` is the first). */
+function assertResultDate(event: VisibleEvent, resultDate: string | null | undefined): void {
+  if (resultDate != null && !eventDays(event.row).includes(resultDate)) {
+    throw resultDateOutOfEvent();
+  }
+}
+
 const blankToNull = (text: string | null | undefined) => (text ? text : null);
 
 function markValueOf(mark: string, measurement: Measurement): { text: string; value: string } {
@@ -120,6 +136,7 @@ function toView(row: ResultViewRow, canEdit: boolean): CompetitionResultView {
     discipline: { id: row.disciplineId, name: row.disciplineName, measurement: row.measurement },
     category: row.categoryId === null ? null : { id: row.categoryId, name: row.categoryName ?? '' },
     phase: row.phase,
+    resultDate: row.resultDate ?? eventFirstDay({ startsAt: row.eventStartsAt }),
     heatNumber: row.heatNumber,
     lane: row.lane,
     bib: row.bib,
@@ -160,6 +177,8 @@ function auditSnapshot(
     disciplineId: row.disciplineId,
     categoryId: row.categoryId,
     phase: row.phase,
+    /** As stored: null while the result follows the event's first day. */
+    resultDate: row.resultDate,
     heatNumber: row.heatNumber,
     lane: row.lane,
     bib: row.bib,
@@ -206,6 +225,7 @@ export async function createResult(
     const problem = windowProblem(loaded.event, now);
     if (problem) throw problem;
 
+    assertResultDate(loaded.event, body.resultDate);
     const discipline = await chosenDiscipline(tx, body.disciplineId, true);
     if (resultStatusProblem(body)) throw statusConflict();
     const mark = body.mark ? markValueOf(body.mark, discipline.measurement) : null;
@@ -229,6 +249,7 @@ export async function createResult(
       disciplineId: body.disciplineId,
       categoryId,
       phase: body.phase,
+      resultDate: body.resultDate,
       heatNumber: body.heatNumber,
       lane: body.lane,
       bib: blankToNull(body.bib),
@@ -294,10 +315,12 @@ async function writableResult(
 /** The columns an edit leaves, from the row as it is and what was sent (`null` clears). */
 async function editedValues(
   tx: DbTransaction,
+  event: VisibleEvent,
   row: ResultRow,
   body: CompetitionResultUpdate,
 ): Promise<Partial<ResultRow>> {
   const sent = <T>(value: T | undefined, current: T) => (value === undefined ? current : value);
+  assertResultDate(event, body.resultDate);
   const disciplineId = body.disciplineId ?? row.disciplineId;
   const moved = disciplineId !== row.disciplineId;
   const discipline = await chosenDiscipline(tx, disciplineId, moved);
@@ -306,6 +329,7 @@ async function editedValues(
     disciplineId,
     categoryId: sent(body.categoryId, row.categoryId),
     phase: body.phase ?? row.phase,
+    resultDate: sent(body.resultDate, row.resultDate),
     heatNumber: sent(body.heatNumber, row.heatNumber),
     lane: sent(body.lane, row.lane),
     bib: body.bib === undefined ? row.bib : blankToNull(body.bib),
@@ -356,7 +380,7 @@ export async function editResult(
   try {
     return await deps.db.transaction(async (tx) => {
       const { row, loaded } = await writableResult(tx, actor, id, 'competitionResults.update', now);
-      const values = await editedValues(tx, row, body);
+      const values = await editedValues(tx, loaded.event, row, body);
       const before = auditSnapshot(row, loaded);
       const after = auditSnapshot({ ...row, ...values }, loaded);
       if (Object.keys(diffChanges(before, after)).length > 0) {

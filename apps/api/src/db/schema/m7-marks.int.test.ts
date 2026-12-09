@@ -631,6 +631,8 @@ describe('S3 marks schema', () => {
         'attempts jsonb?',
         'notes character varying(500)?',
         ...AUTHORSHIP,
+        // Added by DEV-255, so it comes after the authorship columns.
+        'result_date date?',
       ],
     ],
     [

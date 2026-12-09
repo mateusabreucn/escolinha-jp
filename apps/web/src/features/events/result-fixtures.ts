@@ -75,6 +75,7 @@ export function result(overrides: Partial<CompetitionResult> = {}): CompetitionR
     discipline: { id: SPRINT.id, name: SPRINT.name, measurement: SPRINT.measurement },
     category: { id: 'c0000000-0000-4000-8000-000000000014', name: 'Sub-14' },
     phase: 'final',
+    resultDate: '2026-12-07',
     heatNumber: null,
     lane: null,
     bib: null,

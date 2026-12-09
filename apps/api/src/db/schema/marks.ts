@@ -62,6 +62,11 @@ export const competitionResults = pgTable(
     /** The category competed in, which may differ from the athlete's own. */
     categoryId: uuid('category_id').references(() => categories.id),
     phase: resultPhaseEnum('phase').notNull(),
+    /**
+     * The Rio Verde day the result happened, inside the event's days. Null means the event's first
+     * day, so one-day events and rows from before the column behave as they did (DEV-255).
+     */
+    resultDate: date('result_date'),
     heatNumber: integer('heat_number'),
     lane: integer('lane'),
     bib: varchar('bib', { length: 10 }),
