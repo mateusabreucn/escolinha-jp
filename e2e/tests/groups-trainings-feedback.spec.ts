@@ -198,8 +198,15 @@ test.describe('group, training, answer and comment', () => {
     await expect(
       coach.getByRole('list', { name: 'Excluídos' }).getByRole('listitem', { name: excludedName }),
     ).toBeVisible();
+    // The week may still list open events other specs created (open events reach every athlete),
+    // so the proof is the week's answer, not an empty agenda: no training in it.
+    const week = athlete.waitForResponse((response) =>
+      response.url().includes(`/api/athletes/${excludedId}/week`),
+    );
     await athlete.reload();
-    await expect(athlete.getByText('Nada na agenda desta semana.')).toBeVisible();
+    const { assignments } = await expectJson<{ assignments: unknown[] }>(await week, 200);
+    expect(assignments).toEqual([]);
+    await expect(athlete.getByRole('navigation', { name: 'Semana' })).toBeVisible();
     await expect(trainingCard(athlete)).toHaveCount(0);
     await athlete.goto(`${panel}${agendaTab(excludedId)}&treino=${assignmentId}`);
     await expect(athlete.getByText('Este treino não está nesta semana.')).toBeVisible();
