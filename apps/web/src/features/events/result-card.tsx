@@ -12,6 +12,7 @@ import { useId, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/features/groups/ui-parts';
+import { formatDay } from '@/lib/format-day';
 
 function attemptsText(attempts: NonNullable<CompetitionResult['attempts']>): string {
   return attempts
@@ -38,12 +39,15 @@ function Item({ label, wide, children }: { label: string; wide?: boolean; childr
 export function ResultCard({
   row,
   title = row.athleteName,
+  showDate = false,
   onEdit,
   onRemove,
 }: {
   row: CompetitionResult;
   /** The athlete, or the discipline and phase where the athlete is already named. */
   title?: string;
+  /** The event lasts more than one day, so the day of the result tells something. */
+  showDate?: boolean;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -60,6 +64,7 @@ export function ResultCard({
           )}
         </div>
         <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+          {showDate && <Item label="Data da prova">{formatDay(row.resultDate)}</Item>}
           <Item label="Situação">{resultStatusLabels[row.status]}</Item>
           {row.markValue !== null && (
             <Item label="Marca">

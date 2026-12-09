@@ -1,5 +1,5 @@
 import { getApiEventsByIdResultsOptions, type CompetitionResult } from '@escolinha/api-client';
-import { RESULT_PHASES, resultPhaseLabels } from '@escolinha/shared';
+import { eventDays, RESULT_PHASES, resultPhaseLabels } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -55,6 +55,8 @@ export function ResultsTab({ event }: { event: StaffEvent }) {
     retry: false,
   });
 
+  const days = eventDays(event);
+
   let body: ReactNode;
   if (query.data) {
     body =
@@ -69,6 +71,7 @@ export function ResultsTab({ event }: { event: StaffEvent }) {
                 <ResultCard
                   key={row.id}
                   row={row}
+                  showDate={days.length > 1}
                   onEdit={() => setOpen({ kind: 'edit', row })}
                   onRemove={() => setOpen({ kind: 'remove', row })}
                 />
@@ -96,7 +99,7 @@ export function ResultsTab({ event }: { event: StaffEvent }) {
       {body}
       {open && open.kind !== 'remove' && (
         <ResultDialog
-          eventId={event.id}
+          event={event}
           row={open.kind === 'edit' ? open.row : null}
           recorded={query.data?.results ?? []}
           onClose={close}

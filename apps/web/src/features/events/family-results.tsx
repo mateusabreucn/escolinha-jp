@@ -1,5 +1,5 @@
 import { getApiEventsByIdResultsOptions, type CompetitionResult } from '@escolinha/api-client';
-import { RESULT_PHASES, resultPhaseLabels } from '@escolinha/shared';
+import { eventDays, RESULT_PHASES, resultPhaseLabels } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -17,11 +17,11 @@ type Open = { kind: 'new' } | { kind: 'edit' | 'remove'; row: CompetitionResult 
  * may be changed comes from each row's `canEdit`: never a row entered by staff (M7-D18).
  */
 export function FamilyResults({
-  eventId,
+  event,
   participationId,
   open: takesNew,
 }: {
-  eventId: string;
+  event: { id: string; startsAt: string; endsAt: string };
   participationId: string;
   /** False on a cancelled event, which takes no new result (M7-D8). */
   open: boolean;
@@ -29,7 +29,7 @@ export function FamilyResults({
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const query = useQuery({
-    ...getApiEventsByIdResultsOptions({ path: { id: eventId } }),
+    ...getApiEventsByIdResultsOptions({ path: { id: event.id } }),
     retry: false,
   });
   const rows = (query.data?.results ?? [])
@@ -51,6 +51,7 @@ export function FamilyResults({
             <ResultCard
               key={row.id}
               row={row}
+              showDate={eventDays(event).length > 1}
               title={`${row.discipline.name} · ${resultPhaseLabels[row.phase]}`}
               onEdit={() => setOpen({ kind: 'edit', row })}
               onRemove={() => setOpen({ kind: 'remove', row })}
@@ -76,7 +77,7 @@ export function FamilyResults({
       )}
       {open && open.kind !== 'remove' && (
         <ResultDialog
-          eventId={eventId}
+          event={event}
           participationId={participationId}
           row={open.kind === 'edit' ? open.row : null}
           recorded={query.data?.results ?? []}
