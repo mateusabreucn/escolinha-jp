@@ -64,10 +64,15 @@ describe('buildCalendar (M7-D13)', () => {
     expect(none).not.toContain('LOCATION');
   });
 
-  it('escapes backslash, semicolon, comma and every line break in text', () => {
-    expect(lineOf(build({ title: 'a\\b;c,d\r\ne\nf\rg' }), 'SUMMARY')).toBe(
-      'SUMMARY:a\\\\b\\;c\\,d\\ne\\nf\\ng',
-    );
+  it.each([
+    ['commas', 'Pista, campo', 'Pista\\, campo'],
+    ['semicolons', 'Pista; campo', 'Pista\\; campo'],
+    ['backslashes', 'A\\B', 'A\\\\B'],
+    ['a backslash before a comma', 'A\\,B', 'A\\\\\\,B'],
+    ['newlines of every kind', 'a\r\nb\nc\rd', 'a\\nb\\nc\\nd'],
+    ['all of them together', 'a\\b;c,d\r\ne\nf\rg', 'a\\\\b\\;c\\,d\\ne\\nf\\ng'],
+  ])('escapes %s in text', (_name, title, escaped) => {
+    expect(lineOf(build({ title }), 'SUMMARY')).toBe(`SUMMARY:${escaped}`);
   });
 
   it('lets no title or location add a line or a component', () => {
@@ -78,14 +83,26 @@ describe('buildCalendar (M7-D13)', () => {
     expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
   });
 
-  it('drops the other control characters', () => {
-    expect(lineOf(build({ title: 'a\u0000b\u000bc\u007fd\te' }), 'SUMMARY')).toBe(
-      'SUMMARY:abcd\te',
-    );
+  it('never writes a description or participant data, even if given', () => {
+    const extra = { description: 'segredo', participants: ['Maria'] } as Partial<IcsEvent>;
+    expect(build(extra)).not.toMatch(/segredo|Maria|DESCRIPTION|ATTENDEE/);
   });
 
-  it('folds lines at 75 octets without splitting a character', () => {
-    const title = `${'á'.repeat(80)} ${'🏃'.repeat(40)} ${'a'.repeat(200)}`;
+  it.each([
+    ['NUL, bell and DEL', 'a\u0000b\u0007c\u007Fd', 'abcd'],
+    ['vertical tab and form feed', 'a\u000bb\u000cc', 'abc'],
+    ['the C1 controls, NEL included', 'a\u0085b\u0080c\u009fd', 'abcd'],
+    ['everything but the tab', 'a\u0000b\u000bc\u007fd\te', 'abcd\te'],
+  ])('drops control characters: %s', (_name, title, kept) => {
+    expect(lineOf(build({ title }), 'SUMMARY')).toBe(`SUMMARY:${kept}`);
+  });
+
+  it.each([
+    ['accents', 'Competição de atletismo à noite — '.repeat(6)],
+    ['ASCII', 'x'.repeat(300)],
+    ['four-byte characters', '🏃'.repeat(60)],
+    ['a mix', `${'á'.repeat(80)} ${'🏃'.repeat(40)} ${'a'.repeat(200)}`],
+  ])('folds lines at 75 octets without splitting a character (%s)', (_name, title) => {
     const ics = build({ title });
     const lines = ics.split('\r\n');
     for (const line of lines) expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75);
@@ -94,6 +111,12 @@ describe('buildCalendar (M7-D13)', () => {
     expect(Buffer.from(ics, 'utf8').toString('utf8')).toBe(ics);
     expect(lines.every((line) => line === Buffer.from(line, 'utf8').toString('utf8'))).toBe(true);
     expect(lineOf(ics, 'SUMMARY')).toBe(`SUMMARY:${title}`);
+  });
+
+  it('does not fold a line of exactly 75 octets and folds one of 76', () => {
+    const summary = (length: number) => build({ title: 'x'.repeat(length - 'SUMMARY:'.length) });
+    expect(summary(75)).toContain(`SUMMARY:${'x'.repeat(67)}\r\nLOCATION`);
+    expect(summary(76)).toContain(`SUMMARY:${'x'.repeat(67)}\r\n x\r\n`);
   });
 
   it('writes a valid empty calendar', () => {

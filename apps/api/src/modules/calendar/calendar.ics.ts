@@ -17,9 +17,11 @@ export interface IcsEvent {
 /** RFC 5545 §3.1: a content line is at most 75 octets, without the line break. */
 const MAX_LINE_OCTETS = 75;
 
-/** Control characters a TEXT value may not hold (§3.3.11); tab and line breaks are handled apart. */
-// eslint-disable-next-line no-control-regex
-const CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+/**
+ * Control characters a TEXT value may not hold (§3.3.11), the C1 ones (NEL, for one) included;
+ * tab and line breaks are handled apart.
+ */
+const CONTROLS = /(?![\t\r\n])\p{Cc}/gu;
 
 /** A TEXT value (§3.3.11): no input can end its own line or add a property. */
 function text(value: string): string {
