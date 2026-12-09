@@ -416,3 +416,11 @@ section 7.2. The decisions above are not rewritten; read them together with thes
 - **M5-D14 / K:** the athlete's training marks are also read by the athlete's coaches, through records and charts (M7-D28).
 - **M5-D13 / feedback:** staff still never write the answer; they review marks separately (M7-D22).
 - **§4.2:** "Minha área" → Treinos is renamed Agenda (M7-D14); M5-D22 badges extend to events.
+
+## 14. Amendments from M8
+
+Amended by M8 (approved 2026-12-09). The full rules are in
+[`2026-12-09-m8-community-and-inventory-design.md`](2026-12-09-m8-community-and-inventory-design.md),
+section 7.2. The decisions above are not rewritten; read them together with these notes:
+
+- **M5-D22:** the Mural badge uses `feed_reads` (M8-D12), not `training_views`. M5-D12 and D23 are unchanged; post comments follow M8-D10, a separate rule set.

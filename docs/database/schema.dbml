@@ -1,4 +1,4 @@
-// Escolinha JP — Data model (v0.9 · 2026-12-07)
+// Escolinha JP — Data model (v0.10 · 2026-12-09)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
@@ -7,6 +7,15 @@
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
 // - [PROVISIONAL] = agreed for now, expected to be revisited.
+//
+// Changes from v0.9 (M8 schema, two migrations S1 then S2; tables land in DEV-258 and DEV-259):
+// - S1 feed (M8-1): enums `post_type`, `post_target_kind`, `post_target_role`; `file_kind` += `post_image`.
+//   NEW tables `posts`, `post_targets`, `post_images`, `poll_options`, `poll_votes`, `post_likes`,
+//   `post_comments`, `feed_reads` (detail in M8 spec §6 S1).
+// - S2 inventory (M8-2): enums `stock_movement_kind`, `stock_movement_reason`; NEW tables
+//   `inventory_categories` (seeded), `inventory_items`, `inventory_variants`, `stock_movements`
+//   (append-only trigger), `uniform_loans` (detail in M8 spec §6 S2).
+// - Not created: per-post views (D22); no `athletes` change for post image consent (M8-D7).
 //
 // Changes from v0.8 (M7 schema, four migrations; this block grows with each):
 // - S1 catalogue: NEW enum `discipline_kind`; NEW columns `modalities.code` and `categories.code`
