@@ -10,7 +10,10 @@ import { buildApp, type AppDeps } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import {
   athletes,
+  attendanceSessions,
   emailOutbox,
+  eventParticipations,
+  events,
   foundationSettings,
   groupMembers,
   groups,
@@ -662,5 +665,71 @@ describe('scheduler in the app', () => {
     const log = lines.join('');
     expect(log).toContain('scheduled job failed');
     expect(log).not.toMatch(/Ana Souza|Consulta|gestao@example\.org/);
+  });
+});
+
+// Last in the file: these event days stay in November (M7-D35).
+describe('event roll calls in the monthly email (M7-D35)', () => {
+  /** A roll call of an event day of November with `athleteId` present. */
+  async function eventDay(athleteId: string, countsForAttendance: boolean) {
+    const [event] = await db()
+      .insert(events)
+      .values({
+        title: 'Festival de Atletismo',
+        type: 'foundation_event',
+        access: 'exclusive',
+        startsAt: new Date('2026-11-14T12:00:00Z'),
+        endsAt: new Date('2026-11-14T20:00:00Z'),
+        countsForAttendance: true,
+        createdBy: manager.userId,
+      })
+      .returning({ id: events.id });
+    await db().insert(eventParticipations).values({
+      eventId: event!.id,
+      athleteId,
+      origin: 'convoked',
+      addedBy: manager.userId,
+      rsvp: 'yes',
+      rsvpBy: manager.userId,
+      rsvpAt: DUE,
+    });
+    clock = new Date('2026-11-14T15:00:00Z');
+    const url = `/api/events/${event!.id}/attendance/2026-11-14`;
+    const opening = await f.call('POST', url, manager);
+    expect(opening.statusCode, opening.body).toBe(201);
+    const [session] = await db()
+      .select({ id: attendanceSessions.id })
+      .from(attendanceSessions)
+      .where(eq(attendanceSessions.eventId, event!.id));
+    const marked = await f.mark(session!.id, manager, [
+      { athleteId, status: 'present', markedAt: '2026-11-14T15:00:00Z' },
+    ]);
+    expect(marked.statusCode).toBe(200);
+    if (!countsForAttendance) {
+      await db().update(events).set({ countsForAttendance: false }).where(eq(events.id, event!.id));
+    }
+    clock = DUE;
+  }
+
+  it('lists an athlete with only a counting event day, and nobody for one that does not count', async () => {
+    const counted = await f.createAthlete();
+    const ignored = await f.createAthlete();
+    await rename(counted, 'Eva Evento');
+    await rename(ignored, 'Igor Ignorado');
+    await eventDay(counted, true);
+    await eventDay(ignored, false);
+    await noticeEmail(NOTICE_EMAIL);
+
+    expect(await run(DUE)).toBe('queued');
+
+    const [queued] = await outbox();
+    const sent = queued!.payload as { athletes: { fullName: string }[] };
+    expect(sent.athletes.find((row) => row.fullName === 'Eva Evento')).toMatchObject({
+      groups: [],
+      present: 1,
+      expectedDays: 1,
+      percentage: 100,
+    });
+    expect(sent.athletes.map((row) => row.fullName)).not.toContain('Igor Ignorado');
   });
 });

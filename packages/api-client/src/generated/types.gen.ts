@@ -533,9 +533,14 @@ export type AthleteAttendanceMonthInput = {
 };
 
 export type AthleteAttendanceSession = {
-    assignmentId: string;
+    assignmentId: string | null;
     effectiveStatus: 'present' | 'absent' | 'excused' | null;
     endTime: string | null;
+    event: {
+        id: string;
+        title: string;
+        type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    } | null;
     group: {
         id: string;
         name: string;
@@ -548,13 +553,18 @@ export type AthleteAttendanceSession = {
     training: {
         id: string;
         title: string;
-    };
+    } | null;
 };
 
 export type AthleteAttendanceSessionInput = {
-    assignmentId: string;
+    assignmentId: string | null;
     effectiveStatus: 'present' | 'absent' | 'excused' | null;
     endTime: string | null;
+    event: {
+        id: string;
+        title: string;
+        type: 'external_competition' | 'foundation_event' | 'meeting' | 'uniform_delivery' | 'social' | 'other';
+    } | null;
     group: {
         id: string;
         name: string;
@@ -567,7 +577,7 @@ export type AthleteAttendanceSessionInput = {
     training: {
         id: string;
         title: string;
-    };
+    } | null;
 };
 
 export type AthleteCbat = {

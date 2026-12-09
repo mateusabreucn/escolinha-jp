@@ -168,6 +168,7 @@ export async function athleteMonth(
         assignmentId: record.assignmentId,
         training: record.training,
         group: record.group,
+        event: record.event,
         startTime: record.startTime,
         endTime: record.endTime,
         status: record.status,

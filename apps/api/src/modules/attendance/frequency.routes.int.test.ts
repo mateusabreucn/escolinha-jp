@@ -10,6 +10,8 @@ import { createDb, type DbConnection } from '../../db/client.js';
 import {
   athletes,
   attendanceMonthReopenings,
+  eventParticipations,
+  events,
   foundationSettings,
   groupMembers,
   groups,
@@ -1144,3 +1146,184 @@ async function nameOf(athleteId: string): Promise<string> {
     .where(eq(athletes.id, athleteId));
   return row!.fullName;
 }
+
+// Event roll calls (M7-D35): they count under the same rules, only while the event counts and is
+// not cancelled.
+
+describe('event sessions', () => {
+  const DAY = '2026-11-14';
+
+  /** An exclusive event of `DAY` with these athletes confirmed, its roll call opened and marked. */
+  async function eventDay(
+    manager: Caller,
+    set: Record<string, Status>,
+    values: Partial<typeof events.$inferInsert> = {},
+  ) {
+    const [event] = await db()
+      .insert(events)
+      .values({
+        title: 'Festival de Atletismo',
+        type: 'foundation_event',
+        access: 'exclusive',
+        startsAt: new Date(`${DAY}T12:00:00Z`),
+        endsAt: new Date(`${DAY}T20:00:00Z`),
+        countsForAttendance: true,
+        createdBy: manager.userId,
+        ...values,
+      })
+      .returning({ id: events.id });
+    const eventId = event!.id;
+    await db()
+      .insert(eventParticipations)
+      .values(
+        Object.keys(set).map((athleteId) => ({
+          eventId,
+          athleteId,
+          origin: 'convoked' as const,
+          addedBy: manager.userId,
+          rsvp: 'yes' as const,
+          rsvpBy: manager.userId,
+          rsvpAt: READ_AT,
+        })),
+      );
+    clock = new Date(`${DAY}T15:00:00Z`);
+    const opening = await call('POST', `/api/events/${eventId}/attendance/${DAY}`, manager);
+    expect(opening.statusCode, opening.body).toBe(201);
+    const sessionId = opening.json<{ id: string }>().id;
+    await marks(sessionId, manager, DAY, set);
+    return { eventId, sessionId };
+  }
+
+  /** A change to the event through the API, on its own day (it is locked afterwards). */
+  async function onTheDay(
+    method: 'PATCH' | 'POST',
+    url: string,
+    who: Caller,
+    body: object,
+  ): Promise<void> {
+    clock = new Date(`${DAY}T16:00:00Z`);
+    const response = await call(method, url, who, body);
+    expect(response.statusCode, response.body).toBe(200);
+    clock = READ_AT;
+  }
+
+  const NOTHING = {
+    present: 0,
+    absent: 0,
+    excused: 0,
+    expectedDays: 0,
+    percentage: null,
+    belowThreshold: false,
+  };
+
+  it('counts an event day with the training days and labels it with the event', async () => {
+    const manager = await caller(['management']);
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    const training = await session(t, '2026-11-03');
+    await marks(training, t.coach, '2026-11-03', { [athlete]: 'absent' });
+    const { eventId, sessionId } = await eventDay(manager, { [athlete]: 'present' });
+
+    const body = await monthOf(athlete, manager);
+    expect(body.summary).toMatchObject({ present: 1, absent: 1, expectedDays: 2, percentage: 50 });
+    expect(body.days[1]).toEqual({
+      date: DAY,
+      status: 'present',
+      sessions: [
+        {
+          sessionId,
+          assignmentId: null,
+          training: null,
+          group: null,
+          event: { id: eventId, title: 'Festival de Atletismo', type: 'foundation_event' },
+          startTime: null,
+          endTime: null,
+          status: 'present',
+          effectiveStatus: 'present',
+          note: null,
+          justification: null,
+        },
+      ],
+    });
+    expect(body.days[0]!.sessions[0]).toMatchObject({
+      training: { id: t.training.id },
+      event: null,
+    });
+    expect(rowOf(await reportOf(manager), athlete)).toMatchObject({
+      present: 1,
+      absent: 1,
+      expectedDays: 2,
+      percentage: 50,
+    });
+  });
+
+  it('lists an athlete whose only record is an event one, in the report and the CSV', async () => {
+    const manager = await caller(['management']);
+    const athlete = await f.createAthlete();
+    await rename(athlete, '=Só Evento');
+    await eventDay(manager, { [athlete]: 'present' }, { title: '=EVENT_TITLE()' });
+
+    expect(rowOf(await reportOf(manager), athlete)).toMatchObject({
+      present: 1,
+      expectedDays: 1,
+      percentage: 100,
+      groups: [],
+    });
+    const csv = (await reportCsv(manager)).body;
+    const line = csv.split('\r\n').find((row) => row.includes('Só Evento'));
+    expect(line).toBe("'=Só Evento;;1;0;0;1;100%;Não;0;0");
+    expect(csv).not.toContain('EVENT_TITLE');
+  });
+
+  it('leaves an event that does not count out of the month, the report and the CSV', async () => {
+    const manager = await caller(['management']);
+    const athlete = await f.createAthlete();
+    await rename(athlete, 'Evento Sem Contar');
+    const { eventId } = await eventDay(manager, { [athlete]: 'absent' });
+    await db().update(events).set({ countsForAttendance: false }).where(eq(events.id, eventId));
+
+    const body = await monthOf(athlete, manager);
+    expect(body.summary).toEqual(NOTHING);
+    expect(body.days).toEqual([]);
+    expect(rowOf(await reportOf(manager), athlete)).toBeUndefined();
+    expect((await reportCsv(manager)).body).not.toContain('Evento Sem Contar');
+  });
+
+  it('keeps a group member listed with no day from an event that does not count', async () => {
+    const manager = await caller(['management']);
+    const t = await team(1);
+    const [athlete] = t.members as [string];
+    const { eventId } = await eventDay(manager, { [athlete]: 'absent' });
+    await db().update(events).set({ countsForAttendance: false }).where(eq(events.id, eventId));
+
+    expect(rowOf(await reportOf(manager), athlete)).toMatchObject(NOTHING);
+  });
+
+  it('drops the day when the event is unchecked and restores it when checked again', async () => {
+    const manager = await caller(['management']);
+    const athlete = await f.createAthlete();
+    const { eventId } = await eventDay(manager, { [athlete]: 'present' });
+    const url = `/api/events/${eventId}`;
+
+    await onTheDay('PATCH', url, manager, { countsForAttendance: false });
+    expect((await monthOf(athlete, manager)).summary).toEqual(NOTHING);
+
+    await onTheDay('PATCH', url, manager, { countsForAttendance: true });
+    expect((await monthOf(athlete, manager)).summary).toMatchObject({
+      present: 1,
+      expectedDays: 1,
+      percentage: 100,
+    });
+  });
+
+  it('drops the days of a cancelled event', async () => {
+    const manager = await caller(['management']);
+    const athlete = await f.createAthlete();
+    const { eventId } = await eventDay(manager, { [athlete]: 'present' });
+
+    await onTheDay('POST', `/api/events/${eventId}/cancel`, manager, { reason: 'Chuva' });
+
+    expect((await monthOf(athlete, manager)).days).toEqual([]);
+    expect(rowOf(await reportOf(manager), athlete)).toBeUndefined();
+  });
+});

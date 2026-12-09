@@ -33,6 +33,7 @@ export function attendanceSession(
     assignmentId: '0198c7a0-0000-7000-8000-00000000b001',
     training: { id: '0198c7a0-0000-7000-8000-00000000d001', title: 'Velocidade e saída' },
     group: { id: '0198c7a0-0000-7000-8000-00000000e001', name: 'Sub-14 manhã' },
+    event: null,
     startTime: '07:30',
     endTime: '09:00',
     status: 'present',

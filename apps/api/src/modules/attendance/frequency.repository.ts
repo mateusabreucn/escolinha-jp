@@ -1,10 +1,11 @@
-import type { AttendanceStatus, JustificationStatus } from '@escolinha/shared';
+import type { AttendanceStatus, EventType, JustificationStatus } from '@escolinha/shared';
 import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import {
   athletes,
   attendanceJustifications,
   attendanceRecords,
   attendanceSessions,
+  events,
   groupMembers,
   groups,
   people,
@@ -50,11 +51,20 @@ const membershipInMonth = (month: MonthBounds): SQL =>
   ) as SQL;
 
 /**
+ * A roll call the frequency reads (M7-D35): a training one always, an event one only while its
+ * event counts for attendance and is not cancelled. The query joins `events` on the session.
+ */
+const countingSession = or(
+  isNull(attendanceSessions.eventId),
+  and(eq(events.countsForAttendance, true), isNull(events.cancelledAt)),
+) as SQL;
+
+/**
  * The athletes of the report (M6-D20), whose person was not deleted, by name: with a group, those
  * who were members of it during the month; without one, every athlete with a roll call record of
- * the month (not removed) or a membership touching it. In both, an athlete made inactive on or
- * before the month's first day is listed only with a record of the month (M6-D25): `left_at` is a
- * Rio Verde calendar date, cleared when the athlete returns.
+ * the month (not removed, of a roll call that counts, M7-D35) or a membership touching it. In
+ * both, an athlete made inactive on or before the month's first day is listed only with such a
+ * record (M6-D25): `left_at` is a Rio Verde calendar date, cleared when the athlete returns.
  */
 export async function reportAthletes(
   db: DbExecutor,
@@ -74,8 +84,10 @@ export async function reportAthletes(
     .select({ athleteId: attendanceRecords.athleteId })
     .from(attendanceRecords)
     .innerJoin(attendanceSessions, eq(attendanceSessions.id, attendanceRecords.sessionId))
+    .leftJoin(events, eq(events.id, attendanceSessions.eventId))
     .where(
       and(
+        countingSession,
         isNull(attendanceRecords.removedAt),
         gte(attendanceSessions.date, month.firstDay),
         lte(attendanceSessions.date, month.lastDay),
@@ -122,20 +134,23 @@ export async function groupsInMonth(
 export interface MonthRecord {
   athleteId: string;
   sessionId: string;
-  assignmentId: string;
+  /** Null for an event roll call, as `training` and `group` are. */
+  assignmentId: string | null;
   date: string;
   status: AttendanceStatus | null;
   note: string | null;
   removedAt: Date | null;
-  training: { id: string; title: string };
+  training: { id: string; title: string } | null;
+  /** The event of an event roll call (M7-D35); null for a training one. */
+  event: { id: string; title: string; type: EventType } | null;
   group: { id: string; name: string } | null;
   startTime: string | null;
   endTime: string | null;
 }
 
 /**
- * The records of these athletes in roll calls of the month, removed ones left out (M6-D9), by
- * date and time.
+ * The records of these athletes in the roll calls of the month that count (M7-D35), removed ones
+ * left out (M6-D9), by date and time.
  */
 export async function monthRecords(
   db: DbExecutor,
@@ -147,8 +162,7 @@ export async function monthRecords(
     .select({
       athleteId: attendanceRecords.athleteId,
       sessionId: attendanceSessions.id,
-      // The joined key, never null: this list has training sessions only.
-      assignmentId: trainingAssignments.id,
+      assignmentId: attendanceSessions.assignmentId,
       date: attendanceSessions.date,
       status: attendanceRecords.status,
       note: attendanceRecords.note,
@@ -157,16 +171,21 @@ export async function monthRecords(
       trainingTitle: trainings.title,
       groupId: groups.id,
       groupName: groups.name,
+      eventId: events.id,
+      eventTitle: events.title,
+      eventType: events.type,
       startTime: trainingAssignments.startTime,
       endTime: trainingAssignments.endTime,
     })
     .from(attendanceRecords)
     .innerJoin(attendanceSessions, eq(attendanceSessions.id, attendanceRecords.sessionId))
-    .innerJoin(trainingAssignments, eq(trainingAssignments.id, attendanceSessions.assignmentId))
-    .innerJoin(trainings, eq(trainings.id, trainingAssignments.trainingId))
+    .leftJoin(trainingAssignments, eq(trainingAssignments.id, attendanceSessions.assignmentId))
+    .leftJoin(trainings, eq(trainings.id, trainingAssignments.trainingId))
     .leftJoin(groups, eq(groups.id, trainingAssignments.groupId))
+    .leftJoin(events, eq(events.id, attendanceSessions.eventId))
     .where(
       and(
+        countingSession,
         inArray(attendanceRecords.athleteId, [...athleteIds]),
         isNull(attendanceRecords.removedAt),
         gte(attendanceSessions.date, month.firstDay),
@@ -179,13 +198,25 @@ export async function monthRecords(
       asc(attendanceSessions.openedAt),
       asc(attendanceSessions.id),
     );
-  return rows.map(({ trainingId, trainingTitle, groupId, groupName, ...row }) => ({
-    ...row,
-    startTime: row.startTime?.slice(0, 5) ?? null,
-    endTime: row.endTime?.slice(0, 5) ?? null,
-    training: { id: trainingId, title: trainingTitle },
-    group: groupId === null ? null : { id: groupId, name: groupName ?? '' },
-  }));
+  return rows.map(
+    ({
+      trainingId,
+      trainingTitle,
+      groupId,
+      groupName,
+      eventId,
+      eventTitle,
+      eventType,
+      ...row
+    }) => ({
+      ...row,
+      startTime: row.startTime?.slice(0, 5) ?? null,
+      endTime: row.endTime?.slice(0, 5) ?? null,
+      training: trainingId === null ? null : { id: trainingId, title: trainingTitle ?? '' },
+      group: groupId === null ? null : { id: groupId, name: groupName ?? '' },
+      event: eventId === null ? null : { id: eventId, title: eventTitle!, type: eventType! },
+    }),
+  );
 }
 
 export interface PeriodRow {
