@@ -118,10 +118,13 @@ export function trainingEntry(overrides: Partial<TrainingMarkEntry> = {}): Train
 export function mockMarks({
   record = () => records(),
   marks = () => [competitionEntry()],
+  series = () => [],
   canAddMark = true,
 }: {
   record?: () => AthleteRecords;
   marks?: () => AthleteMarks['marks'];
+  /** The chart series, sent only when one discipline is asked for. */
+  series?: () => AthleteMarks['series'];
   canAddMark?: boolean;
 } = {}) {
   const urls: URL[] = [];
@@ -136,12 +139,27 @@ export function mockMarks({
       const discipline = url.searchParams.get('disciplineId');
       return HttpResponse.json({
         marks: marks().filter((m) => !discipline || m.discipline.id === discipline),
-        series: [],
+        series: discipline ? series() : [],
         canAddMark,
       });
     }),
   );
   return urls;
+}
+
+export function seriesPoint(
+  overrides: Partial<AthleteMarks['series'][number]> = {},
+): AthleteMarks['series'][number] {
+  return {
+    date: '2026-10-05',
+    value: 13400,
+    mark: '13,40',
+    origin: 'training',
+    source: 'personal_mark',
+    corrected: false,
+    record: false,
+    ...overrides,
+  };
 }
 
 /** Records every write to `path` and answers with `status`. */
