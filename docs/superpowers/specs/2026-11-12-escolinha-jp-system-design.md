@@ -2,7 +2,7 @@
 
 > **Status:** draft for review · **Date:** 2026-11-12 · **Owner:** Mateus (developer) · **Tech lead:** Claude
 > **Supersedes:** "Requisitos e Arquitetura v1.2" where they differ. Client decisions remain in `decisoes-reuniao-2026-11` (meeting notes).
-> **Data model:** `docs/database/schema.dbml` (v0.4).
+> **Data model:** `docs/database/schema.dbml` (v0.10).
 > **Milestone specs:** one per milestone in `docs/superpowers/specs/`, written before that milestone starts.
 
 Sections marked **[PROVISIONAL]** are agreed for now but expected to be revisited before or during their milestone.
@@ -62,7 +62,7 @@ Examples:
 |---|---|
 | Admin | Everything, including users, roles, system settings and the audit report. |
 | Management | Enrollments, athletes, documents, events, inventory, feed, site content, settings, socioeconomic data. |
-| Coach | Groups, trainings, roll call, feedback replies, feed posts, event convocations, event roll calls, competition results. |
+| Coach | Groups, trainings, roll call, feedback replies, feed posts to their own groups and athletes, event convocations, event roll calls, competition results. |
 | Athlete | Own data, own trainings and feedback, events (join open events, RSVP), own competition results and personal marks, documents, justifications, feed (like, comment, vote). |
 | Guardian | Same as the athlete, for each linked athlete. |
 
@@ -143,25 +143,25 @@ Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-
 - Agenda for athletes and guardians; notices in the panel, no email; a Google Calendar button and an ICS feed of open events.
 
 ### 4.8 Feed
-- Management and coaches publish: notice, news, achievement, poll.
-- Targets: everyone, a role, groups, or individual athletes. Guardians see posts aimed at their athletes.
-- Pin, mark important, publish on the homepage.
-- Everyone likes and comments. Authors edit and delete their own comments; admin and management remove any comment. An edited comment shows an edit mark and a deleted one stays in place as a deletion mark, without its text; every edit and deletion keeps the earlier text in the audit log (Mateus, 2026-12-02, same rule as the training comments of M5, DEV-172).
-- Polls: single or multiple choice, closing date, one vote set per user.
-- Text: limited Markdown, sanitized on render.
-- Publishing publicly requires management and a mandatory image-authorization confirmation; public images are copied to the public bucket.
+- Management and coaches publish: notice, news, achievement, poll. A coach publishes only to groups they coach and athletes they coach today; they never publish publicly (M8-D3, D7). Management and admin pin at most **three** posts at once; coaches never pin (M8-D4).
+- Targets: everyone, a role, groups, or individual athletes. Guardians see posts aimed at their linked athletes. One audience function (`postReaches`) decides who reaches a post on every route (M8-D8, D26).
+- Mark important; management and admin set **public** only on notice, news or achievement posts whose sole target is everyone, with no per-post image authorization (enrollment contract covers image use; M8-D7). M8 builds the flag and parser; M9 copies images to the public bucket and renders posts on the site.
+- Everyone who reaches a post likes and comments. Comments follow M8-D10 (plain text; authors edit and delete their own; management and admin delete any but edit only their own; no staff-reply lock). Every edit and deletion keeps the earlier text in the audit log.
+- Polls: 2–10 options, single or multiple choice, optional closing date, one vote set per user; options lock after the first vote (M8-D11).
+- Text: a limited Markdown subset parsed to a small tree in `packages/shared`, rendered as React elements without raw HTML (M8-D5).
+- A per-user **seen** mark on the Mural drives "Novo" labels and the nav badge; no read receipts (M8-D12, D22).
 
 ### 4.9 Inventory and uniforms
-- Items → size variants → quantity. Quantity changes **only** through stock movements in a transaction; a database check keeps it ≥ 0. Movements are append-only.
-- Low-stock list (below the item's minimum).
-- Uniforms are **loans only**: delivery = "out" movement + loan; return = "return" movement. No due date (client undecided).
-- Management and admin only.
+- Items → size variants → quantity. The **minimum** is per variant, not per item (M8-D16). Quantity changes **only** through append-only stock movements (`in`, `out`, `return`, `adjustment`) in one transaction that cannot go below zero; a database check is the last guard (M8-D17, D27).
+- Low-stock list when an active variant's quantity is below its minimum (M8-D19).
+- Uniforms are **loans only**: delivery writes an `out` movement and a loan; return may be partial and writes a `return` movement; a loss is recorded without moving stock (M8-D18). No due date (client undecided).
+- Management and admin see every inventory route. The athlete and linked guardians read only that athlete's open and closed loans (M8-D20).
 
 ### 4.10 Public site
 Home, about, modalities, contact, news (public posts), upcoming events (open events only, as marked for the website), banners, quick links, privacy policy, terms. Banners and quick links managed in the panel. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
 
 ### 4.11 Settings
-No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold and the management notice email (recipient of the monthly attendance email, §4.6). Management and admin edit. Competições (M7) adds the CBAt club code, the acronym and the default travel template; the discipline catalogue is seeded from CBAt Norma 12 with stable codes. Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
+No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold and the management notice email (recipient of the monthly attendance email, §4.6). Management and admin edit. Competições (M7) adds the CBAt club code, the acronym and the default travel template; the discipline catalogue is seeded from CBAt Norma 12 with stable codes. **Inventory categories** are the catalog of M8-D22 (seeded defaults, same lifecycle as the other catalogs). Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
 
 ### 4.12 Out of scope
 - **Never:** native app (the panel is a PWA), payments and fees, enrollment link generation.
@@ -390,3 +390,5 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 | D23 | Branding v1 from the client's raster logos in M2; vectors swapped in with `pnpm brand:assets` when the PDF arrives. Superseded by D24. |
 | D24 | Branding v3: the client keeps the original emblem (it is on the uniforms), never redrawn. Client colours as tokens (Azul JP `#004FA6`, Amarelo JP `#FFCC00`, Índigo JP `#1E083F`); every icon generated from the original shield. |
 | D25 | File uploads and the context switcher moved from M3 to M4 (2026-11-24, decision M3-D1 in the M3 spec); scope unchanged. |
+| D26 | Posts reach people through one audience function, never through role checks in routes (M8-D8). |
+| D27 | Stock quantity changes only through a movement, in one statement that cannot go below zero (M8-D17). |

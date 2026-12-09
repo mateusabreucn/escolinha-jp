@@ -427,3 +427,11 @@ confirm with the client afterwards; if the client says no, M4-D3 changes and the
 
 **Client open items that M4 works around** (placeholders, editable later): the document list,
 the prefecture's socioeconomic model, the privacy terms text linked from the form.
+
+## 13. Amendments from M8
+
+Amended by M8 (approved 2026-12-09). The full rules are in
+[`2026-12-09-m8-community-and-inventory-design.md`](2026-12-09-m8-community-and-inventory-design.md),
+section 7.3. The decisions above are not rewritten; read them together with this note:
+
+- **Catalogs framework:** adds one catalog slug, `inventory-categories` (M8-D22), with the same routes and lifecycle as the existing catalogs.
