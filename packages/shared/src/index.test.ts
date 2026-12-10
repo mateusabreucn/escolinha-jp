@@ -74,4 +74,17 @@ describe('@escolinha/shared permissions exports', () => {
     expect(shared.attendanceStatusLabel(null)).toBe('Sem marcação');
     expect(shared.localDay(new Date('2026-12-06T02:59:59Z'))).toBe('2026-12-05');
   });
+
+  it('exports the M8 feed rules, so the API and the panel share one implementation', () => {
+    expect(typeof shared.postReaches).toBe('function');
+    expect(typeof shared.coachTargetsAllowed).toBe('function');
+    expect(typeof shared.canVote).toBe('function');
+    expect(typeof shared.pollIsOpen).toBe('function');
+    expect(typeof shared.pinnedOrder).toBe('function');
+    expect(typeof shared.postCreateSchema.safeParse).toBe('function');
+    expect(typeof shared.postUpdateSchema.safeParse).toBe('function');
+    expect(typeof shared.postCommentBodySchema.safeParse).toBe('function');
+    expect(typeof shared.pollVoteBodySchema.safeParse).toBe('function');
+    expect(shared.postTypeLabels.poll).toBe('Enquete');
+  });
 });

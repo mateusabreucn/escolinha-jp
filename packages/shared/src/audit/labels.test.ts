@@ -253,4 +253,50 @@ describe('audit labels', () => {
     expect(AUDIT_ENTITIES).toContain(entity);
     expect(auditEntityLabel(entity)).toBe(label);
   });
+
+  /** The audited actions M8 adds (spec M8-D15 and M8-D21), copied here so a new action cannot be forgotten. */
+  const M8_ACTIONS = [
+    ['post.create', 'Publicação criada'],
+    ['post.update', 'Publicação atualizada'],
+    ['post.delete', 'Publicação excluída'],
+    ['post.pin', 'Publicação fixada'],
+    ['post.unpin', 'Publicação desafixada'],
+    ['post.publish_public', 'Publicação exibida no site'],
+    ['post.unpublish_public', 'Publicação removida do site'],
+    ['post.close_comments', 'Comentários da publicação fechados'],
+    ['post.open_comments', 'Comentários da publicação abertos'],
+    ['post.close_poll', 'Enquete encerrada'],
+    ['post_comment.update', 'Comentário da publicação editado'],
+    ['post_comment.delete', 'Comentário da publicação excluído'],
+    ['inventory_item.create', 'Item de estoque criado'],
+    ['inventory_item.update', 'Item de estoque atualizado'],
+    ['inventory_item.deactivate', 'Item de estoque desativado'],
+    ['inventory_item.reactivate', 'Item de estoque reativado'],
+    ['inventory_item.delete', 'Item de estoque excluído'],
+    ['inventory_variant.create', 'Variação de estoque criada'],
+    ['inventory_variant.update', 'Variação de estoque atualizada'],
+    ['inventory_variant.deactivate', 'Variação de estoque desativada'],
+    ['inventory_variant.reactivate', 'Variação de estoque reativada'],
+    ['inventory_variant.delete', 'Variação de estoque excluída'],
+    ['loan.create', 'Empréstimo de uniforme registrado'],
+    ['loan.return', 'Devolução de uniforme registrada'],
+    ['loan.lost', 'Perda de uniforme registrada'],
+  ] as const;
+
+  it.each(M8_ACTIONS)('labels the M8 action %s as "%s"', (action, label) => {
+    expect(AUDIT_ACTIONS).toContain(action);
+    expect(auditActionLabel(action)).toBe(label);
+  });
+
+  it.each([
+    ['post', 'Publicação'],
+    ['post_comment', 'Comentário da publicação'],
+    ['inventory_categories', 'Categoria de estoque'],
+    ['inventory_item', 'Item de estoque'],
+    ['inventory_variant', 'Variação de estoque'],
+    ['uniform_loan', 'Empréstimo de uniforme'],
+  ])('labels the M8 entity %s as "%s"', (entity, label) => {
+    expect(AUDIT_ENTITIES).toContain(entity);
+    expect(auditEntityLabel(entity)).toBe(label);
+  });
 });
