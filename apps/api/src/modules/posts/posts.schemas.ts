@@ -3,6 +3,7 @@ import {
   POST_MAX_IMAGES,
   POST_TARGET_ROLES,
   POST_TYPES,
+  pollVoteBodySchema,
   postCommentBodySchema,
   postCreateSchema,
   postUpdateSchema,
@@ -26,7 +27,7 @@ export const postCommentsListQuerySchema = z.object({
 
 export const createPostBodySchema = postCreateSchema;
 export const updatePostBodySchema = postUpdateSchema;
-export { postCommentBodySchema };
+export { pollVoteBodySchema, postCommentBodySchema };
 
 export const postAuthorSchema = z
   .object({
@@ -52,23 +53,67 @@ export const postImageItemSchema = z
   })
   .meta({ id: 'PostImageItem' });
 
-export const postPollOptionSchema = z
+export const postPollVoterSchema = z
+  .object({
+    userId: z.uuid(),
+    name: z.string(),
+  })
+  .meta({ id: 'PostPollVoter' });
+
+export const postPollOptionFullSchema = z
   .object({
     id: z.uuid(),
     position: z.number().int(),
     label: z.string(),
+    voteCount: z.number().int(),
+    voters: z.array(postPollVoterSchema),
   })
-  .meta({ id: 'PostPollOption' });
+  .meta({ id: 'PostPollOptionFull' });
+
+export const postPollOptionReaderSchema = z
+  .object({
+    id: z.uuid(),
+    position: z.number().int(),
+    label: z.string(),
+    /** Null when the caller cannot see results yet (non-voter on an open poll). */
+    voteCount: z.number().int().nullable(),
+  })
+  .meta({ id: 'PostPollOptionReader' });
+
+const pollCommonFields = {
+  multiple: z.boolean(),
+  closesAt: instant.nullable(),
+  closedAt: instant.nullable(),
+  isOpen: z.boolean(),
+  hasVotes: z.boolean(),
+  myOptionIds: z.array(z.uuid()),
+  canVote: z.boolean(),
+  canClose: z.boolean(),
+};
+
+/** Staff (management, admin) and the poll's coach author: always includes counts and voter names. */
+export const postPollFullViewSchema = z
+  .object({
+    view: z.literal('full'),
+    ...pollCommonFields,
+    totalVoters: z.number().int(),
+    options: z.array(postPollOptionFullSchema),
+  })
+  .meta({ id: 'PostPollFullView' });
+
+/** Family members and non-author coaches: never carries voter names (schema-level allowlist). */
+export const postPollReaderViewSchema = z
+  .object({
+    view: z.literal('reader'),
+    ...pollCommonFields,
+    /** Null when the caller cannot see results yet (non-voter on an open poll). */
+    totalVoters: z.number().int().nullable(),
+    options: z.array(postPollOptionReaderSchema),
+  })
+  .meta({ id: 'PostPollReaderView' });
 
 export const postPollDetailSchema = z
-  .object({
-    multiple: z.boolean(),
-    closesAt: instant.nullable(),
-    closedAt: instant.nullable(),
-    isOpen: z.boolean(),
-    hasVotes: z.boolean(),
-    options: z.array(postPollOptionSchema),
-  })
+  .discriminatedUnion('view', [postPollFullViewSchema, postPollReaderViewSchema])
   .meta({ id: 'PostPollDetail' });
 
 export const postDetailSchema = z
@@ -197,6 +242,8 @@ export type PostListQuery = z.infer<typeof postListQuerySchema>;
 export type PostCommentsListQuery = z.infer<typeof postCommentsListQuerySchema>;
 export type PostTargetDetail = z.infer<typeof postTargetDetailSchema>;
 export type PostImageItem = z.infer<typeof postImageItemSchema>;
+export type PostPollVoter = z.infer<typeof postPollVoterSchema>;
+export type PostPollDetail = z.infer<typeof postPollDetailSchema>;
 export type PostDetail = z.infer<typeof postDetailSchema>;
 export type PostListItem = z.infer<typeof postListItemSchema>;
 export type PostListResponse = z.infer<typeof postListResponseSchema>;

@@ -3400,34 +3400,104 @@ export type PostListResponseInput = {
     seenAt: string | null;
 };
 
-export type PostPollDetail = {
+export type PostPollDetail = PostPollFullView | PostPollReaderView;
+
+export type PostPollDetailInput = PostPollFullViewInput | PostPollReaderViewInput;
+
+export type PostPollFullView = {
+    canClose: boolean;
+    canVote: boolean;
     closedAt: string | null;
     closesAt: string | null;
     hasVotes: boolean;
     isOpen: boolean;
     multiple: boolean;
-    options: Array<PostPollOption>;
+    myOptionIds: Array<string>;
+    options: Array<PostPollOptionFull>;
+    totalVoters: number;
+    view: 'full';
 };
 
-export type PostPollDetailInput = {
+export type PostPollFullViewInput = {
+    canClose: boolean;
+    canVote: boolean;
     closedAt: string | null;
     closesAt: string | null;
     hasVotes: boolean;
     isOpen: boolean;
     multiple: boolean;
-    options: Array<PostPollOptionInput>;
+    myOptionIds: Array<string>;
+    options: Array<PostPollOptionFullInput>;
+    totalVoters: number;
+    view: 'full';
 };
 
-export type PostPollOption = {
+export type PostPollOptionFull = {
     id: string;
     label: string;
     position: number;
+    voteCount: number;
+    voters: Array<PostPollVoter>;
 };
 
-export type PostPollOptionInput = {
+export type PostPollOptionFullInput = {
     id: string;
     label: string;
     position: number;
+    voteCount: number;
+    voters: Array<PostPollVoterInput>;
+};
+
+export type PostPollOptionReader = {
+    id: string;
+    label: string;
+    position: number;
+    voteCount: number | null;
+};
+
+export type PostPollOptionReaderInput = {
+    id: string;
+    label: string;
+    position: number;
+    voteCount: number | null;
+};
+
+export type PostPollReaderView = {
+    canClose: boolean;
+    canVote: boolean;
+    closedAt: string | null;
+    closesAt: string | null;
+    hasVotes: boolean;
+    isOpen: boolean;
+    multiple: boolean;
+    myOptionIds: Array<string>;
+    options: Array<PostPollOptionReader>;
+    totalVoters: number | null;
+    view: 'reader';
+};
+
+export type PostPollReaderViewInput = {
+    canClose: boolean;
+    canVote: boolean;
+    closedAt: string | null;
+    closesAt: string | null;
+    hasVotes: boolean;
+    isOpen: boolean;
+    multiple: boolean;
+    myOptionIds: Array<string>;
+    options: Array<PostPollOptionReaderInput>;
+    totalVoters: number | null;
+    view: 'reader';
+};
+
+export type PostPollVoter = {
+    name: string;
+    userId: string;
+};
+
+export type PostPollVoterInput = {
+    name: string;
+    userId: string;
 };
 
 export type PostTargetDetail = {
@@ -11111,6 +11181,45 @@ export type PatchApiPostsByIdResponses = {
 
 export type PatchApiPostsByIdResponse = PatchApiPostsByIdResponses[keyof PatchApiPostsByIdResponses];
 
+export type PostApiPostsByIdCloseData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/close';
+};
+
+export type PostApiPostsByIdCloseErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiPostsByIdCloseError = PostApiPostsByIdCloseErrors[keyof PostApiPostsByIdCloseErrors];
+
+export type PostApiPostsByIdCloseResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type PostApiPostsByIdCloseResponse = PostApiPostsByIdCloseResponses[keyof PostApiPostsByIdCloseResponses];
+
 export type GetApiPostsByIdCommentsData = {
     body?: never;
     path: {
@@ -11652,6 +11761,94 @@ export type PostApiPostsByIdPinResponses = {
 };
 
 export type PostApiPostsByIdPinResponse = PostApiPostsByIdPinResponses[keyof PostApiPostsByIdPinResponses];
+
+export type DeleteApiPostsByIdVoteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/vote';
+};
+
+export type DeleteApiPostsByIdVoteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdVoteError = DeleteApiPostsByIdVoteErrors[keyof DeleteApiPostsByIdVoteErrors];
+
+export type DeleteApiPostsByIdVoteResponses = {
+    /**
+     * Default Response
+     */
+    200: PostPollDetail;
+};
+
+export type DeleteApiPostsByIdVoteResponse = DeleteApiPostsByIdVoteResponses[keyof DeleteApiPostsByIdVoteResponses];
+
+export type PutApiPostsByIdVoteData = {
+    body: {
+        optionIds: Array<string>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/vote';
+};
+
+export type PutApiPostsByIdVoteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PutApiPostsByIdVoteError = PutApiPostsByIdVoteErrors[keyof PutApiPostsByIdVoteErrors];
+
+export type PutApiPostsByIdVoteResponses = {
+    /**
+     * Default Response
+     */
+    200: PostPollDetail;
+};
+
+export type PutApiPostsByIdVoteResponse = PutApiPostsByIdVoteResponses[keyof PutApiPostsByIdVoteResponses];
 
 export type GetApiPublicEnrollmentOptionsData = {
     body?: never;

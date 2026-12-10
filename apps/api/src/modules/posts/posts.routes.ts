@@ -8,6 +8,7 @@ import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { getUnreadCount, listHighlights, markFeedSeen } from './feed-reads.service.js';
+import { castPollVote, closePollAs, withdrawPollVote } from './poll-votes.service.js';
 import {
   createPostCommentAs,
   deletePostCommentAs,
@@ -24,6 +25,7 @@ import {
 import { MAX_CONCURRENT_POST_IMAGE_UPLOADS, readPostImage } from './post-images.upload.js';
 import {
   createPostBodySchema,
+  pollVoteBodySchema,
   postCommentBodySchema,
   postCommentParamsSchema,
   postCommentSchema,
@@ -37,6 +39,7 @@ import {
   postImageParamsSchema,
   postListQuerySchema,
   postListResponseSchema,
+  postPollDetailSchema,
   postTargetsResponseSchema,
   postUnreadCountResponseSchema,
   updatePostBodySchema,
@@ -622,6 +625,74 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db
         { ip: request.ip },
       );
       return reply.code(200).send(deleted);
+    },
+  );
+
+  app.put(
+    '/posts/:id/vote',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "Cast or replace the caller's vote set on an open poll",
+        params: postIdParamsSchema,
+        body: pollVoteBodySchema,
+        // 400: invalid_vote, validation_failed. 403: vote_not_allowed. 409: poll_closed.
+        response: {
+          200: postPollDetailSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await castPollVote(deps, actor, request.params.id, request.body);
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.delete(
+    '/posts/:id/vote',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "Withdraw the caller's vote set from an open poll (idempotent)",
+        params: postIdParamsSchema,
+        // 400: invalid_vote. 403: vote_not_allowed. 409: poll_closed.
+        response: {
+          200: postPollDetailSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await withdrawPollVote(deps, actor, request.params.id);
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.post(
+    '/posts/:id/close',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Close a poll immediately (author coach, management or admin)',
+        params: postIdParamsSchema,
+        response: {
+          200: postDetailSchema,
+          ...onePostErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const closed = await closePollAs(deps, actor, request.params.id, { ip: request.ip });
+      return reply.code(200).send(closed);
     },
   );
 
