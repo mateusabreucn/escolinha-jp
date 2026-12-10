@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(12);
+      expect(within(side!).getAllByRole('link')).toHaveLength(13);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
@@ -328,6 +328,19 @@ describe('AppShell', () => {
       expect(screen.queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Auditoria' })).not.toBeInTheDocument();
       expect(screen.getAllByRole('link', { name: 'Início' })).toHaveLength(2);
+    });
+
+    it('shows "Mural" to every signed-in user, including guardians, linking to /mural', async () => {
+      mockSession({
+        ...coachUser,
+        id: 'user-guardian',
+        roles: [],
+        derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
+      });
+      renderShell();
+      const links = await screen.findAllByRole('link', { name: 'Mural' });
+      expect(links).toHaveLength(2);
+      for (const link of links) expect(link).toHaveAttribute('href', '/mural');
     });
   });
 

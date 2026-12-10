@@ -17,6 +17,8 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { authorizationsToReviewLabel } from '@/features/events/labels';
 import { useAuthorizationsToReview } from '@/features/events/use-authorizations-to-review';
+import { unreadPostsLabel } from '@/features/feed/labels';
+import { useUnreadPosts } from '@/features/feed/use-unread-posts';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { useUnreadWeekComments } from '@/features/trainings/use-unread-week-comments';
 import { cn } from '@/lib/utils';
@@ -44,12 +46,14 @@ interface NavCounts {
   unreadComments: number;
   pendingJustifications: number;
   authorizationsToReview: number;
+  unreadPosts: number;
 }
 
 const badgeLabels: Record<NavBadge, (count: number) => string> = {
   unreadComments: newCommentsLabel,
   pendingJustifications: pendingJustificationsLabel,
   authorizationsToReview: authorizationsToReviewLabel,
+  unreadPosts: unreadPostsLabel,
 };
 
 /** The count of the badges of `kinds`, added up, with every non-zero one named. */
@@ -195,6 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     unreadComments: useUnreadWeekComments(actor),
     pendingJustifications: useDecidableJustifications(actor),
     authorizationsToReview: useAuthorizationsToReview(actor),
+    unreadPosts: useUnreadPosts(actor),
   };
   const navigate = useNavigate();
   const userId = user?.id ?? null;

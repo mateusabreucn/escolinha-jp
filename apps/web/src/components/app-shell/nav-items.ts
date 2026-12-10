@@ -7,6 +7,7 @@ import {
   FileCheck,
   House,
   Medal,
+  Megaphone,
   ScrollText,
   Settings,
   Trophy,
@@ -19,10 +20,12 @@ import { canOpenFrequency } from '@/features/attendance/use-pending-justificatio
 import { canListAthletes } from '@/features/athletes/access';
 import { canSeeEvents } from '@/features/events/access';
 import { EVENTS_TITLE } from '@/features/events/labels';
+import { MURAL_TITLE } from '@/features/feed/labels';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
-export type NavBadge = 'unreadComments' | 'pendingJustifications' | 'authorizationsToReview';
+export type NavBadge =
+  'unreadComments' | 'pendingJustifications' | 'authorizationsToReview' | 'unreadPosts';
 
 export interface NavItem {
   label: string;
@@ -92,6 +95,14 @@ export const navItems: NavItem[] = [
     icon: Trophy,
     badge: 'authorizationsToReview',
     visible: canSeeEvents,
+  },
+  // Visible to every signed-in user; stays directly in a family's bottom bar and behind "Mais"
+  // for coaches and management so their first four items stay unchanged (spec M8 §4.2, §10).
+  {
+    label: MURAL_TITLE,
+    to: '/mural',
+    icon: Megaphone,
+    badge: 'unreadPosts',
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

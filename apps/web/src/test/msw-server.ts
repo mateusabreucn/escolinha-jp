@@ -47,6 +47,9 @@ export const server = setupServer(
   http.get('*/api/attendance/justifications', () => HttpResponse.json({ justifications: [] })),
   // The review queue behind the badge on "Eventos": nothing to review.
   http.get('*/api/travel-authorizations', () => HttpResponse.json({ authorizations: [] })),
+  // The unread counter behind the badge on "Mural": nothing unread.
+  http.get('*/api/posts/unread-count', () => HttpResponse.json({ count: 0 })),
+  http.post('*/api/posts/seen', () => new HttpResponse(null, { status: 204 })),
   // The "Chamada" section of a scheduled training: not opened yet.
   http.get('*/api/assignments/:id/attendance', () =>
     HttpResponse.json(

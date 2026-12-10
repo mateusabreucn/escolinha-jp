@@ -19,6 +19,7 @@ import { EnrollmentFormPage } from '@/features/enrollment-form/enrollment-form-p
 import { EditEventPage, NewEventPage } from '@/features/events/event-form-page';
 import { EventPage } from '@/features/events/event-page';
 import { EventsPage } from '@/features/events/events-page';
+import { MuralPage } from '@/features/feed/mural-page';
 import { GroupDetailPage } from '@/features/groups/group-detail-page';
 import { GroupsPage } from '@/features/groups/groups-page';
 import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
@@ -105,6 +106,7 @@ export const routes: RouteObject[] = [
       { path: '/eventos/novo', element: <NewEventPage /> },
       { path: '/eventos/:id', element: <EventPage /> },
       { path: '/eventos/:id/editar', element: <EditEventPage /> },
+      { path: '/mural', element: <MuralPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/frequencia', element: <FrequencyPage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
