@@ -26,3 +26,4 @@ export * from './attendance/index.js';
 export * from './events/index.js';
 export * from './markdown/markdown.js';
 export * from './feed/index.js';
+export * from './inventory/index.js';
