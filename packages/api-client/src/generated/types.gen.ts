@@ -3292,6 +3292,14 @@ export type PostDetailInput = {
     type: 'notice' | 'news' | 'achievement' | 'poll';
 };
 
+export type PostHighlightsResponse = {
+    items: Array<PostListItem>;
+};
+
+export type PostHighlightsResponseInput = {
+    items: Array<PostListItemInput>;
+};
+
 export type PostImageItem = {
     caption: string | null;
     fileId: string;
@@ -3440,6 +3448,14 @@ export type PostTargetsResponseInput = {
         id: string;
         name: string;
     }>;
+};
+
+export type PostUnreadCountResponse = {
+    count: number;
+};
+
+export type PostUnreadCountResponseInput = {
+    count: number;
 };
 
 export type RecordHighlights = {
@@ -10808,6 +10824,64 @@ export type PostApiPostsResponses = {
 
 export type PostApiPostsResponse = PostApiPostsResponses[keyof PostApiPostsResponses];
 
+export type GetApiPostsHighlightsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/posts/highlights';
+};
+
+export type GetApiPostsHighlightsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiPostsHighlightsError = GetApiPostsHighlightsErrors[keyof GetApiPostsHighlightsErrors];
+
+export type GetApiPostsHighlightsResponses = {
+    /**
+     * Default Response
+     */
+    200: PostHighlightsResponse;
+};
+
+export type GetApiPostsHighlightsResponse = GetApiPostsHighlightsResponses[keyof GetApiPostsHighlightsResponses];
+
+export type PostApiPostsSeenData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/posts/seen';
+};
+
+export type PostApiPostsSeenErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiPostsSeenError = PostApiPostsSeenErrors[keyof PostApiPostsSeenErrors];
+
+export type PostApiPostsSeenResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PostApiPostsSeenResponse = PostApiPostsSeenResponses[keyof PostApiPostsSeenResponses];
+
 export type GetApiPostsTargetsData = {
     body?: never;
     path?: never;
@@ -10836,6 +10910,35 @@ export type GetApiPostsTargetsResponses = {
 };
 
 export type GetApiPostsTargetsResponse = GetApiPostsTargetsResponses[keyof GetApiPostsTargetsResponses];
+
+export type GetApiPostsUnreadCountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/posts/unread-count';
+};
+
+export type GetApiPostsUnreadCountErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiPostsUnreadCountError = GetApiPostsUnreadCountErrors[keyof GetApiPostsUnreadCountErrors];
+
+export type GetApiPostsUnreadCountResponses = {
+    /**
+     * Default Response
+     */
+    200: PostUnreadCountResponse;
+};
+
+export type GetApiPostsUnreadCountResponse = GetApiPostsUnreadCountResponses[keyof GetApiPostsUnreadCountResponses];
 
 export type DeleteApiPostsByIdData = {
     body?: never;

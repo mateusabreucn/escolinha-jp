@@ -3,13 +3,16 @@ import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
+import { getUnreadCount, listHighlights, markFeedSeen } from './feed-reads.service.js';
 import {
   createPostBodySchema,
   postDetailSchema,
+  postHighlightsResponseSchema,
   postIdParamsSchema,
   postListQuerySchema,
   postListResponseSchema,
   postTargetsResponseSchema,
+  postUnreadCountResponseSchema,
   updatePostBodySchema,
 } from './posts.schemas.js';
 import {
@@ -88,6 +91,67 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db
     async (request, reply) => {
       const { actor } = sessionOf(request);
       return reply.code(200).send(await listPostTargets(deps, actor));
+    },
+  );
+
+  app.get(
+    '/posts/unread-count',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Count unread Mural posts for the caller',
+        response: {
+          200: postUnreadCountResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await getUnreadCount(deps, actor));
+    },
+  );
+
+  app.post(
+    '/posts/seen',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "Mark the caller's Mural as seen now",
+        response: {
+          204: z.undefined().describe('No content'),
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await markFeedSeen(deps, actor);
+      return reply.code(204).send();
+    },
+  );
+
+  app.get(
+    '/posts/highlights',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'List up to 3 pinned or important Mural posts from the last 30 days',
+        response: {
+          200: postHighlightsResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await listHighlights(deps, actor));
     },
   );
 
