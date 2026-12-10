@@ -9,17 +9,16 @@ Source: system spec §3.2–3.4 (`docs/superpowers/specs/2026-11-12-escolinha-jp
 
 ## Where the code is
 
-| What                                                         | Path (`packages/shared/src/permissions/`) |
-| ------------------------------------------------------------ | ----------------------------------------- |
-| `StoredRole`, `DerivedRole`, `Actor`, `hasRole` (rules only) | `types.ts`                                |
-| Athlete rules; coach, group, assignment rules (M5)           | `athlete-access.ts`, `coach-access.ts`    |
-| Roll call, justification and report refs (M6, events M7)     | `attendance-access.ts`                    |
-| Event, participation, result and personal mark refs (M7)     | `event-access.ts`                         |
-| `definePolicy`                                               | `define-policy.ts`                        |
-| One module's rules                                           | `policies/<module>.ts`                    |
-| The list of policies, one export line per module (M3-D14)    | `registry.ts`                             |
-| `can()`, the `Action` type                                   | `can.ts`                                  |
-| Matrix tests, one row per role × action                      | `policies/<module>.test.ts`               |
+| What                                                          | Path (`packages/shared/src/permissions/`)                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `StoredRole`, `DerivedRole`, `Actor`, `hasRole` (rules only)  | `types.ts`                                                  |
+| Athlete rules; coach, group, assignment rules (M5)            | `athlete-access.ts`, `coach-access.ts`                      |
+| Roll call, justification, report, event and feed refs (M6–M8) | `attendance-access.ts`, `event-access.ts`, `feed-access.ts` |
+| `definePolicy`                                                | `define-policy.ts`                                          |
+| One module's rules                                            | `policies/<module>.ts`                                      |
+| The list of policies, one export line per module (M3-D14)     | `registry.ts`                                               |
+| `can()`, the `Action` type                                    | `can.ts`                                                    |
+| Matrix tests, one row per role × action                       | `policies/<module>.test.ts`                                 |
 
 Import `can`, `definePolicy`, `Actor`, the `*Ref` types, `justificationSubmitOutcome` and
 `rsvpAnswersAs` from `@escolinha/shared`.
@@ -104,10 +103,16 @@ rules that matter most:
 - Family edits only `enteredAs = family` rows. Time windows are 409s in the service, not rules.
 - Refs must be whole: a missing id, list, `access` or `enteredAs` denies everyone, admin included.
 
+## Community and inventory (M8 spec §4.1)
+
+- **Feed (`feed-access.ts`)**: `posts` (`list`, `read`, `highlights`, `unreadCount`, `markSeen`, `create`, `update`, `delete`, `pin`, `makePublic`, `closeComments`, `closePoll`), `postImages` (`upload`, `remove`, `read`), `postLikes.set`, `postComments` (`read`, `create`, `update`, `delete`), `pollVotes` (`cast`, `readResults`, `readVoters`).
+- Audience uses `postReaches` (M8-D8): deleted posts deny everyone; `ActorFeedScope` passes `athleteGroupIds`, `coachedGroupIds`, active athlete subsets (intersected with `actor.derived`) and `personDeleted`.
+- Coaches publish/edit own posts only inside M8-D3 (own groups/athletes; no `everyone`, `role`, `pin`, `makePublic`). `pollVotes.cast` uses `canVote` (no management/admin-only). `pollVotes.readVoters`: staff and coach author only, **never** family.
+- **Inventory (M8-D20)**: `inventoryCategories.*`, `inventoryItems.*`, `inventoryVariants.*`, `stockMovements` (`record`, `list`), `loans` (`create`, `return`, `markLost`, `list`), `inventory.lowStock`: staff only (**never** coaches/family). `athleteLoans.read` (`AthleteRef`): staff and family (**never** coaches or another family).
+
 ## Worked example: a relationship rule (athletes)
 
-Athlete-scoped rules take an `AthleteRef` (`{ athleteId }` of the **loaded** athlete) and reuse
-`permissions/athlete-access.ts`, so every module applies the same rule:
+Athlete-scoped rules take `AthleteRef` (`{ athleteId }` of the loaded athlete) via `athlete-access.ts`:
 
 ```ts
 export const staffOrFamilyOfAthlete: Rule<AthleteRef> = (actor, resource) => {
@@ -115,24 +120,12 @@ export const staffOrFamilyOfAthlete: Rule<AthleteRef> = (actor, resource) => {
   if (athleteId === null) return false;
   return isStaff(actor) || isSelf(actor, athleteId) || isLinkedGuardian(actor, athleteId);
 };
-
-export const athletesPolicy = definePolicy('athletes', {
-  list: isStaff, // the whole list: no resource
-  read: staffOrFamilyOfAthlete,
-  updateLocked: staffOnAthlete, // staff only, still on a loaded athlete
-});
-
-// The service: another family's athlete answers 404, not 403.
+// Service: another family's athlete answers 404, not 403.
 const athlete = await athletesRepository.findById(tx, athleteId);
 if (!athlete || !can(actor, 'athletes.read', { athleteId: athlete.id })) throw notFound();
 ```
 
-Roles add up: a coach who is also a linked guardian has the guardian's rights on that child, and
-only coach reads on the athletes they coach.
-
-Matrix tests use `permissions/testing/matrix-actors.ts` (one actor per role, family and coach
-variants, ex-coach) against `athlete-1`, and `testing/m5-resources.ts` for groups and
-assignments; `matrixRows({ 'athletes.read': STAFF_FAMILY_AND_COACH })` gives one row per role.
+Roles add up: a coach who is also a linked guardian has guardian rights on that child and coach reads on coached athletes. Matrix tests use `testing/matrix-actors.ts`, `testing/m5-resources.ts`, `testing/m7-resources.ts` and `testing/m8-resources.ts`.
 
 ## The tier rule: one action per tier
 

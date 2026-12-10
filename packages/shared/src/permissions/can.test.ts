@@ -35,13 +35,14 @@ describe('can', () => {
     expect(revoke(admin, 'sessions.revoke', null)).toBe(false);
   });
 
-  it('registers every M3 to M7 module exactly once', () => {
+  it('registers every M3 to M8 module exactly once', () => {
     const modules = Object.values(registry).map((policy) => policy.module);
     expect(modules.sort()).toEqual([
       'assignments',
       'athleteCbat',
       'athleteEvents',
       'athleteHealth',
+      'athleteLoans',
       'athleteMarks',
       'athleteSocioeconomic',
       'athleteWeek',
@@ -62,10 +63,21 @@ describe('can', () => {
       'feedbackComments',
       'groups',
       'guardians',
+      'inventory',
+      'inventoryCategories',
+      'inventoryItems',
+      'inventoryVariants',
+      'loans',
       'personalMarks',
+      'pollVotes',
+      'postComments',
+      'postImages',
+      'postLikes',
+      'posts',
       'roles',
       'sessions',
       'settings',
+      'stockMovements',
       'trainingMarks',
       'trainings',
       'travelAuthorizations',
@@ -152,6 +164,76 @@ describe('can', () => {
       'calendarFeed.manage',
     ]);
     expect(Object.keys(registry.trainingsPolicy.rules)).toContain('linkDiscipline');
+  });
+
+  it('declares exactly the M8 actions of spec §4.1', () => {
+    const actionsOf = (policy: { module: string; rules: object }) =>
+      Object.keys(policy.rules).map((rule) => `${policy.module}.${rule}`);
+    expect(
+      [
+        registry.postsPolicy,
+        registry.postImagesPolicy,
+        registry.postLikesPolicy,
+        registry.postCommentsPolicy,
+        registry.pollVotesPolicy,
+        registry.inventoryCategoriesPolicy,
+        registry.inventoryItemsPolicy,
+        registry.inventoryVariantsPolicy,
+        registry.stockMovementsPolicy,
+        registry.loansPolicy,
+        registry.athleteLoansPolicy,
+        registry.inventoryPolicy,
+      ].flatMap(actionsOf),
+    ).toEqual([
+      'posts.list',
+      'posts.read',
+      'posts.highlights',
+      'posts.unreadCount',
+      'posts.markSeen',
+      'posts.create',
+      'posts.update',
+      'posts.delete',
+      'posts.pin',
+      'posts.makePublic',
+      'posts.closeComments',
+      'posts.closePoll',
+      'postImages.upload',
+      'postImages.remove',
+      'postImages.read',
+      'postLikes.set',
+      'postComments.read',
+      'postComments.create',
+      'postComments.update',
+      'postComments.delete',
+      'pollVotes.cast',
+      'pollVotes.readResults',
+      'pollVotes.readVoters',
+      'inventoryCategories.list',
+      'inventoryCategories.create',
+      'inventoryCategories.update',
+      'inventoryCategories.deactivate',
+      'inventoryCategories.reactivate',
+      'inventoryItems.list',
+      'inventoryItems.read',
+      'inventoryItems.create',
+      'inventoryItems.update',
+      'inventoryItems.delete',
+      'inventoryItems.deactivate',
+      'inventoryItems.reactivate',
+      'inventoryVariants.create',
+      'inventoryVariants.update',
+      'inventoryVariants.delete',
+      'inventoryVariants.deactivate',
+      'inventoryVariants.reactivate',
+      'stockMovements.record',
+      'stockMovements.list',
+      'loans.create',
+      'loans.return',
+      'loans.markLost',
+      'loans.list',
+      'athleteLoans.read',
+      'inventory.lowStock',
+    ]);
   });
 });
 
@@ -249,4 +331,26 @@ export function typeChecks(actor: Actor): void {
   // @ts-expect-error an event roll call needs its event
   can(actor, 'attendance.mark', { kind: 'event', sessionId: 's' });
   can(actor, 'calendarFeed.manage');
+  const post = {
+    postId: 'p',
+    authorUserId: 'u',
+    deletedAt: null,
+    targets: [{ kind: 'everyone' }],
+  } as const;
+  can(actor, 'posts.list');
+  can(actor, 'posts.read', post);
+  can(actor, 'posts.create', { targets: [{ kind: 'everyone' }] });
+  // @ts-expect-error post reads need the loaded post
+  can(actor, 'posts.read');
+  // @ts-expect-error poll vote needs pollOpen
+  can(actor, 'pollVotes.cast', post);
+  can(actor, 'pollVotes.cast', { ...post, pollOpen: true });
+  // @ts-expect-error poll results need actorHasVoted
+  can(actor, 'pollVotes.readResults', { ...post, pollOpen: true });
+  can(actor, 'pollVotes.readResults', { ...post, pollOpen: true, actorHasVoted: false });
+  can(actor, 'pollVotes.readVoters', post);
+  can(actor, 'inventory.lowStock');
+  can(actor, 'athleteLoans.read', { athleteId: 'a' });
+  // @ts-expect-error athlete loans need the loaded athlete
+  can(actor, 'athleteLoans.read');
 }
