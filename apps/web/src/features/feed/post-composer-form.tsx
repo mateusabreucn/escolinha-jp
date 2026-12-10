@@ -79,8 +79,10 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   const allowPin = canPinPost(actor);
   const allowAllOrRoles = canTargetAllOrRoles(actor);
 
-  const [initial] = useState<PostFormValues>(() => (post ? valuesOfPost(post) : EMPTY_POST_VALUES));
-  const [values, setValues] = useState<PostFormValues>(initial);
+  const [savedBaseline, setSavedBaseline] = useState<PostFormValues>(() =>
+    post ? valuesOfPost(post) : EMPTY_POST_VALUES,
+  );
+  const [values, setValues] = useState<PostFormValues>(savedBaseline);
   const [errors, setErrors] = useState<PostFormErrors>({});
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -93,10 +95,20 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [uploadingBatch, setUploadingBatch] = useState(false);
 
+  const savedBaselineRef = useRef<PostFormValues>(savedBaseline);
+  savedBaselineRef.current = savedBaseline;
+
+  const valuesRef = useRef<PostFormValues>(values);
+  valuesRef.current = values;
+
+  const existingImagesRef = useRef<ExistingImageState[]>(existingImages);
+  existingImagesRef.current = existingImages;
+
   const queuedRef = useRef<QueuedImage[]>(queuedImages);
   queuedRef.current = queuedImages;
 
   const allowLeaveRef = useRef(false);
+  const leftRef = useRef(false);
   const nextLocalIdRef = useRef(1);
 
   const createMutation = useMutation(postApiPostsMutation());
@@ -104,9 +116,11 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   const uploadImageMutation = useMutation(putApiPostsByIdImagesMutation());
   const deleteImageMutation = useMutation(deleteApiPostsByIdImagesByFileIdMutation());
 
-  // Clean up object URLs on unmount.
+  // Clean up object URLs and mark unmounted so in-flight uploads never navigate after leaving.
   useEffect(() => {
+    leftRef.current = false;
     return () => {
+      leftRef.current = true;
       for (const img of queuedRef.current) {
         revokePreviewUrl(img.previewUrl);
       }
@@ -114,8 +128,8 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   }, []);
 
   const hasFormDiff = useMemo(
-    () => Object.keys(changesBetweenPosts(initial, values, { canPin: allowPin })).length > 0,
-    [allowPin, initial, values],
+    () => Object.keys(changesBetweenPosts(savedBaseline, values, { canPin: allowPin })).length > 0,
+    [allowPin, savedBaseline, values],
   );
   const hasPendingImages = useMemo(
     () => queuedImages.some((img) => img.status !== 'uploaded'),
@@ -153,9 +167,16 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   }
 
   function finishAndLeave(postId: string) {
+    if (leftRef.current) return;
     allowLeaveRef.current = true;
     void invalidateFeedQueries(postId);
     void navigate('/mural');
+  }
+
+  function getExistingBasePosition(): number {
+    const items = existingImagesRef.current;
+    if (items.length === 0) return 0;
+    return Math.max(...items.map((entry) => entry.item.position)) + 1;
   }
 
   async function uploadSingleImage(
@@ -163,6 +184,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
     img: QueuedImage,
     position: number,
   ): Promise<boolean> {
+    if (leftRef.current) return false;
     setQueuedImages((current) =>
       current.map((item) =>
         item.localId === img.localId ? { ...item, status: 'uploading', error: null } : item,
@@ -178,39 +200,49 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
           file: img.file,
         },
       });
-      setQueuedImages((current) =>
-        current.map((item) =>
-          item.localId === img.localId ? { ...item, status: 'uploaded', error: null } : item,
-        ),
-      );
+      if (!leftRef.current) {
+        setQueuedImages((current) =>
+          current.map((item) =>
+            item.localId === img.localId ? { ...item, status: 'uploaded', error: null } : item,
+          ),
+        );
+      }
       return true;
     } catch (error) {
-      const message = feedErrorMessage(error, IMAGE_UPLOAD_ERROR);
-      setQueuedImages((current) =>
-        current.map((item) =>
-          item.localId === img.localId ? { ...item, status: 'error', error: message } : item,
-        ),
-      );
+      if (!leftRef.current) {
+        const message = feedErrorMessage(error, IMAGE_UPLOAD_ERROR);
+        setQueuedImages((current) =>
+          current.map((item) =>
+            item.localId === img.localId ? { ...item, status: 'error', error: message } : item,
+          ),
+        );
+      }
       return false;
     }
   }
 
-  async function uploadPendingImages(postId: string, startPosition: number): Promise<boolean> {
-    const toUpload = queuedRef.current.filter((img) => img.status !== 'uploaded');
+  async function uploadPendingImages(postId: string): Promise<boolean> {
+    const basePosition = getExistingBasePosition();
+    const toUpload = queuedRef.current
+      .map((img, index) => ({ img, index }))
+      .filter(({ img }) => img.status !== 'uploaded');
     if (toUpload.length === 0) return true;
 
     setUploadingBatch(true);
     let allOk = true;
-    let nextPosition = startPosition;
-    for (const img of toUpload) {
-      const ok = await uploadSingleImage(postId, img, nextPosition);
-      if (ok) {
-        nextPosition += 1;
-      } else {
+    for (const { img, index } of toUpload) {
+      if (leftRef.current) {
+        allOk = false;
+        break;
+      }
+      const ok = await uploadSingleImage(postId, img, basePosition + index);
+      if (!ok) {
         allOk = false;
       }
     }
-    setUploadingBatch(false);
+    if (!leftRef.current) {
+      setUploadingBatch(false);
+    }
     return allOk;
   }
 
@@ -229,22 +261,32 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
         const created = await createMutation.mutateAsync({
           body: createBodyOf(values, { canPin: allowPin }),
         });
+        if (leftRef.current) return;
         targetPostId = created.id;
         setCreatedPostId(created.id);
+        setSavedBaseline(values);
+        savedBaselineRef.current = values;
       } catch (error) {
-        setProblem(feedErrorMessage(error, POST_SAVE_ERROR));
+        if (!leftRef.current) {
+          setProblem(feedErrorMessage(error, POST_SAVE_ERROR));
+        }
         return;
       }
     } else if (isEdit && targetPostId) {
-      const changes = changesBetweenPosts(initial, values, { canPin: allowPin });
+      const changes = changesBetweenPosts(savedBaselineRef.current, values, { canPin: allowPin });
       if (Object.keys(changes).length > 0) {
         try {
           await updateMutation.mutateAsync({
             path: { id: targetPostId },
             body: changes,
           });
+          if (leftRef.current) return;
+          setSavedBaseline(values);
+          savedBaselineRef.current = values;
         } catch (error) {
-          setProblem(feedErrorMessage(error, POST_SAVE_ERROR));
+          if (!leftRef.current) {
+            setProblem(feedErrorMessage(error, POST_SAVE_ERROR));
+          }
           return;
         }
       }
@@ -252,16 +294,15 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
 
     if (!targetPostId) return;
 
-    const existingCount = existingImages.length;
-    const alreadyUploadedCount = queuedRef.current.filter(
-      (img) => img.status === 'uploaded',
-    ).length;
-    const allImagesOk = await uploadPendingImages(
-      targetPostId,
-      existingCount + alreadyUploadedCount,
-    );
+    const allImagesOk = await uploadPendingImages(targetPostId);
+    if (leftRef.current) return;
 
-    if (allImagesOk) {
+    const hasUnsavedFormChanges =
+      Object.keys(
+        changesBetweenPosts(savedBaselineRef.current, valuesRef.current, { canPin: allowPin }),
+      ).length > 0;
+
+    if (allImagesOk && !hasUnsavedFormChanges) {
       finishAndLeave(targetPostId);
     } else {
       void invalidateFeedQueries(targetPostId);
@@ -313,24 +354,28 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
 
   async function handleRetryQueued(localId: string) {
     if (!createdPostId) return;
-    const target = queuedRef.current.find((item) => item.localId === localId);
+    const index = queuedRef.current.findIndex((item) => item.localId === localId);
+    const target = index >= 0 ? queuedRef.current[index] : undefined;
     if (!target) return;
 
     setUploadingBatch(true);
-    const uploadedCount = queuedRef.current.filter((item) => item.status === 'uploaded').length;
-    const ok = await uploadSingleImage(
-      createdPostId,
-      target,
-      existingImages.length + uploadedCount,
-    );
+    const position = getExistingBasePosition() + index;
+    const ok = await uploadSingleImage(createdPostId, target, position);
+    if (leftRef.current) return;
     setUploadingBatch(false);
 
     if (ok) {
       const stillPending = queuedRef.current.some(
         (item) => item.localId !== localId && item.status !== 'uploaded',
       );
-      if (!stillPending) {
+      const hasUnsavedFormChanges =
+        Object.keys(
+          changesBetweenPosts(savedBaselineRef.current, valuesRef.current, { canPin: allowPin }),
+        ).length > 0;
+      if (!stillPending && !hasUnsavedFormChanges) {
         finishAndLeave(createdPostId);
+      } else {
+        void invalidateFeedQueries(createdPostId);
       }
     }
   }
@@ -599,7 +644,13 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
               <Button type="button" variant="outline" onClick={() => blocker.reset()}>
                 Continuar editando
               </Button>
-              <Button type="button" onClick={() => blocker.proceed()}>
+              <Button
+                type="button"
+                onClick={() => {
+                  leftRef.current = true;
+                  blocker.proceed();
+                }}
+              >
                 Sair sem salvar
               </Button>
             </div>

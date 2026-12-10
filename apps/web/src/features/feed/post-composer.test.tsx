@@ -534,4 +534,349 @@ describe('/mural/novo and /mural/:id/editar', () => {
     renderRoutes(`/mural/${POST_ID}/editar`);
     expect(await screen.findByText('Você não tem permissão para ver isto.')).toBeVisible();
   });
+
+  it('does not leave or discard new text edits when retrying a failed image upload on edit', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    const post = makePostDetail({
+      id: POST_ID,
+      title: 'Título original',
+      body: 'Corpo original.',
+    });
+    const patchBodies: Array<Record<string, unknown>> = [];
+    let failUploadOnce = true;
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(post)),
+      http.patch(`*/api/posts/${POST_ID}`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        patchBodies.push(body);
+        return HttpResponse.json({ ...post, ...body });
+      }),
+      http.put(`*/api/posts/${POST_ID}/images`, () => {
+        if (failUploadOnce) {
+          failUploadOnce = false;
+          return HttpResponse.json(
+            errorBody('file_too_large', 'A imagem excede o limite permitido.'),
+            { status: 413 },
+          );
+        }
+        return HttpResponse.json(
+          { fileId: 'file-new', position: 0, caption: null },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const { router } = renderRoutes(`/mural/${POST_ID}/editar`);
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('nova.jpg'));
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('A imagem excede o limite permitido.')).toBeVisible();
+
+    // User edits the title while the failed upload is still on screen, then retries the image.
+    const titleInput = screen.getByLabelText('Título');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Título editado depois da falha');
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByText('Imagem enviada.')).toBeVisible();
+
+    // Must stay on the edit route with the unsaved title intact until saved.
+    expect(router.state.location.pathname).toBe(`/mural/${POST_ID}/editar`);
+    expect(screen.getByLabelText('Título')).toHaveValue('Título editado depois da falha');
+    expect(patchBodies).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => {
+      expect(patchBodies).toEqual([{ title: 'Título editado depois da falha' }]);
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+  });
+
+  it('updates the saved baseline after PATCH so a subsequent save does not resend unchanged text', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    const post = makePostDetail({
+      id: POST_ID,
+      title: 'Título antigo',
+      body: 'Corpo antigo.',
+    });
+    const patchBodies: Array<Record<string, unknown>> = [];
+    let failUploadOnce = true;
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(post)),
+      http.patch(`*/api/posts/${POST_ID}`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        patchBodies.push(body);
+        return HttpResponse.json({ ...post, ...body });
+      }),
+      http.put(`*/api/posts/${POST_ID}/images`, () => {
+        if (failUploadOnce) {
+          failUploadOnce = false;
+          return HttpResponse.json(
+            errorBody('file_too_large', 'A imagem excede o limite permitido.'),
+            { status: 413 },
+          );
+        }
+        return HttpResponse.json(
+          { fileId: 'file-ok', position: 0, caption: null },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const { router } = renderRoutes(`/mural/${POST_ID}/editar`);
+    const titleInput = await screen.findByLabelText('Título');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Título salvo na primeira tentativa');
+
+    const fileInput = screen.getByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('anexo.jpg'));
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('A imagem excede o limite permitido.')).toBeVisible();
+    expect(patchBodies).toEqual([{ title: 'Título salvo na primeira tentativa' }]);
+
+    // Saving again without editing text must not resend the already-saved PATCH.
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(patchBodies).toHaveLength(1);
+  });
+
+  it('preserves the chosen image order when a middle image fails and is retried', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    let failMiddleOnce = true;
+    const uploads: Array<{ name: string; position: string | null }> = [];
+
+    server.use(
+      http.post('*/api/posts', () => HttpResponse.json(makePostDetail(), { status: 201 })),
+      http.put(`*/api/posts/${POST_ID}/images`, async ({ request }) => {
+        const formData = await request.formData();
+        const file = formData.get('file');
+        const position = formData.get('position');
+        const name = file instanceof File ? file.name : 'unknown';
+
+        if (name === 'meio.jpg' && failMiddleOnce) {
+          failMiddleOnce = false;
+          return HttpResponse.json(
+            errorBody('file_too_large', 'Falha temporária na imagem do meio.'),
+            { status: 413 },
+          );
+        }
+        uploads.push({ name, position: typeof position === 'string' ? position : null });
+        return HttpResponse.json(
+          { fileId: `file-${uploads.length}`, position: Number(position ?? 0), caption: null },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const { router } = renderRoutes('/mural/novo');
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('inicio.jpg'));
+    await user.upload(fileInput, makeImageFile('meio.jpg'));
+    await user.upload(fileInput, makeImageFile('fim.jpg'));
+
+    await user.type(screen.getByLabelText('Título'), 'Ordem preservada');
+    await user.type(screen.getByLabelText('Texto'), 'Três fotos na ordem.');
+    await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    expect(await screen.findByText('Falha temporária na imagem do meio.')).toBeVisible();
+    expect(uploads).toEqual([
+      { name: 'inicio.jpg', position: '0' },
+      { name: 'fim.jpg', position: '2' },
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(uploads).toEqual([
+      { name: 'inicio.jpg', position: '0' },
+      { name: 'fim.jpg', position: '2' },
+      { name: 'meio.jpg', position: '1' },
+    ]);
+  });
+
+  it('does not pull the user back to /mural if they choose Sair sem salvar during an upload', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    let resolveUpload!: () => void;
+    const uploadStarted = new Promise<void>((resolve) => {
+      server.use(
+        http.post('*/api/posts', () => HttpResponse.json(makePostDetail(), { status: 201 })),
+        http.put(`*/api/posts/${POST_ID}/images`, async () => {
+          resolve();
+          await new Promise<void>((done) => {
+            resolveUpload = done;
+          });
+          return HttpResponse.json(
+            { fileId: 'file-late', position: 0, caption: null },
+            { status: 201 },
+          );
+        }),
+        http.get('*/api/events', () => HttpResponse.json([])),
+      );
+    });
+
+    const { router } = renderRoutes('/mural/novo');
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('lenta.jpg'));
+    await user.type(screen.getByLabelText('Título'), 'Upload em andamento');
+    await user.type(screen.getByLabelText('Texto'), 'Aguardando envio.');
+    await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    await uploadStarted;
+
+    // User navigates to another page mid-upload and confirms leaving.
+    await user.click(screen.getAllByRole('link', { name: 'Eventos' })[0]!);
+    const dialog = await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Sair sem salvar' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/eventos');
+    });
+
+    // When the in-flight upload resolves later, the user stays on /eventos.
+    resolveUpload();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(router.state.location.pathname).toBe('/eventos');
+  });
+
+  it('does not create a second post when removing a failed image and clicking Publicar again', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    let createCalls = 0;
+    server.use(
+      http.post('*/api/posts', () => {
+        createCalls += 1;
+        return HttpResponse.json(makePostDetail(), { status: 201 });
+      }),
+      http.put(`*/api/posts/${POST_ID}/images`, () =>
+        HttpResponse.json(errorBody('file_too_large', 'A imagem excede o limite permitido.'), {
+          status: 413,
+        }),
+      ),
+    );
+
+    const { router } = renderRoutes('/mural/novo');
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('falha.jpg'));
+    await user.type(screen.getByLabelText('Título'), 'Sem duplicar post');
+    await user.type(screen.getByLabelText('Texto'), 'Texto do aviso.');
+    await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    expect(await screen.findByText('A imagem excede o limite permitido.')).toBeVisible();
+    expect(createCalls).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: 'Remover imagem 1' }));
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(createCalls).toBe(1);
+  });
+
+  it('offsets uploaded image position past existing images when editing', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    const postWithTwoImages = makePostDetail({
+      id: POST_ID,
+      images: [
+        { fileId: FILE_1, position: 0, caption: 'Primeira' },
+        { fileId: '77777777-7777-4777-8777-777777777777', position: 1, caption: 'Segunda' },
+      ],
+    });
+    const uploadedPositions: Array<string | null> = [];
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(postWithTwoImages)),
+      http.put(`*/api/posts/${POST_ID}/images`, async ({ request }) => {
+        const formData = await request.formData();
+        const position = formData.get('position');
+        uploadedPositions.push(typeof position === 'string' ? position : null);
+        return HttpResponse.json(
+          { fileId: 'file-3', position: Number(position ?? 0), caption: null },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const { router } = renderRoutes(`/mural/${POST_ID}/editar`);
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('terceira.jpg'));
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(uploadedPositions).toEqual(['2']);
+  });
+
+  it('triggers the leave warning when only pending images are queued without text edits', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    renderRoutes('/mural/novo');
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+    await user.upload(fileInput, makeImageFile('pendente.jpg'));
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeVisible();
+  });
+
+  it('rejects files over 5 MB and unsupported file types with pt-BR messages', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+
+    renderRoutes('/mural/novo');
+    const fileInput = await screen.findByLabelText<HTMLInputElement>(/Adicionar imagem/i);
+
+    const tooLarge = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'grande.jpg', {
+      type: 'image/jpeg',
+    });
+    await user.upload(fileInput, tooLarge);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'A imagem passa de 5 MB. Escolha um arquivo menor.',
+    );
+    expect(screen.getByText('0 de 6 imagens')).toBeVisible();
+
+    const badType = new File(['%PDF-1.4'], 'documento.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [badType] } });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Envie imagens nos formatos JPEG, PNG ou WebP.',
+    );
+    expect(screen.getByText('0 de 6 imagens')).toBeVisible();
+  });
 });
