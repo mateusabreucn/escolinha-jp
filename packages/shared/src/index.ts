@@ -24,3 +24,4 @@ export * from './trainings/feedback.js';
 export * from './dates/rio-verde-date.js';
 export * from './attendance/index.js';
 export * from './events/index.js';
+export * from './markdown/markdown.js';
