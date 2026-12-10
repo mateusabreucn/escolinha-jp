@@ -21,6 +21,7 @@ import { EventPage } from '@/features/events/event-page';
 import { EventsPage } from '@/features/events/events-page';
 import { MuralPage } from '@/features/feed/mural-page';
 import { EditPostPage, NewPostPage } from '@/features/feed/post-composer-page';
+import { PostPage } from '@/features/feed/post-page';
 import { GroupDetailPage } from '@/features/groups/group-detail-page';
 import { GroupsPage } from '@/features/groups/groups-page';
 import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
@@ -109,6 +110,7 @@ export const routes: RouteObject[] = [
       { path: '/eventos/:id/editar', element: <EditEventPage /> },
       { path: '/mural', element: <MuralPage /> },
       { path: '/mural/novo', element: <NewPostPage /> },
+      { path: '/mural/:id', element: <PostPage /> },
       { path: '/mural/:id/editar', element: <EditPostPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/frequencia', element: <FrequencyPage /> },

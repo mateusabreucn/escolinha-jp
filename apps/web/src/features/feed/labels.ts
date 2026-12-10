@@ -33,6 +33,32 @@ export const LOAD_MORE_LABEL = 'Carregar mais';
 export const LOADING_MORE_LABEL = 'Carregando…';
 export const EDITED_LABEL = 'editado';
 export const DEFAULT_IMAGE_ALT = 'Imagem do post';
+export const PINNED_BADGE_LABEL = 'Fixado';
+export const PUBLIC_BADGE_LABEL = 'Público';
+export const PIN_ACTION_LABEL = 'Fixar';
+export const UNPIN_ACTION_LABEL = 'Desafixar';
+export const CLOSE_COMMENTS_LABEL = 'Fechar comentários';
+export const OPEN_COMMENTS_LABEL = 'Abrir comentários';
+export const DELETE_POST_LABEL = 'Excluir post';
+export const COMMENTS_TITLE = 'Comentários';
+export const COMMENTS_CLOSED_LABEL = 'Comentários fechados';
+export const COMMENT_DELETED_LABEL = 'Comentário removido';
+export const COMMENTS_EMPTY_LABEL = 'Nenhum comentário ainda.';
+export const COMMENTS_LOAD_ERROR = 'Não foi possível carregar os comentários.';
+export const COMMENT_SEND_ERROR = 'Não foi possível enviar o comentário. Tente novamente.';
+export const COMMENT_SAVE_ERROR = 'Não foi possível salvar o comentário. Tente novamente.';
+export const COMMENT_DELETE_ERROR = 'Não foi possível excluir o comentário. Tente novamente.';
+export const LIKE_ERROR = 'Não foi possível atualizar a curtida. Tente novamente.';
+export const POST_ACTION_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
+export const POST_DELETE_ERROR = 'Não foi possível excluir a publicação. Tente novamente.';
+export const POLL_TITLE = 'Enquete';
+export const POLL_VOTE_LABEL = 'Votar';
+export const POLL_CHANGE_VOTE_LABEL = 'Alterar voto';
+export const POLL_WITHDRAW_VOTE_LABEL = 'Retirar voto';
+export const POLL_CLOSE_LABEL = 'Encerrar enquete';
+export const POLL_VOTE_ERROR = 'Não foi possível registrar seu voto. Tente novamente.';
+export const POLL_WITHDRAW_ERROR = 'Não foi possível retirar seu voto. Tente novamente.';
+export const POLL_CLOSE_ERROR = 'Não foi possível encerrar a enquete. Tente novamente.';
 
 export const periodLabels: Record<FeedPeriod, string> = {
   today: 'Hoje',
@@ -79,6 +105,16 @@ export function likesLabel(count: number): string {
 /** `1 comentário`, `3 comentários`. */
 export function commentsLabel(count: number): string {
   return count === 1 ? '1 comentário' : `${count} comentários`;
+}
+
+/** `1 voto`, `3 votos`. */
+export function votesLabel(count: number): string {
+  return count === 1 ? '1 voto' : `${count} votos`;
+}
+
+/** `1 participante`, `3 participantes`. */
+export function votersLabel(count: number): string {
+  return count === 1 ? '1 participante' : `${count} participantes`;
 }
 
 /** Authenticated stream URL for a post image (M8-D6). */

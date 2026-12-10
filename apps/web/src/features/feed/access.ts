@@ -22,3 +22,8 @@ export function canTargetAllOrRoles(actor: Actor | null): boolean {
     targets: [{ kind: 'everyone' }],
   });
 }
+
+/** Whether the user may moderate (remove) other users' comments: management and admin only (M8-D10). */
+export function canModerateComments(actor: Actor | null): boolean {
+  return actor !== null && (actor.roles.includes('management') || actor.roles.includes('admin'));
+}
