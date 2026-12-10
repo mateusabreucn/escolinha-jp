@@ -13,14 +13,20 @@ export type MarkdownInline =
 
 export type MarkdownParagraph = { type: 'paragraph'; children: MarkdownInline[] };
 export type MarkdownBulletList = { type: 'bulletList'; items: MarkdownInline[][] };
-export type MarkdownOrderedList = { type: 'orderedList'; items: MarkdownInline[][] };
+export type MarkdownOrderedList = {
+  type: 'orderedList';
+  /** Number of the first item, as written (`3.` → 3). Later items count up from here. */
+  start: number;
+  items: MarkdownInline[][];
+};
 export type MarkdownBlock = MarkdownParagraph | MarkdownBulletList | MarkdownOrderedList;
 export type MarkdownDocument = { type: 'document'; children: MarkdownBlock[] };
 
 const BULLET = /^- (.*)$/;
 const ORDERED = /^([1-9]\d*)\. (.*)$/;
-const BARE_URL = /^https?:\/\/[^\s<>'"()[\]]+/i;
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
+/** Stops a bare URL. Parentheses are handled separately so a balanced pair can stay inside. */
+const URL_STOP = /[\s<>'"[\]]/;
 
 /** `http:` and `https:` only. `javascript:`, `data:`, relative and protocol-relative stay text. */
 function isHttpUrl(value: string): boolean {
@@ -64,6 +70,11 @@ function findEmphasis(
       search = at + 2;
       continue;
     }
+    // `2*50` is a product, not italic. A single asterisk between digits does not close.
+    if (marker === '*' && betweenDigits(line, at)) {
+      search = at + 1;
+      continue;
+    }
     const inner = line.slice(from, at);
     // A run of asterisks is not emphasis: the markers would disappear from the plain text.
     if (inner.length > 0 && /[^*]/.test(inner) && !/^[\t ]/.test(inner) && !/[\t ]$/.test(inner)) {
@@ -84,11 +95,24 @@ function matchImage(line: string, start: number): string | null {
  * A rejected target (`javascript:`, a space, a relative path) is not scanned again,
  * so a bare URL hiding inside it cannot become a link.
  */
+/** Index of the `)` that closes the `(` at `open`, allowing balanced pairs inside. */
+function matchingParen(line: string, open: number): number | null {
+  let depth = 1;
+  let index = open + 1;
+  while (index < line.length && depth > 0) {
+    const char = line[index];
+    if (char === '(') depth += 1;
+    else if (char === ')') depth -= 1;
+    if (depth > 0) index += 1;
+  }
+  return depth === 0 ? index : null;
+}
+
 function matchLink(line: string, start: number): { node: MarkdownInline; next: number } | null {
   const labelEnd = line.indexOf(']', start + 1);
   if (labelEnd === -1 || line[labelEnd + 1] !== '(') return null;
-  const urlEnd = line.indexOf(')', labelEnd + 2);
-  if (urlEnd === -1) return null;
+  const urlEnd = matchingParen(line, labelEnd + 1);
+  if (urlEnd === null) return null;
   const raw = line.slice(start, urlEnd + 1);
   const label = line.slice(start + 1, labelEnd);
   const href = line.slice(labelEnd + 2, urlEnd).trim();
@@ -101,11 +125,44 @@ function matchLink(line: string, start: number): { node: MarkdownInline; next: n
 function matchBareUrl(line: string, start: number): { href: string; next: number } | null {
   const previous = start > 0 ? line[start - 1] : '';
   if (previous !== undefined && previous !== '' && /[A-Za-z0-9/]/.test(previous)) return null;
-  const match = BARE_URL.exec(line.slice(start));
-  if (!match) return null;
-  const href = match[0].replace(TRAILING_PUNCTUATION, '');
+  if (!/^https?:\/\//i.test(line.slice(start))) return null;
+
+  // A `)` that was never opened stays outside the URL, so `(https://…)` keeps its wrappers.
+  // A balanced pair, as in `Salto_(esporte)`, stays inside.
+  let index = start;
+  let depth = 0;
+  let lastBalanced = start;
+  while (index < line.length) {
+    const char = line[index] ?? '';
+    if (URL_STOP.test(char)) break;
+    if (char === '(') {
+      depth += 1;
+      index += 1;
+      continue;
+    }
+    if (char === ')') {
+      if (depth === 0) break;
+      depth -= 1;
+      index += 1;
+      if (depth === 0) lastBalanced = index;
+      continue;
+    }
+    index += 1;
+    if (depth === 0) lastBalanced = index;
+  }
+
+  const href = line.slice(start, lastBalanced).replace(TRAILING_PUNCTUATION, '');
   if (!isHttpUrl(href)) return null;
   return { href, next: start + href.length };
+}
+
+function betweenDigits(line: string, index: number): boolean {
+  return /\d/.test(line[index - 1] ?? '') && /\d/.test(line[index + 1] ?? '');
+}
+
+/** `<script>`, `</b>` and `<!DOCTYPE` — not a comparison such as `< 12`. */
+function looksLikeTag(line: string, index: number): boolean {
+  return /[A-Za-z/!]/.test(line[index + 1] ?? '');
 }
 
 function parseInlines(line: string): MarkdownInline[] {
@@ -126,7 +183,7 @@ function parseInlines(line: string): MarkdownInline[] {
       continue;
     }
 
-    if (line[index] === '<') {
+    if (line[index] === '<' && looksLikeTag(line, index)) {
       const close = line.indexOf('>', index + 1);
       if (close !== -1) {
         buffer += line.slice(index, close + 1);
@@ -160,7 +217,7 @@ function parseInlines(line: string): MarkdownInline[] {
       }
     }
 
-    if (line[index] === '*' && line[index + 1] !== '*') {
+    if (line[index] === '*' && line[index + 1] !== '*' && !betweenDigits(line, index)) {
       const emphasis = findEmphasis(line, index, '*');
       if (emphasis !== null) {
         flush();
@@ -202,6 +259,23 @@ function parseItems(
   return { items, next: index };
 }
 
+function parseOrderedItems(
+  lines: string[],
+  start: number,
+): { items: MarkdownInline[][]; next: number; startAt: number } {
+  const items: MarkdownInline[][] = [];
+  let index = start;
+  let startAt = 1;
+  while (index < lines.length) {
+    const match = ORDERED.exec(lines[index] ?? '');
+    if (match === null) break;
+    if (items.length === 0) startAt = Number(match[1]);
+    items.push(parseInlines(match[2] ?? ''));
+    index += 1;
+  }
+  return { items, next: index, startAt };
+}
+
 /** Parses post text into a document tree. Unclosed markup and long lines stay text; it does not throw. */
 export function parseMarkdown(text: string): MarkdownDocument {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
@@ -224,8 +298,8 @@ export function parseMarkdown(text: string): MarkdownDocument {
     }
 
     if (ORDERED.test(line)) {
-      const parsed = parseItems(lines, index, ORDERED);
-      blocks.push({ type: 'orderedList', items: parsed.items });
+      const parsed = parseOrderedItems(lines, index);
+      blocks.push({ type: 'orderedList', start: parsed.startAt, items: parsed.items });
       index = parsed.next;
       continue;
     }
@@ -259,44 +333,73 @@ function plainInlines(nodes: MarkdownInline[]): string {
   return value;
 }
 
-function plainBlock(block: MarkdownBlock): string {
-  if (block.type === 'paragraph') return plainInlines(block.children);
-  return block.items.map((item) => plainInlines(item)).join('\n');
+function orderedMarker(start: number, index: number): string {
+  return `${start + index}. `;
 }
 
-/** Readable text of a tree, with markers removed, for previews. */
+function plainBlock(block: MarkdownBlock): string {
+  if (block.type === 'paragraph') return plainInlines(block.children);
+  if (block.type === 'bulletList') {
+    return block.items.map((item) => plainInlines(item)).join('\n');
+  }
+  return block.items
+    .map((item, index) => `${orderedMarker(block.start, index)}${plainInlines(item)}`)
+    .join('\n');
+}
+
+/** Readable text of a tree. Emphasis markers are removed; ordered lists keep their numbers. */
 export function plainText(tree: MarkdownDocument): string {
   return tree.children.map((block) => plainBlock(block)).join('\n');
 }
 
+/** Cuts on Unicode code points so a surrogate pair (an emoji) is never split. */
 function wordCut(text: string, maxChars: number): number {
+  const points = Array.from(text);
   let end = maxChars;
-  const next = text[end] ?? '';
-  const previous = text[end - 1] ?? '';
-  if (end < text.length && !/\s/.test(next) && !/\s/.test(previous)) {
-    while (end > 0 && !/\s/.test(text[end - 1] ?? '')) end -= 1;
+  const next = points[end] ?? '';
+  const previous = points[end - 1] ?? '';
+  if (end < points.length && !/\s/.test(next) && !/\s/.test(previous)) {
+    while (end > 0 && !/\s/.test(points[end - 1] ?? '')) end -= 1;
   }
-  while (end > 0 && /\s/.test(text[end - 1] ?? '')) end -= 1;
+  while (end > 0 && /\s/.test(points[end - 1] ?? '')) end -= 1;
   // A single word longer than the budget is cut inside the text node, which stays closed.
   return end === 0 ? maxChars : end;
 }
 
-function sliceInlines(nodes: MarkdownInline[], state: { left: number }): MarkdownInline[] {
+function sliceText(text: string, rest: string): { piece: string; rest: string } {
+  const textPoints = Array.from(text);
+  const restPoints = Array.from(rest);
+  let count = 0;
+  while (
+    count < textPoints.length &&
+    count < restPoints.length &&
+    textPoints[count] === restPoints[count]
+  ) {
+    count += 1;
+  }
+  return {
+    piece: textPoints.slice(0, count).join(''),
+    rest: restPoints.slice(count).join(''),
+  };
+}
+
+function sliceInlines(nodes: MarkdownInline[], cursor: { rest: string }): MarkdownInline[] {
   const sliced: MarkdownInline[] = [];
   for (const node of nodes) {
-    if (state.left <= 0) break;
+    if (cursor.rest.length === 0) break;
     if (node.type === 'text') {
-      const piece = node.text.slice(0, state.left);
-      state.left -= piece.length;
-      if (piece.length > 0) sliced.push({ type: 'text', text: piece });
+      const slicedText = sliceText(node.text, cursor.rest);
+      cursor.rest = slicedText.rest;
+      if (slicedText.piece.length > 0) sliced.push({ type: 'text', text: slicedText.piece });
       continue;
     }
     if (node.type === 'lineBreak') {
-      state.left -= 1;
+      if (!cursor.rest.startsWith('\n')) break;
+      cursor.rest = cursor.rest.slice(1);
       sliced.push({ type: 'lineBreak' });
       continue;
     }
-    const children = sliceInlines(node.children, state);
+    const children = sliceInlines(node.children, cursor);
     if (children.length === 0) continue;
     if (node.type === 'bold') sliced.push({ type: 'bold', children });
     else if (node.type === 'italic') sliced.push({ type: 'italic', children });
@@ -305,52 +408,72 @@ function sliceInlines(nodes: MarkdownInline[], state: { left: number }): Markdow
   return sliced;
 }
 
-function sliceBlock(block: MarkdownBlock, state: { left: number }): MarkdownBlock | null {
+function sliceBlock(block: MarkdownBlock, cursor: { rest: string }): MarkdownBlock | null {
   if (block.type === 'paragraph') {
-    const children = sliceInlines(block.children, state);
+    const children = sliceInlines(block.children, cursor);
     return children.length > 0 ? { type: 'paragraph', children } : null;
   }
   const items: MarkdownInline[][] = [];
   for (let index = 0; index < block.items.length; index += 1) {
-    if (state.left <= 0) break;
+    if (cursor.rest.length === 0) break;
+    const saved = cursor.rest;
     if (index > 0) {
-      if (state.left <= 1) break;
-      state.left -= 1;
+      if (!cursor.rest.startsWith('\n') || cursor.rest.length === 1) break;
+      cursor.rest = cursor.rest.slice(1);
     }
-    items.push(sliceInlines(block.items[index] ?? [], state));
+    if (block.type === 'orderedList') {
+      const marker = orderedMarker(block.start, index);
+      if (!cursor.rest.startsWith(marker)) {
+        cursor.rest = saved;
+        break;
+      }
+      cursor.rest = cursor.rest.slice(marker.length);
+    }
+    items.push(sliceInlines(block.items[index] ?? [], cursor));
   }
   if (items.length === 0) return null;
   return block.type === 'bulletList'
     ? { type: 'bulletList', items }
-    : { type: 'orderedList', items };
+    : { type: 'orderedList', start: block.start, items };
 }
 
-function sliceDocument(tree: MarkdownDocument, budget: number): MarkdownDocument {
-  const state = { left: budget };
+/**
+ * `end` is a code-point count into `plainText(tree)`. The slice consumes that prefix,
+ * including ordered-list numbers, so the plain text of the result is that prefix.
+ */
+function sliceDocument(tree: MarkdownDocument, end: number): MarkdownDocument {
+  const cursor = { rest: Array.from(plainText(tree)).slice(0, end).join('') };
   const children: MarkdownBlock[] = [];
   for (let index = 0; index < tree.children.length; index += 1) {
-    if (state.left <= 0) break;
+    if (cursor.rest.length === 0) break;
     if (index > 0) {
-      if (state.left <= 1) break;
-      state.left -= 1;
+      if (!cursor.rest.startsWith('\n') || cursor.rest.length === 1) break;
+      cursor.rest = cursor.rest.slice(1);
     }
     const block = tree.children[index];
     if (block === undefined) break;
-    const sliced = sliceBlock(block, state);
-    if (sliced !== null) children.push(sliced);
+    const saved = cursor.rest;
+    const sliced = sliceBlock(block, cursor);
+    if (sliced === null) {
+      cursor.rest = saved;
+      break;
+    }
+    children.push(sliced);
   }
   return { type: 'document', children };
 }
 
 /**
- * A closed prefix of `tree` whose plain text ends on a word and is at most `maxChars`.
- * Cutting inside bold, italic or a link keeps that node closed; it never leaves a marker open.
+ * A closed prefix of `tree` whose plain text ends on a word and is at most `maxChars`
+ * Unicode code points. Ordered-list numbers count toward that budget. Cutting inside
+ * bold, italic or a link keeps that node closed; it never leaves a marker open.
  */
 export function excerpt(tree: MarkdownDocument, maxChars: number): MarkdownDocument {
   if (!Number.isFinite(maxChars) || maxChars <= 0) return { type: 'document', children: [] };
   const budget = Math.floor(maxChars);
   const full = plainText(tree);
-  if (full.length <= budget) return tree;
+  const points = Array.from(full);
+  if (points.length <= budget) return tree;
   const end = wordCut(full, budget);
   if (end <= 0) return { type: 'document', children: [] };
   return sliceDocument(tree, end);
