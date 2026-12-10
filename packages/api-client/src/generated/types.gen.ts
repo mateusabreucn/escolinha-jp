@@ -3234,6 +3234,214 @@ export type PersonalMarkInput = {
     wind: number | null;
 };
 
+export type PostAuthor = {
+    name: string;
+    userId: string;
+};
+
+export type PostAuthorInput = {
+    name: string;
+    userId: string;
+};
+
+export type PostDetail = {
+    author: PostAuthor;
+    body: string | null;
+    canDelete: boolean;
+    canEdit: boolean;
+    canManageComments: boolean;
+    canPin: boolean;
+    commentCount: number;
+    commentsOpen: boolean;
+    createdAt: string;
+    editedAt: string | null;
+    id: string;
+    images: Array<PostImageItem>;
+    important: boolean;
+    isPublic: boolean;
+    likeCount: number;
+    liked: boolean;
+    pinnedAt: string | null;
+    poll: PostPollDetail | null;
+    targets: Array<PostTargetDetail> | null;
+    title: string;
+    type: 'notice' | 'news' | 'achievement' | 'poll';
+};
+
+export type PostDetailInput = {
+    author: PostAuthorInput;
+    body: string | null;
+    canDelete: boolean;
+    canEdit: boolean;
+    canManageComments: boolean;
+    canPin: boolean;
+    commentCount: number;
+    commentsOpen: boolean;
+    createdAt: string;
+    editedAt: string | null;
+    id: string;
+    images: Array<PostImageItemInput>;
+    important: boolean;
+    isPublic: boolean;
+    likeCount: number;
+    liked: boolean;
+    pinnedAt: string | null;
+    poll: PostPollDetailInput | null;
+    targets: Array<PostTargetDetailInput> | null;
+    title: string;
+    type: 'notice' | 'news' | 'achievement' | 'poll';
+};
+
+export type PostImageItem = {
+    caption: string | null;
+    fileId: string;
+    position: number;
+};
+
+export type PostImageItemInput = {
+    caption: string | null;
+    fileId: string;
+    position: number;
+};
+
+export type PostListItem = {
+    author: PostAuthor;
+    body: string | null;
+    commentCount: number;
+    commentsOpen: boolean;
+    createdAt: string;
+    editedAt: string | null;
+    firstImage: {
+        caption: string | null;
+        fileId: string;
+    } | null;
+    id: string;
+    important: boolean;
+    isPublic: boolean;
+    likeCount: number;
+    liked: boolean;
+    pinnedAt: string | null;
+    pollOpen: boolean | null;
+    title: string;
+    type: 'notice' | 'news' | 'achievement' | 'poll';
+};
+
+export type PostListItemInput = {
+    author: PostAuthorInput;
+    body: string | null;
+    commentCount: number;
+    commentsOpen: boolean;
+    createdAt: string;
+    editedAt: string | null;
+    firstImage: {
+        caption: string | null;
+        fileId: string;
+    } | null;
+    id: string;
+    important: boolean;
+    isPublic: boolean;
+    likeCount: number;
+    liked: boolean;
+    pinnedAt: string | null;
+    pollOpen: boolean | null;
+    title: string;
+    type: 'notice' | 'news' | 'achievement' | 'poll';
+};
+
+export type PostListResponse = {
+    items: Array<PostListItem>;
+    nextCursor: string | null;
+    seenAt: string | null;
+};
+
+export type PostListResponseInput = {
+    items: Array<PostListItemInput>;
+    nextCursor: string | null;
+    seenAt: string | null;
+};
+
+export type PostPollDetail = {
+    closedAt: string | null;
+    closesAt: string | null;
+    hasVotes: boolean;
+    isOpen: boolean;
+    multiple: boolean;
+    options: Array<PostPollOption>;
+};
+
+export type PostPollDetailInput = {
+    closedAt: string | null;
+    closesAt: string | null;
+    hasVotes: boolean;
+    isOpen: boolean;
+    multiple: boolean;
+    options: Array<PostPollOptionInput>;
+};
+
+export type PostPollOption = {
+    id: string;
+    label: string;
+    position: number;
+};
+
+export type PostPollOptionInput = {
+    id: string;
+    label: string;
+    position: number;
+};
+
+export type PostTargetDetail = {
+    kind: 'everyone';
+} | {
+    kind: 'role';
+    role: 'coach' | 'athlete' | 'guardian';
+} | {
+    groupId: string;
+    kind: 'group';
+    name: string;
+} | {
+    athleteId: string;
+    kind: 'athlete';
+    name: string;
+};
+
+export type PostTargetDetailInput = {
+    kind: 'everyone';
+} | {
+    kind: 'role';
+    role: 'coach' | 'athlete' | 'guardian';
+} | {
+    groupId: string;
+    kind: 'group';
+    name: string;
+} | {
+    athleteId: string;
+    kind: 'athlete';
+    name: string;
+};
+
+export type PostTargetsResponse = {
+    athletes: Array<{
+        id: string;
+        name: string;
+    }>;
+    groups: Array<{
+        id: string;
+        name: string;
+    }>;
+};
+
+export type PostTargetsResponseInput = {
+    athletes: Array<{
+        id: string;
+        name: string;
+    }>;
+    groups: Array<{
+        id: string;
+        name: string;
+    }>;
+};
+
 export type RecordHighlights = {
     disciplineIds: Array<string>;
 };
@@ -10507,6 +10715,426 @@ export type PatchApiPersonalMarksByIdResponses = {
 };
 
 export type PatchApiPersonalMarksByIdResponse = PatchApiPersonalMarksByIdResponses[keyof PatchApiPersonalMarksByIdResponses];
+
+export type GetApiPostsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        type?: 'notice' | 'news' | 'achievement' | 'poll';
+    };
+    url: '/api/posts';
+};
+
+export type GetApiPostsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+};
+
+export type GetApiPostsError = GetApiPostsErrors[keyof GetApiPostsErrors];
+
+export type GetApiPostsResponses = {
+    /**
+     * Default Response
+     */
+    200: PostListResponse;
+};
+
+export type GetApiPostsResponse = GetApiPostsResponses[keyof GetApiPostsResponses];
+
+export type PostApiPostsData = {
+    body: {
+        body?: string | null;
+        commentsOpen?: boolean;
+        important?: boolean;
+        isPublic?: boolean;
+        pinned?: boolean;
+        pollClosesAt?: string | null;
+        pollMultiple?: boolean;
+        pollOptions?: Array<string>;
+        targets: Array<{
+            kind: 'everyone';
+        } | {
+            kind: 'role';
+            role: 'coach' | 'athlete' | 'guardian';
+        } | {
+            groupId: string;
+            kind: 'group';
+        } | {
+            athleteId: string;
+            kind: 'athlete';
+        }>;
+        title: string;
+        type: 'notice' | 'news' | 'achievement' | 'poll';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/posts';
+};
+
+export type PostApiPostsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiPostsError = PostApiPostsErrors[keyof PostApiPostsErrors];
+
+export type PostApiPostsResponses = {
+    /**
+     * Default Response
+     */
+    201: PostDetail;
+};
+
+export type PostApiPostsResponse = PostApiPostsResponses[keyof PostApiPostsResponses];
+
+export type GetApiPostsTargetsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/posts/targets';
+};
+
+export type GetApiPostsTargetsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiPostsTargetsError = GetApiPostsTargetsErrors[keyof GetApiPostsTargetsErrors];
+
+export type GetApiPostsTargetsResponses = {
+    /**
+     * Default Response
+     */
+    200: PostTargetsResponse;
+};
+
+export type GetApiPostsTargetsResponse = GetApiPostsTargetsResponses[keyof GetApiPostsTargetsResponses];
+
+export type DeleteApiPostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}';
+};
+
+export type DeleteApiPostsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdError = DeleteApiPostsByIdErrors[keyof DeleteApiPostsByIdErrors];
+
+export type DeleteApiPostsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiPostsByIdResponse = DeleteApiPostsByIdResponses[keyof DeleteApiPostsByIdResponses];
+
+export type GetApiPostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}';
+};
+
+export type GetApiPostsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiPostsByIdError = GetApiPostsByIdErrors[keyof GetApiPostsByIdErrors];
+
+export type GetApiPostsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type GetApiPostsByIdResponse = GetApiPostsByIdResponses[keyof GetApiPostsByIdResponses];
+
+export type PatchApiPostsByIdData = {
+    body: {
+        body?: string | null;
+        commentsOpen?: boolean;
+        important?: boolean;
+        isPublic?: boolean;
+        pinned?: boolean;
+        pollClosesAt?: string | null;
+        pollMultiple?: boolean;
+        pollOptions?: Array<string>;
+        targets?: Array<{
+            kind: 'everyone';
+        } | {
+            kind: 'role';
+            role: 'coach' | 'athlete' | 'guardian';
+        } | {
+            groupId: string;
+            kind: 'group';
+        } | {
+            athleteId: string;
+            kind: 'athlete';
+        }>;
+        title?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}';
+};
+
+export type PatchApiPostsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiPostsByIdError = PatchApiPostsByIdErrors[keyof PatchApiPostsByIdErrors];
+
+export type PatchApiPostsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type PatchApiPostsByIdResponse = PatchApiPostsByIdResponses[keyof PatchApiPostsByIdResponses];
+
+export type DeleteApiPostsByIdCommentsOpenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/comments-open';
+};
+
+export type DeleteApiPostsByIdCommentsOpenErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdCommentsOpenError = DeleteApiPostsByIdCommentsOpenErrors[keyof DeleteApiPostsByIdCommentsOpenErrors];
+
+export type DeleteApiPostsByIdCommentsOpenResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type DeleteApiPostsByIdCommentsOpenResponse = DeleteApiPostsByIdCommentsOpenResponses[keyof DeleteApiPostsByIdCommentsOpenResponses];
+
+export type PostApiPostsByIdCommentsOpenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/comments-open';
+};
+
+export type PostApiPostsByIdCommentsOpenErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiPostsByIdCommentsOpenError = PostApiPostsByIdCommentsOpenErrors[keyof PostApiPostsByIdCommentsOpenErrors];
+
+export type PostApiPostsByIdCommentsOpenResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type PostApiPostsByIdCommentsOpenResponse = PostApiPostsByIdCommentsOpenResponses[keyof PostApiPostsByIdCommentsOpenResponses];
+
+export type DeleteApiPostsByIdPinData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/pin';
+};
+
+export type DeleteApiPostsByIdPinErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdPinError = DeleteApiPostsByIdPinErrors[keyof DeleteApiPostsByIdPinErrors];
+
+export type DeleteApiPostsByIdPinResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type DeleteApiPostsByIdPinResponse = DeleteApiPostsByIdPinResponses[keyof DeleteApiPostsByIdPinResponses];
+
+export type PostApiPostsByIdPinData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/pin';
+};
+
+export type PostApiPostsByIdPinErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiPostsByIdPinError = PostApiPostsByIdPinErrors[keyof PostApiPostsByIdPinErrors];
+
+export type PostApiPostsByIdPinResponses = {
+    /**
+     * Default Response
+     */
+    200: PostDetail;
+};
+
+export type PostApiPostsByIdPinResponse = PostApiPostsByIdPinResponses[keyof PostApiPostsByIdPinResponses];
 
 export type GetApiPublicEnrollmentOptionsData = {
     body?: never;

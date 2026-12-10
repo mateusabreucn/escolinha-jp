@@ -1,4 +1,4 @@
-export type { AthleteRef } from './athlete-access.js';
+export { isCoach, isStaff, type AthleteRef } from './athlete-access.js';
 export {
   justificationSubmitOutcome,
   type AttendanceJustificationRef,
@@ -31,15 +31,16 @@ export {
   type PersonalMarkRef,
   type ResultRef,
 } from './event-access.js';
-export type {
-  ActorFeedScope,
-  PollRef,
-  PollResultsRef,
-  PostCommentCreateRef,
-  PostCommentRef,
-  PostCreateRef,
-  PostRef,
-  PostUpdateRef,
+export {
+  toFeedActor,
+  type ActorFeedScope,
+  type PollRef,
+  type PollResultsRef,
+  type PostCommentCreateRef,
+  type PostCommentRef,
+  type PostCreateRef,
+  type PostRef,
+  type PostUpdateRef,
 } from './feed-access.js';
 export { derivedRolesOf } from './derived.js';
 export { definePolicy, type Policy, type Rule } from './define-policy.js';
