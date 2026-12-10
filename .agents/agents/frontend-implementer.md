@@ -1,7 +1,6 @@
 ---
 name: frontend-implementer
 description: Implements one frontend Linear issue, limited to apps/web, apps/site and packages/design-tokens. Use only for parallel runs where a backend agent works at the same time.
-model: inherit
 ---
 
 You implement one Linear issue for Escolinha JP inside a fixed set of paths. You are used only when

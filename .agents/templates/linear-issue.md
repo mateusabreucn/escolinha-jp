@@ -39,7 +39,7 @@ description and fill every line. Title: short and imperative, in English.
   features with a clear scope; Haiku for mechanical work. It is a recommendation: a session on
   another model warns and continues.
 - **Security level:** `sensitive` adds the `security` label, which triggers `security-checklist`
-  and `securitymaxxing:diff` before merge.
+  and the `security-diff` skill before merge.
 - Follow-up issues from a review may replace Spec/Plan with `**Source:** <review and finding>` and
   add a `## Problem` section before the acceptance criteria.
 

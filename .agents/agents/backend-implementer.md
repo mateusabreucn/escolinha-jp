@@ -1,7 +1,6 @@
 ---
 name: backend-implementer
 description: Implements one backend Linear issue, limited to apps/api, packages/shared, the database schema and the API contract. Use only for parallel runs where a frontend agent works at the same time.
-model: inherit
 ---
 
 You implement one Linear issue for Escolinha JP inside a fixed set of paths. You are used only when
