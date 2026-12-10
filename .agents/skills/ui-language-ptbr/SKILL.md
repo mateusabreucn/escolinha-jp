@@ -71,60 +71,67 @@ display only: the API sends ISO dates and plain numbers.
 
 Use one term per concept, everywhere.
 
-| Concept (code)             | UI term                              | Notes                                      |
-| -------------------------- | ------------------------------------ | ------------------------------------------ |
-| athlete                    | Atleta                               |                                            |
-| guardian                   | Responsável                          | Never "pai/mãe" as the generic term        |
-| coach                      | Treinador(a)                         |                                            |
-| management                 | Gestão                               | Role label                                 |
-| admin                      | Administrador(a)                     |                                            |
-| enrollment                 | Inscrição                            | The public form and its queue              |
-| group                      | Grupo                                | Never "Turma"                              |
-| training                   | Treino                               |                                            |
-| training assignment        | Treino agendado                      | _(provisional)_                            |
-| attendance / roll call     | Presença / Chamada                   | "Fazer chamada" for the action             |
-| present / absent / excused | Presente / Falta / Falta justificada |                                            |
-| justification              | Justificativa                        |                                            |
-| feedback                   | Feedback                             | Common in pt-BR sport use _(provisional)_  |
-| event                      | Evento                               |                                            |
-| competition                | Competição                           |                                            |
-| convocation                | Convocação                           |                                            |
-| travel authorization       | Autorização de viagem                |                                            |
-| personal record            | Recorde pessoal                      |                                            |
-| category                   | Categoria                            | CBAt age categories (Sub-14, Sub-16…)      |
-| technical level            | Nível técnico                        |                                            |
-| modality / discipline      | Modalidade / Prova                   |                                            |
-| document                   | Documento                            | "Pasta digital" for the athlete's folder   |
-| document type              | Tipo de documento                    | Catalog of documents the foundation asks   |
-| location                   | Local                                | Where a training or event happens          |
-| protocol                   | Protocolo                            | `INS-2026-0043`, shown after an enrollment |
-| guardian relationship      | Parentesco                           | Mãe, Pai, Responsável legal…               |
-| emergency contact          | Contato de emergência                |                                            |
-| consent                    | Consentimento                        | "Uso de imagem" and "Tratamento dos dados" |
-| review (last form step)    | Revisão                              | With "Alterar" back to each step           |
-| socioeconomic data         | Dados socioeconômicos                |                                            |
-| feed / post                | Mural / Publicação                   | _(provisional)_                            |
-| poll                       | Enquete                              |                                            |
-| inventory / uniform loan   | Estoque / Empréstimo de uniforme     |                                            |
-| settings                   | Configurações                        |                                            |
-| status (of a record)       | Situação                             | Users, enrollments, athletes: "Situação"   |
-| audit report               | Relatório de auditoria               |                                            |
-| log in / log out           | Entrar / Sair                        |                                            |
-| password                   | Senha                                | "Esqueci minha senha"                      |
-| home                       | Início                               |                                            |
-| family week with events    | Agenda                               | Replaces the "Treinos" tab _(provisional)_ |
-| event access               | Evento aberto / Evento exclusivo     | Badges drop "Evento" _(provisional)_       |
-| RSVP yes / no / pending    | Vou / Não vou / Sem resposta         | _(provisional)_                            |
-| join an open event         | Participar                           | _(provisional)_                            |
-| social (event type)        | Confraternização                     | _(provisional)_                            |
-| counts for attendance      | Conta na frequência                  | _(provisional)_                            |
-| checklist ready / late     | Pronto / Atrasada                    | Competition checklist _(provisional)_      |
-| personal mark              | Marca pessoal                        | _(provisional)_                            |
-| fastest speed              | Velocidade mais rápida               | _(provisional)_                            |
-| competition result         | Resultado                            | Of one phase of a discipline               |
-| phase / heat / lane        | Fase / Série / Raia                  | Result sheet _(provisional)_               |
-| position / bib             | Colocação / Número de peito          | Result sheet _(provisional)_               |
-| attempt                    | Tentativa                            | Field events                               |
+| Concept (code)             | UI term                               | Notes                                      |
+| -------------------------- | ------------------------------------- | ------------------------------------------ |
+| athlete                    | Atleta                                |                                            |
+| guardian                   | Responsável                           | Never "pai/mãe" as the generic term        |
+| coach                      | Treinador(a)                          |                                            |
+| management                 | Gestão                                | Role label                                 |
+| admin                      | Administrador(a)                      |                                            |
+| enrollment                 | Inscrição                             | The public form and its queue              |
+| group                      | Grupo                                 | Never "Turma"                              |
+| training                   | Treino                                |                                            |
+| training assignment        | Treino agendado                       | _(provisional)_                            |
+| attendance / roll call     | Presença / Chamada                    | "Fazer chamada" for the action             |
+| present / absent / excused | Presente / Falta / Falta justificada  |                                            |
+| justification              | Justificativa                         |                                            |
+| feedback                   | Feedback                              | Common in pt-BR sport use _(provisional)_  |
+| event                      | Evento                                |                                            |
+| competition                | Competição                            |                                            |
+| convocation                | Convocação                            |                                            |
+| travel authorization       | Autorização de viagem                 |                                            |
+| personal record            | Recorde pessoal                       |                                            |
+| category                   | Categoria                             | CBAt age categories (Sub-14, Sub-16…)      |
+| technical level            | Nível técnico                         |                                            |
+| modality / discipline      | Modalidade / Prova                    |                                            |
+| document                   | Documento                             | "Pasta digital" for the athlete's folder   |
+| document type              | Tipo de documento                     | Catalog of documents the foundation asks   |
+| location                   | Local                                 | Where a training or event happens          |
+| protocol                   | Protocolo                             | `INS-2026-0043`, shown after an enrollment |
+| guardian relationship      | Parentesco                            | Mãe, Pai, Responsável legal…               |
+| emergency contact          | Contato de emergência                 |                                            |
+| consent                    | Consentimento                         | "Uso de imagem" and "Tratamento dos dados" |
+| review (last form step)    | Revisão                               | With "Alterar" back to each step           |
+| socioeconomic data         | Dados socioeconômicos                 |                                            |
+| feed / post                | Mural / Publicação                    | _(provisional)_                            |
+| post types                 | Aviso / Notícia / Conquista / Enquete | _(provisional)_                            |
+| post flags                 | Fixado / Importante / Público         | _(provisional)_                            |
+| post actions               | Curtir / Comentar / Votar             | _(provisional)_                            |
+| poll                       | Enquete                               |                                            |
+| inventory / uniform loan   | Estoque / Empréstimo de uniforme      |                                            |
+| inventory item / variant   | Item / Variação / Tamanho             | _(provisional)_                            |
+| stock movement kinds       | Entrada / Saída / Devolução / Ajuste  | _(provisional)_                            |
+| loan actions               | Empréstimo / Devolver / Perdido       | _(provisional)_                            |
+| low stock / min quantity   | Estoque baixo / Quantidade mínima     | _(provisional)_                            |
+| settings                   | Configurações                         |                                            |
+| status (of a record)       | Situação                              | Users, enrollments, athletes: "Situação"   |
+| audit report               | Relatório de auditoria                |                                            |
+| log in / log out           | Entrar / Sair                         |                                            |
+| password                   | Senha                                 | "Esqueci minha senha"                      |
+| home                       | Início                                |                                            |
+| family week with events    | Agenda                                | Replaces the "Treinos" tab _(provisional)_ |
+| event access               | Evento aberto / Evento exclusivo      | Badges drop "Evento" _(provisional)_       |
+| RSVP yes / no / pending    | Vou / Não vou / Sem resposta          | _(provisional)_                            |
+| join an open event         | Participar                            | _(provisional)_                            |
+| social (event type)        | Confraternização                      | _(provisional)_                            |
+| counts for attendance      | Conta na frequência                   | _(provisional)_                            |
+| checklist ready / late     | Pronto / Atrasada                     | Competition checklist _(provisional)_      |
+| personal mark              | Marca pessoal                         | _(provisional)_                            |
+| fastest speed              | Velocidade mais rápida                | _(provisional)_                            |
+| competition result         | Resultado                             | Of one phase of a discipline               |
+| phase / heat / lane        | Fase / Série / Raia                   | Result sheet _(provisional)_               |
+| position / bib             | Colocação / Número de peito           | Result sheet _(provisional)_               |
+| attempt                    | Tentativa                             | Field events                               |
 
 Terms marked _(provisional)_ are not confirmed by the client. Keep each in a single label map or
 constant so it can change in one place. When you need a term that isn't here, pick the plainest

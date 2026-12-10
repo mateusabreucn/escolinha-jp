@@ -1,0 +1,149 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
+<main
+  class="min-w-0 flex-1 p-4 pb-24 md:pb-4"
+>
+  <div
+    class="mx-auto flex w-full max-w-3xl flex-col gap-4"
+  >
+    <div
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <h1
+        class="text-2xl font-semibold"
+      >
+        Mural
+      </h1>
+    </div>
+    <div
+      aria-label="Filtrar por tipo"
+      class="flex flex-wrap gap-2"
+      role="group"
+    >
+      <button
+        aria-pressed="true"
+        class="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring border-primary bg-primary text-primary-foreground"
+        type="button"
+      >
+        Todos
+      </button>
+      <button
+        aria-pressed="false"
+        class="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring border-border bg-background text-foreground hover:bg-muted"
+        type="button"
+      >
+        Aviso
+      </button>
+      <button
+        aria-pressed="false"
+        class="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring border-border bg-background text-foreground hover:bg-muted"
+        type="button"
+      >
+        Notícia
+      </button>
+      <button
+        aria-pressed="false"
+        class="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring border-border bg-background text-foreground hover:bg-muted"
+        type="button"
+      >
+        Conquista
+      </button>
+      <button
+        aria-pressed="false"
+        class="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring border-border bg-background text-foreground hover:bg-muted"
+        type="button"
+      >
+        Enquete
+      </button>
+    </div>
+    <div
+      class="flex flex-col gap-6"
+    >
+      <section
+        aria-labelledby="mural-period-today"
+        class="flex flex-col gap-3"
+      >
+        <h2
+          class="text-lg font-semibold text-foreground"
+          id="mural-period-today"
+        >
+          Hoje
+        </h2>
+        <ul
+          aria-label="Hoje"
+          class="flex flex-col gap-3"
+        >
+          <li
+            aria-label="Medalha nos 100m"
+            class="min-w-0"
+          >
+            <div
+              class="rounded-lg border border-border bg-background p-4 shadow-sm flex flex-col gap-2"
+            >
+              <div
+                class="flex flex-wrap items-center gap-2"
+              >
+                <span
+                  class="shrink-0 rounded-full border px-2 py-0.5 text-xs border-accent bg-accent font-semibold text-accent-foreground"
+                >
+                  Importante
+                </span>
+                <span
+                  class="shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium border-border text-muted-foreground"
+                >
+                  Conquista
+                </span>
+                <span
+                  class="shrink-0 rounded-full border px-2 py-0.5 text-xs border-primary bg-primary font-semibold text-primary-foreground"
+                >
+                  Novo
+                </span>
+              </div>
+              <a
+                class="flex min-h-11 min-w-0 items-center text-base font-semibold text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                data-discover="true"
+                href="/mural/post-snap"
+              >
+                Medalha nos 100m
+              </a>
+              <p
+                class="text-sm text-muted-foreground"
+              >
+                Marina Gestão
+                 · 
+                10/12/2026 10:00
+              </p>
+              <p
+                class="whitespace-pre-line text-sm text-foreground [overflow-wrap:anywhere]"
+              >
+                Parabéns pelo resultado!
+              </p>
+              <p
+                class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
+              >
+                <span>
+                  3 curtidas
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  ·
+                </span>
+                <span>
+                  2 comentários
+                </span>
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <p
+        class="py-2 text-center text-sm text-muted-foreground"
+      >
+        Você já viu tudo
+      </p>
+    </div>
+  </div>
+</main>
+`;
