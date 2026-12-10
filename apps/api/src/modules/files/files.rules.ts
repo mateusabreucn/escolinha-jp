@@ -63,6 +63,7 @@ export function ruleFor(kind: FileKind): KindRule {
     case 'athlete_document':
       return DOCUMENT;
     case 'athlete_photo':
+    case 'post_image':
       return PHOTO;
     case 'site_image':
       // Site images go to the public bucket (M9); their rules are decided there.
@@ -75,9 +76,6 @@ export function ruleFor(kind: FileKind): KindRule {
       return AUTHORIZATION_TEMPLATE;
     case 'travel_authorization':
       return TRAVEL_AUTHORIZATION;
-    case 'post_image':
-      // Post image upload rules land in M8-8.
-      throw new Error('storeUpload has no rule for post_image uploads yet');
   }
 }
 

@@ -1,19 +1,34 @@
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import {
+  validatorCompiler as zodValidator,
+  type FastifyPluginAsyncZod,
+} from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
+import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { getUnreadCount, listHighlights, markFeedSeen } from './feed-reads.service.js';
+import {
+  postImageFileId,
+  removePostImage,
+  uploadPostImage,
+  type PostImagesDeps,
+} from './post-images.service.js';
+import { MAX_CONCURRENT_POST_IMAGE_UPLOADS, readPostImage } from './post-images.upload.js';
 import {
   createPostBodySchema,
   postDetailSchema,
   postHighlightsResponseSchema,
   postIdParamsSchema,
+  postImageContentSchema,
+  postImageItemSchema,
+  postImageParamsSchema,
   postListQuerySchema,
   postListResponseSchema,
   postTargetsResponseSchema,
   postUnreadCountResponseSchema,
   updatePostBodySchema,
+  uploadPostImageBodySchema,
 } from './posts.schemas.js';
 import {
   createPost,
@@ -47,6 +62,11 @@ const onePostErrors = {
  */
 export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db, now }) => {
   const deps: PostsDeps = { db, now };
+  const imageDeps: PostImagesDeps = {
+    db,
+    files: app.files,
+    imageSlots: new SubmissionSlots(MAX_CONCURRENT_POST_IMAGE_UPLOADS),
+  };
 
   app.addHook('onSend', (_request, reply, payload, done) => {
     if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
@@ -339,6 +359,99 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db
         ip: request.ip,
       });
       return reply.code(200).send(updated);
+    },
+  );
+
+  app.put(
+    '/posts/:id/images',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Upload an image to a Mural post (JPEG, PNG or WebP, up to 5 MB, max 6 per post)',
+        consumes: ['multipart/form-data'],
+        params: postIdParamsSchema,
+        body: uploadPostImageBodySchema,
+        // 400: invalid_image, validation_failed. 409: too_many_images.
+        // 413: file_too_large. 415: file_type_not_allowed. 429: rate_limited.
+        response: {
+          201: postImageItemSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+          413: errorResponseSchema,
+          415: errorResponseSchema,
+          429: errorResponseSchema,
+        },
+      },
+      // The handler reads the multipart parts itself, after the permission check; the body schema
+      // only documents them. Params are still validated by Zod.
+      validatorCompiler: ({ httpPart, method, url }) =>
+        httpPart === 'body'
+          ? (data: unknown) => ({ value: data })
+          : zodValidator({ schema: postIdParamsSchema, httpPart, method, url }),
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const created = await uploadPostImage(
+        imageDeps,
+        actor,
+        request.params.id,
+        () => readPostImage(request),
+        { ip: request.ip },
+      );
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.delete(
+    '/posts/:id/images/:fileId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Unlink an image from a Mural post (keeps the stored file)',
+        params: postImageParamsSchema,
+        response: {
+          204: z.undefined().describe('No content'),
+          ...onePostErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await removePostImage(imageDeps, actor, request.params.id, request.params.fileId, {
+        ip: request.ip,
+      });
+      return reply.code(204).send();
+    },
+  );
+
+  app.get(
+    '/posts/:id/images/:fileId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Stream a Mural post image (404 outside the audience or when deleted)',
+        params: postImageParamsSchema,
+        produces: ['image/jpeg', 'image/png', 'image/webp'],
+        response: {
+          200: postImageContentSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const fileId = await postImageFileId(
+        imageDeps,
+        actor,
+        request.params.id,
+        request.params.fileId,
+      );
+      return app.files.sendFile(reply, fileId);
     },
   );
 

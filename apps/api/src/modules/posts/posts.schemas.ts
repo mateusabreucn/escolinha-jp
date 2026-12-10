@@ -1,4 +1,6 @@
 import {
+  POST_IMAGE_CAPTION_MAX_LENGTH,
+  POST_MAX_IMAGES,
   POST_TARGET_ROLES,
   POST_TYPES,
   postCreateSchema,
@@ -9,6 +11,7 @@ import { z } from 'zod';
 const instant = z.iso.datetime();
 
 export const postIdParamsSchema = z.object({ id: z.uuid() });
+export const postImageParamsSchema = z.object({ id: z.uuid(), fileId: z.uuid() });
 
 export const postListQuerySchema = z.object({
   cursor: z.string().max(500).optional(),
@@ -143,8 +146,28 @@ export const postHighlightsResponseSchema = z
   })
   .meta({ id: 'PostHighlightsResponse' });
 
+/** Documents the multipart body of `PUT /posts/:id/images`; the handler reads the parts itself. */
+export const uploadPostImageBodySchema = z.object({
+  file: z.file().describe('JPEG, PNG or WEBP, at most 5 MB; the type is detected from the content'),
+  caption: z
+    .string()
+    .max(POST_IMAGE_CAPTION_MAX_LENGTH)
+    .optional()
+    .describe('Optional image caption, at most 200 characters'),
+  position: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(POST_MAX_IMAGES - 1)
+    .optional()
+    .describe('Optional 0-based position; defaults to the end of the post image list'),
+});
+
+export const postImageContentSchema = z.file().describe('The post image, served inline');
+
 export type PostListQuery = z.infer<typeof postListQuerySchema>;
 export type PostTargetDetail = z.infer<typeof postTargetDetailSchema>;
+export type PostImageItem = z.infer<typeof postImageItemSchema>;
 export type PostDetail = z.infer<typeof postDetailSchema>;
 export type PostListItem = z.infer<typeof postListItemSchema>;
 export type PostListResponse = z.infer<typeof postListResponseSchema>;

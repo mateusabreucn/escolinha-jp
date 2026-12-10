@@ -21,6 +21,13 @@ describe('ruleFor', () => {
     });
   });
 
+  it('allows JPEG, PNG and WEBP up to 5 MB for a post image (M8-D6)', () => {
+    expect(ruleFor('post_image')).toEqual({
+      maxBytes: 5 * MB,
+      allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    });
+  });
+
   it('allows only PDF up to 10 MB for a training PDF (M5-D15)', () => {
     expect(ruleFor('training_pdf')).toEqual({
       maxBytes: 10 * MB,

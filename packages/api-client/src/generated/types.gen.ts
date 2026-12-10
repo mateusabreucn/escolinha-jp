@@ -11157,6 +11157,150 @@ export type PostApiPostsByIdCommentsOpenResponses = {
 
 export type PostApiPostsByIdCommentsOpenResponse = PostApiPostsByIdCommentsOpenResponses[keyof PostApiPostsByIdCommentsOpenResponses];
 
+export type PutApiPostsByIdImagesData = {
+    body: {
+        /**
+         * Optional image caption, at most 200 characters
+         */
+        caption?: string;
+        /**
+         * JPEG, PNG or WEBP, at most 5 MB; the type is detected from the content
+         */
+        file: Blob | File;
+        /**
+         * Optional 0-based position; defaults to the end of the post image list
+         */
+        position?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/images';
+};
+
+export type PutApiPostsByIdImagesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    413: ErrorResponse;
+    /**
+     * Default Response
+     */
+    415: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PutApiPostsByIdImagesError = PutApiPostsByIdImagesErrors[keyof PutApiPostsByIdImagesErrors];
+
+export type PutApiPostsByIdImagesResponses = {
+    /**
+     * Default Response
+     */
+    201: PostImageItem;
+};
+
+export type PutApiPostsByIdImagesResponse = PutApiPostsByIdImagesResponses[keyof PutApiPostsByIdImagesResponses];
+
+export type DeleteApiPostsByIdImagesByFileIdData = {
+    body?: never;
+    path: {
+        id: string;
+        fileId: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/images/{fileId}';
+};
+
+export type DeleteApiPostsByIdImagesByFileIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdImagesByFileIdError = DeleteApiPostsByIdImagesByFileIdErrors[keyof DeleteApiPostsByIdImagesByFileIdErrors];
+
+export type DeleteApiPostsByIdImagesByFileIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiPostsByIdImagesByFileIdResponse = DeleteApiPostsByIdImagesByFileIdResponses[keyof DeleteApiPostsByIdImagesByFileIdResponses];
+
+export type GetApiPostsByIdImagesByFileIdData = {
+    body?: never;
+    path: {
+        id: string;
+        fileId: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/images/{fileId}';
+};
+
+export type GetApiPostsByIdImagesByFileIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiPostsByIdImagesByFileIdError = GetApiPostsByIdImagesByFileIdErrors[keyof GetApiPostsByIdImagesByFileIdErrors];
+
+export type GetApiPostsByIdImagesByFileIdResponses = {
+    /**
+     * The post image, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiPostsByIdImagesByFileIdResponse = GetApiPostsByIdImagesByFileIdResponses[keyof GetApiPostsByIdImagesByFileIdResponses];
+
 export type DeleteApiPostsByIdPinData = {
     body?: never;
     path: {
