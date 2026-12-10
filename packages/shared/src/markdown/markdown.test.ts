@@ -26,8 +26,9 @@ const bulletList = (...items: MarkdownInline[][]): MarkdownBlock => ({
   type: 'bulletList',
   items,
 });
-const orderedList = (...items: MarkdownInline[][]): MarkdownBlock => ({
+const orderedList = (start: number, ...items: MarkdownInline[][]): MarkdownBlock => ({
   type: 'orderedList',
+  start,
   items,
 });
 const doc = (...children: MarkdownBlock[]): MarkdownDocument => ({
@@ -135,7 +136,9 @@ describe('parseMarkdown constructs', () => {
 
   it('parses bullet lists and numbered lists', () => {
     expect(parseMarkdown('- um\n- dois')).toEqual(doc(bulletList([text('um')], [text('dois')])));
-    expect(parseMarkdown('1. um\n2. dois')).toEqual(doc(orderedList([text('um')], [text('dois')])));
+    expect(parseMarkdown('1. um\n2. dois')).toEqual(
+      doc(orderedList(1, [text('um')], [text('dois')])),
+    );
   });
 
   it('keeps inline markup inside list items', () => {
@@ -151,7 +154,7 @@ describe('parseMarkdown constructs', () => {
 
   it('starts a numbered list at any positive number', () => {
     expect(parseMarkdown('2. segundo\n3. terceiro')).toEqual(
-      doc(orderedList([text('segundo')], [text('terceiro')])),
+      doc(orderedList(2, [text('segundo')], [text('terceiro')])),
     );
   });
 
@@ -292,7 +295,7 @@ describe('plainText and excerpt', () => {
     expect(plainText(parseMarkdown('Hello\nworld'))).toBe('Hello\nworld');
     expect(plainText(parseMarkdown('Hello\n\nworld'))).toBe('Hello\nworld');
     expect(plainText(parseMarkdown('- um\n- dois'))).toBe('um\ndois');
-    expect(plainText(parseMarkdown('1. um\n2. dois'))).toBe('um\ndois');
+    expect(plainText(parseMarkdown('1. um\n2. dois'))).toBe('1. um\n2. dois');
   });
 
   it('cuts the excerpt on a word and closes the node it was inside', () => {
@@ -314,6 +317,164 @@ describe('plainText and excerpt', () => {
   it('returns the same tree when the text already fits', () => {
     const tree = parseMarkdown('**ok**');
     expect(excerpt(tree, 10)).toEqual(tree);
+  });
+});
+
+describe('ordered list numbers', () => {
+  it('keeps the written start on the node, in plain text and in an excerpt', () => {
+    const tree = parseMarkdown('3. terceiro');
+    expect(tree).toEqual(doc(orderedList(3, [text('terceiro')])));
+    expect(plainText(tree)).toBe('3. terceiro');
+    expect(excerpt(tree, 40)).toEqual(tree);
+    expect([...plainText(excerpt(tree, 40))].length).toBe([...plainText(tree)].length);
+  });
+
+  it('keeps a year-sized marker instead of dropping the number', () => {
+    const tree = parseMarkdown('2026. Foi um grande ano');
+    expect(tree).toEqual(doc(orderedList(2026, [text('Foi um grande ano')])));
+    expect(plainText(tree)).toBe('2026. Foi um grande ano');
+  });
+
+  it.each([
+    ['1. ab cd', 6, '1. ab'],
+    ['1. abcd\n2. efgh', 8, '1. abcd'],
+    ['Oi\n\n1. ab cd', 9, 'Oi\n1. ab'],
+    ['1. ab\n2. cd', 20, '1. ab\n2. cd'],
+  ])('excerpt of %j at %i code points is %j', (input, max, expected) => {
+    const tree = parseMarkdown(input);
+    const visible = plainText(excerpt(tree, max));
+    expect(visible).toBe(expected);
+    expect([...visible].length).toBeLessThanOrEqual(max);
+    expect(plainText(tree).startsWith(visible)).toBe(true);
+    const list = excerpt(tree, max).children.find((block) => block.type === 'orderedList');
+    if (list?.type === 'orderedList') expect(list.start).toBe(1);
+  });
+});
+
+describe('link parentheses', () => {
+  it.each([
+    [
+      'https://pt.wikipedia.org/wiki/Salto_(esporte)',
+      doc(
+        paragraph(
+          link(
+            'https://pt.wikipedia.org/wiki/Salto_(esporte)',
+            text('https://pt.wikipedia.org/wiki/Salto_(esporte)'),
+          ),
+        ),
+      ),
+    ],
+    [
+      '[wiki](https://pt.wikipedia.org/wiki/Salto_(esporte))',
+      doc(paragraph(link('https://pt.wikipedia.org/wiki/Salto_(esporte)', text('wiki')))),
+    ],
+    [
+      'veja (https://pt.wikipedia.org/wiki/Salto_(esporte)).',
+      doc(
+        paragraph(
+          text('veja ('),
+          link(
+            'https://pt.wikipedia.org/wiki/Salto_(esporte)',
+            text('https://pt.wikipedia.org/wiki/Salto_(esporte)'),
+          ),
+          text(').'),
+        ),
+      ),
+    ],
+    [
+      '(https://example.com/a)',
+      doc(
+        paragraph(
+          text('('),
+          link('https://example.com/a', text('https://example.com/a')),
+          text(')'),
+        ),
+      ),
+    ],
+    [
+      'https://example.com/a)',
+      doc(paragraph(link('https://example.com/a', text('https://example.com/a')), text(')'))),
+    ],
+    [
+      '[nota](https://example.com/Salto_(esporte))',
+      doc(paragraph(link('https://example.com/Salto_(esporte)', text('nota')))),
+    ],
+  ])('keeps balanced parentheses for %s', (input, expected) => {
+    expect(parseMarkdown(input)).toEqual(expected);
+  });
+});
+
+describe('less-than that is not a tag', () => {
+  it('parses emphasis when < is not the start of a tag', () => {
+    expect(parseMarkdown('Tempo < 12s, **parabéns** a todos ->')).toEqual(
+      doc(paragraph(text('Tempo < 12s, '), bold(text('parabéns')), text(' a todos ->'))),
+    );
+  });
+
+  it.each([
+    '<script>alert(1)</script>',
+    '<img src="https://example.com/a.png">',
+    '</b>',
+    '<!DOCTYPE html>',
+    '<!-- **no** -->',
+    'veja <a href="https://example.com">texto</a>',
+  ])('skips the tag-like span in %s without making a link', (input) => {
+    const tree = parseMarkdown(input);
+    expect(tree).toEqual(doc(paragraph(text(input))));
+    expect(JSON.stringify(tree)).not.toContain('"type":"link"');
+  });
+});
+
+describe('excerpt code points', () => {
+  it('does not split an emoji and counts code points', () => {
+    expect(plainText(excerpt(parseMarkdown('😀😀'), 1))).toBe('😀');
+    expect([...plainText(excerpt(parseMarkdown('😀😀'), 1))].length).toBe(1);
+    expect(plainText(excerpt(parseMarkdown('😀😀'), 2))).toBe('😀😀');
+    expect(plainText(excerpt(parseMarkdown('ab 😀 cd'), 4))).toBe('ab 😀');
+  });
+});
+
+describe('asterisk between digits', () => {
+  it('leaves 2*50 e 3*20 as text and still parses italic words', () => {
+    expect(parseMarkdown('2*50 e 3*20')).toEqual(doc(paragraph(text('2*50 e 3*20'))));
+    expect(parseMarkdown('veja *leve* agora')).toEqual(
+      doc(paragraph(text('veja '), italic(text('leve')), text(' agora'))),
+    );
+    expect(parseMarkdown('2**50**')).toEqual(doc(paragraph(text('2'), bold(text('50')))));
+    expect(parseMarkdown('*2*')).toEqual(doc(paragraph(italic(text('2')))));
+  });
+});
+
+describe('parser regressions', () => {
+  it('parses CR LF the same way as LF', () => {
+    expect(parseMarkdown('linha um\r\nlinha dois')).toEqual(
+      doc(paragraph(text('linha um'), lineBreak(), text('linha dois'))),
+    );
+    expect(parseMarkdown('1. um\r\n2. dois')).toEqual(
+      doc(orderedList(1, [text('um')], [text('dois')])),
+    );
+  });
+
+  it.each(['xhttps://x.com', 'vejahttps://x.com', 'fimhttps://example.com/a'])(
+    'does not link a url glued to a word (%s)',
+    (input) => {
+      expect(parseMarkdown(input)).toEqual(doc(paragraph(text(input))));
+      expect(JSON.stringify(parseMarkdown(input))).not.toContain('"type":"link"');
+    },
+  );
+
+  it.each([
+    ['abcd\n\nefgh', 6, 'abcd'],
+    ['abcd\n\nefgh', 4, 'abcd'],
+    ['- abcd\n- efgh', 6, 'abcd'],
+    ['- abcd\n- efgh', 9, 'abcd\nefgh'],
+    ['para um\n\npara dois', 10, 'para um'],
+  ])('excerpt length across blocks for %j at %i is %j', (input, max, expected) => {
+    const tree = parseMarkdown(input);
+    const visible = plainText(excerpt(tree, max));
+    expect(visible).toBe(expected);
+    expect([...visible].length).toBeLessThanOrEqual(max);
+    expect(plainText(tree).startsWith(visible)).toBe(true);
   });
 });
 
