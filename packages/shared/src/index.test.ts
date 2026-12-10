@@ -99,6 +99,7 @@ describe('@escolinha/shared permissions exports', () => {
     expect(typeof shared.isLowStock).toBe('function');
     expect(typeof shared.inventoryItemCreateSchema.safeParse).toBe('function');
     expect(typeof shared.stockMovementBodySchema.safeParse).toBe('function');
+    expect(typeof shared.createLoanCreateBodySchema).toBe('function');
     expect(typeof shared.loanCreateBodySchema.safeParse).toBe('function');
     expect(shared.stockMovementKindLabels.in).toBe('Entrada');
   });
