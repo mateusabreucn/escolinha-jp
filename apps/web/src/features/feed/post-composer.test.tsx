@@ -355,14 +355,25 @@ describe('/mural/novo and /mural/:id/editar', () => {
       targets: [{ kind: 'group', groupId: GROUP_1, name: 'Sub-14 Velocidade' }],
       images: [{ fileId: FILE_1, position: 0, caption: 'Pista principal' }],
       poll: {
+        view: 'full',
         multiple: false,
         closesAt: '2026-12-01T12:00:00.000Z',
         closedAt: null,
         hasVotes: true,
         isOpen: false,
+        myOptionIds: [],
+        canVote: false,
+        canClose: false,
+        totalVoters: 1,
         options: [
-          { id: 'opt-1', position: 0, label: 'Manhã' },
-          { id: 'opt-2', position: 1, label: 'Tarde' },
+          {
+            id: 'opt-1',
+            position: 0,
+            label: 'Manhã',
+            voteCount: 1,
+            voters: [{ userId: '00000000-0000-4000-8000-000000000099', name: 'Atleta' }],
+          },
+          { id: 'opt-2', position: 1, label: 'Tarde', voteCount: 0, voters: [] },
         ],
       },
     });
