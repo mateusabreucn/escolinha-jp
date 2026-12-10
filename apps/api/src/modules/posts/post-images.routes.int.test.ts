@@ -1,10 +1,11 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PostTarget } from '@escolinha/shared';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import postgres from 'postgres';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { errorOf, feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
@@ -259,6 +260,13 @@ describe('Post images API — upload validation, content sniffing and size cap',
     ]);
     expect(missingFile.statusCode).toBe(400);
 
+    const nulCaption = await uploadImage(postId, staff, [
+      { name: 'file', filename: 'ok.png', content: fixtures.png(), contentType: 'image/png' },
+      { name: 'caption', value: 'legenda\u0000invalida' },
+    ]);
+    expect(nulCaption.statusCode).toBe(400);
+    expect(errorOf(nulCaption).code).toBe('validation_failed');
+
     expect(await listDbImages(postId)).toHaveLength(0);
   });
 });
@@ -321,6 +329,32 @@ describe('Post images API — 6-image limit, positioning and unlink', () => {
       { fileId: a.fileId, position: 0, caption: 'A' },
       { fileId: c.fileId, position: 1, caption: 'C' },
       { fileId: b.fileId, position: 2, caption: 'B' },
+    ]);
+  });
+
+  it('clamps a position beyond the end so positions stay contiguous with no gap', async () => {
+    const staff = await caller(['management']);
+    const postId = await createPostRow(staff.userId, [{ kind: 'everyone' }]);
+
+    const firstRes = await uploadImage(postId, staff, [
+      { name: 'file', filename: 'first.png', content: fixtures.png(), contentType: 'image/png' },
+      { name: 'caption', value: 'Primeira' },
+    ]);
+    expect(firstRes.statusCode).toBe(201);
+    const first = firstRes.json<{ fileId: string }>();
+
+    const beyondRes = await uploadImage(postId, staff, [
+      { name: 'file', filename: 'second.png', content: fixtures.png(), contentType: 'image/png' },
+      { name: 'caption', value: 'Segunda' },
+      { name: 'position', value: '5' },
+    ]);
+    expect(beyondRes.statusCode).toBe(201);
+    const second = beyondRes.json<{ fileId: string; position: number; caption: string | null }>();
+    expect(second.position).toBe(1);
+
+    expect(await listDbImages(postId)).toEqual([
+      { fileId: first.fileId, position: 0, caption: 'Primeira' },
+      { fileId: second.fileId, position: 1, caption: 'Segunda' },
     ]);
   });
 
@@ -562,5 +596,135 @@ describe('Post images API — RBAC, coach scope (M8-D3) and audit (M8-D15)', () 
     }
 
     expect(await listDbImages(postId)).toHaveLength(1);
+  });
+});
+
+async function countStoredObjects(dir: string): Promise<number> {
+  let total = 0;
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      total += await countStoredObjects(join(dir, entry.name));
+    } else if (entry.isFile()) {
+      total += 1;
+    }
+  }
+  return total;
+}
+
+describe('Post images API — concurrency slot (429) and rollback cleanup', () => {
+  it('holds the upload concurrency slot until the transaction finishes and answers 429 on the 4th concurrent upload', async () => {
+    const staff = await caller(['management']);
+    const postId = await createPostRow(staff.userId, [{ kind: 'everyone' }]);
+
+    const gate = postgres(database.url, { max: 2 });
+    const holder = await gate.reserve();
+    let fourthSettled = false;
+    let firstThreePromises: Array<ReturnType<typeof uploadImage>>;
+    let fourthPromise: ReturnType<typeof uploadImage>;
+
+    try {
+      await holder`begin`;
+      await holder`select id from posts where id = ${postId}::uuid for update`;
+
+      const sendOne = (idx: number) =>
+        uploadImage(postId, staff, [
+          {
+            name: 'file',
+            filename: `slot-${idx}.png`,
+            content: fixtures.png(),
+            contentType: 'image/png',
+          },
+        ]);
+
+      firstThreePromises = [sendOne(1), sendOne(2), sendOne(3)];
+
+      await vi.waitFor(
+        async () => {
+          const [row] = await gate<{ n: number }[]>`
+            select count(*)::int as n from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+          `;
+          expect(row?.n).toBe(3);
+        },
+        { timeout: 5000, interval: 20 },
+      );
+
+      fourthPromise = sendOne(4);
+      void fourthPromise.finally(() => {
+        fourthSettled = true;
+      });
+
+      await vi.waitFor(
+        async () => {
+          if (fourthSettled) return;
+          const [row] = await gate<{ n: number }[]>`
+            select count(*)::int as n from pg_stat_activity
+            where datname = current_database() and wait_event_type = 'Lock'
+          `;
+          expect(row?.n).toBe(4);
+        },
+        { timeout: 5000, interval: 20 },
+      );
+    } finally {
+      await holder`rollback`.catch(() => undefined);
+      holder.release();
+      await gate.end();
+    }
+
+    const [firstThree, fourth] = await Promise.all([
+      Promise.all(firstThreePromises),
+      fourthPromise,
+    ]);
+
+    expect(firstThree.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    expect(fourth.statusCode).toBe(429);
+    expect(errorOf(fourth).code).toBe('rate_limited');
+    expect(await listDbImages(postId)).toHaveLength(3);
+  });
+
+  it('removes the stored file object when the DB transaction fails after storeUpload', async () => {
+    const staff = await caller(['management']);
+    const postId = await createPostRow(staff.userId, [{ kind: 'everyone' }]);
+    const beforeCount = await countStoredObjects(storageDir);
+
+    await db().execute(
+      sql.raw(`
+      create or replace function fail_post_image_insert_test() returns trigger as $$
+      begin
+        if new.post_id = '${postId}'::uuid then
+          raise exception 'simulated post_images insert failure';
+        end if;
+        return new;
+      end;
+      $$ language plpgsql;
+    `),
+    );
+    await db().execute(
+      sql.raw(`
+      create trigger fail_post_image_insert_test_trg
+      before insert on post_images
+      for each row execute function fail_post_image_insert_test();
+    `),
+    );
+
+    try {
+      const res = await uploadImage(postId, staff, [
+        {
+          name: 'file',
+          filename: 'rollback.png',
+          content: fixtures.png(),
+          contentType: 'image/png',
+        },
+      ]);
+      expect(res.statusCode).toBe(500);
+    } finally {
+      await db().execute(
+        sql.raw('drop trigger if exists fail_post_image_insert_test_trg on post_images;'),
+      );
+      await db().execute(sql.raw('drop function if exists fail_post_image_insert_test();'));
+    }
+
+    expect(await listDbImages(postId)).toHaveLength(0);
+    expect(await countStoredObjects(storageDir)).toBe(beforeCount);
   });
 });

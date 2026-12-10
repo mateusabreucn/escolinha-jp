@@ -83,16 +83,12 @@ export async function uploadPostImage(
   if (!can(actor, 'postImages.upload', preRef)) throw forbidden();
 
   if (!deps.imageSlots.tryAcquire()) throw rateLimited();
-  let upload: PostImageUpload;
-  try {
-    // Read before opening a transaction so a slow upload never holds a DB connection or row lock.
-    upload = await readUpload();
-  } finally {
-    deps.imageSlots.release();
-  }
-
   let stored: StoredFile | undefined;
   try {
+    // Read before opening a transaction so a slow upload never holds a DB connection or row lock.
+    // The concurrency slot stays held until storage write + transaction finish so peak memory stays bounded.
+    const upload = await readUpload();
+
     return await deps.db.transaction(async (tx) => {
       const row = await lockReachablePostById(tx, feedActor, postId);
       if (!row) throw postNotFound();
@@ -161,6 +157,8 @@ export async function uploadPostImage(
       await deps.files.discardUpload(stored).catch(() => undefined);
     }
     throw error;
+  } finally {
+    deps.imageSlots.release();
   }
 }
 
