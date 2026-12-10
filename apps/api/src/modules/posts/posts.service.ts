@@ -19,6 +19,7 @@ import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
+import { buildPollDetail } from './poll-votes.service.js';
 import {
   countPinnedPosts,
   countPollVotesForPost,
@@ -184,23 +185,21 @@ async function validateTargetsExist(
   }
 }
 
-async function buildPostDetail(
+export async function buildPostDetail(
   db: DbExecutor,
   actor: Actor,
   row: PostRow,
   postRef: PostRef,
   now: Date,
 ): Promise<PostDetail> {
-  const [targetRows, imageRows, likeCounts, likedIds, commentCounts, pollOptionRows, voteCount] =
-    await Promise.all([
-      findTargetsForPosts(db, [row.id]),
-      findImagesForPosts(db, [row.id]),
-      findLikeCountsForPosts(db, [row.id]),
-      findLikedPostIds(db, [row.id], actor.userId),
-      findCommentCountsForPosts(db, [row.id]),
-      row.type === 'poll' ? findPollOptionsForPost(db, row.id) : Promise.resolve([]),
-      row.type === 'poll' ? countPollVotesForPost(db, row.id) : Promise.resolve(0),
-    ]);
+  const [targetRows, imageRows, likeCounts, likedIds, commentCounts, poll] = await Promise.all([
+    findTargetsForPosts(db, [row.id]),
+    findImagesForPosts(db, [row.id]),
+    findLikeCountsForPosts(db, [row.id]),
+    findLikedPostIds(db, [row.id], actor.userId),
+    findCommentCountsForPosts(db, [row.id]),
+    row.type === 'poll' ? buildPollDetail(db, actor, row, postRef, now) : Promise.resolve(null),
+  ]);
 
   const showTargets = isStaff(actor) || row.authorUserId === actor.userId;
 
@@ -225,29 +224,7 @@ async function buildPostDetail(
     likeCount: likeCounts.get(row.id) ?? 0,
     liked: likedIds.has(row.id),
     commentCount: commentCounts.get(row.id) ?? 0,
-    poll:
-      row.type === 'poll'
-        ? {
-            multiple: row.pollMultiple ?? false,
-            closesAt: row.pollClosesAt ? row.pollClosesAt.toISOString() : null,
-            closedAt: row.pollClosedAt ? row.pollClosedAt.toISOString() : null,
-            isOpen: pollIsOpen(
-              {
-                type: row.type,
-                deletedAt: row.deletedAt,
-                pollClosesAt: row.pollClosesAt,
-                pollClosedAt: row.pollClosedAt,
-              },
-              now,
-            ),
-            hasVotes: voteCount > 0,
-            options: pollOptionRows.map((o) => ({
-              id: o.id,
-              position: o.position,
-              label: o.label,
-            })),
-          }
-        : null,
+    poll,
     canEdit: can(actor, 'posts.update', postRef),
     canDelete: can(actor, 'posts.delete', postRef),
     canPin: can(actor, 'posts.pin'),
