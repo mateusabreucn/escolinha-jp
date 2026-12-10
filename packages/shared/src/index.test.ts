@@ -87,4 +87,20 @@ describe('@escolinha/shared permissions exports', () => {
     expect(typeof shared.pollVoteBodySchema.safeParse).toBe('function');
     expect(shared.postTypeLabels.poll).toBe('Enquete');
   });
+
+  it('exports the M8 inventory rules, so the API and the panel share one implementation', () => {
+    expect(typeof shared.movementAllowed).toBe('function');
+    expect(typeof shared.movementDelta).toBe('function');
+    expect(typeof shared.isValidMovementDelta).toBe('function');
+    expect(typeof shared.loanOutstanding).toBe('function');
+    expect(typeof shared.canReturn).toBe('function');
+    expect(typeof shared.canMarkLost).toBe('function');
+    expect(typeof shared.loanClosed).toBe('function');
+    expect(typeof shared.isLowStock).toBe('function');
+    expect(typeof shared.inventoryItemCreateSchema.safeParse).toBe('function');
+    expect(typeof shared.stockMovementBodySchema.safeParse).toBe('function');
+    expect(typeof shared.createLoanCreateBodySchema).toBe('function');
+    expect(typeof shared.loanCreateBodySchema.safeParse).toBe('function');
+    expect(shared.stockMovementKindLabels.in).toBe('Entrada');
+  });
 });
