@@ -249,6 +249,188 @@ describe('/mural', () => {
     expect(within(staleCard).queryByText('Novo')).toBeNull();
   });
 
+  it('clears "Novo" marks on a second visit in the same query client', async () => {
+    mockSession(guardianUser);
+    let serverSeenAt = '2026-12-10T10:00:00.000Z';
+    let seenCalls = 0;
+
+    server.use(
+      http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
+      http.get('*/api/posts', () =>
+        HttpResponse.json({
+          items: [
+            makePost({
+              id: 'post-visit',
+              title: 'Aviso da semana',
+              createdAt: '2026-12-10T12:00:00.000Z',
+            }),
+          ],
+          nextCursor: null,
+          seenAt: serverSeenAt,
+        }),
+      ),
+      http.post('*/api/posts/seen', () => {
+        seenCalls += 1;
+        serverSeenAt = '2026-12-10T15:00:00.000Z';
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoutes('/mural');
+
+    // First visit: post is newer than initial seenAt → shows "Novo" and marks seen.
+    const firstVisitCard = await screen.findByRole('listitem', { name: 'Aviso da semana' });
+    expect(within(firstVisitCard).getByText('Novo')).toBeVisible();
+    await waitFor(() => expect(seenCalls).toBe(1));
+
+    // Leave /mural to "Início" and come back within the same QueryClient.
+    const homeLinks = screen.getAllByRole('link', { name: 'Início' });
+    await user.click(homeLinks[0]!);
+    await screen.findByRole('heading', { level: 1, name: 'Início' });
+
+    const muralLinks = screen.getAllByRole('link', { name: 'Mural' });
+    await user.click(muralLinks[0]!);
+
+    await waitFor(() => expect(seenCalls).toBe(2));
+    const secondVisitCard = await screen.findByRole('listitem', { name: 'Aviso da semana' });
+    expect(within(secondVisitCard).queryByText('Novo')).toBeNull();
+  });
+
+  it('keeps "Novo" marks during the same visit when a later response returns a newer seenAt', async () => {
+    mockSession(guardianUser);
+    let serverSeenAt = '2026-12-10T10:00:00.000Z';
+    let seenCalls = 0;
+
+    server.use(
+      http.get('*/api/posts', () =>
+        HttpResponse.json({
+          items: [
+            makePost({
+              id: 'post-stay-new',
+              type: 'notice',
+              title: 'Aviso recém publicado',
+              createdAt: '2026-12-10T12:00:00.000Z',
+            }),
+          ],
+          nextCursor: null,
+          seenAt: serverSeenAt,
+        }),
+      ),
+      http.post('*/api/posts/seen', () => {
+        seenCalls += 1;
+        serverSeenAt = '2026-12-10T15:00:00.000Z';
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoutes('/mural');
+
+    const initialCard = await screen.findByRole('listitem', { name: 'Aviso recém publicado' });
+    expect(within(initialCard).getByText('Novo')).toBeVisible();
+    await waitFor(() => expect(seenCalls).toBe(1));
+
+    // Switch type filter → new GET /api/posts?type=notice returns the updated serverSeenAt.
+    await user.click(screen.getByRole('button', { name: 'Aviso' }));
+
+    const filteredCard = await screen.findByRole('listitem', { name: 'Aviso recém publicado' });
+    expect(within(filteredCard).getByText('Novo')).toBeVisible();
+  });
+
+  it('shows "editado" indicator on an edited post and omits it on unedited posts', async () => {
+    mockSession(guardianUser);
+    mockFeed({
+      seenAt: '2026-12-10T14:00:00.000Z',
+      items: [
+        makePost({
+          id: 'post-edited',
+          title: 'Aviso corrigido',
+          editedAt: '2026-12-10T14:30:00.000Z',
+        }),
+        makePost({
+          id: 'post-unedited',
+          title: 'Aviso original',
+          editedAt: null,
+        }),
+      ],
+    });
+
+    renderRoutes('/mural');
+
+    const editedCard = await screen.findByRole('listitem', { name: 'Aviso corrigido' });
+    const uneditedCard = screen.getByRole('listitem', { name: 'Aviso original' });
+    expect(within(editedCard).getByText(/· editado$/)).toBeVisible();
+    expect(within(uneditedCard).queryByText(/editado/)).toBeNull();
+  });
+
+  it('truncates long post bodies with an ellipsis in the card excerpt', async () => {
+    mockSession(guardianUser);
+    const longBody = `${'Treino de resistência na pista principal para todas as categorias. '.repeat(6)}FIM_NAO_VISIVEL`;
+    mockFeed({
+      seenAt: '2026-12-10T14:00:00.000Z',
+      items: [
+        makePost({
+          id: 'post-long',
+          title: 'Comunicado longo',
+          body: longBody,
+        }),
+      ],
+    });
+
+    renderRoutes('/mural');
+
+    const card = await screen.findByRole('listitem', { name: 'Comunicado longo' });
+    expect(within(card).getByText(/…$/)).toBeVisible();
+    expect(within(card).queryByText(/FIM_NAO_VISIVEL/)).toBeNull();
+  });
+
+  it('shows a retryable error when "Carregar mais" fails while keeping loaded posts', async () => {
+    mockSession(guardianUser);
+    let page2Attempts = 0;
+
+    server.use(
+      http.get('*/api/posts', ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        if (!cursor) {
+          return HttpResponse.json({
+            items: [makePost({ id: 'post-p1', title: 'Aviso da página 1' })],
+            nextCursor: 'cursor-2',
+            seenAt: '2026-12-10T14:00:00.000Z',
+          });
+        }
+        page2Attempts += 1;
+        if (page2Attempts === 1) {
+          return HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 });
+        }
+        return HttpResponse.json({
+          items: [
+            makePost({
+              id: 'post-p2',
+              title: 'Aviso da página 2',
+              createdAt: '2026-11-20T12:00:00.000Z',
+            }),
+          ],
+          nextCursor: null,
+          seenAt: '2026-12-10T14:00:00.000Z',
+        });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoutes('/mural');
+
+    expect(await screen.findByRole('listitem', { name: 'Aviso da página 1' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
+
+    expect(await screen.findByText('Não foi possível carregar o mural.')).toBeVisible();
+    expect(screen.getByRole('listitem', { name: 'Aviso da página 1' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByRole('listitem', { name: 'Aviso da página 2' })).toBeVisible();
+    expect(screen.getByText('Você já viu tudo')).toBeVisible();
+  });
+
   it('shows "Você já viu tudo" only when the last page is loaded and supports cursor pagination', async () => {
     mockSession(guardianUser);
     const cursors: Array<string | null> = [];

@@ -87,6 +87,7 @@ export function MuralPage() {
     }),
     initialPageParam: {},
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -100,7 +101,7 @@ export function MuralPage() {
   const firstPage = feed.data?.pages[0];
 
   useEffect(() => {
-    if (!firstPage) return;
+    if (!feed.isFetchedAfterMount || !firstPage) return;
     if (visitSeenAt === undefined) {
       setVisitSeenAt(firstPage.seenAt);
     }
@@ -108,7 +109,7 @@ export function MuralPage() {
       markedSeenRef.current = true;
       markSeen.mutate({});
     }
-  }, [firstPage, markSeen, visitSeenAt]);
+  }, [feed.isFetchedAfterMount, firstPage, markSeen, visitSeenAt]);
 
   function handleSelectType(nextType: PostType | undefined) {
     setParams(
@@ -122,6 +123,9 @@ export function MuralPage() {
     );
   }
 
+  // Wait for a fresh mount fetch before showing "Novo" so stale cached `seenAt` from a previous
+  // visit never re-marks posts as new on a second visit (M8-D12).
+  const canMarkNew = visitSeenAt !== undefined || feed.isFetchedAfterMount;
   const effectiveSeenAt = visitSeenAt !== undefined ? visitSeenAt : (firstPage?.seenAt ?? null);
   const currentUserId = user?.id ?? null;
 
@@ -150,7 +154,7 @@ export function MuralPage() {
                   <PostCard
                     key={post.id}
                     post={post}
-                    isNew={isPostNew(post, effectiveSeenAt, currentUserId)}
+                    isNew={canMarkNew && isPostNew(post, effectiveSeenAt, currentUserId)}
                   />
                 ))}
               </ul>
@@ -170,7 +174,7 @@ export function MuralPage() {
                     <PostCard
                       key={post.id}
                       post={post}
-                      isNew={isPostNew(post, effectiveSeenAt, currentUserId)}
+                      isNew={canMarkNew && isPostNew(post, effectiveSeenAt, currentUserId)}
                     />
                   ))}
                 </ul>
