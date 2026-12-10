@@ -295,21 +295,23 @@ Enum post_target_role {
   athlete
   guardian
 }
-Enum movement_direction {
+Enum stock_movement_kind {
   in
   out
-}
-Enum movement_reason {
-  donation
-  purchase
-  sponsor
-  loan
   return
-  loss
+  adjustment
 }
-Enum loan_status {
-  with_athlete
-  returned
+Enum stock_movement_reason {
+  purchase
+  donation
+  initial_count
+  used
+  damaged
+  lost
+  delivery
+  loan_return
+  correction
+  other
 }
 Enum file_kind {
   enrollment_document
@@ -1216,52 +1218,75 @@ Table feed_reads {
 
 Table inventory_categories {
   id uuid [pk]
-  name varchar [not null, note: 'e.g. Uniforme, Material de treino, Medalhas']
+  name varchar(80) [unique, not null, note: 'seeded with Uniformes, Material de treino, Material de prova, Outros (M8-D22)']
   active boolean [not null, default: true]
+  sort_order int [not null, default: 0]
+  Note: 'Catalog managed under Configurações → Categorias de estoque (M8-D22). Seeded idempotently by migration 0012.'
 }
 
 Table inventory_items {
   id uuid [pk]
-  name varchar [not null]
   category_id uuid [ref: > inventory_categories.id, not null]
-  photo_file_id uuid [ref: >? files.id]
-  min_stock int [not null, default: 0]
+  name varchar(120) [not null]
+  description varchar(500)
+  loanable boolean [not null, default: false, note: 'true for uniforms: leaves stock only through uniform_loans (M8-D16)']
   active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (category_id, name) [unique, note: 'partial: where active']
+  }
 }
 
 Table inventory_variants {
   id uuid [pk]
   item_id uuid [ref: > inventory_items.id, not null]
-  size varchar [note: 'PP..GG, 10/12/14, numbers; null = one size']
-  quantity int [not null, default: 0, note: 'CHECK quantity >= 0; changed only by stock_movements in the same transaction']
+  label varchar(40) [not null, note: 'e.g. P, M, 10 anos, Único']
+  quantity int [not null, default: 0, note: 'CHECK >= 0; changed only by stock_movements in the same transaction (M8-D17)']
+  min_quantity int [not null, default: 0, note: 'CHECK >= 0; low stock when active, min_quantity > 0 and quantity < min_quantity (M8-D19)']
+  active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
   indexes {
-    (item_id, size) [unique]
+    (item_id, label) [unique]
   }
 }
 
 Table stock_movements {
   id uuid [pk]
   variant_id uuid [ref: > inventory_variants.id, not null]
-  direction movement_direction [not null]
-  reason movement_reason [not null]
-  quantity int [not null, note: 'CHECK > 0']
-  occurred_at timestamptz [not null]
-  by_user_id uuid [ref: >? users.id]
-  athlete_id uuid [ref: >? athletes.id]
-  note text
-  Note: 'Append-only.'
+  kind stock_movement_kind [not null]
+  reason stock_movement_reason [not null]
+  delta int [not null, note: 'CHECK <> 0 and sign matches kind: in/return > 0, out < 0, adjustment <> 0']
+  quantity_after int [not null, note: 'CHECK >= 0']
+  note varchar(200) [note: 'CHECK non-blank when reason = correction']
+  loan_id uuid [ref: >? uniform_loans.id]
+  created_by uuid [ref: > users.id, not null]
+  created_at timestamptz [not null]
+  indexes {
+    (variant_id, created_at)
+    created_at
+  }
+  Note: 'Append-only ledger: trigger forbids UPDATE, DELETE and TRUNCATE (M8-D17). CHECK enforces allowed (kind, reason) pairs.'
 }
 
 Table uniform_loans {
   id uuid [pk]
   athlete_id uuid [ref: > athletes.id, not null]
   variant_id uuid [ref: > inventory_variants.id, not null]
-  delivered_at date [not null]
-  returned_at date
-  status loan_status [not null]
-  out_movement_id uuid [unique, ref: -? stock_movements.id]
-  return_movement_id uuid [unique, ref: -? stock_movements.id]
-  Note: 'Loans only. No due date (client undecided).'
+  quantity int [not null, note: 'CHECK 1–20']
+  returned_quantity int [not null, default: 0, note: 'CHECK >= 0']
+  lost_quantity int [not null, default: 0, note: 'CHECK >= 0; returned_quantity + lost_quantity <= quantity']
+  note varchar(200)
+  lent_by uuid [ref: > users.id, not null]
+  lent_at timestamptz [not null]
+  closed_at timestamptz [note: 'CHECK set iff returned_quantity + lost_quantity = quantity']
+  created_at timestamptz [not null]
+  indexes {
+    athlete_id
+    closed_at [note: 'partial: where closed_at is null (open loans)']
+  }
+  Note: 'Uniform loans with partial returns and losses (M8-D18). No due date (client undecided).'
 }
 
 // ─────────────────── SITE CONTENT ───────────────────
