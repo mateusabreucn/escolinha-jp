@@ -9,6 +9,7 @@ import {
   type MatrixRole,
 } from '../testing/matrix-actors.js';
 import {
+  ACTIVE_FAMILY_SCOPE,
   COMMENT_ON_DELETED_POST,
   DELETED_OWN_COMMENT,
   DELETED_POST,
@@ -35,7 +36,9 @@ describe('postComments policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'postComments.read': STAFF_FAMILY_AND_COACH }))(
     '$role → $action on a post aimed at athlete-1: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_1)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_1, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 
@@ -48,7 +51,9 @@ describe('postComments policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'postComments.read': ATHLETE_2_AUDIENCE }))(
     '$role → $action on a post aimed at athlete-2: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_2)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_2, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 
@@ -65,7 +70,11 @@ describe('postComments policy (M8 §4.1)', () => {
     '$role → $action on an open post aimed at athlete-1: $allowed',
     ({ role, action, allowed }) => {
       expect(
-        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_1, commentsOpen: true }),
+        check(MATRIX_ACTORS[role], action, {
+          ...POST_FOR_ATHLETE_1,
+          commentsOpen: true,
+          scope: ACTIVE_FAMILY_SCOPE,
+        }),
       ).toBe(allowed);
     },
   );

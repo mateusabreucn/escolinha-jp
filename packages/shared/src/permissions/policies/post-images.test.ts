@@ -5,13 +5,18 @@ import {
   MATRIX_ROLES,
   matrixRows,
   STAFF,
-  STAFF_AND_COACHES,
   STAFF_FAMILY_AND_COACH,
   type MatrixRole,
 } from '../testing/matrix-actors.js';
 import {
+  ACTIVE_FAMILY_SCOPE,
   DELETED_POST,
+  GROUP_1,
   OWN_POST,
+  OWN_POST_EVERYONE,
+  OWN_POST_GROUP_1,
+  OWN_POST_LOST_ATHLETE,
+  OWN_POST_LOST_GROUP,
   POST_EVERYONE,
   POST_FOR_ATHLETE_1,
   POST_FOR_ATHLETE_2,
@@ -30,8 +35,11 @@ describe('postImages policy (M8 §4.1)', () => {
   );
 
   it.each(
-    matrixRows({ 'postImages.upload': STAFF_AND_COACHES, 'postImages.remove': STAFF_AND_COACHES }),
-  )('$role → $action on own post: $allowed', ({ role, action, allowed }) => {
+    matrixRows({
+      'postImages.upload': [...STAFF, 'coach of athlete'],
+      'postImages.remove': [...STAFF, 'coach of athlete'],
+    }),
+  )('$role → $action on own post aimed at athlete-1: $allowed', ({ role, action, allowed }) => {
     expect(check(MATRIX_ACTORS[role], action, OWN_POST)).toBe(allowed);
   });
 
@@ -45,7 +53,9 @@ describe('postImages policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'postImages.read': STAFF_FAMILY_AND_COACH }))(
     '$role → $action on a post aimed at athlete-1: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_1)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_1, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 
@@ -58,9 +68,28 @@ describe('postImages policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'postImages.read': ATHLETE_2_AUDIENCE }))(
     '$role → $action on a post aimed at athlete-2: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_2)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_2, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
+
+  it('denies a coach uploading or removing images on own post outside M8-D3 scope', () => {
+    const coach = MATRIX_ACTORS['coach of athlete'];
+    const coachWithGroup1 = { coachedGroupIds: [GROUP_1] };
+
+    for (const action of ['postImages.upload', 'postImages.remove']) {
+      expect(check(coach, action, OWN_POST_EVERYONE)).toBe(false);
+      expect(check(coach, action, { ...OWN_POST_LOST_GROUP, scope: coachWithGroup1 })).toBe(false);
+      expect(check(coach, action, OWN_POST_LOST_ATHLETE)).toBe(false);
+      // In-scope own posts remain allowed for the coach.
+      expect(check(coach, action, OWN_POST)).toBe(true);
+      expect(check(coach, action, { ...OWN_POST_GROUP_1, scope: coachWithGroup1 })).toBe(true);
+      // Staff remain allowed regardless of targets.
+      expect(check(MATRIX_ACTORS.management, action, OWN_POST_EVERYONE)).toBe(true);
+      expect(check(MATRIX_ACTORS.admin, action, OWN_POST_LOST_GROUP)).toBe(true);
+    }
+  });
 
   it('denies upload, remove and read on a deleted post, admin included', () => {
     for (const action of ['postImages.upload', 'postImages.remove', 'postImages.read']) {

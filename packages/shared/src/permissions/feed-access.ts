@@ -27,7 +27,8 @@ const isOptionalStringList = (value: unknown): value is readonly string[] | unde
  *
  * Security invariants:
  * - `activeAthleteIds` and `activeLinkedAthleteIds` are intersected with `actor.derived` so
- *   passing another family's athlete id never grants access.
+ *   passing another family's athlete id never grants access. Omitting `scope` or either list
+ *   counts as empty (`[]`, fail closed) so inactive athletes are never treated as active (M8-D8).
  * - `coachedGroupIds` and `actor.derived.coachedAthleteIds` only apply when `actor` holds the
  *   stored `coach` role (`postReaches` and `coachTargetsAllowed` enforce this).
  */
@@ -36,9 +37,9 @@ export interface ActorFeedScope {
   athleteGroupIds?: readonly string[];
   /** Groups the actor currently coaches (applied only when `actor` holds `coach`). */
   coachedGroupIds?: readonly string[];
-  /** Active/on_leave subset of `actor.derived.athleteIds` (M8-D8). Defaults to `actor.derived.athleteIds`. */
+  /** Active/on_leave subset of `actor.derived.athleteIds` (M8-D8). Missing counts as `[]`. */
   activeAthleteIds?: readonly string[];
-  /** Active/on_leave subset of `actor.derived.guardianOfAthleteIds` (M8-D8). Defaults to `actor.derived.guardianOfAthleteIds`. */
+  /** Active/on_leave subset of `actor.derived.guardianOfAthleteIds` (M8-D8). Missing counts as `[]`. */
   activeLinkedAthleteIds?: readonly string[];
   /** True when the actor's own person is soft-deleted (M8-D8). */
   personDeleted?: boolean;
@@ -171,12 +172,10 @@ export function isUsablePollResults(ref: PollResultsRef | null | undefined): ref
 export function toFeedActor(actor: Actor, scope?: ActorFeedScope): FeedActor {
   const derivedAthletes = actor.derived.athleteIds;
   const derivedLinked = actor.derived.guardianOfAthleteIds;
-  const athleteIds = scope?.activeAthleteIds
-    ? scope.activeAthleteIds.filter((id) => derivedAthletes.includes(id))
-    : derivedAthletes;
-  const linkedAthleteIds = scope?.activeLinkedAthleteIds
-    ? scope.activeLinkedAthleteIds.filter((id) => derivedLinked.includes(id))
-    : derivedLinked;
+  const athleteIds = (scope?.activeAthleteIds ?? []).filter((id) => derivedAthletes.includes(id));
+  const linkedAthleteIds = (scope?.activeLinkedAthleteIds ?? []).filter((id) =>
+    derivedLinked.includes(id),
+  );
 
   return {
     userId: actor.userId,

@@ -40,11 +40,12 @@ const updatePost: Rule<PostUpdateRef> = (actor, ref) => {
   if (ref.isPublic !== undefined && typeof ref.isPublic !== 'boolean') return false;
   if (isStaff(actor)) return true;
   if (!staffOrCoachAuthor(actor, ref)) return false;
-  if (ref.pin === true || ref.isPublic === true) return false;
-  if (ref.nextTargets !== undefined) {
-    return coachAllowsTargetsAndFlags(actor, ref.nextTargets, {}, ref.scope);
-  }
-  return true;
+  return coachAllowsTargetsAndFlags(
+    actor,
+    ref.nextTargets ?? ref.targets,
+    { pin: ref.pin, isPublic: ref.isPublic },
+    ref.scope,
+  );
 };
 
 /**

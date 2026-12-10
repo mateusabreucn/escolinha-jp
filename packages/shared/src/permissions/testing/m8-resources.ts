@@ -6,6 +6,15 @@ export const OTHER_USER_ID = 'user-2';
 export const GROUP_1 = 'group-1';
 export const GROUP_2 = 'group-2';
 
+/**
+ * Active/on_leave athlete ids for matrix fixtures. `toFeedActor` intersects these with each
+ * actor's `derived` lists, so every matrix actor only receives their own active ids.
+ */
+export const ACTIVE_FAMILY_SCOPE = {
+  activeAthleteIds: ['athlete-1', 'athlete-2'],
+  activeLinkedAthleteIds: ['athlete-1', 'athlete-2'],
+} as const;
+
 const actor = (roles: StoredRole[], derived: Partial<Actor['derived']> = {}): Actor => ({
   userId: ACTOR_USER_ID,
   personId: 'person-1',
@@ -64,6 +73,54 @@ export const POST_FOR_COACHES = {
   authorUserId: OTHER_USER_ID,
   deletedAt: null,
   targets: [{ kind: 'role', role: 'coach' }],
+} as const;
+
+/** A post aimed at role: athlete. */
+export const POST_FOR_ATHLETES_ROLE = {
+  postId: 'post-5b',
+  authorUserId: OTHER_USER_ID,
+  deletedAt: null,
+  targets: [{ kind: 'role', role: 'athlete' }],
+} as const;
+
+/** A post aimed at role: guardian. */
+export const POST_FOR_GUARDIANS_ROLE = {
+  postId: 'post-5c',
+  authorUserId: OTHER_USER_ID,
+  deletedAt: null,
+  targets: [{ kind: 'role', role: 'guardian' }],
+} as const;
+
+/** Own post aimed at everyone (outside coach M8-D3 scope). */
+export const OWN_POST_EVERYONE = {
+  postId: 'post-6b',
+  authorUserId: ACTOR_USER_ID,
+  deletedAt: null,
+  targets: [{ kind: 'everyone' }],
+} as const;
+
+/** Own post aimed at group-2 (lost group when coach only coaches group-1). */
+export const OWN_POST_LOST_GROUP = {
+  postId: 'post-6c',
+  authorUserId: ACTOR_USER_ID,
+  deletedAt: null,
+  targets: [{ kind: 'group', groupId: GROUP_2 }],
+} as const;
+
+/** Own post aimed at athlete-2 (lost athlete when coach only coaches athlete-1). */
+export const OWN_POST_LOST_ATHLETE = {
+  postId: 'post-6d',
+  authorUserId: ACTOR_USER_ID,
+  deletedAt: null,
+  targets: [{ kind: 'athlete', athleteId: 'athlete-2' }],
+} as const;
+
+/** Own post aimed at group-1. */
+export const OWN_POST_GROUP_1 = {
+  postId: 'post-6e',
+  authorUserId: ACTOR_USER_ID,
+  deletedAt: null,
+  targets: [{ kind: 'group', groupId: GROUP_1 }],
 } as const;
 
 /** A post authored by ACTOR_USER_ID (the matrix actor). */

@@ -10,15 +10,21 @@ import {
   type MatrixRole,
 } from '../testing/matrix-actors.js';
 import {
+  ACTIVE_FAMILY_SCOPE,
   DELETED_POST,
   GROUP_1,
   GROUP_2,
   OWN_POST,
+  OWN_POST_EVERYONE,
+  OWN_POST_LOST_ATHLETE,
+  OWN_POST_LOST_GROUP,
   POST_EVERYONE,
   POST_FOR_ATHLETE_1,
   POST_FOR_ATHLETE_2,
+  POST_FOR_ATHLETES_ROLE,
   POST_FOR_COACHES,
   POST_FOR_GROUP_1,
+  POST_FOR_GUARDIANS_ROLE,
   UNUSABLE_POSTS,
 } from '../testing/m8-resources.js';
 import type { Actor } from '../types.js';
@@ -49,7 +55,9 @@ describe('posts policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'posts.read': STAFF_FAMILY_AND_COACH }))(
     '$role → $action on a post aimed at athlete-1: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_1)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_1, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 
@@ -63,7 +71,9 @@ describe('posts policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'posts.read': ATHLETE_2_AUDIENCE }))(
     '$role → $action on a post aimed at athlete-2: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_2)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_2, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 
@@ -206,12 +216,12 @@ describe('posts policy (M8 §4.1)', () => {
 
   it.each(
     matrixRows({
-      'posts.update': STAFF_AND_COACHES,
+      'posts.update': [...STAFF, 'coach of athlete'],
       'posts.delete': STAFF_AND_COACHES,
       'posts.closeComments': STAFF_AND_COACHES,
       'posts.closePoll': STAFF_AND_COACHES,
     }),
-  )('$role → $action on own post: $allowed', ({ role, action, allowed }) => {
+  )('$role → $action on own post aimed at athlete-1: $allowed', ({ role, action, allowed }) => {
     expect(check(MATRIX_ACTORS[role], action, OWN_POST)).toBe(allowed);
   });
 
@@ -257,6 +267,74 @@ describe('posts policy (M8 §4.1)', () => {
     ).toBe(false);
     expect(check(coach, 'posts.update', { ...OWN_POST, pin: true })).toBe(false);
     expect(check(coach, 'posts.update', { ...OWN_POST, isPublic: true })).toBe(false);
+  });
+
+  it('denies a coach updating own post outside M8-D3 scope without narrowing, and allows narrowing back', () => {
+    const coach = MATRIX_ACTORS['coach of athlete'];
+    const coachWithGroup1 = { coachedGroupIds: [GROUP_1] };
+
+    // Out-of-scope current targets without nextTargets: denied for coach, still allowed for staff.
+    expect(check(coach, 'posts.update', OWN_POST_EVERYONE)).toBe(false);
+    expect(check(coach, 'posts.update', { ...OWN_POST_LOST_GROUP, scope: coachWithGroup1 })).toBe(
+      false,
+    );
+    expect(check(coach, 'posts.update', OWN_POST_LOST_ATHLETE)).toBe(false);
+    expect(check(MATRIX_ACTORS.management, 'posts.update', OWN_POST_EVERYONE)).toBe(true);
+    expect(check(MATRIX_ACTORS.admin, 'posts.update', OWN_POST_LOST_GROUP)).toBe(true);
+
+    // Narrowing an out-of-scope own post back to the coach's own group via nextTargets: allowed.
+    expect(
+      check(coach, 'posts.update', {
+        ...OWN_POST_EVERYONE,
+        nextTargets: [{ kind: 'group', groupId: GROUP_1 }],
+        scope: coachWithGroup1,
+      }),
+    ).toBe(true);
+    expect(
+      check(coach, 'posts.update', {
+        ...OWN_POST_LOST_GROUP,
+        nextTargets: [{ kind: 'group', groupId: GROUP_1 }],
+        scope: coachWithGroup1,
+      }),
+    ).toBe(true);
+  });
+
+  it('fails closed when scope or activeAthleteIds / activeLinkedAthleteIds are omitted', () => {
+    // Missing scope entirely: inactive athletes must never match role or athlete targets.
+    expect(check(MATRIX_ACTORS['athlete self'], 'posts.read', POST_FOR_ATHLETES_ROLE)).toBe(false);
+    expect(check(MATRIX_ACTORS['athlete self'], 'posts.read', POST_FOR_ATHLETE_1)).toBe(false);
+    expect(check(MATRIX_ACTORS['guardian of'], 'posts.read', POST_FOR_GUARDIANS_ROLE)).toBe(false);
+    expect(check(MATRIX_ACTORS['guardian of'], 'posts.read', POST_FOR_ATHLETE_1)).toBe(false);
+
+    // Empty scope (lists omitted): also fails closed.
+    expect(
+      check(MATRIX_ACTORS['athlete self'], 'posts.read', { ...POST_FOR_ATHLETES_ROLE, scope: {} }),
+    ).toBe(false);
+    expect(
+      check(MATRIX_ACTORS['guardian of'], 'posts.read', { ...POST_FOR_GUARDIANS_ROLE, scope: {} }),
+    ).toBe(false);
+  });
+
+  it('intersects scope.activeAthleteIds with actor.derived.athleteIds', () => {
+    // Spoofed activeAthleteIds not in actor.derived.athleteIds must never grant access.
+    expect(
+      check(MATRIX_ACTORS['another athlete'], 'posts.read', {
+        ...POST_FOR_ATHLETE_1,
+        scope: { activeAthleteIds: ['athlete-1'] },
+      }),
+    ).toBe(false);
+    expect(
+      check(MATRIX_ACTORS['no role'], 'posts.read', {
+        ...POST_FOR_ATHLETES_ROLE,
+        scope: { activeAthleteIds: ['athlete-1'] },
+      }),
+    ).toBe(false);
+    expect(
+      check(MATRIX_ACTORS['no role'], 'posts.read', {
+        ...POST_FOR_ATHLETE_1,
+        scope: { activeAthleteIds: ['athlete-1'] },
+      }),
+    ).toBe(false);
   });
 
   it('denies update, delete, closeComments and closePoll on a deleted post, admin included', () => {

@@ -9,6 +9,7 @@ import {
   type MatrixRole,
 } from '../testing/matrix-actors.js';
 import {
+  ACTIVE_FAMILY_SCOPE,
   DELETED_POST,
   POST_EVERYONE,
   POST_FOR_ATHLETE_1,
@@ -30,7 +31,9 @@ describe('postLikes policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'postLikes.set': STAFF_FAMILY_AND_COACH }))(
     '$role → $action on a post aimed at athlete-1: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_1)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_1, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 
@@ -43,7 +46,9 @@ describe('postLikes policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'postLikes.set': ATHLETE_2_AUDIENCE }))(
     '$role → $action on a post aimed at athlete-2: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, POST_FOR_ATHLETE_2)).toBe(allowed);
+      expect(
+        check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_2, scope: ACTIVE_FAMILY_SCOPE }),
+      ).toBe(allowed);
     },
   );
 

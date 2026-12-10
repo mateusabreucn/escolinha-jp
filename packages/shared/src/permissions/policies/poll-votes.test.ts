@@ -10,6 +10,7 @@ import {
   type MatrixRole,
 } from '../testing/matrix-actors.js';
 import {
+  ACTIVE_FAMILY_SCOPE,
   DELETED_POST,
   M8_COMBINED_ACTORS,
   OWN_POST,
@@ -42,23 +43,31 @@ describe('pollVotes policy (M8 §4.1)', () => {
   it.each(matrixRows({ 'pollVotes.cast': VOTERS_ON_EVERYONE }))(
     '$role → $action on an open poll aimed at everyone: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, { ...POST_EVERYONE, pollOpen: true })).toBe(
-        allowed,
-      );
+      expect(
+        check(MATRIX_ACTORS[role], action, {
+          ...POST_EVERYONE,
+          pollOpen: true,
+          scope: ACTIVE_FAMILY_SCOPE,
+        }),
+      ).toBe(allowed);
     },
   );
 
   it.each(matrixRows({ 'pollVotes.cast': VOTERS_ON_ATHLETE_1 }))(
     '$role → $action on an open poll aimed at athlete-1: $allowed',
     ({ role, action, allowed }) => {
-      expect(check(MATRIX_ACTORS[role], action, { ...POST_FOR_ATHLETE_1, pollOpen: true })).toBe(
-        allowed,
-      );
+      expect(
+        check(MATRIX_ACTORS[role], action, {
+          ...POST_FOR_ATHLETE_1,
+          pollOpen: true,
+          scope: ACTIVE_FAMILY_SCOPE,
+        }),
+      ).toBe(allowed);
     },
   );
 
   it('allows management or admin to vote when they also hold coach, athlete or guardian', () => {
-    const openPoll = { ...POST_EVERYONE, pollOpen: true };
+    const openPoll = { ...POST_EVERYONE, pollOpen: true, scope: ACTIVE_FAMILY_SCOPE };
     expect(check(M8_COMBINED_ACTORS.managementAndCoach, 'pollVotes.cast', openPoll)).toBe(true);
     expect(check(M8_COMBINED_ACTORS.managementAndAthlete, 'pollVotes.cast', openPoll)).toBe(true);
     expect(check(M8_COMBINED_ACTORS.managementAndGuardian, 'pollVotes.cast', openPoll)).toBe(true);
@@ -75,6 +84,24 @@ describe('pollVotes policy (M8 §4.1)', () => {
         check(MATRIX_ACTORS[role], 'pollVotes.cast', { ...DELETED_POST, pollOpen: true }),
       ).toBe(false);
     }
+  });
+
+  it('fails closed for pollVotes.cast when scope or activeAthleteIds / activeLinkedAthleteIds are omitted', () => {
+    const openNoScope = { ...POST_EVERYONE, pollOpen: true };
+    const openEmptyScope = { ...POST_EVERYONE, pollOpen: true, scope: {} };
+
+    expect(check(MATRIX_ACTORS['athlete self'], 'pollVotes.cast', openNoScope)).toBe(false);
+    expect(check(MATRIX_ACTORS['guardian of'], 'pollVotes.cast', openNoScope)).toBe(false);
+    expect(check(MATRIX_ACTORS['athlete self'], 'pollVotes.cast', openEmptyScope)).toBe(false);
+    expect(check(MATRIX_ACTORS['guardian of'], 'pollVotes.cast', openEmptyScope)).toBe(false);
+    // Spoofed activeAthleteIds not in actor.derived.athleteIds must never allow voting.
+    expect(
+      check(MATRIX_ACTORS['no role'], 'pollVotes.cast', {
+        ...POST_EVERYONE,
+        pollOpen: true,
+        scope: { activeAthleteIds: ['athlete-1'] },
+      }),
+    ).toBe(false);
   });
 
   it('denies casting a vote for an inactive athlete or soft-deleted person', () => {

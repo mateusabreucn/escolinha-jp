@@ -106,8 +106,8 @@ rules that matter most:
 ## Community and inventory (M8 spec §4.1)
 
 - **Feed (`feed-access.ts`)**: `posts` (`list`, `read`, `highlights`, `unreadCount`, `markSeen`, `create`, `update`, `delete`, `pin`, `makePublic`, `closeComments`, `closePoll`), `postImages` (`upload`, `remove`, `read`), `postLikes.set`, `postComments` (`read`, `create`, `update`, `delete`), `pollVotes` (`cast`, `readResults`, `readVoters`).
-- Audience uses `postReaches` (M8-D8): deleted posts deny everyone; `ActorFeedScope` passes `athleteGroupIds`, `coachedGroupIds`, active athlete subsets (intersected with `actor.derived`) and `personDeleted`.
-- Coaches publish/edit own posts only inside M8-D3 (own groups/athletes; no `everyone`, `role`, `pin`, `makePublic`). `pollVotes.cast` uses `canVote` (no management/admin-only). `pollVotes.readVoters`: staff and coach author only, **never** family.
+- Audience uses `postReaches` (M8-D8): deleted posts deny everyone; `ActorFeedScope` passes `athleteGroupIds`, `coachedGroupIds`, active athlete subsets (intersected with `actor.derived`; missing lists fail closed as `[]`) and `personDeleted`.
+- Coaches publish, edit (`nextTargets ?? targets`) and manage images on own posts only inside M8-D3 (own groups/athletes; no `everyone`, `role`, `pin`, `makePublic`). `pollVotes.cast` uses `canVote` (no management/admin-only). `pollVotes.readVoters`: staff and coach author only, **never** family.
 - **Inventory (M8-D20)**: `inventoryCategories.*`, `inventoryItems.*`, `inventoryVariants.*`, `stockMovements` (`record`, `list`), `loans` (`create`, `return`, `markLost`, `list`), `inventory.lowStock`: staff only (**never** coaches/family). `athleteLoans.read` (`AthleteRef`): staff and family (**never** coaches or another family).
 
 ## Worked example: a relationship rule (athletes)
