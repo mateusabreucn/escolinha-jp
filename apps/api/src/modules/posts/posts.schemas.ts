@@ -131,9 +131,23 @@ export const postTargetsResponseSchema = z
   })
   .meta({ id: 'PostTargetsResponse' });
 
+export const postUnreadCountResponseSchema = z
+  .object({
+    count: z.number().int().nonnegative(),
+  })
+  .meta({ id: 'PostUnreadCountResponse' });
+
+export const postHighlightsResponseSchema = z
+  .object({
+    items: z.array(postListItemSchema),
+  })
+  .meta({ id: 'PostHighlightsResponse' });
+
 export type PostListQuery = z.infer<typeof postListQuerySchema>;
 export type PostTargetDetail = z.infer<typeof postTargetDetailSchema>;
 export type PostDetail = z.infer<typeof postDetailSchema>;
 export type PostListItem = z.infer<typeof postListItemSchema>;
 export type PostListResponse = z.infer<typeof postListResponseSchema>;
 export type PostTargetsResponse = z.infer<typeof postTargetsResponseSchema>;
+export type PostUnreadCountResponse = z.infer<typeof postUnreadCountResponseSchema>;
+export type PostHighlightsResponse = z.infer<typeof postHighlightsResponseSchema>;

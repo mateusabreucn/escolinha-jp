@@ -234,7 +234,7 @@ export function postReachesSql(feedActor: FeedActor): SQL {
   return and(notDeleted, or(eq(posts.authorUserId, feedActor.userId), targetExists))!;
 }
 
-const postSelectFields = {
+export const postSelectFields = {
   id: posts.id,
   type: posts.type,
   title: posts.title,

@@ -255,35 +255,20 @@ async function buildPostDetail(
   };
 }
 
-export async function listPosts(
-  deps: PostsDeps,
+export async function buildPostListItems(
+  db: DbExecutor,
   actor: Actor,
-  query: PostListQuery,
-): Promise<PostListResponse> {
-  if (!can(actor, 'posts.list')) throw forbidden();
-  const cursor = query.cursor !== undefined ? decodeCursor(query.cursor) : undefined;
-  const scope = await loadActorFeedScope(deps.db, actor);
-  const feedActor = toFeedActor(actor, scope);
-  const now = deps.now();
-
-  const [rows, seenAt] = await Promise.all([
-    listReachablePosts(deps.db, feedActor, {
-      type: query.type,
-      cursor,
-      limit: PAGE_SIZE + 1,
-    }),
-    findFeedReadSeenAt(deps.db, actor.userId),
-  ]);
-
-  const hasMore = rows.length > PAGE_SIZE;
-  const pageRows = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
-  const postIds = pageRows.map((r) => r.id);
+  rows: readonly PostRow[],
+  now: Date,
+): Promise<PostListItem[]> {
+  if (rows.length === 0) return [];
+  const postIds = rows.map((r) => r.id);
 
   const [imageRows, likeCounts, likedIds, commentCounts] = await Promise.all([
-    findImagesForPosts(deps.db, postIds),
-    findLikeCountsForPosts(deps.db, postIds),
-    findLikedPostIds(deps.db, postIds, actor.userId),
-    findCommentCountsForPosts(deps.db, postIds),
+    findImagesForPosts(db, postIds),
+    findLikeCountsForPosts(db, postIds),
+    findLikedPostIds(db, postIds, actor.userId),
+    findCommentCountsForPosts(db, postIds),
   ]);
 
   const firstImageByPost = new Map<string, { fileId: string; caption: string | null }>();
@@ -293,7 +278,7 @@ export async function listPosts(
     }
   }
 
-  const items: PostListItem[] = pageRows.map((row) => ({
+  return rows.map((row) => ({
     id: row.id,
     type: row.type,
     title: row.title,
@@ -322,6 +307,31 @@ export async function listPosts(
           )
         : null,
   }));
+}
+
+export async function listPosts(
+  deps: PostsDeps,
+  actor: Actor,
+  query: PostListQuery,
+): Promise<PostListResponse> {
+  if (!can(actor, 'posts.list')) throw forbidden();
+  const cursor = query.cursor !== undefined ? decodeCursor(query.cursor) : undefined;
+  const scope = await loadActorFeedScope(deps.db, actor);
+  const feedActor = toFeedActor(actor, scope);
+  const now = deps.now();
+
+  const [rows, seenAt] = await Promise.all([
+    listReachablePosts(deps.db, feedActor, {
+      type: query.type,
+      cursor,
+      limit: PAGE_SIZE + 1,
+    }),
+    findFeedReadSeenAt(deps.db, actor.userId),
+  ]);
+
+  const hasMore = rows.length > PAGE_SIZE;
+  const pageRows = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+  const items = await buildPostListItems(deps.db, actor, pageRows, now);
 
   const lastRow = pageRows[pageRows.length - 1];
   return {
