@@ -13,6 +13,7 @@ import {
   auditLogs,
   feedReads,
   groupCoaches,
+  groupMembers,
   groups,
   people,
   pollOptions,
@@ -63,6 +64,15 @@ async function latestAuditFor(postId: string) {
     .orderBy(desc(auditLogs.id))
     .limit(1);
   return row;
+}
+
+async function allAuditActionsFor(postId: string): Promise<string[]> {
+  const rows = await db()
+    .select({ action: auditLogs.action })
+    .from(auditLogs)
+    .where(and(eq(auditLogs.entity, 'post'), eq(auditLogs.entityId, postId)))
+    .orderBy(auditLogs.id);
+  return rows.map((r) => r.action);
 }
 
 async function createPostRow(
@@ -139,6 +149,8 @@ describe('Posts API — SQL audience twin parity with postReaches (M8-D8)', () =
 
     const groupA = await createGroup(coachInGroup);
     const groupB = await createGroup(coachOutOfGroup);
+    const inactiveGroup = await createGroup(coachInGroup);
+    await db().update(groups).set({ active: false }).where(eq(groups.id, inactiveGroup));
 
     // exCoach keeps its coaches + group_coaches rows after the coach role is revoked (M5-D4).
     await db().insert(groupCoaches).values({ groupId: groupA, coachId: exCoach.coachId! });
@@ -151,6 +163,19 @@ describe('Posts API — SQL audience twin parity with postReaches (M8-D8)', () =
     await addMember(groupA, athleteInGroup.athleteId);
     await addMember(groupB, otherAthlete.athleteId);
 
+    // Former member of groupA (left_at set) — must not reach groupA posts.
+    const formerGroupMember = await athleteCaller();
+    await db().insert(groupMembers).values({
+      groupId: groupA,
+      athleteId: formerGroupMember.athleteId,
+      joinedAt: '2026-10-01',
+      leftAt: '2026-11-15',
+    });
+
+    // Active member of a deactivated group — must not reach inactiveGroup posts.
+    const memberOfInactiveGroup = await athleteCaller();
+    await addMember(inactiveGroup, memberOfInactiveGroup.athleteId);
+
     const guardianOfMember = await guardianOf(athleteInGroup.athleteId);
     const guardianOfOther = await guardianOf(otherAthlete.athleteId);
 
@@ -160,6 +185,9 @@ describe('Posts API — SQL audience twin parity with postReaches (M8-D8)', () =
       .update(athletes)
       .set({ status: 'inactive' })
       .where(eq(athletes.id, inactiveAthlete.athleteId));
+
+    // Guardian whose only linked athlete is inactive — must not reach role guardian, groupA, or athlete.
+    const guardianOfInactive = await guardianOf(inactiveAthlete.athleteId);
 
     const deletedPerson = await athleteCaller();
     await addMember(groupA, deletedPerson.athleteId);
@@ -303,6 +331,42 @@ describe('Posts API — SQL audience twin parity with postReaches (M8-D8)', () =
           coachedAthleteIds: [],
         },
       },
+      formerGroupMember: {
+        who: formerGroupMember,
+        feed: {
+          userId: formerGroupMember.userId,
+          roles: [],
+          athleteIds: [formerGroupMember.athleteId],
+          linkedAthleteIds: [],
+          athleteGroupIds: [],
+          coachedGroupIds: [],
+          coachedAthleteIds: [],
+        },
+      },
+      memberOfInactiveGroup: {
+        who: memberOfInactiveGroup,
+        feed: {
+          userId: memberOfInactiveGroup.userId,
+          roles: [],
+          athleteIds: [memberOfInactiveGroup.athleteId],
+          linkedAthleteIds: [],
+          athleteGroupIds: [],
+          coachedGroupIds: [],
+          coachedAthleteIds: [],
+        },
+      },
+      guardianOfInactive: {
+        who: guardianOfInactive,
+        feed: {
+          userId: guardianOfInactive.userId,
+          roles: [],
+          athleteIds: [],
+          linkedAthleteIds: [],
+          athleteGroupIds: [],
+          coachedGroupIds: [],
+          coachedAthleteIds: [],
+        },
+      },
       deletedPerson: {
         who: deletedPerson,
         feed: {
@@ -360,6 +424,14 @@ describe('Posts API — SQL audience twin parity with postReaches (M8-D8)', () =
         deletedAt: null,
         postId: await createPostRow(author.userId, [{ kind: 'group', groupId: groupA }], {
           title: 'Para grupo A',
+        }),
+      },
+      {
+        name: 'inactive group',
+        targets: [{ kind: 'group', groupId: inactiveGroup }],
+        deletedAt: null,
+        postId: await createPostRow(author.userId, [{ kind: 'group', groupId: inactiveGroup }], {
+          title: 'Para grupo inativo',
         }),
       },
       {
@@ -850,6 +922,160 @@ describe('Posts API — edit, poll edge cases, delete, pin cap and comments-open
     expect(delRes.statusCode).toBe(204);
     expect((await latestAuditFor(ids[0]!))?.action).toBe('post.delete');
     expect((await call('GET', `/api/posts/${ids[0]}`, staff)).statusCode).toBe(404);
+  });
+
+  it('records post.pin, post.unpin, post.close_comments and post.open_comments on POST and PATCH (M8-D15)', async () => {
+    const staff = await caller(['management']);
+    await db().update(posts).set({ pinnedAt: null, pinnedBy: null });
+
+    const createRes = await call('POST', '/api/posts', staff, {
+      type: 'notice',
+      title: 'Fixado na criação',
+      body: 'Corpo secreto criação',
+      pinned: true,
+      targets: [{ kind: 'everyone' }],
+    });
+    expect(createRes.statusCode).toBe(201);
+    const postId = createRes.json<{ id: string }>().id;
+    expect(await allAuditActionsFor(postId)).toEqual(['post.create', 'post.pin']);
+
+    const unpinPatch = await call('PATCH', `/api/posts/${postId}`, staff, { pinned: false });
+    expect(unpinPatch.statusCode).toBe(200);
+    expect(await allAuditActionsFor(postId)).toEqual([
+      'post.create',
+      'post.pin',
+      'post.update',
+      'post.unpin',
+    ]);
+
+    const repinAndClosePatch = await call('PATCH', `/api/posts/${postId}`, staff, {
+      pinned: true,
+      commentsOpen: false,
+    });
+    expect(repinAndClosePatch.statusCode).toBe(200);
+    expect(await allAuditActionsFor(postId)).toEqual([
+      'post.create',
+      'post.pin',
+      'post.update',
+      'post.unpin',
+      'post.update',
+      'post.pin',
+      'post.close_comments',
+    ]);
+
+    const reopenPatch = await call('PATCH', `/api/posts/${postId}`, staff, { commentsOpen: true });
+    expect(reopenPatch.statusCode).toBe(200);
+    expect(await allAuditActionsFor(postId)).toEqual([
+      'post.create',
+      'post.pin',
+      'post.update',
+      'post.unpin',
+      'post.update',
+      'post.pin',
+      'post.close_comments',
+      'post.update',
+      'post.open_comments',
+    ]);
+  });
+
+  it('returns 403 and leaves DB unchanged when a reachable athlete or non-author coach calls delete, comments-open, or pin', async () => {
+    const staff = await caller(['management']);
+    const authorCoach = await caller(['coach']);
+    const otherCoach = await caller(['coach']);
+    const athlete = await athleteCaller();
+
+    await db().update(posts).set({ pinnedAt: null, pinnedBy: null });
+
+    const postId = await createPostRow(authorCoach.userId, [{ kind: 'everyone' }], {
+      title: 'Post alcançável',
+    });
+
+    for (const unauthorized of [athlete, otherCoach]) {
+      // DELETE /posts/:id -> 403, deletedAt stays null.
+      const delRes = await call('DELETE', `/api/posts/${postId}`, unauthorized);
+      expect(delRes.statusCode).toBe(403);
+      const [afterDel] = await db().select().from(posts).where(eq(posts.id, postId));
+      expect(afterDel?.deletedAt).toBeNull();
+
+      // DELETE /posts/:id/comments-open -> 403, commentsOpen stays true.
+      const closeRes = await call('DELETE', `/api/posts/${postId}/comments-open`, unauthorized);
+      expect(closeRes.statusCode).toBe(403);
+      const [afterClose] = await db().select().from(posts).where(eq(posts.id, postId));
+      expect(afterClose?.commentsOpen).toBe(true);
+
+      // POST /posts/:id/pin -> 403 pin_not_allowed, pinnedAt stays null.
+      const pinRes = await call('POST', `/api/posts/${postId}/pin`, unauthorized);
+      expect(pinRes.statusCode).toBe(403);
+      expect(errorOf(pinRes).code).toBe('pin_not_allowed');
+      const [afterPin] = await db().select().from(posts).where(eq(posts.id, postId));
+      expect(afterPin?.pinnedAt).toBeNull();
+    }
+
+    // Close comments as author, pin as staff, then verify athlete and otherCoach get 403 on reopen and unpin.
+    expect(
+      (await call('DELETE', `/api/posts/${postId}/comments-open`, authorCoach)).statusCode,
+    ).toBe(200);
+    expect((await call('POST', `/api/posts/${postId}/pin`, staff)).statusCode).toBe(200);
+
+    for (const unauthorized of [athlete, otherCoach]) {
+      const openRes = await call('POST', `/api/posts/${postId}/comments-open`, unauthorized);
+      expect(openRes.statusCode).toBe(403);
+      const [afterOpen] = await db().select().from(posts).where(eq(posts.id, postId));
+      expect(afterOpen?.commentsOpen).toBe(false);
+
+      const unpinRes = await call('DELETE', `/api/posts/${postId}/pin`, unauthorized);
+      expect(unpinRes.statusCode).toBe(403);
+      expect(errorOf(unpinRes).code).toBe('pin_not_allowed');
+      const [afterUnpin] = await db().select().from(posts).where(eq(posts.id, postId));
+      expect(afterUnpin?.pinnedAt).not.toBeNull();
+    }
+  });
+
+  it('prevents >3 pinned posts under concurrent pin requests and frees a slot when a pinned post is soft-deleted', async () => {
+    const staff = await caller(['management']);
+    await db().update(posts).set({ pinnedAt: null, pinnedBy: null });
+
+    const postIds: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      postIds.push(
+        await createPostRow(staff.userId, [{ kind: 'everyone' }], { title: `Concorrente ${i}` }),
+      );
+    }
+
+    // Pin 2 posts sequentially so exactly 1 slot remains.
+    expect((await call('POST', `/api/posts/${postIds[0]}/pin`, staff)).statusCode).toBe(200);
+    expect((await call('POST', `/api/posts/${postIds[1]}/pin`, staff)).statusCode).toBe(200);
+
+    // Race 3 concurrent pin requests for the last remaining slot.
+    const responses = await Promise.all([
+      call('POST', `/api/posts/${postIds[2]}/pin`, staff),
+      call('POST', `/api/posts/${postIds[3]}/pin`, staff),
+      call('POST', `/api/posts/${postIds[4]}/pin`, staff),
+    ]);
+    const statuses = responses.map((r) => r.statusCode).sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409, 409]);
+    for (const r of responses.filter((res) => res.statusCode === 409)) {
+      expect(errorOf(r).code).toBe('too_many_pinned');
+    }
+
+    const pinnedNow = await db()
+      .select({ id: posts.id })
+      .from(posts)
+      .where(and(eq(posts.authorUserId, staff.userId)));
+    const activePinnedIds = (
+      await db()
+        .select({ id: posts.id, pinnedAt: posts.pinnedAt, deletedAt: posts.deletedAt })
+        .from(posts)
+    ).filter((r) => r.pinnedAt !== null && r.deletedAt === null);
+    expect(pinnedNow.length).toBeGreaterThanOrEqual(5);
+    expect(activePinnedIds).toHaveLength(3);
+
+    // Soft-deleting one of the pinned posts frees a slot.
+    expect((await call('DELETE', `/api/posts/${postIds[0]}`, staff)).statusCode).toBe(204);
+    const rejectedIndex = responses.findIndex((r) => r.statusCode === 409);
+    const retryId = postIds[2 + rejectedIndex]!;
+    const retryRes = await call('POST', `/api/posts/${retryId}/pin`, staff);
+    expect(retryRes.statusCode).toBe(200);
   });
 });
 

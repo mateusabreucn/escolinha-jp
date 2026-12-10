@@ -2,11 +2,12 @@ import {
   POST_MAX_PINNED,
   can,
   feedErrorLabels,
+  isCoach,
+  isStaff,
   pollIsOpen,
   postProblem,
+  toFeedActor,
   type Actor,
-  type ActorFeedScope,
-  type FeedActor,
   type PostCreate,
   type PostRef,
   type PostTarget,
@@ -94,27 +95,44 @@ function decodeCursor(raw: string): PostCursor {
   }
 }
 
-const isStaff = (actor: Actor): boolean =>
-  actor.roles.includes('admin') || actor.roles.includes('management');
-
-const isCoach = (actor: Actor): boolean => actor.roles.includes('coach');
-
-/** Mirrors `toFeedActor` in `@escolinha/shared`: intersects scope ids with `actor.derived`. */
-function toFeedActor(actor: Actor, scope: ActorFeedScope): FeedActor {
-  const derivedAthletes = actor.derived.athleteIds;
-  const derivedLinked = actor.derived.guardianOfAthleteIds;
-  return {
-    userId: actor.userId,
-    roles: actor.roles,
-    personDeleted: scope.personDeleted === true,
-    athleteIds: (scope.activeAthleteIds ?? []).filter((id) => derivedAthletes.includes(id)),
-    linkedAthleteIds: (scope.activeLinkedAthleteIds ?? []).filter((id) =>
-      derivedLinked.includes(id),
-    ),
-    athleteGroupIds: scope.athleteGroupIds ?? [],
-    coachedGroupIds: scope.coachedGroupIds ?? [],
-    coachedAthleteIds: actor.derived.coachedAthleteIds ?? [],
-  };
+/**
+ * Shared audit helper for pin/unpin and comments open/close transitions (M8-D15).
+ * Called by `createPost`, `updatePostAs`, `setPostPin`, and `setPostCommentsOpen` in the same
+ * transaction so dedicated and combined routes always emit identical flag audit rows.
+ */
+async function recordPostFlagAudits(
+  tx: DbTransaction,
+  actor: Actor,
+  postId: string,
+  title: string,
+  before: { pinned: boolean; commentsOpen: boolean },
+  after: { pinned: boolean; commentsOpen: boolean },
+  ip: string | null,
+): Promise<void> {
+  if (before.pinned !== after.pinned) {
+    await recordAudit(tx, {
+      actor,
+      action: after.pinned ? 'post.pin' : 'post.unpin',
+      entity: ENTITY,
+      entityId: postId,
+      before: { title, pinned: before.pinned },
+      after: { title, pinned: after.pinned },
+      keyFields: ['title'],
+      ip,
+    });
+  }
+  if (before.commentsOpen !== after.commentsOpen) {
+    await recordAudit(tx, {
+      actor,
+      action: after.commentsOpen ? 'post.open_comments' : 'post.close_comments',
+      entity: ENTITY,
+      entityId: postId,
+      before: { title, commentsOpen: before.commentsOpen },
+      after: { title, commentsOpen: after.commentsOpen },
+      keyFields: ['title'],
+      ip,
+    });
+  }
 }
 
 function toPostTarget(row: PostTargetRow): PostTarget {
@@ -452,6 +470,15 @@ export async function createPost(
       keyFields: ['title'],
       ip: meta.ip,
     });
+    await recordPostFlagAudits(
+      tx,
+      actor,
+      postId,
+      input.title,
+      { pinned: false, commentsOpen: true },
+      { pinned: input.pinned, commentsOpen: input.commentsOpen },
+      meta.ip,
+    );
 
     const row = await findReachablePostById(tx, feedActor, postId);
     if (!row) throw postNotFound();
@@ -654,6 +681,15 @@ export async function updatePostAs(
       keyFields: ['title'],
       ip: meta.ip,
     });
+    await recordPostFlagAudits(
+      tx,
+      actor,
+      row.id,
+      nextTitle,
+      { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen },
+      { pinned: nextPinnedAt !== null, commentsOpen: nextCommentsOpen },
+      meta.ip,
+    );
 
     const updated = await findReachablePostById(tx, feedActor, row.id);
     if (!updated) throw postNotFound();
@@ -749,33 +785,22 @@ export async function setPostPin(
         pinnedBy: actor.userId,
         updatedAt: now,
       });
-      await recordAudit(tx, {
-        actor,
-        action: 'post.pin',
-        entity: ENTITY,
-        entityId: row.id,
-        before: { title: row.title, pinned: false },
-        after: { title: row.title, pinned: true },
-        keyFields: ['title'],
-        ip: meta.ip,
-      });
     } else if (!pinned && currentlyPinned) {
       await updatePost(tx, row.id, {
         pinnedAt: null,
         pinnedBy: null,
         updatedAt: now,
       });
-      await recordAudit(tx, {
-        actor,
-        action: 'post.unpin',
-        entity: ENTITY,
-        entityId: row.id,
-        before: { title: row.title, pinned: true },
-        after: { title: row.title, pinned: false },
-        keyFields: ['title'],
-        ip: meta.ip,
-      });
     }
+    await recordPostFlagAudits(
+      tx,
+      actor,
+      row.id,
+      row.title,
+      { pinned: currentlyPinned, commentsOpen: row.commentsOpen },
+      { pinned, commentsOpen: row.commentsOpen },
+      meta.ip,
+    );
 
     const updated = await findReachablePostById(tx, feedActor, row.id);
     if (!updated) throw postNotFound();
@@ -811,16 +836,15 @@ export async function setPostCommentsOpen(
 
     if (row.commentsOpen !== commentsOpen) {
       await updatePost(tx, row.id, { commentsOpen, updatedAt: now });
-      await recordAudit(tx, {
+      await recordPostFlagAudits(
+        tx,
         actor,
-        action: commentsOpen ? 'post.open_comments' : 'post.close_comments',
-        entity: ENTITY,
-        entityId: row.id,
-        before: { title: row.title, commentsOpen: row.commentsOpen },
-        after: { title: row.title, commentsOpen },
-        keyFields: ['title'],
-        ip: meta.ip,
-      });
+        row.id,
+        row.title,
+        { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen },
+        { pinned: row.pinnedAt !== null, commentsOpen },
+        meta.ip,
+      );
     }
 
     const updated = await findReachablePostById(tx, feedActor, row.id);
