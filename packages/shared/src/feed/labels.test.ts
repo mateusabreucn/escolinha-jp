@@ -47,6 +47,11 @@ describe('feed labels (pt-BR)', () => {
     expect(feedErrorLabel(code)).toBe(label);
   });
 
+  it('includes a pt-BR error message for body_required', () => {
+    expect(FEED_ERROR_CODES).toContain('body_required');
+    expect(feedErrorLabel('body_required')).toBe('Escreva o texto da publicação.');
+  });
+
   it('falls back to a generic pt-BR message for unknown error codes', () => {
     expect(feedErrorLabel('unknown_code')).toBe(
       'Não foi possível concluir a ação. Tente novamente.',

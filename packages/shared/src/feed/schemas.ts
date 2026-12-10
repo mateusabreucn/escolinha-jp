@@ -9,7 +9,10 @@ export const POST_BODY_MAX_LENGTH = 5000;
 export const POST_IMAGE_CAPTION_MAX_LENGTH = 200;
 export const POST_COMMENT_MAX_LENGTH = 2000;
 export const POLL_OPTION_LABEL_MAX_LENGTH = 100;
-export const POST_MAX_TARGETS = 100;
+/** Matches the events convocation cap (`MAX_CONVOKED_ATHLETES`). */
+export const POST_MAX_TARGETS = 500;
+/** Defensive payload cap; the 2–10 poll option rule lives in `postProblem` so it answers `invalid_poll_options`. */
+const POLL_OPTIONS_PAYLOAD_MAX = 50;
 
 const instant = z.iso.datetime({ offset: true });
 
@@ -37,7 +40,7 @@ function targetKey(target: PostTarget): string {
 export const postTargetsSchema = z
   .array(postTargetSchema)
   .min(1, 'Escolha ao menos um destino.')
-  .max(POST_MAX_TARGETS)
+  .max(POST_MAX_TARGETS, `Escolha no máximo ${POST_MAX_TARGETS} destinos.`)
   .superRefine((targets, ctx) => {
     if (targets.some((t) => t.kind === 'everyone') && targets.length > 1) {
       ctx.addIssue({
@@ -59,173 +62,135 @@ export const postTargetsSchema = z
     }
   });
 
-/** Poll options: 2 to 10 trimmed labels of 1 to 100 characters, order preserved (M8-D11). */
+/**
+ * Shape and per-label limit for poll options (1–100 chars, order kept). The 2–10 option count rule
+ * lives in `postProblem` so a poll with 1 or 11 options reaches the service and answers
+ * `invalid_poll_options` instead of `validation_failed`.
+ */
 export const pollOptionsSchema = z
   .array(requiredText(POLL_OPTION_LABEL_MAX_LENGTH))
-  .min(POLL_MIN_OPTIONS, feedErrorLabels.invalid_poll_options)
-  .max(POLL_MAX_OPTIONS, feedErrorLabels.invalid_poll_options);
+  .max(POLL_OPTIONS_PAYLOAD_MAX);
 
 /**
- * Factory for the `POST /posts` body schema (M8-D1, D2, D7, D11). Takes a clock so tests never
- * depend on the wall clock. Carries no per-post image-authorization field (Mateus 2026-12-09).
+ * The body of `POST /posts` (M8-D1, D2, D7, D11). Checks shape and field limits only; rules with
+ * their own M8 error codes live in `postProblem` (and role rules in permission policies). Carries
+ * no per-post image-authorization field (Mateus 2026-12-09).
  */
-export function createPostCreateSchema(now: () => Date = () => new Date()) {
-  return z
-    .object({
-      type: z.enum(POST_TYPES),
-      title: requiredText(POST_TITLE_MAX_LENGTH),
-      body: optionalText(POST_BODY_MAX_LENGTH),
-      targets: postTargetsSchema,
-      important: z.boolean().default(false),
-      pinned: z.boolean().default(false),
-      isPublic: z.boolean().default(false),
-      commentsOpen: z.boolean().default(true),
-      pollOptions: pollOptionsSchema.optional(),
-      pollMultiple: z.boolean().optional(),
-      pollClosesAt: instant.nullish(),
-    })
-    .superRefine((data, ctx) => {
-      if (data.type !== 'poll' && !data.body) {
+export const postCreateSchema = z
+  .object({
+    type: z.enum(POST_TYPES),
+    title: requiredText(POST_TITLE_MAX_LENGTH),
+    body: optionalText(POST_BODY_MAX_LENGTH),
+    targets: postTargetsSchema,
+    important: z.boolean().default(false),
+    pinned: z.boolean().default(false),
+    isPublic: z.boolean().default(false),
+    commentsOpen: z.boolean().default(true),
+    pollOptions: pollOptionsSchema.optional(),
+    pollMultiple: z.boolean().optional(),
+    pollClosesAt: instant.nullish(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type !== 'poll' && !data.body) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['body'],
+        message: feedErrorLabels.body_required,
+      });
+    }
+
+    if (data.type !== 'poll') {
+      if (data.pollOptions !== undefined) {
         ctx.addIssue({
           code: 'custom',
-          path: ['body'],
-          message: 'Escreva o texto da publicação.',
+          path: ['pollOptions'],
+          message: 'Apenas enquetes têm opções.',
         });
       }
-
-      if (data.type === 'poll') {
-        if (!data.pollOptions) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['pollOptions'],
-            message: feedErrorLabels.invalid_poll_options,
-          });
-        }
-        if (data.isPublic) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['isPublic'],
-            message: feedErrorLabels.public_poll_not_allowed,
-          });
-        }
-        if (data.pollClosesAt != null && Date.parse(data.pollClosesAt) <= now().getTime()) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['pollClosesAt'],
-            message: feedErrorLabels.poll_closes_in_past,
-          });
-        }
-      } else {
-        if (data.pollOptions !== undefined) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['pollOptions'],
-            message: 'Apenas enquetes têm opções.',
-          });
-        }
-        if (data.pollMultiple !== undefined) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['pollMultiple'],
-            message: 'Apenas enquetes definem múltipla escolha.',
-          });
-        }
-        if (data.pollClosesAt != null) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['pollClosesAt'],
-            message: 'Apenas enquetes têm data de encerramento.',
-          });
-        }
-        if (data.isPublic && !isEveryoneOnly(data.targets)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['isPublic'],
-            message: feedErrorLabels.public_requires_everyone,
-          });
-        }
+      if (data.pollMultiple !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pollMultiple'],
+          message: 'Apenas enquetes definem múltipla escolha.',
+        });
       }
-    });
-}
-
-/** The schema the API and panel use: reads the clock at each parse. */
-export const postCreateSchema = createPostCreateSchema(() => new Date());
+      if (data.pollClosesAt != null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pollClosesAt'],
+          message: 'Apenas enquetes têm data de encerramento.',
+        });
+      }
+    }
+  });
 export type PostCreate = z.output<typeof postCreateSchema>;
 export type PostCreateInput = z.input<typeof postCreateSchema>;
 
 /**
- * Factory for the `PATCH /posts/:id` body schema (M8-D4). Post type cannot change after creation.
- * Only changed fields are sent; no defaults sneak in.
+ * The body of `PATCH /posts/:id` (M8-D4). Post type cannot change after creation. Only changed
+ * fields are sent; no defaults sneak in. Coded rules are checked on the merged row via
+ * `postProblem`.
  */
-export function createPostUpdateSchema(now: () => Date = () => new Date()) {
-  return z
-    .object({
-      title: requiredText(POST_TITLE_MAX_LENGTH).optional(),
-      body: optionalText(POST_BODY_MAX_LENGTH),
-      targets: postTargetsSchema.optional(),
-      important: z.boolean().optional(),
-      pinned: z.boolean().optional(),
-      isPublic: z.boolean().optional(),
-      commentsOpen: z.boolean().optional(),
-      pollOptions: pollOptionsSchema.optional(),
-      pollMultiple: z.boolean().optional(),
-      pollClosesAt: instant.nullish(),
-    })
-    .refine((body) => Object.keys(body).length > 0, { message: 'Informe ao menos um campo.' })
-    .superRefine((data, ctx) => {
-      if (data.isPublic === true && data.targets !== undefined && !isEveryoneOnly(data.targets)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['isPublic'],
-          message: feedErrorLabels.public_requires_everyone,
-        });
-      }
-      if (data.pollClosesAt != null && Date.parse(data.pollClosesAt) <= now().getTime()) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['pollClosesAt'],
-          message: feedErrorLabels.poll_closes_in_past,
-        });
-      }
-    });
-}
-
-export const postUpdateSchema = createPostUpdateSchema(() => new Date());
+export const postUpdateSchema = z
+  .object({
+    title: requiredText(POST_TITLE_MAX_LENGTH).optional(),
+    body: optionalText(POST_BODY_MAX_LENGTH),
+    targets: postTargetsSchema.optional(),
+    important: z.boolean().optional(),
+    pinned: z.boolean().optional(),
+    isPublic: z.boolean().optional(),
+    commentsOpen: z.boolean().optional(),
+    pollOptions: pollOptionsSchema.optional(),
+    pollMultiple: z.boolean().optional(),
+    pollClosesAt: instant.nullish(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { message: 'Informe ao menos um campo.' });
 export type PostUpdate = z.output<typeof postUpdateSchema>;
 
 export type PostProblemCode =
   | 'public_poll_not_allowed'
   | 'public_requires_everyone'
+  | 'body_required'
   | 'invalid_poll_options'
   | 'poll_closes_in_past';
 
+export interface PostProblemInput {
+  type: PostType;
+  body?: string | null;
+  targets: readonly PostTarget[];
+  isPublic: boolean;
+  pollOptions?: readonly string[];
+  /**
+   * The closing date set by this request (`undefined` when an edit leaves `pollClosesAt`
+   * unchanged, or `null` when clearing it). Only checked against `now` when set, so an already
+   * closed poll can still be edited without changing its closing date.
+   */
+  newPollClosesAt?: Date | string | null;
+}
+
 /**
- * Post rules with their own M8 error codes; an edit applies them to the merged row (M8-D7, D11).
+ * Post rules with their own M8 error codes; an edit applies them to the merged row (M8-D1, D7,
+ * D11).
  */
-export function postProblem(
-  post: {
-    type: PostType;
-    targets: readonly PostTarget[];
-    isPublic: boolean;
-    pollOptions?: readonly string[];
-    pollClosesAt?: Date | string | null;
-  },
-  now: Date,
-): PostProblemCode | null {
+export function postProblem(post: PostProblemInput, now: Date): PostProblemCode | null {
   if (post.isPublic && post.type === 'poll') return 'public_poll_not_allowed';
   if (post.isPublic && !isEveryoneOnly(post.targets)) return 'public_requires_everyone';
+  if (post.type !== 'poll' && (!post.body || post.body.trim().length === 0)) {
+    return 'body_required';
+  }
   if (post.type === 'poll') {
     if (
-      post.pollOptions !== undefined &&
-      (post.pollOptions.length < POLL_MIN_OPTIONS || post.pollOptions.length > POLL_MAX_OPTIONS)
+      !post.pollOptions ||
+      post.pollOptions.length < POLL_MIN_OPTIONS ||
+      post.pollOptions.length > POLL_MAX_OPTIONS
     ) {
       return 'invalid_poll_options';
     }
-    if (post.pollClosesAt != null) {
+    if (post.newPollClosesAt != null) {
       const closesMs =
-        post.pollClosesAt instanceof Date
-          ? post.pollClosesAt.getTime()
-          : Date.parse(post.pollClosesAt);
+        post.newPollClosesAt instanceof Date
+          ? post.newPollClosesAt.getTime()
+          : Date.parse(post.newPollClosesAt);
       if (closesMs <= now.getTime()) return 'poll_closes_in_past';
     }
   }

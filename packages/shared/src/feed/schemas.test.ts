@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createPostCreateSchema,
-  createPostUpdateSchema,
+  POST_MAX_TARGETS,
   pollVoteBodySchema,
   postCommentBodySchema,
+  postCreateSchema,
   postProblem,
+  postTargetsSchema,
+  postUpdateSchema,
 } from './schemas.js';
 
 const NOW = new Date('2026-12-10T12:00:00Z');
@@ -15,8 +17,10 @@ const ATHLETE_ID = '22222222-2222-4222-8222-222222222222';
 const OPTION_1 = '33333333-3333-4333-8333-333333333333';
 const OPTION_2 = '44444444-4444-4444-8444-444444444444';
 
-const postCreateSchema = createPostCreateSchema(() => NOW);
-const postUpdateSchema = createPostUpdateSchema(() => NOW);
+function uuidFor(index: number): string {
+  const hex = index.toString(16).padStart(12, '0');
+  return `00000000-0000-4000-8000-${hex}`;
+}
 
 const minimalNotice = {
   type: 'notice' as const,
@@ -33,7 +37,45 @@ const minimalPoll = {
   pollMultiple: false,
 };
 
-describe('postCreateSchema (M8-D1, D2, D7, D11)', () => {
+describe('postTargetsSchema (M8-D2)', () => {
+  it('refuses everyone combined with another target', () => {
+    const result = postTargetsSchema.safeParse([
+      { kind: 'everyone' },
+      { kind: 'role', role: 'athlete' },
+    ]);
+    expect(result.success).toBe(false);
+  });
+
+  it('refuses duplicate targets and empty targets', () => {
+    expect(postTargetsSchema.safeParse([]).success).toBe(false);
+    expect(
+      postTargetsSchema.safeParse([
+        { kind: 'group', groupId: GROUP_ID },
+        { kind: 'group', groupId: GROUP_ID },
+      ]).success,
+    ).toBe(false);
+  });
+
+  it('allows up to 500 targets (matching events) and refuses 501 with a pt-BR message', () => {
+    expect(POST_MAX_TARGETS).toBe(500);
+
+    const twoHundred = Array.from({ length: 200 }, (_, i) => ({
+      kind: 'athlete' as const,
+      athleteId: uuidFor(i + 1),
+    }));
+    expect(postTargetsSchema.safeParse(twoHundred).success).toBe(true);
+
+    const tooMany = Array.from({ length: 501 }, (_, i) => ({
+      kind: 'athlete' as const,
+      athleteId: uuidFor(i + 1),
+    }));
+    const result = postTargetsSchema.safeParse(tooMany);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe('Escolha no máximo 500 destinos.');
+  });
+});
+
+describe('postCreateSchema (shape and limits only; coded rules live in postProblem)', () => {
   it('accepts a valid notice with defaults', () => {
     expect(postCreateSchema.parse(minimalNotice)).toEqual({
       ...minimalNotice,
@@ -55,7 +97,7 @@ describe('postCreateSchema (M8-D1, D2, D7, D11)', () => {
     expect('imageConsentConfirmed' in parsed).toBe(false);
   });
 
-  it('accepts a poll with no body and a future closing date', () => {
+  it('accepts a poll with no body and a closing date', () => {
     const parsed = postCreateSchema.parse({
       ...minimalPoll,
       pollClosesAt: FUTURE,
@@ -84,76 +126,38 @@ describe('postCreateSchema (M8-D1, D2, D7, D11)', () => {
     );
   });
 
-  it('refuses everyone combined with another target (M8-D2)', () => {
-    const result = postCreateSchema.safeParse({
-      ...minimalNotice,
-      targets: [{ kind: 'everyone' }, { kind: 'role', role: 'athlete' }],
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(['targets']);
-  });
+  it('lets coded-rule inputs pass shape validation so services can return their M8 error codes', () => {
+    // public_poll_not_allowed / public_not_allowed
+    expect(
+      postCreateSchema.safeParse({
+        ...minimalPoll,
+        targets: [{ kind: 'everyone' }],
+        isPublic: true,
+      }).success,
+    ).toBe(true);
 
-  it('refuses duplicate targets and empty targets', () => {
-    expect(postCreateSchema.safeParse({ ...minimalNotice, targets: [] }).success).toBe(false);
+    // public_requires_everyone / public_not_allowed
     expect(
       postCreateSchema.safeParse({
         ...minimalNotice,
-        targets: [
-          { kind: 'group', groupId: GROUP_ID },
-          { kind: 'group', groupId: GROUP_ID },
-        ],
+        targets: [{ kind: 'athlete', athleteId: ATHLETE_ID }],
+        isPublic: true,
       }).success,
-    ).toBe(false);
-  });
+    ).toBe(true);
 
-  it('refuses a public poll (M8-D7)', () => {
-    const result = postCreateSchema.safeParse({
-      ...minimalPoll,
-      targets: [{ kind: 'everyone' }],
-      isPublic: true,
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(['isPublic']);
-  });
-
-  it('refuses a public post not aimed solely at everyone (M8-D7)', () => {
-    const result = postCreateSchema.safeParse({
-      ...minimalNotice,
-      targets: [{ kind: 'athlete', athleteId: ATHLETE_ID }],
-      isPublic: true,
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(['isPublic']);
-  });
-
-  it('refuses a poll with 1 or 11 options (M8-D11)', () => {
+    // invalid_poll_options (1 option and 11 options)
     expect(postCreateSchema.safeParse({ ...minimalPoll, pollOptions: ['Só uma'] }).success).toBe(
-      false,
+      true,
     );
     expect(
       postCreateSchema.safeParse({
         ...minimalPoll,
         pollOptions: Array.from({ length: 11 }, (_, i) => `Opção ${i + 1}`),
       }).success,
-    ).toBe(false);
-    expect(
-      postCreateSchema.safeParse({
-        ...minimalPoll,
-        pollOptions: Array.from({ length: 10 }, (_, i) => `Opção ${i + 1}`),
-      }).success,
     ).toBe(true);
-  });
 
-  it('refuses a poll closing date in the past or at now (M8-D11)', () => {
-    const past = postCreateSchema.safeParse({ ...minimalPoll, pollClosesAt: PAST });
-    expect(past.success).toBe(false);
-    expect(past.error?.issues[0]?.path).toEqual(['pollClosesAt']);
-
-    const equal = postCreateSchema.safeParse({
-      ...minimalPoll,
-      pollClosesAt: NOW.toISOString(),
-    });
-    expect(equal.success).toBe(false);
+    // poll_closes_in_past
+    expect(postCreateSchema.safeParse({ ...minimalPoll, pollClosesAt: PAST }).success).toBe(true);
   });
 
   it('refuses poll fields on a non-poll post', () => {
@@ -175,33 +179,34 @@ describe('postUpdateSchema (M8-D4)', () => {
     expect(postUpdateSchema.safeParse({}).success).toBe(false);
   });
 
-  it('refuses everyone combined with another target and closing date in the past', () => {
+  it('refuses everyone combined with another target', () => {
     expect(
       postUpdateSchema.safeParse({
         targets: [{ kind: 'everyone' }, { kind: 'group', groupId: GROUP_ID }],
       }).success,
     ).toBe(false);
-    expect(postUpdateSchema.safeParse({ pollClosesAt: PAST }).success).toBe(false);
-    expect(postUpdateSchema.safeParse({ pollClosesAt: FUTURE }).success).toBe(true);
-    expect(postUpdateSchema.safeParse({ pollClosesAt: null }).success).toBe(true);
   });
 
-  it('refuses public with a non-everyone target when both are provided', () => {
+  it('lets coded-rule inputs pass shape validation so postProblem checks the merged row', () => {
+    expect(postUpdateSchema.safeParse({ pollClosesAt: PAST }).success).toBe(true);
+    expect(postUpdateSchema.safeParse({ pollClosesAt: FUTURE }).success).toBe(true);
+    expect(postUpdateSchema.safeParse({ pollClosesAt: null }).success).toBe(true);
     expect(
       postUpdateSchema.safeParse({
         isPublic: true,
         targets: [{ kind: 'role', role: 'coach' }],
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
-describe('postProblem (M8-D7, D11)', () => {
+describe('postProblem (M8-D1, D7, D11)', () => {
   it('returns null for a valid public notice', () => {
     expect(
       postProblem(
         {
           type: 'notice',
+          body: 'Texto do aviso.',
           targets: [{ kind: 'everyone' }],
           isPublic: true,
         },
@@ -210,14 +215,65 @@ describe('postProblem (M8-D7, D11)', () => {
     ).toBeNull();
   });
 
+  it('returns null for a valid poll with no body and 2 or 10 options', () => {
+    expect(
+      postProblem(
+        {
+          type: 'poll',
+          body: null,
+          targets: [{ kind: 'group', groupId: GROUP_ID }],
+          isPublic: false,
+          pollOptions: ['Manhã', 'Tarde'],
+          newPollClosesAt: FUTURE,
+        },
+        NOW,
+      ),
+    ).toBeNull();
+
+    expect(
+      postProblem(
+        {
+          type: 'poll',
+          body: '',
+          targets: [{ kind: 'group', groupId: GROUP_ID }],
+          isPublic: false,
+          pollOptions: Array.from({ length: 10 }, (_, i) => `Opção ${i + 1}`),
+        },
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  it('allows editing an already-closed poll when the request does not set pollClosesAt', () => {
+    expect(
+      postProblem(
+        {
+          type: 'poll',
+          body: 'Texto atualizado',
+          targets: [{ kind: 'group', groupId: GROUP_ID }],
+          isPublic: false,
+          pollOptions: ['A', 'B'],
+          newPollClosesAt: undefined,
+        },
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
   it.each([
     [
-      { type: 'poll' as const, targets: [{ kind: 'everyone' as const }], isPublic: true },
+      {
+        type: 'poll' as const,
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: true,
+        pollOptions: ['A', 'B'],
+      },
       'public_poll_not_allowed',
     ],
     [
       {
         type: 'news' as const,
+        body: 'Texto',
         targets: [{ kind: 'group' as const, groupId: GROUP_ID }],
         isPublic: true,
       },
@@ -225,10 +281,54 @@ describe('postProblem (M8-D7, D11)', () => {
     ],
     [
       {
+        type: 'notice' as const,
+        body: '',
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: false,
+      },
+      'body_required',
+    ],
+    [
+      {
+        type: 'achievement' as const,
+        body: '   ',
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: false,
+      },
+      'body_required',
+    ],
+    [
+      {
+        type: 'news' as const,
+        body: null,
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: false,
+      },
+      'body_required',
+    ],
+    [
+      {
         type: 'poll' as const,
         targets: [{ kind: 'everyone' as const }],
         isPublic: false,
-        pollOptions: ['A'],
+        pollOptions: ['Só uma'],
+      },
+      'invalid_poll_options',
+    ],
+    [
+      {
+        type: 'poll' as const,
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: false,
+        pollOptions: Array.from({ length: 11 }, (_, i) => `Opção ${i + 1}`),
+      },
+      'invalid_poll_options',
+    ],
+    [
+      {
+        type: 'poll' as const,
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: false,
       },
       'invalid_poll_options',
     ],
@@ -238,7 +338,17 @@ describe('postProblem (M8-D7, D11)', () => {
         targets: [{ kind: 'everyone' as const }],
         isPublic: false,
         pollOptions: ['A', 'B'],
-        pollClosesAt: PAST,
+        newPollClosesAt: PAST,
+      },
+      'poll_closes_in_past',
+    ],
+    [
+      {
+        type: 'poll' as const,
+        targets: [{ kind: 'everyone' as const }],
+        isPublic: false,
+        pollOptions: ['A', 'B'],
+        newPollClosesAt: NOW.toISOString(),
       },
       'poll_closes_in_past',
     ],

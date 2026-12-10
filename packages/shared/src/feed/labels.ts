@@ -26,6 +26,7 @@ export const FEED_ERROR_CODES = [
   'comment_not_author',
   'comment_deleted',
   'too_many_images',
+  'body_required',
 ] as const;
 export type FeedErrorCode = (typeof FEED_ERROR_CODES)[number];
 
@@ -66,6 +67,7 @@ export const feedErrorLabels: Record<FeedErrorCode, string> = {
   comment_not_author: 'Você só pode editar seus próprios comentários.',
   comment_deleted: 'Este comentário já foi removido.',
   too_many_images: 'Uma publicação pode ter no máximo 6 imagens.',
+  body_required: 'Escreva o texto da publicação.',
 };
 
 const GENERIC_FEED_ERROR = 'Não foi possível concluir a ação. Tente novamente.';

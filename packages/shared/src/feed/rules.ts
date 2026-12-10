@@ -1,4 +1,3 @@
-import type { Actor, StoredRole } from '../permissions/types.js';
 import type { FeedActor, PostTarget } from './audience.js';
 import type { PostType } from './labels.js';
 
@@ -38,14 +37,15 @@ export function isEveryoneOnly(targets: readonly PostTarget[]): boolean {
   return targets.length === 1 && targets[0]?.kind === 'everyone';
 }
 
-/** Only management and admin may mark a post as public (M8-D7). */
-export function postPublicAllowedForActor(actor: { roles: readonly StoredRole[] }): boolean {
-  return actor.roles.includes('admin') || actor.roles.includes('management');
-}
-
-export type VoteActor =
-  | Pick<FeedActor, 'roles' | 'personDeleted' | 'athleteIds' | 'linkedAthleteIds'>
-  | Pick<Actor, 'roles' | 'derived'>;
+/**
+ * Plain inputs for `canVote` (M8-D11). Callers must exclude inactive athletes and soft-deleted
+ * people when populating `athleteIds` and `linkedAthleteIds` (unlike the session `Actor`, whose
+ * `derived.athleteIds` includes inactive athletes).
+ */
+export type VoteActor = Pick<
+  FeedActor,
+  'roles' | 'personDeleted' | 'athleteIds' | 'linkedAthleteIds'
+>;
 
 /**
  * Who may cast a vote in a poll (M8-D11): a coach, an athlete or a guardian.
@@ -53,9 +53,6 @@ export type VoteActor =
  */
 export function canVote(actor: VoteActor): boolean {
   if (actor.roles.includes('coach')) return true;
-  if ('derived' in actor) {
-    return actor.derived.athleteIds.length > 0 || actor.derived.guardianOfAthleteIds.length > 0;
-  }
   if (actor.personDeleted) return false;
   return actor.athleteIds.length > 0 || actor.linkedAthleteIds.length > 0;
 }

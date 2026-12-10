@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Actor } from '../permissions/types.js';
 import type { FeedActor, PostTarget } from './audience.js';
+import * as rules from './rules.js';
 import {
   canVote,
   coachTargetsAllowed,
   isEveryoneOnly,
   pinnedOrder,
   pollIsOpen,
-  postPublicAllowedForActor,
   voteIsValid,
 } from './rules.js';
 
@@ -50,7 +49,7 @@ describe('coachTargetsAllowed (M8-D3)', () => {
   });
 });
 
-describe('isEveryoneOnly and postPublicAllowedForActor (M8-D7)', () => {
+describe('isEveryoneOnly (M8-D2, M8-D7)', () => {
   it('checks whether targets contain only everyone', () => {
     expect(isEveryoneOnly([{ kind: 'everyone' }])).toBe(true);
     expect(isEveryoneOnly([])).toBe(false);
@@ -58,12 +57,8 @@ describe('isEveryoneOnly and postPublicAllowedForActor (M8-D7)', () => {
     expect(isEveryoneOnly([{ kind: 'everyone' }, { kind: 'group', groupId: GROUP_A }])).toBe(false);
   });
 
-  it('allows public posts only for management and admin', () => {
-    expect(postPublicAllowedForActor({ roles: ['admin'] })).toBe(true);
-    expect(postPublicAllowedForActor({ roles: ['management'] })).toBe(true);
-    expect(postPublicAllowedForActor({ roles: ['management', 'coach'] })).toBe(true);
-    expect(postPublicAllowedForActor({ roles: ['coach'] })).toBe(false);
-    expect(postPublicAllowedForActor({ roles: [] })).toBe(false);
+  it('does not export role-checking helpers outside permission policies', () => {
+    expect('postPublicAllowedForActor' in rules).toBe(false);
   });
 });
 
@@ -91,31 +86,24 @@ describe('canVote (M8-D11)', () => {
       { ...baseFeedActor, roles: ['admin'], linkedAthleteIds: [ATHLETE_1] },
       true,
     ],
-    ['inactive athlete (empty ids)', baseFeedActor, false],
+    ['inactive athlete (empty active ids)', baseFeedActor, false],
     [
       'deleted person with athlete ids',
       { ...baseFeedActor, personDeleted: true, athleteIds: [ATHLETE_1] },
       false,
     ],
-  ])('FeedActor: %s -> %s', (_label, actor, expected) => {
+  ])('plain VoteActor: %s -> %s', (_label, actor, expected) => {
     expect(canVote(actor)).toBe(expected);
   });
 
-  it('also accepts the shared Actor shape', () => {
-    const managementOnly: Actor = {
-      userId: 'u-m',
-      personId: 'p-m',
-      roles: ['management'],
-      derived: { athleteIds: [], guardianOfAthleteIds: [] },
-    };
-    const guardian: Actor = {
-      userId: 'u-g',
-      personId: 'p-g',
+  it('does not read session Actor.derived (callers must pass active-only plain inputs)', () => {
+    const sessionLike = {
       roles: [],
-      derived: { athleteIds: [], guardianOfAthleteIds: [ATHLETE_1] },
+      athleteIds: [],
+      linkedAthleteIds: [],
+      derived: { athleteIds: [ATHLETE_1], guardianOfAthleteIds: [] },
     };
-    expect(canVote(managementOnly)).toBe(false);
-    expect(canVote(guardian)).toBe(true);
+    expect(canVote(sessionLike)).toBe(false);
   });
 });
 
