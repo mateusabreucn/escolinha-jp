@@ -3244,6 +3244,38 @@ export type PostAuthorInput = {
     userId: string;
 };
 
+export type PostComment = {
+    author: PostAuthor;
+    body: string | null;
+    canDelete: boolean;
+    canEdit: boolean;
+    createdAt: string;
+    deletedAt: string | null;
+    editedAt: string | null;
+    id: string;
+};
+
+export type PostCommentInput = {
+    author: PostAuthorInput;
+    body: string | null;
+    canDelete: boolean;
+    canEdit: boolean;
+    createdAt: string;
+    deletedAt: string | null;
+    editedAt: string | null;
+    id: string;
+};
+
+export type PostCommentsListResponse = {
+    items: Array<PostComment>;
+    nextCursor: string | null;
+};
+
+export type PostCommentsListResponseInput = {
+    items: Array<PostCommentInput>;
+    nextCursor: string | null;
+};
+
 export type PostDetail = {
     author: PostAuthor;
     body: string | null;
@@ -11079,6 +11111,84 @@ export type PatchApiPostsByIdResponses = {
 
 export type PatchApiPostsByIdResponse = PatchApiPostsByIdResponses[keyof PatchApiPostsByIdResponses];
 
+export type GetApiPostsByIdCommentsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        cursor?: string;
+    };
+    url: '/api/posts/{id}/comments';
+};
+
+export type GetApiPostsByIdCommentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiPostsByIdCommentsError = GetApiPostsByIdCommentsErrors[keyof GetApiPostsByIdCommentsErrors];
+
+export type GetApiPostsByIdCommentsResponses = {
+    /**
+     * Default Response
+     */
+    200: PostCommentsListResponse;
+};
+
+export type GetApiPostsByIdCommentsResponse = GetApiPostsByIdCommentsResponses[keyof GetApiPostsByIdCommentsResponses];
+
+export type PostApiPostsByIdCommentsData = {
+    body: {
+        body: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/comments';
+};
+
+export type PostApiPostsByIdCommentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiPostsByIdCommentsError = PostApiPostsByIdCommentsErrors[keyof PostApiPostsByIdCommentsErrors];
+
+export type PostApiPostsByIdCommentsResponses = {
+    /**
+     * Default Response
+     */
+    201: PostComment;
+};
+
+export type PostApiPostsByIdCommentsResponse = PostApiPostsByIdCommentsResponses[keyof PostApiPostsByIdCommentsResponses];
+
 export type DeleteApiPostsByIdCommentsOpenData = {
     body?: never;
     path: {
@@ -11156,6 +11266,96 @@ export type PostApiPostsByIdCommentsOpenResponses = {
 };
 
 export type PostApiPostsByIdCommentsOpenResponse = PostApiPostsByIdCommentsOpenResponses[keyof PostApiPostsByIdCommentsOpenResponses];
+
+export type DeleteApiPostsByIdCommentsByCommentIdData = {
+    body?: never;
+    path: {
+        id: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/comments/{commentId}';
+};
+
+export type DeleteApiPostsByIdCommentsByCommentIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdCommentsByCommentIdError = DeleteApiPostsByIdCommentsByCommentIdErrors[keyof DeleteApiPostsByIdCommentsByCommentIdErrors];
+
+export type DeleteApiPostsByIdCommentsByCommentIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PostComment;
+};
+
+export type DeleteApiPostsByIdCommentsByCommentIdResponse = DeleteApiPostsByIdCommentsByCommentIdResponses[keyof DeleteApiPostsByIdCommentsByCommentIdResponses];
+
+export type PatchApiPostsByIdCommentsByCommentIdData = {
+    body: {
+        body: string;
+    };
+    path: {
+        id: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/comments/{commentId}';
+};
+
+export type PatchApiPostsByIdCommentsByCommentIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiPostsByIdCommentsByCommentIdError = PatchApiPostsByIdCommentsByCommentIdErrors[keyof PatchApiPostsByIdCommentsByCommentIdErrors];
+
+export type PatchApiPostsByIdCommentsByCommentIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PostComment;
+};
+
+export type PatchApiPostsByIdCommentsByCommentIdResponse = PatchApiPostsByIdCommentsByCommentIdResponses[keyof PatchApiPostsByIdCommentsByCommentIdResponses];
 
 export type PutApiPostsByIdImagesData = {
     body: {
@@ -11300,6 +11500,76 @@ export type GetApiPostsByIdImagesByFileIdResponses = {
 };
 
 export type GetApiPostsByIdImagesByFileIdResponse = GetApiPostsByIdImagesByFileIdResponses[keyof GetApiPostsByIdImagesByFileIdResponses];
+
+export type DeleteApiPostsByIdLikeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/like';
+};
+
+export type DeleteApiPostsByIdLikeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiPostsByIdLikeError = DeleteApiPostsByIdLikeErrors[keyof DeleteApiPostsByIdLikeErrors];
+
+export type DeleteApiPostsByIdLikeResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiPostsByIdLikeResponse = DeleteApiPostsByIdLikeResponses[keyof DeleteApiPostsByIdLikeResponses];
+
+export type PutApiPostsByIdLikeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/posts/{id}/like';
+};
+
+export type PutApiPostsByIdLikeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiPostsByIdLikeError = PutApiPostsByIdLikeErrors[keyof PutApiPostsByIdLikeErrors];
+
+export type PutApiPostsByIdLikeResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PutApiPostsByIdLikeResponse = PutApiPostsByIdLikeResponses[keyof PutApiPostsByIdLikeResponses];
 
 export type DeleteApiPostsByIdPinData = {
     body?: never;

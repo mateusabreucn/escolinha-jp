@@ -3,6 +3,7 @@ import {
   POST_MAX_IMAGES,
   POST_TARGET_ROLES,
   POST_TYPES,
+  postCommentBodySchema,
   postCreateSchema,
   postUpdateSchema,
 } from '@escolinha/shared';
@@ -12,14 +13,20 @@ const instant = z.iso.datetime();
 
 export const postIdParamsSchema = z.object({ id: z.uuid() });
 export const postImageParamsSchema = z.object({ id: z.uuid(), fileId: z.uuid() });
+export const postCommentParamsSchema = z.object({ id: z.uuid(), commentId: z.uuid() });
 
 export const postListQuerySchema = z.object({
   cursor: z.string().max(500).optional(),
   type: z.enum(POST_TYPES).optional(),
 });
 
+export const postCommentsListQuerySchema = z.object({
+  cursor: z.string().max(500).optional(),
+});
+
 export const createPostBodySchema = postCreateSchema;
 export const updatePostBodySchema = postUpdateSchema;
+export { postCommentBodySchema };
 
 export const postAuthorSchema = z
   .object({
@@ -165,7 +172,29 @@ export const uploadPostImageBodySchema = z.object({
 
 export const postImageContentSchema = z.file().describe('The post image, served inline');
 
+export const postCommentSchema = z
+  .object({
+    id: z.uuid(),
+    author: postAuthorSchema,
+    /** Null when the comment has been soft-deleted (M8-D10). */
+    body: z.string().nullable(),
+    createdAt: instant,
+    editedAt: instant.nullable(),
+    deletedAt: instant.nullable(),
+    canEdit: z.boolean(),
+    canDelete: z.boolean(),
+  })
+  .meta({ id: 'PostComment' });
+
+export const postCommentsListResponseSchema = z
+  .object({
+    items: z.array(postCommentSchema),
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: 'PostCommentsListResponse' });
+
 export type PostListQuery = z.infer<typeof postListQuerySchema>;
+export type PostCommentsListQuery = z.infer<typeof postCommentsListQuerySchema>;
 export type PostTargetDetail = z.infer<typeof postTargetDetailSchema>;
 export type PostImageItem = z.infer<typeof postImageItemSchema>;
 export type PostDetail = z.infer<typeof postDetailSchema>;
@@ -174,3 +203,5 @@ export type PostListResponse = z.infer<typeof postListResponseSchema>;
 export type PostTargetsResponse = z.infer<typeof postTargetsResponseSchema>;
 export type PostUnreadCountResponse = z.infer<typeof postUnreadCountResponseSchema>;
 export type PostHighlightsResponse = z.infer<typeof postHighlightsResponseSchema>;
+export type PostComment = z.infer<typeof postCommentSchema>;
+export type PostCommentsListResponse = z.infer<typeof postCommentsListResponseSchema>;
