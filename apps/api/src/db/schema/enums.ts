@@ -118,3 +118,22 @@ export const postTargetKindEnum = pgEnum('post_target_kind', [
   'athlete',
 ]);
 export const postTargetRoleEnum = pgEnum('post_target_role', ['coach', 'athlete', 'guardian']);
+/** The inventory enums mirror the constants in `@escolinha/shared` (`inventory/labels.ts`). */
+export const stockMovementKindEnum = pgEnum('stock_movement_kind', [
+  'in',
+  'out',
+  'return',
+  'adjustment',
+]);
+export const stockMovementReasonEnum = pgEnum('stock_movement_reason', [
+  'purchase',
+  'donation',
+  'initial_count',
+  'used',
+  'damaged',
+  'lost',
+  'delivery',
+  'loan_return',
+  'correction',
+  'other',
+]);
