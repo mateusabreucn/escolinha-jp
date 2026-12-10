@@ -97,17 +97,18 @@ function decodeCursor(raw: string): PostCursor {
 }
 
 /**
- * Shared audit helper for pin/unpin and comments open/close transitions (M8-D15).
- * Called by `createPost`, `updatePostAs`, `setPostPin`, and `setPostCommentsOpen` in the same
- * transaction so dedicated and combined routes always emit identical flag audit rows.
+ * Shared audit helper for pin/unpin, public publish/unpublish, and comments open/close
+ * transitions (M8-D15). Called by `createPost`, `updatePostAs`, `setPostPin`, and
+ * `setPostCommentsOpen` in the same transaction so dedicated and combined routes always emit
+ * identical flag audit rows.
  */
 async function recordPostFlagAudits(
   tx: DbTransaction,
   actor: Actor,
   postId: string,
   title: string,
-  before: { pinned: boolean; commentsOpen: boolean },
-  after: { pinned: boolean; commentsOpen: boolean },
+  before: { pinned: boolean; commentsOpen: boolean; isPublic: boolean },
+  after: { pinned: boolean; commentsOpen: boolean; isPublic: boolean },
   ip: string | null,
 ): Promise<void> {
   if (before.pinned !== after.pinned) {
@@ -118,6 +119,18 @@ async function recordPostFlagAudits(
       entityId: postId,
       before: { title, pinned: before.pinned },
       after: { title, pinned: after.pinned },
+      keyFields: ['title'],
+      ip,
+    });
+  }
+  if (before.isPublic !== after.isPublic) {
+    await recordAudit(tx, {
+      actor,
+      action: after.isPublic ? 'post.publish_public' : 'post.unpublish_public',
+      entity: ENTITY,
+      entityId: postId,
+      before: { title, isPublic: before.isPublic },
+      after: { title, isPublic: after.isPublic },
       keyFields: ['title'],
       ip,
     });
@@ -364,8 +377,7 @@ export async function createPost(
 ): Promise<PostDetail> {
   if (!isStaff(actor) && !isCoach(actor)) throw forbidden();
 
-  // M8-7: `isPublic` is accepted by the schema but refused until M8-9 ships the public path.
-  if (input.isPublic) {
+  if (input.isPublic && !can(actor, 'posts.makePublic')) {
     throw forbidden('public_not_allowed', feedErrorLabels.public_not_allowed);
   }
   if (input.pinned && !can(actor, 'posts.pin')) {
@@ -426,7 +438,7 @@ export async function createPost(
       important: input.important,
       pinnedAt: input.pinned ? now : null,
       pinnedBy: input.pinned ? actor.userId : null,
-      isPublic: false,
+      isPublic: input.isPublic,
       commentsOpen: input.commentsOpen,
       pollMultiple: input.type === 'poll' ? (input.pollMultiple ?? false) : null,
       pollClosesAt:
@@ -450,7 +462,7 @@ export async function createPost(
         title: input.title,
         important: input.important,
         pinned: input.pinned,
-        isPublic: false,
+        isPublic: input.isPublic,
         commentsOpen: input.commentsOpen,
         targetCount: input.targets.length,
       },
@@ -462,8 +474,8 @@ export async function createPost(
       actor,
       postId,
       input.title,
-      { pinned: false, commentsOpen: true },
-      { pinned: input.pinned, commentsOpen: input.commentsOpen },
+      { pinned: false, commentsOpen: true, isPublic: false },
+      { pinned: input.pinned, commentsOpen: input.commentsOpen, isPublic: input.isPublic },
       meta.ip,
     );
 
@@ -510,8 +522,7 @@ export async function updatePostAs(
       throw forbidden();
     }
 
-    // M8-7: `isPublic: true` is refused for everyone until M8-9 ships the public path.
-    if (input.isPublic === true) {
+    if (input.isPublic !== undefined && !can(actor, 'posts.makePublic')) {
       throw forbidden('public_not_allowed', feedErrorLabels.public_not_allowed);
     }
     if (input.pinned !== undefined && !can(actor, 'posts.pin')) {
@@ -673,8 +684,8 @@ export async function updatePostAs(
       actor,
       row.id,
       nextTitle,
-      { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen },
-      { pinned: nextPinnedAt !== null, commentsOpen: nextCommentsOpen },
+      { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen, isPublic: row.isPublic },
+      { pinned: nextPinnedAt !== null, commentsOpen: nextCommentsOpen, isPublic: nextIsPublic },
       meta.ip,
     );
 
@@ -784,8 +795,8 @@ export async function setPostPin(
       actor,
       row.id,
       row.title,
-      { pinned: currentlyPinned, commentsOpen: row.commentsOpen },
-      { pinned, commentsOpen: row.commentsOpen },
+      { pinned: currentlyPinned, commentsOpen: row.commentsOpen, isPublic: row.isPublic },
+      { pinned, commentsOpen: row.commentsOpen, isPublic: row.isPublic },
       meta.ip,
     );
 
@@ -828,8 +839,8 @@ export async function setPostCommentsOpen(
         actor,
         row.id,
         row.title,
-        { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen },
-        { pinned: row.pinnedAt !== null, commentsOpen },
+        { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen, isPublic: row.isPublic },
+        { pinned: row.pinnedAt !== null, commentsOpen, isPublic: row.isPublic },
         meta.ip,
       );
     }
