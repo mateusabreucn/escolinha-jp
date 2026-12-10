@@ -1,0 +1,282 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import type { Db } from '../../db/client.js';
+import { errorResponseSchema } from '../../http/errors.js';
+import { requireSession, sessionOf } from '../auth/auth.plugin.js';
+import {
+  createPostBodySchema,
+  postDetailSchema,
+  postIdParamsSchema,
+  postListQuerySchema,
+  postListResponseSchema,
+  postTargetsResponseSchema,
+  updatePostBodySchema,
+} from './posts.schemas.js';
+import {
+  createPost,
+  deletePostAs,
+  getPost,
+  listPosts,
+  listPostTargets,
+  setPostCommentsOpen,
+  setPostPin,
+  updatePostAs,
+  type PostsDeps,
+} from './posts.service.js';
+
+export interface PostsRoutesOptions {
+  db: Db;
+  now: () => Date;
+}
+
+const tags = ['posts'];
+
+const onePostErrors = {
+  400: errorResponseSchema,
+  401: errorResponseSchema,
+  403: errorResponseSchema,
+  404: errorResponseSchema,
+};
+
+/**
+ * Mural posts (M8 spec §5, M8-D1..D4, D8, D12, D15, D24). Every route needs a session; the
+ * service enforces audience through `postReachesSql` + `can()`. Outside the audience answers 404.
+ */
+export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db, now }) => {
+  const deps: PostsDeps = { db, now };
+
+  app.addHook('onSend', (_request, reply, payload, done) => {
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
+    done(null, payload);
+  });
+
+  app.get(
+    '/posts',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "List the caller's Mural posts, pinned first, with cursor pagination and seenAt",
+        querystring: postListQuerySchema,
+        response: {
+          200: postListResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await listPosts(deps, actor, request.query));
+    },
+  );
+
+  app.get(
+    '/posts/targets',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'List the groups and athletes the caller may aim a post at',
+        response: {
+          200: postTargetsResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await listPostTargets(deps, actor));
+    },
+  );
+
+  app.post(
+    '/posts',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Create a Mural post',
+        body: createPostBodySchema,
+        // 400: validation_failed, public_requires_everyone, public_poll_not_allowed,
+        // invalid_poll_options, poll_closes_in_past, group_not_found, athlete_not_found.
+        // 403: forbidden, target_not_allowed, pin_not_allowed, public_not_allowed.
+        // 409: too_many_pinned.
+        response: {
+          201: postDetailSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const created = await createPost(deps, actor, request.body, { ip: request.ip });
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.get(
+    '/posts/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Read one Mural post (404 outside the audience or when deleted)',
+        params: postIdParamsSchema,
+        response: {
+          200: postDetailSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await getPost(deps, actor, request.params.id));
+    },
+  );
+
+  app.patch(
+    '/posts/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Edit a Mural post (type cannot change)',
+        params: postIdParamsSchema,
+        body: updatePostBodySchema,
+        // 400: as create + body_required. 403: as create. 409: poll_options_locked, too_many_pinned.
+        response: {
+          200: postDetailSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const updated = await updatePostAs(deps, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(updated);
+    },
+  );
+
+  app.delete(
+    '/posts/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Soft-delete a Mural post',
+        params: postIdParamsSchema,
+        response: {
+          204: z.undefined().describe('No content'),
+          ...onePostErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await deletePostAs(deps, actor, request.params.id, { ip: request.ip });
+      return reply.code(204).send();
+    },
+  );
+
+  app.post(
+    '/posts/:id/pin',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Pin a Mural post to the top (staff only, at most 3)',
+        params: postIdParamsSchema,
+        // 409: too_many_pinned.
+        response: {
+          200: postDetailSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const updated = await setPostPin(deps, actor, request.params.id, true, { ip: request.ip });
+      return reply.code(200).send(updated);
+    },
+  );
+
+  app.delete(
+    '/posts/:id/pin',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Unpin a Mural post (staff only)',
+        params: postIdParamsSchema,
+        response: {
+          200: postDetailSchema,
+          ...onePostErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const updated = await setPostPin(deps, actor, request.params.id, false, { ip: request.ip });
+      return reply.code(200).send(updated);
+    },
+  );
+
+  app.post(
+    '/posts/:id/comments-open',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Open comments on a Mural post',
+        params: postIdParamsSchema,
+        response: {
+          200: postDetailSchema,
+          ...onePostErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const updated = await setPostCommentsOpen(deps, actor, request.params.id, true, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(updated);
+    },
+  );
+
+  app.delete(
+    '/posts/:id/comments-open',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Close comments on a Mural post',
+        params: postIdParamsSchema,
+        response: {
+          200: postDetailSchema,
+          ...onePostErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const updated = await setPostCommentsOpen(deps, actor, request.params.id, false, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(updated);
+    },
+  );
+
+  return Promise.resolve();
+};

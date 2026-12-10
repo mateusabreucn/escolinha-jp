@@ -34,6 +34,7 @@ import { emailPlugin } from './modules/email/email.plugin.js';
 import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
 import { eventsRoutes } from './modules/events/events.routes.js';
 import { marksRoutes } from './modules/marks/marks.routes.js';
+import { postsRoutes } from './modules/posts/posts.routes.js';
 import { resultsRoutes } from './modules/results/results.routes.js';
 import { travelAuthorizationsRoutes } from './modules/travel-authorizations/travel-authorizations.routes.js';
 import { filesPlugin } from './modules/files/files.plugin.js';
@@ -184,5 +185,6 @@ export async function buildApp({
   await app.register(resultsRoutes, { prefix: '/api', db, now });
   await app.register(marksRoutes, { prefix: '/api', db, now });
   await app.register(calendarRoutes, { prefix: '/api', db, config, now });
+  await app.register(postsRoutes, { prefix: '/api', db, now });
   return app;
 }
