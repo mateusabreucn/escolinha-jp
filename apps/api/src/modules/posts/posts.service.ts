@@ -135,7 +135,7 @@ async function recordPostFlagAudits(
   }
 }
 
-function toPostTarget(row: PostTargetRow): PostTarget {
+export function toPostTarget(row: PostTargetRow): PostTarget {
   switch (row.kind) {
     case 'everyone':
       return { kind: 'everyone' };
