@@ -292,6 +292,59 @@ describe('provider layout', () => {
     expect(errors).toContain('madeupplugin:extra-skill');
     expect(errors).toContain('providers.md');
   });
+
+  it.each(['feature-dev:feature-dev', 'pr-review-toolkit:review-pr', 'design:ux-copy'])(
+    'rejects the unlisted plugin skill name %s',
+    (name) => {
+      const root = makeRepo();
+      write(
+        join(root, '.agents', 'skills', 'foo', 'SKILL.md'),
+        `${document({ name: 'foo' })}\nLoad \`${name}\`.\n`,
+      );
+      const errors = checkAgents(root).join('\n');
+      expect(errors).toContain(name);
+      expect(errors).toContain('not listed');
+    },
+  );
+
+  it('does not treat a longer plugin skill name as a listing of the shorter one', () => {
+    const root = makeRepo();
+    write(
+      join(root, '.agents', 'providers.md'),
+      '# Providers\n\n`superpowers:test-driven-development`\n',
+    );
+    write(
+      join(root, '.agents', 'skills', 'foo', 'SKILL.md'),
+      `${document({ name: 'foo' })}\nLoad \`superpowers:test\`.\n`,
+    );
+    const errors = checkAgents(root).join('\n');
+    expect(errors).toContain('"superpowers:test"');
+    expect(errors).toContain('not listed');
+  });
+
+  it('rejects a plugin skill name listed twice', () => {
+    const root = makeRepo();
+    write(
+      join(root, '.agents', 'providers.md'),
+      '# Providers\n\n`madeupplugin:extra-skill`\n`madeupplugin:extra-skill`\n',
+    );
+    write(
+      join(root, '.agents', 'skills', 'foo', 'SKILL.md'),
+      `${document({ name: 'foo' })}\nLoad \`madeupplugin:extra-skill\`.\n`,
+    );
+    const errors = checkAgents(root).join('\n');
+    expect(errors).toContain('madeupplugin:extra-skill');
+    expect(errors).toContain('listed 2 times');
+  });
+
+  it('rejects an absolute symlink under .cursor', () => {
+    const root = makeRepo();
+    mkdirSync(join(root, '.cursor'), { recursive: true });
+    symlinkSync('/tmp/outside-agents', join(root, '.cursor', 'agents'));
+    const errors = checkAgents(root).join('\n');
+    expect(errors).toContain('.cursor/agents');
+    expect(errors).toContain('absolute');
+  });
 });
 
 describe('listAgents', () => {

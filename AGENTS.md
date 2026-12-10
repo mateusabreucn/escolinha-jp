@@ -22,6 +22,8 @@ This file is the single source of agent rules. Detail lives in the skills listed
 - **One issue = one branch = one small PR into `dev`.** The branch name is exactly the issue ID
   (`DEV-90`). Never open a PR against another feature branch.
 - **No AI attribution.** No `Co-Authored-By` trailer, no "Generated with" footer, anywhere.
+- **No credential hunting.** Never read credential stores, tokens, browser or IDE state, or other
+  agents' transcripts. When a tool or an access is missing, stop and report it.
 
 ## Start of every task
 

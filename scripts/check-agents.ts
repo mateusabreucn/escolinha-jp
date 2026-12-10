@@ -105,8 +105,29 @@ function checkOrphanLinks(root: string, kind: 'skills' | 'agents', valid: string
     );
 }
 
-/** `namespace:skill` whose namespace is at least 8 letters, the shape of a plugin skill name. */
-const PLUGIN_SKILL = /(?<![\w./-])([a-z][a-z0-9]{7,}:[a-z][a-z0-9-]+)\b/g;
+/**
+ * A plugin skill name is `namespace:skill`, hyphens allowed, taken as a whole token.
+ * The character after the name cannot continue it, so `superpowers:test` is not a hit
+ * inside `superpowers:test-driven-development`.
+ */
+const PLUGIN_SKILL =
+  /(?<![\w./-])([a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*)(?![\w-])/g;
+
+const PART = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+/**
+ * Commands (`api:check`) are a short namespace with no hyphen. Breakpoints (`md:pb-4`) are
+ * one or two letters. `focus-visible:*` is a class variant. Those are not plugin skill names.
+ */
+function isPluginSkillName(name: string): boolean {
+  const parts = name.split(':');
+  if (parts.length !== 2) return false;
+  const namespace = parts[0]!;
+  const skill = parts[1]!;
+  if (!PART.test(namespace) || !PART.test(skill)) return false;
+  if (namespace.length <= 2 || namespace === 'focus-visible') return false;
+  return namespace.length >= 8 || namespace.includes('-') || skill.includes('-');
+}
 
 function checkDoc(root: string, name: string): string | undefined {
   return existsSync(join(root, '.agents', name)) ? undefined : `.agents/${name} is missing`;
@@ -125,16 +146,10 @@ function listMarkdown(directory: string): string[] {
   return files;
 }
 
-function countOccurrences(haystack: string, needle: string): number {
-  let count = 0;
-  let from = 0;
-  while (from <= haystack.length) {
-    const index = haystack.indexOf(needle, from);
-    if (index === -1) return count;
-    count += 1;
-    from = index + needle.length;
-  }
-  return count;
+function countWholeNames(haystack: string, name: string): number {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
+  const pattern = new RegExp(`(?<![\\w./-])${escaped}(?![\\w-])`, 'g');
+  return haystack.match(pattern)?.length ?? 0;
 }
 
 /** Plugin skill names used in skills, subagents and the issue template, with the first file. */
@@ -145,7 +160,8 @@ function pluginSkillUses(root: string): Map<string, string> {
     const content = readFileSync(file, 'utf8');
     for (const match of content.matchAll(PLUGIN_SKILL)) {
       const name = match[1]!;
-      if (!uses.has(name)) uses.set(name, relative(root, file));
+      if (!isPluginSkillName(name) || uses.has(name)) continue;
+      uses.set(name, relative(root, file));
     }
   }
   return uses;
@@ -156,7 +172,7 @@ function checkPluginSkills(root: string): string[] {
   const providers = existsSync(providersPath) ? readFileSync(providersPath, 'utf8') : '';
   const errors: string[] = [];
   for (const [name, file] of pluginSkillUses(root)) {
-    const count = countOccurrences(providers, name);
+    const count = countWholeNames(providers, name);
     if (count === 0) {
       errors.push(`plugin skill "${name}" used in ${file} is not listed in .agents/providers.md`);
     } else if (count > 1) {

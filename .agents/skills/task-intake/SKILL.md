@@ -11,7 +11,8 @@ first thing you do with one, before reading code.
 ## Steps
 
 1. **Read the whole issue**: header lines, Goal, Acceptance criteria, Test plan, Agent notes, and
-   the comments. Then read the spec section and the plan task the header points to.
+   the comments. Then read the spec section and the plan task the header points to. If the Linear
+   issue cannot be read, stop and say so.
 2. **Check the model.** If your model differs from the issue's model label (`opus`, `sonnet`,
    `haiku`), warn Mateus in one line (expected vs current) and continue. The label is a
    recommendation; native runs use one model for a whole milestone. "Recommended model: Sonnet"
@@ -37,6 +38,7 @@ first thing you do with one, before reading code.
 
 ## When to stop and ask
 
+- The Linear issue cannot be read. Stop and say so.
 - An acceptance criterion contradicts the spec, or two criteria contradict each other.
 - The issue needs a decision only Mateus or the client can make (labels `needs-human`, or anything
   about accounts, DNS, the VPS, real data).

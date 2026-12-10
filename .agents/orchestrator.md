@@ -30,6 +30,9 @@ English.
 
 ## Dispatching
 
+Before the first dispatch, confirm that Linear is reachable in the delegate's tool. If it is not,
+tell Mateus and do not dispatch.
+
 One delegate per issue, isolated worktree. The task is a short self-contained English brief:
 
 1. Issue ID only, plus the role file `.agents/agents/<backend|frontend>-implementer.md` and
