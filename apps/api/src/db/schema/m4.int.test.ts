@@ -179,6 +179,8 @@ describe('M4 schema', () => {
       // Added by the M7 events migration (M7-D11).
       'event_authorization_template',
       'travel_authorization',
+      // Added by the M8 feed migration (M8-D6).
+      'post_image',
     ]);
   });
 

@@ -7,6 +7,7 @@ export * from './email-outbox.js';
 export * from './enrollments.js';
 export * from './enums.js';
 export * from './events.js';
+export * from './feed.js';
 export * from './files.js';
 export * from './foundation-settings.js';
 export * from './groups-and-trainings.js';

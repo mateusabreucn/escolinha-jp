@@ -284,15 +284,16 @@ Enum post_type {
   achievement
   poll
 }
-Enum post_audience {
+Enum post_target_kind {
   everyone
-  targeted [note: 'use post_target_roles / post_target_groups / post_target_athletes']
+  role
+  group
+  athlete
 }
-Enum target_role {
-  athletes
-  guardians
-  coaches
-  management
+Enum post_target_role {
+  coach
+  athlete
+  guardian
 }
 Enum movement_direction {
   in
@@ -319,6 +320,7 @@ Enum file_kind {
   attendance_justification
   event_authorization_template
   travel_authorization
+  post_image
 }
 Enum email_status {
   queued
@@ -422,7 +424,7 @@ Table files {
   mime_type varchar [not null, note: 'detected from content, not trusted from the client']
   size_bytes int [not null]
   sha256 varchar
-  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id, attendance_justifications.file_id, events.authorization_template_file_id, travel_authorizations.file_id, foundation_settings.travel_authorization_template_file_id)']
+  kind file_kind [not null, note: 'consistency label only. Permission NEVER comes from kind; it comes from the link tables (enrollment_files, athlete_documents, people.photo_file_id, attendance_justifications.file_id, events.authorization_template_file_id, travel_authorizations.file_id, foundation_settings.travel_authorization_template_file_id, post_images.file_id)']
   uploaded_by uuid [ref: >? users.id, note: 'null for anonymous enrollment uploads']
   is_public boolean [not null, default: false, note: 'true only for site images (banners, public posts)']
   created_at timestamptz [not null]
@@ -1106,57 +1108,84 @@ Table athlete_record_highlights {
 
 Table posts {
   id uuid [pk]
-  author_id uuid [ref: > users.id, not null, note: 'management or coach only']
   type post_type [not null]
-  content text [not null, note: 'limited Markdown, sanitized on render']
-  attachment_file_id uuid [ref: >? files.id]
-  audience post_audience [not null, default: 'everyone']
-  pinned boolean [not null, default: false]
+  title varchar(120) [not null]
+  body text [note: 'limited Markdown, sanitized on render; CHECK <= 5000; null only when type = poll']
+  author_user_id uuid [ref: > users.id, not null, note: 'management, admin or coach only']
   important boolean [not null, default: false]
-  is_public boolean [not null, default: false, note: 'shown on the homepage; requires image-authorization confirmation']
-  public_confirmed_by uuid [ref: >? users.id]
+  pinned_at timestamptz [note: 'CHECK pair with pinned_by']
+  pinned_by uuid [ref: >? users.id]
+  is_public boolean [not null, default: false, note: 'shown on the homepage (M9); CHECK not poll; no per-post image authorization (M8-D7)']
+  comments_open boolean [not null, default: true]
+  poll_multiple boolean [note: 'CHECK set iff type = poll']
+  poll_closes_at timestamptz [note: 'CHECK null unless type = poll']
+  poll_closed_at timestamptz [note: 'CHECK null unless type = poll']
+  edited_at timestamptz
+  deleted_at timestamptz [note: 'CHECK pair with deleted_by']
+  deleted_by uuid [ref: >? users.id]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
-  deleted_at timestamptz
-}
-
-Table post_target_roles {
-  post_id uuid [ref: > posts.id]
-  role target_role
   indexes {
-    (post_id, role) [pk]
+    (pinned_at, created_at) [note: 'partial: (pinned_at desc nulls last, created_at desc) where deleted_at is null']
+    author_user_id
   }
 }
 
-Table post_target_groups {
-  post_id uuid [ref: > posts.id]
-  group_id uuid [ref: > groups.id]
+Table post_targets {
+  id uuid [pk]
+  post_id uuid [ref: > posts.id, not null]
+  kind post_target_kind [not null]
+  role post_target_role [note: 'CHECK set iff kind = role']
+  group_id uuid [ref: >? groups.id, note: 'CHECK set iff kind = group']
+  athlete_id uuid [ref: >? athletes.id, note: 'CHECK set iff kind = athlete']
   indexes {
-    (post_id, group_id) [pk]
+    post_id [unique, note: 'partial: where kind = everyone']
+    (post_id, role) [unique, note: 'partial: where kind = role']
+    (post_id, group_id) [unique, note: 'partial: where kind = group']
+    (post_id, athlete_id) [unique, note: 'partial: where kind = athlete']
+    group_id
+    athlete_id
   }
-}
-
-Table post_target_athletes {
-  post_id uuid [ref: > posts.id]
-  athlete_id uuid [ref: > athletes.id]
-  indexes {
-    (post_id, athlete_id) [pk]
-  }
-  Note: 'Guardians see posts targeted at their athletes.'
+  Note: 'CHECK: exactly the column matching kind is set (none for everyone). Guardians see posts targeted at their athletes (M8-D8).'
 }
 
 Table post_images {
-  post_id uuid [ref: > posts.id]
-  file_id uuid [ref: > files.id]
-  position int [not null]
+  id uuid [pk]
+  post_id uuid [ref: > posts.id, not null]
+  file_id uuid [unique, not null, ref: - files.id]
+  position smallint [not null, note: 'CHECK >= 0']
+  caption varchar(200)
   indexes {
-    (post_id, file_id) [pk]
+    (post_id, position) [unique]
+  }
+  Note: 'Up to 6 images per post (API rule, M8-D6).'
+}
+
+Table poll_options {
+  id uuid [pk]
+  post_id uuid [ref: > posts.id, not null]
+  position smallint [not null, note: 'CHECK >= 0']
+  label varchar(100) [not null]
+  indexes {
+    (post_id, position) [unique]
   }
 }
 
+Table poll_votes {
+  option_id uuid [ref: > poll_options.id, not null]
+  user_id uuid [ref: > users.id, not null]
+  post_id uuid [ref: > posts.id, not null, note: 'denormalised for per-user counts']
+  voted_at timestamptz [not null]
+  indexes {
+    (option_id, user_id) [pk]
+    (post_id, user_id)
+  }
+  Note: 'One vote set per user per poll is enforced in the service under a row lock on the post (M8-D11).'
+}
+
 Table post_likes {
-  post_id uuid [ref: > posts.id]
-  user_id uuid [ref: > users.id]
+  post_id uuid [ref: > posts.id, not null]
+  user_id uuid [ref: > users.id, not null]
   created_at timestamptz [not null]
   indexes {
     (post_id, user_id) [pk]
@@ -1166,35 +1195,21 @@ Table post_likes {
 Table post_comments {
   id uuid [pk]
   post_id uuid [ref: > posts.id, not null]
-  author_id uuid [ref: > users.id, not null]
-  content text [not null]
+  author_user_id uuid [ref: > users.id, not null]
+  body text [not null, note: 'CHECK <= 2000; blanked on soft delete']
   created_at timestamptz [not null]
-  deleted_at timestamptz [note: 'moderation']
+  edited_at timestamptz
+  deleted_at timestamptz [note: 'CHECK pair with deleted_by']
   deleted_by uuid [ref: >? users.id]
-}
-
-Table polls {
-  post_id uuid [pk, ref: - posts.id]
-  question varchar [not null]
-  allow_multiple boolean [not null, default: false]
-  closes_at timestamptz
-}
-
-Table poll_options {
-  id uuid [pk]
-  post_id uuid [ref: > polls.post_id, not null]
-  label varchar [not null]
-  position int [not null]
-}
-
-Table poll_votes {
-  option_id uuid [ref: > poll_options.id]
-  user_id uuid [ref: > users.id]
-  voted_at timestamptz [not null]
   indexes {
-    (option_id, user_id) [pk]
+    (post_id, created_at)
   }
-  Note: 'One vote set per user per poll (single choice enforced in the service).'
+}
+
+Table feed_reads {
+  user_id uuid [pk, ref: - users.id]
+  seen_at timestamptz [not null]
+  Note: 'One "seen until" marker per user for the Mural badge, without per-post read receipts (M8-D12).'
 }
 
 // ─────────────────── INVENTORY AND UNIFORMS ───────────────────
@@ -1341,15 +1356,13 @@ TableGroup calendar {
 }
 TableGroup feed {
   posts
-  post_target_roles
-  post_target_groups
-  post_target_athletes
+  post_targets
   post_images
-  post_likes
-  post_comments
-  polls
   poll_options
   poll_votes
+  post_likes
+  post_comments
+  feed_reads
 }
 TableGroup inventory {
   inventory_items
