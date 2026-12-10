@@ -3,11 +3,12 @@ import { and, desc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { errorOf, feedbackFixtures } from '../../../test/helpers/feedback-fixtures.js';
-import { testConfig } from '../../../test/helpers/test-config.js';
+import { fixtures, multipartForm } from '../../../test/helpers/files.js';
+import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
-import { auditLogs, posts, postTargets } from '../../db/schema/index.js';
+import { auditLogs, postImages, posts, postTargets } from '../../db/schema/index.js';
 
 // Public flag for posts (M8 spec M8-D7, M8-D15, §4.1, §5, §8 task M8-9):
 // management/admin only, notice/news/achievement aimed solely at everyone,
@@ -352,6 +353,92 @@ describe('Public flag for posts — edits, unpublish and delete (M8-D7, M8-D15)'
     const [row] = await db().select().from(posts).where(eq(posts.id, postId));
     expect(row?.isPublic).toBe(false);
     expect(row?.editedAt).toBeNull();
+  });
+
+  it('preserves isPublic in the database when PATCH omits isPublic and emits no unpublish audit', async () => {
+    const staff = await caller(['management']);
+
+    const createRes = await call('POST', '/api/posts', staff, {
+      type: 'notice',
+      title: 'Aviso público original',
+      body: 'Corpo do aviso público',
+      isPublic: true,
+      targets: [{ kind: 'everyone' }],
+    });
+    expect(createRes.statusCode).toBe(201);
+    const postId = createRes.json<{ id: string }>().id;
+
+    // Panel sends only changed fields (omitting isPublic).
+    const editRes = await call('PATCH', `/api/posts/${postId}`, staff, {
+      title: 'Aviso público atualizado',
+    });
+    expect(editRes.statusCode).toBe(200);
+    expect(editRes.json<{ title: string; isPublic: boolean }>()).toMatchObject({
+      title: 'Aviso público atualizado',
+      isPublic: true,
+    });
+
+    const [row] = await db().select().from(posts).where(eq(posts.id, postId));
+    expect(row?.title).toBe('Aviso público atualizado');
+    expect(row?.isPublic).toBe(true);
+
+    const actions = (await postAuditsFor(postId)).map((a) => a.action);
+    expect(actions).toEqual(['post.create', 'post.publish_public', 'post.update']);
+    expect(actions).not.toContain('post.unpublish_public');
+  });
+
+  it('blocks the coach author from editing or uploading images after management retargets their post to everyone and makes it public', async () => {
+    const staff = await caller(['management']);
+    const coach = await caller(['coach']);
+    const ownGroup = await createGroup(coach);
+
+    const createRes = await call('POST', '/api/posts', coach, {
+      type: 'news',
+      title: 'Notícia da turma',
+      body: 'Corpo escrito pelo treinador',
+      targets: [{ kind: 'group', groupId: ownGroup }],
+    });
+    expect(createRes.statusCode).toBe(201);
+    const postId = createRes.json<{ id: string }>().id;
+
+    const promoteRes = await call('PATCH', `/api/posts/${postId}`, staff, {
+      targets: [{ kind: 'everyone' }],
+      isPublic: true,
+    });
+    expect(promoteRes.statusCode).toBe(200);
+    expect(promoteRes.json<{ isPublic: boolean }>().isPublic).toBe(true);
+
+    // Coach author can no longer edit the post once its target is everyone.
+    const coachEditRes = await call('PATCH', `/api/posts/${postId}`, coach, {
+      title: 'Tentativa do treinador',
+    });
+    expect(coachEditRes.statusCode).toBe(403);
+    expect(errorOf(coachEditRes).code).toBe('target_not_allowed');
+
+    // Coach author can no longer upload images to the retargeted public post.
+    const form = multipartForm([
+      {
+        name: 'file',
+        filename: 'foto.png',
+        contentType: 'image/png',
+        content: fixtures.png(),
+      },
+    ]);
+    const coachUploadRes = await app.inject({
+      method: 'PUT',
+      url: `/api/posts/${postId}/images`,
+      headers: { ...form.headers, origin: TEST_APP_URL },
+      cookies: { jp_session: coach.cookie },
+      payload: form.payload,
+    });
+    expect(coachUploadRes.statusCode).toBe(403);
+
+    const [rowAfter] = await db().select().from(posts).where(eq(posts.id, postId));
+    expect(rowAfter?.title).toBe('Notícia da turma');
+    expect(rowAfter?.isPublic).toBe(true);
+
+    const imagesAfter = await db().select().from(postImages).where(eq(postImages.postId, postId));
+    expect(imagesAfter).toHaveLength(0);
   });
 });
 
