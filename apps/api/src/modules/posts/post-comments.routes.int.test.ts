@@ -284,6 +284,72 @@ describe('Post comments API — create, list and cursor pagination (M8-D10, M8-D
     expect(badCursor.statusCode).toBe(400);
   });
 
+  it('returns only comments belonging to the requested post, never leaking comments from another or private post', async () => {
+    const staff = await caller(['management']);
+    const athleteA = await athleteCaller();
+    const athleteB = await athleteCaller();
+
+    const reachablePostId = await createPostRow(staff.userId, [{ kind: 'everyone' }]);
+    const privatePostId = await createPostRow(staff.userId, [
+      { kind: 'athlete', athleteId: athleteA.athleteId },
+    ]);
+
+    const reachableComment = (
+      await call('POST', `/api/posts/${reachablePostId}/comments`, athleteB, {
+        body: 'Comentário do post público',
+      })
+    ).json<PostCommentResponse>();
+    await call('POST', `/api/posts/${privatePostId}/comments`, athleteA, {
+      body: 'Comentário privado do atleta A',
+    });
+
+    const listRes = await call('GET', `/api/posts/${reachablePostId}/comments`, athleteB);
+    expect(listRes.statusCode).toBe(200);
+    const list = listRes.json<PostCommentsListResponse>();
+    expect(list.items.map((item) => item.id)).toEqual([reachableComment.id]);
+    expect(list.items.map((item) => item.body)).toEqual(['Comentário do post público']);
+  });
+
+  it('tie-breaks pagination by id when 51 comments share the exact same createdAt across the page boundary', async () => {
+    const staff = await caller(['management']);
+    const postId = await createPostRow(staff.userId, [{ kind: 'everyone' }]);
+
+    const insertedIds: string[] = [];
+    for (let i = 0; i < 51; i += 1) {
+      const [row] = await db()
+        .insert(postComments)
+        .values({
+          postId,
+          authorUserId: staff.userId,
+          body: `Mesmo instante ${i + 1}`,
+          createdAt: BASE_NOW,
+        })
+        .returning({ id: postComments.id });
+      insertedIds.push(row!.id);
+    }
+
+    const page1Res = await call('GET', `/api/posts/${postId}/comments`, staff);
+    expect(page1Res.statusCode).toBe(200);
+    const page1 = page1Res.json<PostCommentsListResponse>();
+    expect(page1.items).toHaveLength(50);
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2Res = await call(
+      'GET',
+      `/api/posts/${postId}/comments?cursor=${encodeURIComponent(page1.nextCursor!)}`,
+      staff,
+    );
+    expect(page2Res.statusCode).toBe(200);
+    const page2 = page2Res.json<PostCommentsListResponse>();
+    expect(page2.items).toHaveLength(1);
+    expect(page2.nextCursor).toBeNull();
+
+    const combinedIds = [...page1.items, ...page2.items].map((item) => item.id);
+    expect(combinedIds).toHaveLength(51);
+    expect(new Set(combinedIds).size).toBe(51);
+    expect(combinedIds).toEqual([...insertedIds].sort());
+  });
+
   it('validates comment body length (1..2000) on POST and PATCH', async () => {
     const staff = await caller(['management']);
     const postId = await createPostRow(staff.userId, [{ kind: 'everyone' }]);
