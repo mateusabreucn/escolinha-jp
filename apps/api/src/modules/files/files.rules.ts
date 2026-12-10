@@ -75,6 +75,9 @@ export function ruleFor(kind: FileKind): KindRule {
       return AUTHORIZATION_TEMPLATE;
     case 'travel_authorization':
       return TRAVEL_AUTHORIZATION;
+    case 'post_image':
+      // Post image upload rules land in M8-8.
+      throw new Error('storeUpload has no rule for post_image uploads yet');
   }
 }
 

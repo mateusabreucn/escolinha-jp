@@ -39,7 +39,8 @@ export const disciplineKindEnum = pgEnum('discipline_kind', ['individual', 'rela
  * A consistency label only. Download permission never comes from `kind`: it comes from the link
  * tables (`enrollment_files`, `athlete_documents`, `people.photo_file_id`,
  * `attendance_justifications.file_id`, `events.authorization_template_file_id`,
- * `travel_authorizations.file_id`, `foundation_settings.travel_authorization_template_file_id`).
+ * `travel_authorizations.file_id`, `foundation_settings.travel_authorization_template_file_id`,
+ * `post_images.file_id`).
  */
 export const fileKindEnum = pgEnum('file_kind', [
   'enrollment_document',
@@ -50,6 +51,7 @@ export const fileKindEnum = pgEnum('file_kind', [
   'attendance_justification',
   'event_authorization_template',
   'travel_authorization',
+  'post_image',
 ]);
 export const groupCoachRoleEnum = pgEnum('group_coach_role', ['lead', 'assistant']);
 export const trainingModeEnum = pgEnum('training_mode', ['prescribed', 'pdf']);
@@ -107,3 +109,12 @@ export const trainingMarkReviewActionEnum = pgEnum('training_mark_review_action'
   'exclude',
   'correct',
 ]);
+/** The feed enums mirror the constants in `@escolinha/shared` (`feed/labels.ts`). */
+export const postTypeEnum = pgEnum('post_type', ['notice', 'news', 'achievement', 'poll']);
+export const postTargetKindEnum = pgEnum('post_target_kind', [
+  'everyone',
+  'role',
+  'group',
+  'athlete',
+]);
+export const postTargetRoleEnum = pgEnum('post_target_role', ['coach', 'athlete', 'guardian']);

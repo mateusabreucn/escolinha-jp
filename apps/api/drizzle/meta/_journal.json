@@ -78,6 +78,13 @@
       "when": 1796825350733,
       "tag": "0010_m7_result_date",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796910190157,
+      "tag": "0011_m8_feed",
+      "breakpoints": true
     }
   ]
 }
