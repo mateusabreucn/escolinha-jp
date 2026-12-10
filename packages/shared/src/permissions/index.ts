@@ -31,6 +31,16 @@ export {
   type PersonalMarkRef,
   type ResultRef,
 } from './event-access.js';
+export type {
+  ActorFeedScope,
+  PollRef,
+  PollResultsRef,
+  PostCommentCreateRef,
+  PostCommentRef,
+  PostCreateRef,
+  PostRef,
+  PostUpdateRef,
+} from './feed-access.js';
 export { derivedRolesOf } from './derived.js';
 export { definePolicy, type Policy, type Rule } from './define-policy.js';
 export {
