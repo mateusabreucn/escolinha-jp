@@ -9,6 +9,13 @@ import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { getUnreadCount, listHighlights, markFeedSeen } from './feed-reads.service.js';
 import {
+  createPostCommentAs,
+  deletePostCommentAs,
+  listPostCommentsAs,
+  setPostLike,
+  updatePostCommentAs,
+} from './post-comments.service.js';
+import {
   postImageFileId,
   removePostImage,
   uploadPostImage,
@@ -17,6 +24,11 @@ import {
 import { MAX_CONCURRENT_POST_IMAGE_UPLOADS, readPostImage } from './post-images.upload.js';
 import {
   createPostBodySchema,
+  postCommentBodySchema,
+  postCommentParamsSchema,
+  postCommentSchema,
+  postCommentsListQuerySchema,
+  postCommentsListResponseSchema,
   postDetailSchema,
   postHighlightsResponseSchema,
   postIdParamsSchema,
@@ -452,6 +464,164 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db
         request.params.fileId,
       );
       return app.files.sendFile(reply, fileId);
+    },
+  );
+
+  app.put(
+    '/posts/:id/like',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Like a Mural post (idempotent; 404 outside the audience or when deleted)',
+        params: postIdParamsSchema,
+        response: {
+          204: z.undefined().describe('No content'),
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await setPostLike(deps, actor, request.params.id, true);
+      return reply.code(204).send();
+    },
+  );
+
+  app.delete(
+    '/posts/:id/like',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary:
+          'Remove a like from a Mural post (idempotent; 404 outside the audience or when deleted)',
+        params: postIdParamsSchema,
+        response: {
+          204: z.undefined().describe('No content'),
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await setPostLike(deps, actor, request.params.id, false);
+      return reply.code(204).send();
+    },
+  );
+
+  app.get(
+    '/posts/:id/comments',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'List comments on a Mural post, oldest first, 50 per page',
+        params: postIdParamsSchema,
+        querystring: postCommentsListQuerySchema,
+        response: {
+          200: postCommentsListResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply
+        .code(200)
+        .send(await listPostCommentsAs(deps, actor, request.params.id, request.query));
+    },
+  );
+
+  app.post(
+    '/posts/:id/comments',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Add a comment to a Mural post',
+        params: postIdParamsSchema,
+        body: postCommentBodySchema,
+        // 409: comments_closed.
+        response: {
+          201: postCommentSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const created = await createPostCommentAs(deps, actor, request.params.id, request.body);
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.patch(
+    '/posts/:id/comments/:commentId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Edit your own comment on a Mural post',
+        params: postCommentParamsSchema,
+        body: postCommentBodySchema,
+        // 403: comment_not_author. 409: comment_deleted.
+        response: {
+          200: postCommentSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const updated = await updatePostCommentAs(
+        deps,
+        actor,
+        request.params.id,
+        request.params.commentId,
+        request.body,
+        { ip: request.ip },
+      );
+      return reply.code(200).send(updated);
+    },
+  );
+
+  app.delete(
+    '/posts/:id/comments/:commentId',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Soft-delete a comment on a Mural post (author or staff)',
+        params: postCommentParamsSchema,
+        // 403: comment_not_author. 409: comment_deleted.
+        response: {
+          200: postCommentSchema,
+          ...onePostErrors,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const deleted = await deletePostCommentAs(
+        deps,
+        actor,
+        request.params.id,
+        request.params.commentId,
+        { ip: request.ip },
+      );
+      return reply.code(200).send(deleted);
     },
   );
 
