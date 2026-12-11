@@ -149,6 +149,9 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
     await muralLinkWithBadge.click();
 
     await expect(familyPage).toHaveURL(/\/mural$/);
+    const familyHighlights = familyPage.getByRole('region', { name: 'Avisos em destaque' });
+    await expect(familyHighlights).toBeVisible();
+    await expect(familyHighlights.getByRole('link', { name: new RegExp(postTitle) })).toBeVisible();
     await expect(familyPage.getByRole('heading', { name: 'Hoje', level: 2 })).toBeVisible();
     await expect(familyPage.getByText('Você já viu tudo')).toBeVisible();
 
@@ -195,6 +198,11 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
         .or(outsiderPage.getByText('Você já viu tudo')),
     ).toBeVisible();
     await expect(outsiderPage.getByRole('listitem', { name: postTitle })).toHaveCount(0);
+    await expect(
+      outsiderPage
+        .getByRole('region', { name: 'Avisos em destaque' })
+        .getByRole('link', { name: new RegExp(postTitle) }),
+    ).toHaveCount(0);
 
     const outsiderApi = await apiAs(address, saved(otherGuardianSession));
     const outsiderHighlights = await expectJson<{ items: { id: string }[] }>(
