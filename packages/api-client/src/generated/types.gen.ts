@@ -1492,6 +1492,20 @@ export type CatalogDocumentTypeInput = {
     validityMonths: number | null;
 };
 
+export type CatalogInventoryCategory = {
+    active: boolean;
+    id: string;
+    name: string;
+    sortOrder: number;
+};
+
+export type CatalogInventoryCategoryInput = {
+    active: boolean;
+    id: string;
+    name: string;
+    sortOrder: number;
+};
+
 export type CatalogLocation = {
     active: boolean;
     address: string | null;
@@ -3107,6 +3121,54 @@ export type GuardianListInput = {
 export type GuardianListResponse = GuardianList | CoachGuardianList;
 
 export type GuardianListResponseInput = GuardianListInput | CoachGuardianListInput;
+
+export type InventoryItem = {
+    active: boolean;
+    categoryId: string;
+    categoryName: string;
+    createdAt: string;
+    description: string | null;
+    id: string;
+    loanable: boolean;
+    name: string;
+    updatedAt: string;
+    variants: Array<InventoryVariant>;
+};
+
+export type InventoryItemInput = {
+    active: boolean;
+    categoryId: string;
+    categoryName: string;
+    createdAt: string;
+    description: string | null;
+    id: string;
+    loanable: boolean;
+    name: string;
+    updatedAt: string;
+    variants: Array<InventoryVariantInput>;
+};
+
+export type InventoryVariant = {
+    active: boolean;
+    createdAt: string;
+    id: string;
+    itemId: string;
+    label: string;
+    minQuantity: number;
+    quantity: number;
+    updatedAt: string;
+};
+
+export type InventoryVariantInput = {
+    active: boolean;
+    createdAt: string;
+    id: string;
+    itemId: string;
+    label: string;
+    minQuantity: number;
+    quantity: number;
+    updatedAt: string;
+};
 
 export type LoginInviteResult = {
     email: string;
@@ -7727,6 +7789,205 @@ export type PostApiCatalogsDocumentTypesByIdReactivateResponses = {
 
 export type PostApiCatalogsDocumentTypesByIdReactivateResponse = PostApiCatalogsDocumentTypesByIdReactivateResponses[keyof PostApiCatalogsDocumentTypesByIdReactivateResponses];
 
+export type GetApiCatalogsInventoryCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/catalogs/inventory-categories';
+};
+
+export type GetApiCatalogsInventoryCategoriesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiCatalogsInventoryCategoriesError = GetApiCatalogsInventoryCategoriesErrors[keyof GetApiCatalogsInventoryCategoriesErrors];
+
+export type GetApiCatalogsInventoryCategoriesResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<CatalogInventoryCategory>;
+};
+
+export type GetApiCatalogsInventoryCategoriesResponse = GetApiCatalogsInventoryCategoriesResponses[keyof GetApiCatalogsInventoryCategoriesResponses];
+
+export type PostApiCatalogsInventoryCategoriesData = {
+    body: {
+        name: string;
+        sortOrder?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/catalogs/inventory-categories';
+};
+
+export type PostApiCatalogsInventoryCategoriesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiCatalogsInventoryCategoriesError = PostApiCatalogsInventoryCategoriesErrors[keyof PostApiCatalogsInventoryCategoriesErrors];
+
+export type PostApiCatalogsInventoryCategoriesResponses = {
+    /**
+     * Default Response
+     */
+    201: CatalogInventoryCategory;
+};
+
+export type PostApiCatalogsInventoryCategoriesResponse = PostApiCatalogsInventoryCategoriesResponses[keyof PostApiCatalogsInventoryCategoriesResponses];
+
+export type PatchApiCatalogsInventoryCategoriesByIdData = {
+    body: {
+        name?: string;
+        sortOrder?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/inventory-categories/{id}';
+};
+
+export type PatchApiCatalogsInventoryCategoriesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiCatalogsInventoryCategoriesByIdError = PatchApiCatalogsInventoryCategoriesByIdErrors[keyof PatchApiCatalogsInventoryCategoriesByIdErrors];
+
+export type PatchApiCatalogsInventoryCategoriesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogInventoryCategory;
+};
+
+export type PatchApiCatalogsInventoryCategoriesByIdResponse = PatchApiCatalogsInventoryCategoriesByIdResponses[keyof PatchApiCatalogsInventoryCategoriesByIdResponses];
+
+export type PostApiCatalogsInventoryCategoriesByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/inventory-categories/{id}/deactivate';
+};
+
+export type PostApiCatalogsInventoryCategoriesByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsInventoryCategoriesByIdDeactivateError = PostApiCatalogsInventoryCategoriesByIdDeactivateErrors[keyof PostApiCatalogsInventoryCategoriesByIdDeactivateErrors];
+
+export type PostApiCatalogsInventoryCategoriesByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogInventoryCategory;
+};
+
+export type PostApiCatalogsInventoryCategoriesByIdDeactivateResponse = PostApiCatalogsInventoryCategoriesByIdDeactivateResponses[keyof PostApiCatalogsInventoryCategoriesByIdDeactivateResponses];
+
+export type PostApiCatalogsInventoryCategoriesByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/catalogs/inventory-categories/{id}/reactivate';
+};
+
+export type PostApiCatalogsInventoryCategoriesByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiCatalogsInventoryCategoriesByIdReactivateError = PostApiCatalogsInventoryCategoriesByIdReactivateErrors[keyof PostApiCatalogsInventoryCategoriesByIdReactivateErrors];
+
+export type PostApiCatalogsInventoryCategoriesByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: CatalogInventoryCategory;
+};
+
+export type PostApiCatalogsInventoryCategoriesByIdReactivateResponse = PostApiCatalogsInventoryCategoriesByIdReactivateResponses[keyof PostApiCatalogsInventoryCategoriesByIdReactivateResponses];
+
 export type GetApiCatalogsLocationsData = {
     body?: never;
     path?: never;
@@ -10359,6 +10620,519 @@ export type GetApiHealthResponses = {
 };
 
 export type GetApiHealthResponse = GetApiHealthResponses[keyof GetApiHealthResponses];
+
+export type GetApiInventoryItemsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        categoryId?: string;
+        active?: 'true' | 'false' | 'all';
+    };
+    url: '/api/inventory/items';
+};
+
+export type GetApiInventoryItemsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiInventoryItemsError = GetApiInventoryItemsErrors[keyof GetApiInventoryItemsErrors];
+
+export type GetApiInventoryItemsResponses = {
+    /**
+     * Default Response
+     */
+    200: Array<InventoryItem>;
+};
+
+export type GetApiInventoryItemsResponse = GetApiInventoryItemsResponses[keyof GetApiInventoryItemsResponses];
+
+export type PostApiInventoryItemsData = {
+    body: {
+        categoryId: string;
+        description?: string | null;
+        loanable?: boolean;
+        name: string;
+        variants: Array<{
+            label: string;
+            minQuantity?: number;
+            quantity?: number;
+        }>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/inventory/items';
+};
+
+export type PostApiInventoryItemsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiInventoryItemsError = PostApiInventoryItemsErrors[keyof PostApiInventoryItemsErrors];
+
+export type PostApiInventoryItemsResponses = {
+    /**
+     * Default Response
+     */
+    201: InventoryItem;
+};
+
+export type PostApiInventoryItemsResponse = PostApiInventoryItemsResponses[keyof PostApiInventoryItemsResponses];
+
+export type DeleteApiInventoryItemsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/items/{id}';
+};
+
+export type DeleteApiInventoryItemsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiInventoryItemsByIdError = DeleteApiInventoryItemsByIdErrors[keyof DeleteApiInventoryItemsByIdErrors];
+
+export type DeleteApiInventoryItemsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiInventoryItemsByIdResponse = DeleteApiInventoryItemsByIdResponses[keyof DeleteApiInventoryItemsByIdResponses];
+
+export type GetApiInventoryItemsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/items/{id}';
+};
+
+export type GetApiInventoryItemsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiInventoryItemsByIdError = GetApiInventoryItemsByIdErrors[keyof GetApiInventoryItemsByIdErrors];
+
+export type GetApiInventoryItemsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryItem;
+};
+
+export type GetApiInventoryItemsByIdResponse = GetApiInventoryItemsByIdResponses[keyof GetApiInventoryItemsByIdResponses];
+
+export type PatchApiInventoryItemsByIdData = {
+    body: {
+        categoryId?: string;
+        description?: string | null;
+        loanable?: boolean;
+        name?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/items/{id}';
+};
+
+export type PatchApiInventoryItemsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiInventoryItemsByIdError = PatchApiInventoryItemsByIdErrors[keyof PatchApiInventoryItemsByIdErrors];
+
+export type PatchApiInventoryItemsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryItem;
+};
+
+export type PatchApiInventoryItemsByIdResponse = PatchApiInventoryItemsByIdResponses[keyof PatchApiInventoryItemsByIdResponses];
+
+export type PostApiInventoryItemsByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/items/{id}/deactivate';
+};
+
+export type PostApiInventoryItemsByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiInventoryItemsByIdDeactivateError = PostApiInventoryItemsByIdDeactivateErrors[keyof PostApiInventoryItemsByIdDeactivateErrors];
+
+export type PostApiInventoryItemsByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryItem;
+};
+
+export type PostApiInventoryItemsByIdDeactivateResponse = PostApiInventoryItemsByIdDeactivateResponses[keyof PostApiInventoryItemsByIdDeactivateResponses];
+
+export type PostApiInventoryItemsByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/items/{id}/reactivate';
+};
+
+export type PostApiInventoryItemsByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiInventoryItemsByIdReactivateError = PostApiInventoryItemsByIdReactivateErrors[keyof PostApiInventoryItemsByIdReactivateErrors];
+
+export type PostApiInventoryItemsByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryItem;
+};
+
+export type PostApiInventoryItemsByIdReactivateResponse = PostApiInventoryItemsByIdReactivateResponses[keyof PostApiInventoryItemsByIdReactivateResponses];
+
+export type PostApiInventoryItemsByIdVariantsData = {
+    body: {
+        label: string;
+        minQuantity?: number;
+        quantity?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/items/{id}/variants';
+};
+
+export type PostApiInventoryItemsByIdVariantsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiInventoryItemsByIdVariantsError = PostApiInventoryItemsByIdVariantsErrors[keyof PostApiInventoryItemsByIdVariantsErrors];
+
+export type PostApiInventoryItemsByIdVariantsResponses = {
+    /**
+     * Default Response
+     */
+    201: InventoryVariant;
+};
+
+export type PostApiInventoryItemsByIdVariantsResponse = PostApiInventoryItemsByIdVariantsResponses[keyof PostApiInventoryItemsByIdVariantsResponses];
+
+export type DeleteApiInventoryVariantsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/variants/{id}';
+};
+
+export type DeleteApiInventoryVariantsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiInventoryVariantsByIdError = DeleteApiInventoryVariantsByIdErrors[keyof DeleteApiInventoryVariantsByIdErrors];
+
+export type DeleteApiInventoryVariantsByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiInventoryVariantsByIdResponse = DeleteApiInventoryVariantsByIdResponses[keyof DeleteApiInventoryVariantsByIdResponses];
+
+export type PatchApiInventoryVariantsByIdData = {
+    body: {
+        label?: string;
+        minQuantity?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/variants/{id}';
+};
+
+export type PatchApiInventoryVariantsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PatchApiInventoryVariantsByIdError = PatchApiInventoryVariantsByIdErrors[keyof PatchApiInventoryVariantsByIdErrors];
+
+export type PatchApiInventoryVariantsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryVariant;
+};
+
+export type PatchApiInventoryVariantsByIdResponse = PatchApiInventoryVariantsByIdResponses[keyof PatchApiInventoryVariantsByIdResponses];
+
+export type PostApiInventoryVariantsByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/variants/{id}/deactivate';
+};
+
+export type PostApiInventoryVariantsByIdDeactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiInventoryVariantsByIdDeactivateError = PostApiInventoryVariantsByIdDeactivateErrors[keyof PostApiInventoryVariantsByIdDeactivateErrors];
+
+export type PostApiInventoryVariantsByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryVariant;
+};
+
+export type PostApiInventoryVariantsByIdDeactivateResponse = PostApiInventoryVariantsByIdDeactivateResponses[keyof PostApiInventoryVariantsByIdDeactivateResponses];
+
+export type PostApiInventoryVariantsByIdReactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/variants/{id}/reactivate';
+};
+
+export type PostApiInventoryVariantsByIdReactivateErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiInventoryVariantsByIdReactivateError = PostApiInventoryVariantsByIdReactivateErrors[keyof PostApiInventoryVariantsByIdReactivateErrors];
+
+export type PostApiInventoryVariantsByIdReactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: InventoryVariant;
+};
+
+export type PostApiInventoryVariantsByIdReactivateResponse = PostApiInventoryVariantsByIdReactivateResponses[keyof PostApiInventoryVariantsByIdReactivateResponses];
 
 export type DeleteApiMeCalendarFeedData = {
     body?: never;

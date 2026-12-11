@@ -33,6 +33,7 @@ import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
 import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
 import { eventsRoutes } from './modules/events/events.routes.js';
+import { inventoryRoutes } from './modules/inventory/inventory.routes.js';
 import { marksRoutes } from './modules/marks/marks.routes.js';
 import { postsRoutes } from './modules/posts/posts.routes.js';
 import { resultsRoutes } from './modules/results/results.routes.js';
@@ -186,5 +187,6 @@ export async function buildApp({
   await app.register(marksRoutes, { prefix: '/api', db, now });
   await app.register(calendarRoutes, { prefix: '/api', db, config, now });
   await app.register(postsRoutes, { prefix: '/api', db, now });
+  await app.register(inventoryRoutes, { prefix: '/api', db });
   return app;
 }

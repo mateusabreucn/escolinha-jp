@@ -13,11 +13,13 @@ import {
   deactivateCategoryBodySchema,
   createDisciplineBodySchema,
   createDocumentTypeBodySchema,
+  createInventoryCategoryBodySchema,
   createLocationBodySchema,
   createModalityBodySchema,
   createTechnicalLevelBodySchema,
   disciplineSchema,
   documentTypeSchema,
+  inventoryCategorySchema,
   locationSchema,
   modalitySchema,
   programmeQuerySchema,
@@ -25,6 +27,7 @@ import {
   updateCategoryBodySchema,
   updateDisciplineBodySchema,
   updateDocumentTypeBodySchema,
+  updateInventoryCategoryBodySchema,
   updateLocationBodySchema,
   updateModalityBodySchema,
   updateTechnicalLevelBodySchema,
@@ -33,6 +36,7 @@ import {
   categoriesService,
   disciplinesService,
   documentTypesService,
+  inventoryCategoriesService,
   listProgramme,
   locationsService,
   modalitiesService,
@@ -53,7 +57,9 @@ interface CatalogRoutes<Item extends z.ZodType, Create extends z.ZodType, Patch 
   create: Create;
   patch: Patch;
   service: CatalogService<z.output<Item>, z.output<Create>, z.output<Patch>>;
-  /** What only PATCH answers with 409 (disciplines with marks). */
+  /** What POST answers with 409, when it can (e.g. duplicate inventory category name). */
+  createConflict?: z.ZodType;
+  /** What only PATCH answers with 409 (disciplines with marks, duplicate inventory category name). */
   updateConflict?: z.ZodType;
   /** What PATCH and deactivate answer with 409, when they can (only categories). */
   patchConflict?: z.ZodType;
@@ -117,7 +123,13 @@ function registerCatalog<Item extends z.ZodType, Create extends z.ZodType, Patch
         tags,
         summary: `Create a ${label}`,
         body: def.create,
-        response: { 201: item, 400: errors[400], 401: errors[401], 403: errors[403] },
+        response: {
+          201: item,
+          400: errors[400],
+          401: errors[401],
+          403: errors[403],
+          ...(def.createConflict ? { 409: def.createConflict } : {}),
+        },
       },
     },
     async (request, reply) => {
@@ -293,6 +305,16 @@ export const catalogsRoutes: FastifyPluginAsyncZod<CatalogsRoutesOptions> = (app
     create: createLocationBodySchema,
     patch: updateLocationBodySchema,
     service: locationsService,
+  });
+  registerCatalog(app, db, {
+    path: 'inventory-categories',
+    label: 'inventory category',
+    item: inventoryCategorySchema,
+    create: createInventoryCategoryBodySchema,
+    patch: updateInventoryCategoryBodySchema,
+    service: inventoryCategoriesService,
+    createConflict: errorResponseSchema,
+    updateConflict: errorResponseSchema,
   });
 
   return Promise.resolve();
