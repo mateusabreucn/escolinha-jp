@@ -8,6 +8,7 @@ import {
   House,
   Medal,
   Megaphone,
+  Package,
   ScrollText,
   Settings,
   Trophy,
@@ -22,10 +23,15 @@ import { canSeeEvents } from '@/features/events/access';
 import { EVENTS_TITLE } from '@/features/events/labels';
 import { MURAL_TITLE } from '@/features/feed/labels';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
+import { INVENTORY_TITLE } from '@/features/inventory/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
 export type NavBadge =
-  'unreadComments' | 'pendingJustifications' | 'authorizationsToReview' | 'unreadPosts';
+  | 'unreadComments'
+  | 'pendingJustifications'
+  | 'authorizationsToReview'
+  | 'unreadPosts'
+  | 'lowStock';
 
 export interface NavItem {
   label: string;
@@ -103,6 +109,13 @@ export const navItems: NavItem[] = [
     to: '/mural',
     icon: Megaphone,
     badge: 'unreadPosts',
+  },
+  {
+    label: INVENTORY_TITLE,
+    to: '/estoque',
+    icon: Package,
+    badge: 'lowStock',
+    visible: (actor) => can(actor, 'inventoryItems.list'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {

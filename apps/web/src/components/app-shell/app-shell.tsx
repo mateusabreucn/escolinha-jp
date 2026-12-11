@@ -19,6 +19,8 @@ import { authorizationsToReviewLabel } from '@/features/events/labels';
 import { useAuthorizationsToReview } from '@/features/events/use-authorizations-to-review';
 import { unreadPostsLabel } from '@/features/feed/labels';
 import { useUnreadPosts } from '@/features/feed/use-unread-posts';
+import { lowStockBadgeLabel } from '@/features/inventory/labels';
+import { useLowStockCount } from '@/features/inventory/use-low-stock-count';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { useUnreadWeekComments } from '@/features/trainings/use-unread-week-comments';
 import { cn } from '@/lib/utils';
@@ -47,6 +49,7 @@ interface NavCounts {
   pendingJustifications: number;
   authorizationsToReview: number;
   unreadPosts: number;
+  lowStock: number;
 }
 
 const badgeLabels: Record<NavBadge, (count: number) => string> = {
@@ -54,6 +57,7 @@ const badgeLabels: Record<NavBadge, (count: number) => string> = {
   pendingJustifications: pendingJustificationsLabel,
   authorizationsToReview: authorizationsToReviewLabel,
   unreadPosts: unreadPostsLabel,
+  lowStock: lowStockBadgeLabel,
 };
 
 /** The count of the badges of `kinds`, added up, with every non-zero one named. */
@@ -200,6 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     pendingJustifications: useDecidableJustifications(actor),
     authorizationsToReview: useAuthorizationsToReview(actor),
     unreadPosts: useUnreadPosts(actor),
+    lowStock: useLowStockCount(actor),
   };
   const navigate = useNavigate();
   const userId = user?.id ?? null;

@@ -24,6 +24,8 @@ import { EditPostPage, NewPostPage } from '@/features/feed/post-composer-page';
 import { PostPage } from '@/features/feed/post-page';
 import { GroupDetailPage } from '@/features/groups/group-detail-page';
 import { GroupsPage } from '@/features/groups/groups-page';
+import { InventoryItemPage } from '@/features/inventory/inventory-item-page';
+import { InventoryPage } from '@/features/inventory/inventory-page';
 import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
 import { CompetitionSettingsPage } from '@/features/settings/competition-settings-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
@@ -112,6 +114,8 @@ export const routes: RouteObject[] = [
       { path: '/mural/novo', element: <NewPostPage /> },
       { path: '/mural/:id', element: <PostPage /> },
       { path: '/mural/:id/editar', element: <EditPostPage /> },
+      { path: '/estoque', element: <InventoryPage /> },
+      { path: '/estoque/itens/:id', element: <InventoryItemPage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/frequencia', element: <FrequencyPage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
