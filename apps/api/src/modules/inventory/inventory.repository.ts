@@ -231,6 +231,30 @@ export async function findVariantById(
   return row;
 }
 
+export async function lockVariantRow(
+  tx: DbTransaction,
+  id: string,
+): Promise<InventoryVariantRow | undefined> {
+  const [row] = await tx
+    .select()
+    .from(inventoryVariants)
+    .where(eq(inventoryVariants.id, id))
+    .for('update');
+  return row;
+}
+
+export async function lockItemVariants(
+  tx: DbTransaction,
+  itemId: string,
+): Promise<InventoryVariantRow[]> {
+  return tx
+    .select()
+    .from(inventoryVariants)
+    .where(eq(inventoryVariants.itemId, itemId))
+    .orderBy(asc(inventoryVariants.id))
+    .for('update');
+}
+
 export async function countItemVariants(tx: DbTransaction, itemId: string): Promise<number> {
   const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })

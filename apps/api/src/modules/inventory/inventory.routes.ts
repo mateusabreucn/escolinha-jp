@@ -3,6 +3,7 @@ import {
   inventoryItemUpdateSchema,
   inventoryVariantCreateSchema,
   inventoryVariantUpdateSchema,
+  stockMovementBodySchema,
 } from '@escolinha/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -15,6 +16,9 @@ import {
   inventoryItemsListQuerySchema,
   inventoryItemsListSchema,
   inventoryVariantSchema,
+  stockMovementSchema,
+  stockMovementsListQuerySchema,
+  stockMovementsListResponseSchema,
 } from './inventory.schemas.js';
 import {
   createInventoryItem,
@@ -28,6 +32,7 @@ import {
   updateInventoryItem,
   updateInventoryVariant,
 } from './inventory.service.js';
+import { createStockMovement, listStockMovements } from './movements.service.js';
 
 export interface InventoryRoutesOptions {
   db: Db;
@@ -333,6 +338,51 @@ export const inventoryRoutes: FastifyPluginAsyncZod<InventoryRoutesOptions> = (a
         ip: request.ip,
       });
       return reply.code(200).send(variant);
+    },
+  );
+
+  app.post(
+    '/inventory/variants/:id/movements',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Record a stock movement for an inventory variant',
+        params: inventoryIdParamsSchema,
+        body: stockMovementBodySchema,
+        response: {
+          201: stockMovementSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const movement = await createStockMovement(db, actor, request.params.id, request.body);
+      return reply.code(201).send(movement);
+    },
+  );
+
+  app.get(
+    '/inventory/movements',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'List stock movements ledger',
+        querystring: stockMovementsListQuerySchema,
+        response: {
+          200: stockMovementsListResponseSchema,
+          ...commonErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await listStockMovements(db, actor, request.query);
+      return reply.code(200).send(result);
     },
   );
 

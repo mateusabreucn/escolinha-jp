@@ -1,6 +1,7 @@
 import {
   inventoryErrorLabel,
   isValidMovementDelta,
+  LOAN_ONLY_REASONS,
   type StockMovementKind,
   type StockMovementReason,
 } from '@escolinha/shared';
@@ -11,6 +12,8 @@ import {
   insertStockMovement,
   type StockMovementRow,
 } from './inventory.repository.js';
+
+const loanOnlyReasonSet = new Set<string>(LOAN_ONLY_REASONS);
 
 export interface RecordMovementInput {
   variantId: string;
@@ -40,6 +43,23 @@ export async function recordMovement(
 ): Promise<RecordMovementResult> {
   if (!isValidMovementDelta(input.kind, input.delta)) {
     throw new HttpError(400, 'invalid_delta', 'A quantidade informada é inválida para este tipo.');
+  }
+
+  const isLoanReason = loanOnlyReasonSet.has(input.reason);
+  const hasLoanId = typeof input.loanId === 'string' && input.loanId.trim().length > 0;
+  if (isLoanReason && !hasLoanId) {
+    throw new HttpError(
+      400,
+      'loan_id_required',
+      'Movimentações de empréstimo exigem um empréstimo vinculado.',
+    );
+  }
+  if (!isLoanReason && input.loanId !== undefined && input.loanId !== null) {
+    throw new HttpError(
+      400,
+      'loan_id_not_allowed',
+      'Apenas entregas e devoluções de empréstimo podem vincular um empréstimo.',
+    );
   }
 
   const quantityAfter = await applyVariantQuantityDelta(tx, input.variantId, input.delta);
