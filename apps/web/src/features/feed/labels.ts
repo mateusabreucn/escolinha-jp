@@ -26,6 +26,22 @@ export const NEW_POST_LABEL = 'Novo post';
 export const IMPORTANT_LABEL = 'Importante';
 export const PIN_TOP_LABEL = 'Fixar no topo';
 export const COMMENTS_OPEN_LABEL = 'Comentários abertos';
+export const PUBLIC_SWITCH_LABEL = 'Publicar no site';
+export const PUBLIC_NOTICE = 'Este post ficará visível para qualquer pessoa na internet';
+export const PUBLIC_DISABLED_POLL_REASON = 'Enquetes não podem ser publicadas no site.';
+export const PUBLIC_DISABLED_TARGET_REASON =
+  'Selecione apenas "Todos" como destino para publicar no site.';
+export const POLL_SECTION_TITLE = 'Opções da enquete';
+export const POLL_MULTIPLE_LABEL = 'Permitir mais de uma resposta';
+export const POLL_CLOSES_AT_LABEL = 'Encerrar em';
+export const POLL_CLOSES_DATE_LABEL = 'Data de encerramento';
+export const POLL_CLOSES_TIME_LABEL = 'Hora de encerramento';
+export const POLL_CLEAR_CLOSE_LABEL = 'Limpar encerramento';
+export const POLL_ADD_OPTION_LABEL = 'Adicionar opção';
+export const POLL_MAX_OPTIONS_HINT = 'A enquete pode ter no máximo 10 opções.';
+export const POLL_OPTIONS_LOCKED_NOTICE =
+  'Esta enquete já recebeu votos. As opções e a escolha múltipla não podem mais ser alteradas, mas você ainda pode alterar a data de encerramento.';
+export const POLL_BODY_OPTIONAL_HINT = 'Opcional para enquetes.';
 export const NEW_BADGE_LABEL = 'Novo';
 export const OPEN_POLL_LABEL = 'Enquete aberta';
 export const ALL_TYPES_LABEL = 'Todos';

@@ -9,6 +9,9 @@ import {
   type PostDetail,
 } from '@escolinha/api-client';
 import {
+  isEveryoneOnly,
+  POLL_MAX_OPTIONS,
+  POLL_MIN_OPTIONS,
   POST_BODY_MAX_LENGTH,
   POST_TITLE_MAX_LENGTH,
   postTypeLabels,
@@ -25,7 +28,8 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { FormError } from '@/features/groups/ui-parts';
-import { canPinPost, canTargetAllOrRoles } from './access';
+import { cn } from '@/lib/utils';
+import { canMakePostPublic, canPinPost, canTargetAllOrRoles } from './access';
 import {
   COMMENTS_OPEN_LABEL,
   feedErrorMessage,
@@ -34,15 +38,23 @@ import {
   IMPORTANT_LABEL,
   MARKDOWN_HELP,
   PIN_TOP_LABEL,
+  POLL_BODY_OPTIONAL_HINT,
+  POLL_SECTION_TITLE,
   POST_SAVE_ERROR,
   PREVIEW_EMPTY_HINT,
+  PUBLIC_DISABLED_POLL_REASON,
+  PUBLIC_DISABLED_TARGET_REASON,
+  PUBLIC_NOTICE,
+  PUBLIC_SWITCH_LABEL,
 } from './labels';
 import { MarkdownView } from './markdown-view';
+import { PollBuilder } from './poll-builder';
 import {
   changesBetweenPosts,
   COMPOSER_POST_TYPES,
   createBodyOf,
   EMPTY_POST_VALUES,
+  pollClosesAtOf,
   validatePostForm,
   valuesOfPost,
   type PostFormErrors,
@@ -77,7 +89,14 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   const { actor } = useCurrentActor();
 
   const allowPin = canPinPost(actor);
+  const allowPublic = canMakePostPublic(actor);
   const allowAllOrRoles = canTargetAllOrRoles(actor);
+
+  const pollOptionsLocked = Boolean(
+    post?.type === 'poll' &&
+    post.poll &&
+    (post.poll.hasVotes || (post.poll.totalVoters !== null && post.poll.totalVoters > 0)),
+  );
 
   const [savedBaseline, setSavedBaseline] = useState<PostFormValues>(() =>
     post ? valuesOfPost(post) : EMPTY_POST_VALUES,
@@ -110,6 +129,11 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   const allowLeaveRef = useRef(false);
   const leftRef = useRef(false);
   const nextLocalIdRef = useRef(1);
+  const nextPollOptionIdRef = useRef(1);
+
+  function createPollOptionDraft(label = '') {
+    return { localId: `opt-${nextPollOptionIdRef.current++}`, label };
+  }
 
   const createMutation = useMutation(postApiPostsMutation());
   const updateMutation = useMutation(patchApiPostsByIdMutation());
@@ -127,9 +151,16 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
     };
   }, []);
 
+  const diffOptions = useMemo(
+    () => ({ canPin: allowPin, canMakePublic: allowPublic, pollOptionsLocked }),
+    [allowPin, allowPublic, pollOptionsLocked],
+  );
+
   const hasFormDiff = useMemo(
-    () => Object.keys(changesBetweenPosts(savedBaseline, values, { canPin: allowPin })).length > 0,
-    [allowPin, savedBaseline, values],
+    () =>
+      savedBaseline.type !== values.type ||
+      Object.keys(changesBetweenPosts(savedBaseline, values, diffOptions)).length > 0,
+    [diffOptions, savedBaseline, values],
   );
   const hasPendingImages = useMemo(
     () => queuedImages.some((img) => img.status !== 'uploaded'),
@@ -250,7 +281,10 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
     event.preventDefault();
     setProblem(null);
 
-    const validationErrors = validatePostForm(values);
+    const validationErrors = validatePostForm(values, {
+      initialPollClosesAt: isEdit ? pollClosesAtOf(savedBaselineRef.current) : null,
+      pollOptionsLocked,
+    });
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
@@ -259,7 +293,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
     if (!isEdit && !targetPostId) {
       try {
         const created = await createMutation.mutateAsync({
-          body: createBodyOf(values, { canPin: allowPin }),
+          body: createBodyOf(values, { canPin: allowPin, canMakePublic: allowPublic }),
         });
         if (leftRef.current) return;
         targetPostId = created.id;
@@ -273,7 +307,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
         return;
       }
     } else if (isEdit && targetPostId) {
-      const changes = changesBetweenPosts(savedBaselineRef.current, values, { canPin: allowPin });
+      const changes = changesBetweenPosts(savedBaselineRef.current, values, diffOptions);
       if (Object.keys(changes).length > 0) {
         try {
           await updateMutation.mutateAsync({
@@ -298,9 +332,8 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
     if (leftRef.current) return;
 
     const hasUnsavedFormChanges =
-      Object.keys(
-        changesBetweenPosts(savedBaselineRef.current, valuesRef.current, { canPin: allowPin }),
-      ).length > 0;
+      Object.keys(changesBetweenPosts(savedBaselineRef.current, valuesRef.current, diffOptions))
+        .length > 0;
 
     if (allImagesOk && !hasUnsavedFormChanges) {
       finishAndLeave(targetPostId);
@@ -369,9 +402,8 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
         (item) => item.localId !== localId && item.status !== 'uploaded',
       );
       const hasUnsavedFormChanges =
-        Object.keys(
-          changesBetweenPosts(savedBaselineRef.current, valuesRef.current, { canPin: allowPin }),
-        ).length > 0;
+        Object.keys(changesBetweenPosts(savedBaselineRef.current, valuesRef.current, diffOptions))
+          .length > 0;
       if (!stillPending && !hasUnsavedFormChanges) {
         finishAndLeave(createdPostId);
       } else {
@@ -412,6 +444,61 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   const bodyHelpId = `${id}-body-help`;
   const bodyErrorId = `${id}-body-error`;
   const previewHeadingId = `${id}-preview-heading`;
+  const publicSwitchId = `${id}-public`;
+  const publicHintId = `${id}-public-hint`;
+
+  const fieldsLocked = busy || (!isEdit && createdPostId !== null);
+  const publicDisabledReason =
+    values.type === 'poll'
+      ? PUBLIC_DISABLED_POLL_REASON
+      : !isEveryoneOnly(values.targets)
+        ? PUBLIC_DISABLED_TARGET_REASON
+        : null;
+  const publicDisabled = fieldsLocked || publicDisabledReason !== null;
+
+  function handlePollOptionChange(localId: string, label: string) {
+    setValues((current) => ({
+      ...current,
+      pollOptions: current.pollOptions.map((option) =>
+        option.localId === localId ? { ...option, label } : option,
+      ),
+    }));
+    if (errors.pollOptions) setErrors((current) => ({ ...current, pollOptions: undefined }));
+  }
+
+  function handleAddPollOption() {
+    setValues((current) => {
+      if (current.pollOptions.length >= POLL_MAX_OPTIONS) return current;
+      return {
+        ...current,
+        pollOptions: [...current.pollOptions, createPollOptionDraft('')],
+      };
+    });
+    if (errors.pollOptions) setErrors((current) => ({ ...current, pollOptions: undefined }));
+  }
+
+  function handleRemovePollOption(localId: string) {
+    setValues((current) => {
+      if (current.pollOptions.length <= POLL_MIN_OPTIONS) return current;
+      return {
+        ...current,
+        pollOptions: current.pollOptions.filter((option) => option.localId !== localId),
+      };
+    });
+    if (errors.pollOptions) setErrors((current) => ({ ...current, pollOptions: undefined }));
+  }
+
+  function handleMovePollOption(index: number, direction: -1 | 1) {
+    setValues((current) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= current.pollOptions.length) return current;
+      const copy = [...current.pollOptions];
+      const [moved] = copy.splice(index, 1);
+      if (!moved) return current;
+      copy.splice(targetIndex, 0, moved);
+      return { ...current, pollOptions: copy };
+    });
+  }
 
   const hasFailedUploadsAfterCreate =
     !isEdit && createdPostId !== null && queuedImages.some((img) => img.status === 'error');
@@ -444,7 +531,15 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
                     setValues((current) => ({
                       ...current,
                       type: nextType,
+                      isPublic: nextType === 'poll' ? false : current.isPublic,
+                      pollOptions:
+                        nextType === 'poll' && current.pollOptions.length === 0
+                          ? [createPollOptionDraft(''), createPollOptionDraft('')]
+                          : current.pollOptions,
                     }));
+                    if (nextType === 'poll' && errors.body) {
+                      setErrors((current) => ({ ...current, body: undefined }));
+                    }
                   }}
                 >
                   {COMPOSER_POST_TYPES.map((typeOption) => (
@@ -485,7 +580,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
               id={bodyId}
               value={values.body}
               maxLength={POST_BODY_MAX_LENGTH}
-              disabled={busy || (!isEdit && createdPostId !== null)}
+              disabled={fieldsLocked}
               aria-invalid={errors.body ? true : undefined}
               aria-describedby={errors.body ? `${bodyHelpId} ${bodyErrorId}` : bodyHelpId}
               className={TEXTAREA_CLASS}
@@ -496,7 +591,9 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
               }}
             />
             <p id={bodyHelpId} className="text-sm text-muted-foreground">
-              {MARKDOWN_HELP}
+              {values.type === 'poll'
+                ? `${POLL_BODY_OPTIONAL_HINT} ${MARKDOWN_HELP}`
+                : MARKDOWN_HELP}
             </p>
             {errors.body && (
               <p id={bodyErrorId} className="text-sm font-medium text-danger">
@@ -520,17 +617,65 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
           </section>
         </Section>
 
+        {values.type === 'poll' && (
+          <Section title={POLL_SECTION_TITLE}>
+            <PollBuilder
+              options={values.pollOptions}
+              multiple={values.pollMultiple}
+              closesDate={values.pollClosesDate}
+              closesTime={values.pollClosesTime}
+              locked={pollOptionsLocked}
+              disabled={fieldsLocked}
+              optionsError={errors.pollOptions}
+              closesAtError={errors.pollClosesAt}
+              onChangeOption={handlePollOptionChange}
+              onAddOption={handleAddPollOption}
+              onRemoveOption={handleRemovePollOption}
+              onMoveOption={handleMovePollOption}
+              onChangeMultiple={(checked) =>
+                setValues((current) => ({ ...current, pollMultiple: checked }))
+              }
+              onChangeClosesDate={(date) => {
+                setValues((current) => ({ ...current, pollClosesDate: date }));
+                if (errors.pollClosesAt) {
+                  setErrors((current) => ({ ...current, pollClosesAt: undefined }));
+                }
+              }}
+              onChangeClosesTime={(time) => {
+                setValues((current) => ({ ...current, pollClosesTime: time }));
+                if (errors.pollClosesAt) {
+                  setErrors((current) => ({ ...current, pollClosesAt: undefined }));
+                }
+              }}
+              onClearClosesAt={() => {
+                setValues((current) => ({
+                  ...current,
+                  pollClosesDate: '',
+                  pollClosesTime: '',
+                }));
+                if (errors.pollClosesAt) {
+                  setErrors((current) => ({ ...current, pollClosesAt: undefined }));
+                }
+              }}
+            />
+          </Section>
+        )}
+
         <Section title="Destinos">
           <TargetsPicker
             value={values.targets}
             onChange={(nextTargets: PostTarget[]) => {
-              setValues((current) => ({ ...current, targets: nextTargets }));
+              setValues((current) => ({
+                ...current,
+                targets: nextTargets,
+                isPublic: isEveryoneOnly(nextTargets) ? current.isPublic : false,
+              }));
               if (errors.targets) setErrors((current) => ({ ...current, targets: undefined }));
             }}
             canTargetAllOrRoles={allowAllOrRoles}
             initialTargets={post?.targets ?? undefined}
             error={errors.targets}
-            disabled={busy || (!isEdit && createdPostId !== null)}
+            disabled={fieldsLocked}
           />
         </Section>
 
@@ -539,7 +684,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
             <input
               type="checkbox"
               checked={values.important}
-              disabled={busy || (!isEdit && createdPostId !== null)}
+              disabled={fieldsLocked}
               onChange={(event) => {
                 const checked = event.currentTarget.checked;
                 setValues((current) => ({ ...current, important: checked }));
@@ -554,7 +699,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
               <input
                 type="checkbox"
                 checked={values.pinned}
-                disabled={busy || (!isEdit && createdPostId !== null)}
+                disabled={fieldsLocked}
                 onChange={(event) => {
                   const checked = event.currentTarget.checked;
                   setValues((current) => ({ ...current, pinned: checked }));
@@ -565,11 +710,70 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
             </label>
           )}
 
+          {allowPublic && (
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor={publicSwitchId}
+                className="flex min-h-11 cursor-pointer items-center gap-3 text-base"
+              >
+                <span className="relative inline-flex shrink-0 items-center">
+                  <input
+                    id={publicSwitchId}
+                    type="checkbox"
+                    role="switch"
+                    checked={values.isPublic}
+                    disabled={publicDisabled}
+                    aria-describedby={publicDisabledReason ? publicHintId : undefined}
+                    onChange={(event) => {
+                      const checked = event.currentTarget.checked;
+                      setValues((current) => ({ ...current, isPublic: checked }));
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'inline-flex h-6 w-11 items-center rounded-full border border-border bg-muted p-0.5 transition-colors',
+                      'peer-checked:border-primary peer-checked:bg-primary',
+                      'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
+                      'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'size-4 rounded-full bg-background transition-transform',
+                        values.isPublic && 'translate-x-5',
+                      )}
+                    />
+                  </span>
+                </span>
+                <span className={cn(publicDisabled && 'text-muted-foreground')}>
+                  {PUBLIC_SWITCH_LABEL}
+                </span>
+              </label>
+
+              {publicDisabledReason && (
+                <p id={publicHintId} className="text-sm text-muted-foreground">
+                  {publicDisabledReason}
+                </p>
+              )}
+
+              {values.isPublic && (
+                <p
+                  role="status"
+                  className="rounded-md border border-border bg-muted p-3 text-sm font-medium text-foreground"
+                >
+                  {PUBLIC_NOTICE}
+                </p>
+              )}
+            </div>
+          )}
+
           <label className="flex min-h-11 items-center gap-3 text-base">
             <input
               type="checkbox"
               checked={values.commentsOpen}
-              disabled={busy || (!isEdit && createdPostId !== null)}
+              disabled={fieldsLocked}
               onChange={(event) => {
                 const checked = event.currentTarget.checked;
                 setValues((current) => ({ ...current, commentsOpen: checked }));

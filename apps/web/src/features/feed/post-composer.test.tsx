@@ -155,7 +155,7 @@ describe('/mural/novo and /mural/:id/editar', () => {
     const everyoneCheckbox = screen.getByRole('checkbox', { name: 'Todos' });
 
     expect(screen.getByRole('checkbox', { name: 'Fixar no topo' })).toBeVisible();
-    expect(screen.queryByRole('checkbox', { name: /Publicar no site/i })).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Publicar no site' })).toBeDisabled();
 
     await user.click(groupCheckbox);
     await user.click(roleCheckbox);
@@ -184,12 +184,12 @@ describe('/mural/novo and /mural/:id/editar', () => {
 
     renderRoutes('/mural/novo');
 
-    // Type picker has Aviso, Notícia, Conquista and not Enquete yet (M8-20).
+    // Type picker offers Aviso, Notícia, Conquista and Enquete.
     const typeSelect = await screen.findByLabelText('Tipo');
     expect(within(typeSelect).getByRole('option', { name: 'Aviso' })).toBeInTheDocument();
     expect(within(typeSelect).getByRole('option', { name: 'Notícia' })).toBeInTheDocument();
     expect(within(typeSelect).getByRole('option', { name: 'Conquista' })).toBeInTheDocument();
-    expect(within(typeSelect).queryByRole('option', { name: 'Enquete' })).toBeNull();
+    expect(within(typeSelect).getByRole('option', { name: 'Enquete' })).toBeInTheDocument();
 
     const bodyField = screen.getByLabelText('Texto');
     const sample =

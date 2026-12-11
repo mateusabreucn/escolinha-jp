@@ -16,6 +16,11 @@ export function canPinPost(actor: Actor | null): boolean {
   return can(actor, 'posts.pin');
 }
 
+/** Whether the user may publish posts to the public site: management and admin only (M8-D7). */
+export function canMakePostPublic(actor: Actor | null): boolean {
+  return can(actor, 'posts.makePublic');
+}
+
 /** Whether the user may target "Todos" or roles (management and admin only; coaches stay in scope, M8-D3). */
 export function canTargetAllOrRoles(actor: Actor | null): boolean {
   return can(actor, 'posts.create', {
