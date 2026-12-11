@@ -56,6 +56,7 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
   let coachSession: Session | null = null;
   let guardianSession: Session | null = null;
   let otherGuardianSession: Session | null = null;
+  let groupId = '';
   let athleteId = '';
   let otherAthleteId = '';
 
@@ -69,6 +70,7 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
       await coach.post('/api/groups', { data: { name: groupName } }),
       201,
     );
+    groupId = group.id;
 
     const family = await minorWithGuardian(address, {
       athleteName,
@@ -223,18 +225,21 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
     );
     await page.context().close();
 
-    // API also refuses a coach trying to publish publicly.
+    // API also refuses a coach trying to publish publicly, even to their own group.
     const coachApi = await apiAs(address, saved(coachSession));
-    const denied = await coachApi.post('/api/posts', {
-      data: {
-        type: 'notice',
-        title: `Tentativa pública ${run}`,
-        body: 'Texto qualquer.',
-        targets: [{ kind: 'everyone' }],
-        isPublic: true,
-      },
-    });
-    expect(denied.status()).toBe(403);
+    const denied = await expectJson<{ error: { code: string } }>(
+      await coachApi.post('/api/posts', {
+        data: {
+          type: 'notice',
+          title: `Tentativa pública ${run}`,
+          body: 'Texto qualquer.',
+          targets: [{ kind: 'group', groupId }],
+          isPublic: true,
+        },
+      }),
+      403,
+    );
+    expect(denied.error.code).toBe('public_not_allowed');
     await coachApi.dispose();
   });
 

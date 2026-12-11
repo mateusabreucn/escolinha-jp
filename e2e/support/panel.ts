@@ -27,3 +27,22 @@ export async function openFromNav(page: Page, name: string) {
     .getByRole('link', { name: navName(name) })
     .click();
 }
+
+/**
+ * Verifies a nav link is absent from both the visible navigation bar and (on phones) the "Mais"
+ * dialog. Waits for the navigation to settle using an expected link (`presentName`).
+ */
+export async function expectNoNavLink(page: Page, absentName: string, presentName = 'Início') {
+  await expect(page.getByRole('link', { name: navName(presentName) })).toBeVisible();
+  await expect(page.getByRole('link', { name: navName(absentName) })).toHaveCount(0);
+
+  const more = page.getByRole('button', { name: 'Mais' });
+  if (await more.isVisible()) {
+    await more.click();
+    const dialog = page.getByRole('dialog', { name: 'Mais opções' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('link', { name: navName(absentName) })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+}
