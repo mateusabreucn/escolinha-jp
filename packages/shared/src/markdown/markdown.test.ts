@@ -213,6 +213,21 @@ describe('parseMarkdown links', () => {
       ),
     );
   });
+
+  it('does not parse bare URLs or nested links inside link labels', () => {
+    const withBareUrl = parseMarkdown('[see https://x.com now](https://y.com)');
+    expect(withBareUrl).toEqual(
+      doc(paragraph(link('https://y.com', text('see https://x.com now')))),
+    );
+
+    const urlAsLabel = parseMarkdown('[https://banco.com](https://evil.com)');
+    expect(urlAsLabel).toEqual(doc(paragraph(link('https://evil.com', text('https://banco.com')))));
+
+    const boldBareUrl = parseMarkdown('[**see https://x.com**](https://y.com)');
+    expect(boldBareUrl).toEqual(
+      doc(paragraph(link('https://y.com', bold(text('see https://x.com'))))),
+    );
+  });
 });
 
 describe('parseMarkdown XSS stays text', () => {

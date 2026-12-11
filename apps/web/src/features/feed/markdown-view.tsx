@@ -14,12 +14,38 @@ export interface MarkdownViewProps {
 }
 
 /** Defense-in-depth scheme check so an unsafe href can never become an anchor. */
-function isSafeHttpUrl(href: string): boolean {
+function parseSafeHttpUrl(href: string): URL | null {
   try {
     const parsed = new URL(href);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+function inlineText(nodes: readonly MarkdownInline[]): string {
+  let out = '';
+  for (const node of nodes) {
+    if (node.type === 'text') out += node.text;
+    else if (node.type === 'lineBreak') out += '\n';
+    else out += inlineText(node.children);
+  }
+  return out;
+}
+
+/**
+ * When a link label looks like a URL (`http://`, `https://`, or `www.`) and points to a different
+ * host than the label claims, return the real host so the renderer discloses it next to the label.
+ */
+function mismatchedHost(children: readonly MarkdownInline[], targetUrl: URL): string | null {
+  const label = inlineText(children).trim();
+  if (!/^(https?:\/\/|www\.)/i.test(label)) return null;
+  const candidate = label.split(/\s/, 1)[0] ?? '';
+  const withScheme = /^www\./i.test(candidate) ? `https://${candidate}` : candidate;
+  try {
+    return new URL(withScheme).host === targetUrl.host ? null : targetUrl.host;
+  } catch {
+    return targetUrl.host;
   }
 }
 
@@ -41,9 +67,11 @@ function renderInlines(nodes: readonly MarkdownInline[], keyPrefix: string): Rea
         return <em key={key}>{renderInlines(node.children, key)}</em>;
       case 'link': {
         const content = renderInlines(node.children, key);
-        if (!isSafeHttpUrl(node.href)) {
+        const targetUrl = parseSafeHttpUrl(node.href);
+        if (targetUrl === null) {
           return <Fragment key={key}>{content}</Fragment>;
         }
+        const disclosedHost = mismatchedHost(node.children, targetUrl);
         return (
           <a
             key={key}
@@ -53,6 +81,7 @@ function renderInlines(nodes: readonly MarkdownInline[], keyPrefix: string): Rea
             className="text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {content}
+            {disclosedHost !== null ? ` (${disclosedHost})` : null}
           </a>
         );
       }
