@@ -686,6 +686,40 @@ export type AthleteListResponse = AthleteList | CoachAthleteList;
 
 export type AthleteListResponseInput = AthleteListInput | CoachAthleteListInput;
 
+export type AthleteLoan = {
+    closedAt: string | null;
+    id: string;
+    itemName: string;
+    lentAt: string;
+    lostQuantity: number;
+    note: string | null;
+    outstandingQuantity: number;
+    quantity: number;
+    returnedQuantity: number;
+    variantLabel: string;
+};
+
+export type AthleteLoanInput = {
+    closedAt: string | null;
+    id: string;
+    itemName: string;
+    lentAt: string;
+    lostQuantity: number;
+    note: string | null;
+    outstandingQuantity: number;
+    quantity: number;
+    returnedQuantity: number;
+    variantLabel: string;
+};
+
+export type AthleteLoansListResponse = {
+    items: Array<AthleteLoan>;
+};
+
+export type AthleteLoansListResponseInput = {
+    items: Array<AthleteLoanInput>;
+};
+
 export type AthleteMarks = {
     canAddMark: boolean;
     marks: Array<CompetitionMarkEntry | PersonalMarkEntry | TrainingMarkEntry>;
@@ -3180,6 +3214,16 @@ export type InventoryVariantInput = {
     updatedAt: string;
 };
 
+export type LoansListResponse = {
+    items: Array<UniformLoan>;
+    nextCursor: string | null;
+};
+
+export type LoansListResponseInput = {
+    items: Array<UniformLoanInput>;
+    nextCursor: string | null;
+};
+
 export type LoginInviteResult = {
     email: string;
     loginStatus: 'invited';
@@ -4122,6 +4166,46 @@ export type TravelAuthorizationVersionInput = {
         name: string;
     };
     version: number;
+};
+
+export type UniformLoan = {
+    athleteId: string;
+    athleteInactive: boolean;
+    athleteName: string;
+    closedAt: string | null;
+    createdAt: string;
+    id: string;
+    itemId: string;
+    itemName: string;
+    lentAt: string;
+    lentBy: StockMovementActor;
+    lostQuantity: number;
+    note: string | null;
+    outstandingQuantity: number;
+    quantity: number;
+    returnedQuantity: number;
+    variantId: string;
+    variantLabel: string;
+};
+
+export type UniformLoanInput = {
+    athleteId: string;
+    athleteInactive: boolean;
+    athleteName: string;
+    closedAt: string | null;
+    createdAt: string;
+    id: string;
+    itemId: string;
+    itemName: string;
+    lentAt: string;
+    lentBy: StockMovementActorInput;
+    lostQuantity: number;
+    note: string | null;
+    outstandingQuantity: number;
+    quantity: number;
+    returnedQuantity: number;
+    variantId: string;
+    variantLabel: string;
 };
 
 export type UserList = {
@@ -5823,6 +5907,41 @@ export type PutApiAthletesByIdLevelResponses = {
 };
 
 export type PutApiAthletesByIdLevelResponse = PutApiAthletesByIdLevelResponses[keyof PutApiAthletesByIdLevelResponses];
+
+export type GetApiAthletesByIdLoansData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/loans';
+};
+
+export type GetApiAthletesByIdLoansErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdLoansError = GetApiAthletesByIdLoansErrors[keyof GetApiAthletesByIdLoansErrors];
+
+export type GetApiAthletesByIdLoansResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteLoansListResponse;
+};
+
+export type GetApiAthletesByIdLoansResponse = GetApiAthletesByIdLoansResponses[keyof GetApiAthletesByIdLoansResponses];
 
 export type GetApiAthletesByIdMarksData = {
     body?: never;
@@ -11375,6 +11494,182 @@ export type PostApiInventoryVariantsByIdReactivateResponses = {
 };
 
 export type PostApiInventoryVariantsByIdReactivateResponse = PostApiInventoryVariantsByIdReactivateResponses[keyof PostApiInventoryVariantsByIdReactivateResponses];
+
+export type GetApiLoansData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'open' | 'all';
+        athleteId?: string;
+        itemId?: string;
+        cursor?: string;
+    };
+    url: '/api/loans';
+};
+
+export type GetApiLoansErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiLoansError = GetApiLoansErrors[keyof GetApiLoansErrors];
+
+export type GetApiLoansResponses = {
+    /**
+     * Default Response
+     */
+    200: LoansListResponse;
+};
+
+export type GetApiLoansResponse = GetApiLoansResponses[keyof GetApiLoansResponses];
+
+export type PostApiLoansData = {
+    body: {
+        athleteId: string;
+        lentOn?: string | null;
+        note?: string | null;
+        quantity: number;
+        variantId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/loans';
+};
+
+export type PostApiLoansErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiLoansError = PostApiLoansErrors[keyof PostApiLoansErrors];
+
+export type PostApiLoansResponses = {
+    /**
+     * Default Response
+     */
+    201: UniformLoan;
+};
+
+export type PostApiLoansResponse = PostApiLoansResponses[keyof PostApiLoansResponses];
+
+export type PostApiLoansByIdLostData = {
+    body: {
+        note: string;
+        quantity: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/loans/{id}/lost';
+};
+
+export type PostApiLoansByIdLostErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiLoansByIdLostError = PostApiLoansByIdLostErrors[keyof PostApiLoansByIdLostErrors];
+
+export type PostApiLoansByIdLostResponses = {
+    /**
+     * Default Response
+     */
+    200: UniformLoan;
+};
+
+export type PostApiLoansByIdLostResponse = PostApiLoansByIdLostResponses[keyof PostApiLoansByIdLostResponses];
+
+export type PostApiLoansByIdReturnData = {
+    body: {
+        quantity: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/loans/{id}/return';
+};
+
+export type PostApiLoansByIdReturnErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiLoansByIdReturnError = PostApiLoansByIdReturnErrors[keyof PostApiLoansByIdReturnErrors];
+
+export type PostApiLoansByIdReturnResponses = {
+    /**
+     * Default Response
+     */
+    200: UniformLoan;
+};
+
+export type PostApiLoansByIdReturnResponse = PostApiLoansByIdReturnResponses[keyof PostApiLoansByIdReturnResponses];
 
 export type DeleteApiMeCalendarFeedData = {
     body?: never;
