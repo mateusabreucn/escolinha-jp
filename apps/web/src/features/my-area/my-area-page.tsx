@@ -5,7 +5,9 @@ import { AthleteProfile, type ExtraTab } from '@/features/athletes/athlete-profi
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { AgendaNews, AgendaTab } from './agenda-tab';
 import { AGENDA_TAB_LABEL } from './training-labels';
+import { UNIFORMS_TAB_ID, UNIFORMS_TAB_LABEL, UniformsTab } from './uniforms-tab';
 import { myAreaPath, rememberAthleteId, useActingContext } from './use-acting-context';
+import { useAthleteLoans } from './use-athlete-loans';
 
 /** `/minha-area`: goes to the remembered athlete, or the first one the user acts for. */
 export function MyAreaRedirect() {
@@ -20,18 +22,37 @@ export function MyAreaRedirect() {
   return <Navigate to={myAreaPath(defaultAthleteId)} replace />;
 }
 
-/** "Agenda" (M7-D14) for whoever may read the athlete's week; the API checks again. */
-function useAgendaTabs(athleteId: string): ExtraTab[] {
+/** "Agenda" (M7-D14) and "Uniformes" (M8-D20) for whoever may read them; the API checks again. */
+function useMyAreaTabs(athleteId: string, requestedTab: string | null): ExtraTab[] {
   const { actor } = useCurrentActor();
-  if (actor === null || !can(actor, 'athleteWeek.read', { athleteId })) return [];
-  return [
-    {
+  const canReadLoans = actor !== null && can(actor, 'athleteLoans.read', { athleteId });
+  const loans = useAthleteLoans(athleteId, canReadLoans);
+
+  if (actor === null) return [];
+
+  const tabs: ExtraTab[] = [];
+  if (can(actor, 'athleteWeek.read', { athleteId })) {
+    tabs.push({
       id: 'agenda',
       label: AGENDA_TAB_LABEL,
       badge: <AgendaNews athleteId={athleteId} />,
       content: <AgendaTab key={athleteId} athleteId={athleteId} />,
-    },
-  ];
+    });
+  }
+
+  const hasLoans = (loans.data?.items.length ?? 0) > 0;
+  const showUniformsTab =
+    canReadLoans &&
+    (hasLoans || (requestedTab === UNIFORMS_TAB_ID && (loans.isPending || loans.isError)));
+  if (showUniformsTab) {
+    tabs.push({
+      id: UNIFORMS_TAB_ID,
+      label: UNIFORMS_TAB_LABEL,
+      content: <UniformsTab key={athleteId} query={loans} />,
+    });
+  }
+
+  return tabs;
 }
 
 /**
@@ -42,8 +63,8 @@ export function MyAreaPage() {
   const { athleteId } = useParams();
   const { entries } = useActingContext();
   const known = entries.some((entry) => entry.athleteId === athleteId);
-  const extraTabs = useAgendaTabs(athleteId ?? '');
   const [params] = useSearchParams();
+  const extraTabs = useMyAreaTabs(athleteId ?? '', params.get('aba'));
 
   useEffect(() => {
     if (athleteId !== undefined && known) rememberAthleteId(athleteId);
