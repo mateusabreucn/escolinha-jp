@@ -1,0 +1,340 @@
+import {
+  inventoryItemCreateSchema,
+  inventoryItemUpdateSchema,
+  inventoryVariantCreateSchema,
+  inventoryVariantUpdateSchema,
+} from '@escolinha/shared';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import type { Db } from '../../db/client.js';
+import { errorResponseSchema } from '../../http/errors.js';
+import { requireSession, sessionOf } from '../auth/auth.plugin.js';
+import {
+  inventoryIdParamsSchema,
+  inventoryItemSchema,
+  inventoryItemsListQuerySchema,
+  inventoryItemsListSchema,
+  inventoryVariantSchema,
+} from './inventory.schemas.js';
+import {
+  createInventoryItem,
+  createInventoryVariant,
+  deleteInventoryItem,
+  deleteInventoryVariant,
+  getInventoryItem,
+  listInventoryItems,
+  setInventoryItemActive,
+  setInventoryVariantActive,
+  updateInventoryItem,
+  updateInventoryVariant,
+} from './inventory.service.js';
+
+export interface InventoryRoutesOptions {
+  db: Db;
+}
+
+const commonErrors = {
+  400: errorResponseSchema,
+  401: errorResponseSchema,
+  403: errorResponseSchema,
+};
+
+/**
+ * Inventory catalog routes (M8 spec §5): items and size variants. Management and admin only
+ * (`inventoryItems.*` and `inventoryVariants.*`); coaches, athletes and guardians get 403.
+ */
+export const inventoryRoutes: FastifyPluginAsyncZod<InventoryRoutesOptions> = (app, { db }) => {
+  app.addHook('onSend', (_request, reply, payload, done) => {
+    reply.header('cache-control', 'no-store');
+    done(null, payload);
+  });
+
+  app.get(
+    '/inventory/items',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'List inventory items with their variants',
+        querystring: inventoryItemsListQuerySchema,
+        response: {
+          200: inventoryItemsListSchema,
+          ...commonErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const items = await listInventoryItems(db, actor, request.query);
+      return reply.code(200).send(items);
+    },
+  );
+
+  app.post(
+    '/inventory/items',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Create an inventory item with its variants',
+        body: inventoryItemCreateSchema,
+        response: {
+          201: inventoryItemSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const item = await createInventoryItem(db, actor, request.body, { ip: request.ip });
+      return reply.code(201).send(item);
+    },
+  );
+
+  app.get(
+    '/inventory/items/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Get an inventory item with its variants',
+        params: inventoryIdParamsSchema,
+        response: {
+          200: inventoryItemSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const item = await getInventoryItem(db, actor, request.params.id);
+      return reply.code(200).send(item);
+    },
+  );
+
+  app.patch(
+    '/inventory/items/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Update an inventory item',
+        params: inventoryIdParamsSchema,
+        body: inventoryItemUpdateSchema,
+        response: {
+          200: inventoryItemSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const item = await updateInventoryItem(db, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(item);
+    },
+  );
+
+  app.delete(
+    '/inventory/items/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Delete an inventory item with no movements',
+        params: inventoryIdParamsSchema,
+        response: {
+          204: z.undefined().describe('No content'),
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await deleteInventoryItem(db, actor, request.params.id, { ip: request.ip });
+      return reply.code(204).send();
+    },
+  );
+
+  app.post(
+    '/inventory/items/:id/deactivate',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Deactivate an inventory item',
+        params: inventoryIdParamsSchema,
+        response: {
+          200: inventoryItemSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const item = await setInventoryItemActive(db, actor, request.params.id, false, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(item);
+    },
+  );
+
+  app.post(
+    '/inventory/items/:id/reactivate',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Reactivate an inventory item',
+        params: inventoryIdParamsSchema,
+        response: {
+          200: inventoryItemSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const item = await setInventoryItemActive(db, actor, request.params.id, true, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(item);
+    },
+  );
+
+  app.post(
+    '/inventory/items/:id/variants',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Add a variant to an inventory item',
+        params: inventoryIdParamsSchema,
+        body: inventoryVariantCreateSchema,
+        response: {
+          201: inventoryVariantSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const variant = await createInventoryVariant(db, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(201).send(variant);
+    },
+  );
+
+  app.patch(
+    '/inventory/variants/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Update an inventory variant label or minimum quantity',
+        params: inventoryIdParamsSchema,
+        body: inventoryVariantUpdateSchema,
+        response: {
+          200: inventoryVariantSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const variant = await updateInventoryVariant(db, actor, request.params.id, request.body, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(variant);
+    },
+  );
+
+  app.delete(
+    '/inventory/variants/:id',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Delete an inventory variant with no movements',
+        params: inventoryIdParamsSchema,
+        response: {
+          204: z.undefined().describe('No content'),
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      await deleteInventoryVariant(db, actor, request.params.id, { ip: request.ip });
+      return reply.code(204).send();
+    },
+  );
+
+  app.post(
+    '/inventory/variants/:id/deactivate',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Deactivate an inventory variant',
+        params: inventoryIdParamsSchema,
+        response: {
+          200: inventoryVariantSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const variant = await setInventoryVariantActive(db, actor, request.params.id, false, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(variant);
+    },
+  );
+
+  app.post(
+    '/inventory/variants/:id/reactivate',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Reactivate an inventory variant',
+        params: inventoryIdParamsSchema,
+        response: {
+          200: inventoryVariantSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const variant = await setInventoryVariantActive(db, actor, request.params.id, true, {
+        ip: request.ip,
+      });
+      return reply.code(200).send(variant);
+    },
+  );
+
+  return Promise.resolve();
+};

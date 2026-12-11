@@ -208,3 +208,27 @@ export const updateLocationBodySchema = z.object({
   name: nameSchema.optional(),
   address: addressSchema.nullable().optional(),
 });
+
+// Inventory categories (M8-D22)
+
+const inventoryCategoryNameSchema = noNul(z.string().trim().min(1).max(80));
+
+export const inventoryCategorySchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    sortOrder: z.number().int(),
+    active: z.boolean(),
+  })
+  .meta({ id: 'CatalogInventoryCategory' });
+
+export const createInventoryCategoryBodySchema = z.object({
+  name: inventoryCategoryNameSchema,
+  /** Defaults to after the last one. */
+  sortOrder: positionSchema.optional(),
+});
+
+export const updateInventoryCategoryBodySchema = z.object({
+  name: inventoryCategoryNameSchema.optional(),
+  sortOrder: positionSchema.optional(),
+});

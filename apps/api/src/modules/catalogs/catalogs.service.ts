@@ -6,6 +6,7 @@ import {
   categories,
   disciplines,
   documentTypes,
+  inventoryCategories,
   locations,
   modalities,
   technicalLevels,
@@ -28,9 +29,11 @@ import {
   findRow,
   hasChildModalities,
   insertRow,
+  inventoryCategoryNameExists,
   listRows,
   lockCatalog,
   lockDisciplineRow,
+  nextInventoryCategorySortOrder,
   nextPosition,
   programmeDisciplines,
   updateRow,
@@ -43,12 +46,14 @@ import type {
   createCategoryBodySchema,
   createDisciplineBodySchema,
   createDocumentTypeBodySchema,
+  createInventoryCategoryBodySchema,
   createLocationBodySchema,
   createModalityBodySchema,
   createTechnicalLevelBodySchema,
   updateCategoryBodySchema,
   updateDisciplineBodySchema,
   updateDocumentTypeBodySchema,
+  updateInventoryCategoryBodySchema,
   updateLocationBodySchema,
   updateModalityBodySchema,
   updateTechnicalLevelBodySchema,
@@ -121,12 +126,33 @@ export function referenceYear(now: Date = new Date()): number {
   return Number(year);
 }
 
+/** Permission actions checked by a catalog; defaults to `catalogs.read` / `catalogs.manage`. */
+export interface CatalogPermissions {
+  list: 'catalogs.read' | 'inventoryCategories.list';
+  listInactive: 'catalogs.manage' | 'inventoryCategories.list';
+  create: 'catalogs.manage' | 'inventoryCategories.create';
+  update: 'catalogs.manage' | 'inventoryCategories.update';
+  deactivate: 'catalogs.manage' | 'inventoryCategories.deactivate';
+  reactivate: 'catalogs.manage' | 'inventoryCategories.reactivate';
+}
+
+const DEFAULT_CATALOG_PERMISSIONS: CatalogPermissions = {
+  list: 'catalogs.read',
+  listInactive: 'catalogs.manage',
+  create: 'catalogs.manage',
+  update: 'catalogs.manage',
+  deactivate: 'catalogs.manage',
+  reactivate: 'catalogs.manage',
+};
+
 /** One catalog: its table, and the rules that differ between catalogs. */
 export interface CatalogDef<T extends CatalogTable, Create, Patch> {
   /** Audit entity: the table name. */
   entity: string;
   table: T;
   order: SQL[];
+  /** Custom permission actions when this catalog is restricted beyond `catalogs.*` (e.g. M8 inventory). */
+  permissions?: CatalogPermissions;
   /** Validates and returns the values to insert. */
   prepareCreate(tx: DbTransaction, input: Create): Promise<T['$inferInsert']>;
   /** Validates and returns only the columns to change. */
@@ -161,6 +187,7 @@ export function catalogService<T extends CatalogTable, Create, Patch>(
   def: CatalogDef<T, Create, Patch>,
 ): CatalogService<T['$inferSelect'], Create, Patch> {
   type Row = T['$inferSelect'];
+  const perms = def.permissions ?? DEFAULT_CATALOG_PERMISSIONS;
   const audit = (
     actor: Actor,
     action: string,
@@ -194,7 +221,7 @@ export function catalogService<T extends CatalogTable, Create, Patch>(
     meta: RequestMeta,
     confirm = false,
   ): Promise<Row> {
-    if (!can(actor, 'catalogs.manage')) throw forbidden();
+    if (!can(actor, active ? perms.reactivate : perms.deactivate)) throw forbidden();
     return db.transaction(async (tx) => {
       const row = await lockedRow(tx, id);
       if (row.active === active) return row;
@@ -211,13 +238,13 @@ export function catalogService<T extends CatalogTable, Create, Patch>(
 
   return {
     async list(db, actor, includeInactive) {
-      if (!can(actor, 'catalogs.read')) throw forbidden();
-      if (includeInactive && !can(actor, 'catalogs.manage')) throw forbidden();
+      if (!can(actor, perms.list)) throw forbidden();
+      if (includeInactive && !can(actor, perms.listInactive)) throw forbidden();
       return listRows(db, def.table, def.order, includeInactive);
     },
 
     async create(db, actor, input, meta) {
-      if (!can(actor, 'catalogs.manage')) throw forbidden();
+      if (!can(actor, perms.create)) throw forbidden();
       return db.transaction(async (tx) => {
         await lockCatalog(tx, def.entity);
         const row = await insertRow(tx, def.table, await def.prepareCreate(tx, input));
@@ -227,7 +254,7 @@ export function catalogService<T extends CatalogTable, Create, Patch>(
     },
 
     async update(db, actor, id, input, meta) {
-      if (!can(actor, 'catalogs.manage')) throw forbidden();
+      if (!can(actor, perms.update)) throw forbidden();
       return db.transaction(async (tx) => {
         const current = await lockedRow(tx, id);
         const values = await def.preparePatch(tx, current, input);
@@ -518,4 +545,47 @@ export const locationsService = catalogService<
       ...(input.name === undefined ? {} : { name: input.name }),
       ...(input.address === undefined ? {} : { address: input.address }),
     }),
+});
+
+// Inventory categories (M8-D22, M8 spec §4.1: staff only — coaches and family never)
+
+const duplicateInventoryCategoryName = () =>
+  new HttpError(409, 'duplicate_name', 'Já existe uma categoria de estoque com esse nome.');
+
+export const inventoryCategoriesService = catalogService<
+  typeof inventoryCategories,
+  z.output<typeof createInventoryCategoryBodySchema>,
+  z.output<typeof updateInventoryCategoryBodySchema>
+>({
+  entity: 'inventory_categories',
+  table: inventoryCategories,
+  order: [asc(inventoryCategories.sortOrder), asc(inventoryCategories.name)],
+  permissions: {
+    list: 'inventoryCategories.list',
+    listInactive: 'inventoryCategories.list',
+    create: 'inventoryCategories.create',
+    update: 'inventoryCategories.update',
+    deactivate: 'inventoryCategories.deactivate',
+    reactivate: 'inventoryCategories.reactivate',
+  },
+  async prepareCreate(tx, input) {
+    if (await inventoryCategoryNameExists(tx, input.name)) {
+      throw duplicateInventoryCategoryName();
+    }
+    return {
+      name: input.name,
+      sortOrder: input.sortOrder ?? (await nextInventoryCategorySortOrder(tx)),
+    };
+  },
+  async preparePatch(tx, current, input) {
+    if (input.name !== undefined && input.name !== current.name) {
+      if (await inventoryCategoryNameExists(tx, input.name, current.id)) {
+        throw duplicateInventoryCategoryName();
+      }
+    }
+    return {
+      ...(input.name === undefined ? {} : { name: input.name }),
+      ...(input.sortOrder === undefined ? {} : { sortOrder: input.sortOrder }),
+    };
+  },
 });

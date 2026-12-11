@@ -7,6 +7,7 @@ import {
   competitionResults,
   disciplines,
   documentTypes,
+  inventoryCategories,
   locations,
   modalities,
   people,
@@ -16,14 +17,15 @@ import {
 } from '../../db/schema/index.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 
-/** The six catalogs. Every one has a uuid `id` and an `active` flag. */
+/** The seven catalogs. Every one has a uuid `id` and an `active` flag. */
 export type CatalogTable =
   | typeof categories
   | typeof technicalLevels
   | typeof modalities
   | typeof disciplines
   | typeof documentTypes
-  | typeof locations;
+  | typeof locations
+  | typeof inventoryCategories;
 
 export type CategoryRow = typeof categories.$inferSelect;
 export type DisciplineRow = typeof disciplines.$inferSelect;
@@ -87,6 +89,32 @@ export async function nextPosition(
     .select({ next: sql<number>`coalesce(max(${table.position}), 0) + 1` })
     .from(table as typeof categories);
   return Number(row?.next ?? 1);
+}
+
+/** One past the highest `sort_order` in `inventory_categories`, so a new row goes last. */
+export async function nextInventoryCategorySortOrder(tx: DbTransaction): Promise<number> {
+  const [row] = await tx
+    .select({ next: sql<number>`coalesce(max(${inventoryCategories.sortOrder}), 0) + 1` })
+    .from(inventoryCategories);
+  return Number(row?.next ?? 1);
+}
+
+/** Whether an inventory category with `name` already exists (excluding `exceptId` when given). */
+export async function inventoryCategoryNameExists(
+  tx: DbTransaction,
+  name: string,
+  exceptId: string | null = null,
+): Promise<boolean> {
+  const condition =
+    exceptId === null
+      ? eq(inventoryCategories.name, name)
+      : and(eq(inventoryCategories.name, name), ne(inventoryCategories.id, exceptId));
+  const [row] = await tx
+    .select({ id: inventoryCategories.id })
+    .from(inventoryCategories)
+    .where(condition)
+    .limit(1);
+  return row !== undefined;
 }
 
 /** Active categories other than `exceptId` (all of them when null). */
