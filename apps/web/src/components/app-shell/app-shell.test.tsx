@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(13);
+      expect(within(side!).getAllByRole('link')).toHaveLength(14);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
@@ -341,6 +341,55 @@ describe('AppShell', () => {
       const links = await screen.findAllByRole('link', { name: 'Mural' });
       expect(links).toHaveLength(2);
       for (const link of links) expect(link).toHaveAttribute('href', '/mural');
+    });
+
+    it('shows "Estoque" with the low-stock badge to management and admin', async () => {
+      mockSession({ ...coachUser, id: 'user-management', roles: ['management'] });
+      server.use(
+        http.get('*/api/inventory/summary', () =>
+          HttpResponse.json({ lowStockCount: 3, openLoansCount: 0 }),
+        ),
+      );
+      renderShell();
+      const link = await screen.findByRole('link', { name: /Estoque/ });
+      expect(link).toHaveAttribute('href', '/estoque');
+      expect(await within(link).findByText('3')).toBeVisible();
+      expect(within(link).getByText('3 tamanhos com estoque baixo')).toBeInTheDocument();
+    });
+
+    it('hides "Estoque" from a coach and never requests the inventory summary', async () => {
+      mockSession(coachUser);
+      let summaryCalled = false;
+      server.use(
+        http.get('*/api/inventory/summary', () => {
+          summaryCalled = true;
+          return HttpResponse.json({ lowStockCount: 4, openLoansCount: 0 });
+        }),
+      );
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Estoque/ })).not.toBeInTheDocument();
+      expect(summaryCalled).toBe(false);
+    });
+
+    it('hides "Estoque" from a guardian and never requests the inventory summary', async () => {
+      mockSession({
+        ...coachUser,
+        id: 'user-guardian',
+        roles: [],
+        derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
+      });
+      let summaryCalled = false;
+      server.use(
+        http.get('*/api/inventory/summary', () => {
+          summaryCalled = true;
+          return HttpResponse.json({ lowStockCount: 2, openLoansCount: 0 });
+        }),
+      );
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Estoque/ })).not.toBeInTheDocument();
+      expect(summaryCalled).toBe(false);
     });
   });
 

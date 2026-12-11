@@ -6,6 +6,7 @@ import { CatalogsGate } from './catalogs-gate';
 import type { CatalogSlug } from './catalogs';
 import { DisciplinesScreen } from './disciplines-screen';
 import { DocumentTypesScreen } from './document-types-screen';
+import { InventoryCategoriesScreen } from './inventory-categories-screen';
 import { LevelsScreen } from './levels-screen';
 import { LocationsScreen } from './locations-screen';
 import { ModalitiesScreen } from './modalities-screen';
@@ -17,6 +18,7 @@ const SCREENS: Record<CatalogSlug, () => ReactNode> = {
   provas: () => <DisciplinesScreen />,
   'tipos-de-documento': () => <DocumentTypesScreen />,
   locais: () => <LocationsScreen />,
+  'categorias-de-estoque': () => <InventoryCategoriesScreen />,
 };
 
 function isSlug(value: string | undefined): value is CatalogSlug {

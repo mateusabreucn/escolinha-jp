@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
@@ -10,18 +10,21 @@ const CATALOGS = [
   ['Provas', '/configuracoes/provas'],
   ['Tipos de documento', '/configuracoes/tipos-de-documento'],
   ['Locais', '/configuracoes/locais'],
+  ['Categorias de estoque', '/configuracoes/categorias-de-estoque'],
 ] as const;
 
 describe('/configuracoes', () => {
-  it('lists the six catalogs, each linking to its screen', async () => {
+  it('lists the seven catalogs, each linking to its screen', async () => {
     mockSession(adminUser);
     renderRoutes('/configuracoes');
     expect(await screen.findByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
     const list = await screen.findByRole('list', { name: 'Cadastros' });
+    const links = within(list).getAllByRole('link');
+    expect(links).toHaveLength(CATALOGS.length);
     for (const [name, href] of CATALOGS) {
-      const link = await screen.findByRole('link', { name: new RegExp(`^${name}`) });
-      expect(list).toContainElement(link);
-      expect(link).toHaveAttribute('href', href);
+      const link = links.find((candidate) => candidate.getAttribute('href') === href);
+      expect(link).toBeDefined();
+      expect(link).toHaveTextContent(name);
     }
   });
 

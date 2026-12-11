@@ -30,6 +30,11 @@ export const CATALOGS = [
     title: 'Locais',
     description: 'Pistas, ginásios e outros lugares de treino.',
   },
+  {
+    slug: 'categorias-de-estoque',
+    title: 'Categorias de estoque',
+    description: 'Grupos para organizar uniformes e materiais do estoque.',
+  },
 ] as const;
 
 export type CatalogSlug = (typeof CATALOGS)[number]['slug'];
