@@ -207,3 +207,11 @@ export async function minorWithGuardian(
     session: await acceptInvite(address, family.guardianEmail, family.guardianPassword),
   };
 }
+
+/** Marks the Mural as seen for this signed-in user so pre-existing posts do not affect unread counts. */
+export async function markPostsSeen(address: Address, session: Session): Promise<void> {
+  const api = await apiAs(address, session);
+  const response = await api.post('/api/posts/seen');
+  expect(response.status(), `${response.url()}: ${await response.text()}`).toBe(204);
+  await api.dispose();
+}

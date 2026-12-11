@@ -1,8 +1,9 @@
-import type {
-  CurrentUser,
-  PostDetail,
-  PostImageItem,
-  PostTargetsResponse,
+import {
+  getApiPostsHighlightsQueryKey,
+  type CurrentUser,
+  type PostDetail,
+  type PostImageItem,
+  type PostTargetsResponse,
 } from '@escolinha/api-client';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -889,5 +890,59 @@ describe('/mural/novo and /mural/:id/editar', () => {
       'Envie imagens nos formatos JPEG, PNG ou WebP.',
     );
     expect(screen.getByText('0 de 6 imagens')).toBeVisible();
+  });
+
+  it('invalidates the highlights query after creating a post', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    server.use(
+      http.post('*/api/posts', () =>
+        HttpResponse.json(makePostDetail({ important: true }), { status: 201 }),
+      ),
+    );
+
+    const { router, queryClient } = renderRoutes('/mural/novo');
+    queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
+
+    await user.type(await screen.findByLabelText('Título'), 'Aviso importante');
+    await user.type(screen.getByLabelText('Texto'), 'Treino alterado para 09h.');
+    await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Importante' }));
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
+  });
+
+  it('invalidates the highlights query after editing a post', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+    mockMuralList();
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(makePostDetail())),
+      http.patch(`*/api/posts/${POST_ID}`, () =>
+        HttpResponse.json(makePostDetail({ title: 'Título atualizado' })),
+      ),
+    );
+
+    const { router, queryClient } = renderRoutes(`/mural/${POST_ID}/editar`);
+    queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
+
+    const titleInput = await screen.findByLabelText('Título');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Título atualizado');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
   });
 });

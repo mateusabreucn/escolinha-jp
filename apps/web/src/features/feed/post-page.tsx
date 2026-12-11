@@ -5,6 +5,7 @@ import {
   deleteApiPostsByIdPinMutation,
   getApiPostsByIdOptions,
   getApiPostsByIdQueryKey,
+  getApiPostsHighlightsQueryKey,
   getApiPostsInfiniteQueryKey,
   getApiPostsUnreadCountQueryKey,
   postApiPostsByIdCommentsOpenMutation,
@@ -147,6 +148,7 @@ export function PostPage() {
     onSuccess: (updated) => {
       setActionError(null);
       updateCachedPost(updated);
+      void queryClient.invalidateQueries({ queryKey: getApiPostsHighlightsQueryKey() });
     },
     onError: (error) => {
       setActionError(feedErrorMessage(error, POST_ACTION_ERROR));
@@ -158,6 +160,7 @@ export function PostPage() {
     onSuccess: (updated) => {
       setActionError(null);
       updateCachedPost(updated);
+      void queryClient.invalidateQueries({ queryKey: getApiPostsHighlightsQueryKey() });
     },
     onError: (error) => {
       setActionError(feedErrorMessage(error, POST_ACTION_ERROR));
@@ -192,6 +195,7 @@ export function PostPage() {
       setConfirmDelete(false);
       setDeleteError(null);
       void queryClient.invalidateQueries({ queryKey: getApiPostsInfiniteQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getApiPostsHighlightsQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getApiPostsUnreadCountQueryKey() });
       void navigate('/mural', { replace: true });
     },

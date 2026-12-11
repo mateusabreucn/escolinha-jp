@@ -1,10 +1,11 @@
-import type {
-  CurrentUser,
-  PostComment,
-  PostCommentsListResponse,
-  PostDetail,
-  PostPollFullView,
-  PostPollReaderView,
+import {
+  getApiPostsHighlightsQueryKey,
+  type CurrentUser,
+  type PostComment,
+  type PostCommentsListResponse,
+  type PostDetail,
+  type PostPollFullView,
+  type PostPollReaderView,
 } from '@escolinha/api-client';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -952,5 +953,77 @@ describe('/mural/:id — poll block', () => {
     expect(await screen.findByText(/Enquete encerrada em 10\/12\/2026 14:30/)).toBeVisible();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Votar' })).toBeNull();
+  });
+
+  it('invalidates the highlights query after pinning and unpinning a post', async () => {
+    mockSession(managementUser);
+    let pinnedAt: string | null = null;
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () =>
+        HttpResponse.json(makePostDetail({ canPin: true, pinnedAt })),
+      ),
+      http.get(`*/api/posts/${POST_ID}/comments`, () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
+      http.post(`*/api/posts/${POST_ID}/pin`, () => {
+        pinnedAt = '2026-12-10T15:00:00.000Z';
+        return HttpResponse.json(makePostDetail({ canPin: true, pinnedAt }));
+      }),
+      http.delete(`*/api/posts/${POST_ID}/pin`, () => {
+        pinnedAt = null;
+        return HttpResponse.json(makePostDetail({ canPin: true, pinnedAt }));
+      }),
+    );
+
+    const { queryClient } = renderRoutes(`/mural/${POST_ID}`);
+    const user = userEvent.setup();
+
+    queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
+    await user.click(await screen.findByRole('button', { name: 'Fixar' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Desafixar' })).toBeVisible();
+    });
+    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
+
+    queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
+    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Desafixar' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Fixar' })).toBeVisible();
+    });
+    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
+  });
+
+  it('invalidates the highlights query after deleting a post', async () => {
+    mockSession(managementUser);
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () =>
+        HttpResponse.json(makePostDetail({ canDelete: true })),
+      ),
+      http.get(`*/api/posts/${POST_ID}/comments`, () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
+      http.delete(`*/api/posts/${POST_ID}`, () => new HttpResponse(null, { status: 204 })),
+      http.get('*/api/posts', () =>
+        HttpResponse.json({ items: [], nextCursor: null, seenAt: '2026-12-10T12:00:00.000Z' }),
+      ),
+      http.post('*/api/posts/seen', () => new HttpResponse(null, { status: 204 })),
+      http.get('*/api/posts/unread-count', () => HttpResponse.json({ count: 0 })),
+    );
+
+    const { router, queryClient } = renderRoutes(`/mural/${POST_ID}`);
+    const user = userEvent.setup();
+
+    queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
+    await user.click(await screen.findByRole('button', { name: 'Excluir post' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/mural');
+    });
+    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
   });
 });
