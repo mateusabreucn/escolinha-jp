@@ -1093,7 +1093,12 @@ describe('/mural/:id — poll block', () => {
   it('invalidates the highlights query after deleting a post', async () => {
     mockSession(managementUser);
 
+    let highlightsFetches = 0;
     server.use(
+      http.get('*/api/posts/highlights', () => {
+        highlightsFetches += 1;
+        return HttpResponse.json({ items: [] });
+      }),
       http.get(`*/api/posts/${POST_ID}`, () =>
         HttpResponse.json(makePostDetail({ canDelete: true })),
       ),
@@ -1111,6 +1116,7 @@ describe('/mural/:id — poll block', () => {
     const { router, queryClient } = renderRoutes(`/mural/${POST_ID}`);
     const user = userEvent.setup();
 
+    queryClient.setQueryDefaults(getApiPostsHighlightsQueryKey(), { staleTime: Infinity });
     queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
     await user.click(await screen.findByRole('button', { name: 'Excluir post' }));
     const dialog = await screen.findByRole('alertdialog');
@@ -1119,6 +1125,8 @@ describe('/mural/:id — poll block', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/mural');
     });
-    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
+    await waitFor(() => {
+      expect(highlightsFetches).toBe(1);
+    });
   });
 });

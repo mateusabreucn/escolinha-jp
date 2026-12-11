@@ -898,13 +898,19 @@ describe('/mural/novo and /mural/:id/editar', () => {
     mockTargets(staffTargets);
     mockMuralList();
 
+    let highlightsFetches = 0;
     server.use(
+      http.get('*/api/posts/highlights', () => {
+        highlightsFetches += 1;
+        return HttpResponse.json({ items: [] });
+      }),
       http.post('*/api/posts', () =>
         HttpResponse.json(makePostDetail({ important: true }), { status: 201 }),
       ),
     );
 
     const { router, queryClient } = renderRoutes('/mural/novo');
+    queryClient.setQueryDefaults(getApiPostsHighlightsQueryKey(), { staleTime: Infinity });
     queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
 
     await user.type(await screen.findByLabelText('Título'), 'Aviso importante');
@@ -916,7 +922,9 @@ describe('/mural/novo and /mural/:id/editar', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/mural');
     });
-    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
+    await waitFor(() => {
+      expect(highlightsFetches).toBe(1);
+    });
   });
 
   it('invalidates the highlights query after editing a post', async () => {
@@ -925,7 +933,12 @@ describe('/mural/novo and /mural/:id/editar', () => {
     mockTargets(staffTargets);
     mockMuralList();
 
+    let highlightsFetches = 0;
     server.use(
+      http.get('*/api/posts/highlights', () => {
+        highlightsFetches += 1;
+        return HttpResponse.json({ items: [] });
+      }),
       http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(makePostDetail())),
       http.patch(`*/api/posts/${POST_ID}`, () =>
         HttpResponse.json(makePostDetail({ title: 'Título atualizado' })),
@@ -933,6 +946,7 @@ describe('/mural/novo and /mural/:id/editar', () => {
     );
 
     const { router, queryClient } = renderRoutes(`/mural/${POST_ID}/editar`);
+    queryClient.setQueryDefaults(getApiPostsHighlightsQueryKey(), { staleTime: Infinity });
     queryClient.setQueryData(getApiPostsHighlightsQueryKey(), { items: [] });
 
     const titleInput = await screen.findByLabelText('Título');
@@ -943,6 +957,8 @@ describe('/mural/novo and /mural/:id/editar', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/mural');
     });
-    expect(queryClient.getQueryState(getApiPostsHighlightsQueryKey())?.isInvalidated).toBe(true);
+    await waitFor(() => {
+      expect(highlightsFetches).toBe(1);
+    });
   });
 });
