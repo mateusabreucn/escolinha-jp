@@ -18,6 +18,7 @@ const VAR_CONE_U = '77777777-7777-4777-8777-777777777777';
 const VAR_INACTIVE_U = '77777777-7777-4777-8777-777777777778';
 const ATHLETE_MARIA = '88888888-8888-4888-8888-888888888881';
 const ATHLETE_JOAO = '88888888-8888-4888-8888-888888888882';
+const ATHLETE_ZULEICA = '88888888-8888-4888-8888-888888888883';
 const LOAN_1 = '99999999-9999-4999-8999-999999999991';
 const LOAN_2 = '99999999-9999-4999-8999-999999999992';
 
@@ -293,6 +294,79 @@ describe('/estoque?aba=emprestimos', () => {
     await waitFor(() => expect(queries.some((q) => q.includes(`itemId=${ITEM_SHIRT}`))).toBe(true));
   });
 
+  it('finds an athlete outside the first page by name and keeps them selected as a filter', async () => {
+    mockSession(managementUser);
+    mockBaseLoanDeps();
+    const loanQueries: string[] = [];
+    server.use(
+      http.get('*/api/athletes', ({ request }) => {
+        const search = new URL(request.url).searchParams.get('search') ?? '';
+        const athletes = search.toLowerCase().includes('zul')
+          ? [
+              {
+                id: ATHLETE_ZULEICA,
+                registrationNumber: 120,
+                fullName: 'Zuleica Pereira',
+                birthDate: '2011-08-15',
+                status: 'active',
+                category: null,
+                technicalLevel: null,
+                modalities: [],
+              },
+            ]
+          : [
+              {
+                id: ATHLETE_MARIA,
+                registrationNumber: 1,
+                fullName: 'Maria Souza',
+                birthDate: '2012-05-10',
+                status: 'active',
+                category: null,
+                technicalLevel: null,
+                modalities: [],
+              },
+            ];
+        return HttpResponse.json({
+          view: 'full',
+          page: 1,
+          pageSize: 100,
+          total: 120,
+          athletes,
+        });
+      }),
+      http.get('*/api/loans', ({ request }) => {
+        loanQueries.push(new URL(request.url).search);
+        return HttpResponse.json({ items: [], nextCursor: null });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoutes('/estoque?aba=emprestimos');
+
+    const searchInput = await screen.findByLabelText('Buscar atleta por nome');
+    await user.type(searchInput, 'Zul');
+
+    const athleteSelect = screen.getByLabelText('Atleta');
+    await waitFor(() =>
+      expect(
+        within(athleteSelect).getByRole('option', { name: 'Zuleica Pereira' }),
+      ).toBeInTheDocument(),
+    );
+    await user.selectOptions(athleteSelect, ATHLETE_ZULEICA);
+    await waitFor(() =>
+      expect(loanQueries.some((q) => q.includes(`athleteId=${ATHLETE_ZULEICA}`))).toBe(true),
+    );
+
+    // Clearing the search keeps the chosen athlete selected
+    await user.clear(searchInput);
+    await waitFor(() =>
+      expect(
+        within(athleteSelect).getByRole('option', { name: 'Maria Souza' }),
+      ).toBeInTheDocument(),
+    );
+    expect(athleteSelect).toHaveValue(ATHLETE_ZULEICA);
+  });
+
   it('shows empty state and error state with retry', async () => {
     mockSession(managementUser);
     mockBaseLoanDeps([]);
@@ -435,6 +509,161 @@ describe('Emprestar dialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Emprestar' }));
 
     expect(await within(dialog).findByText(expectedMessage)).toBeVisible();
+    if (code === 'insufficient_stock') {
+      const qtyInput = within(dialog).getByLabelText('Quantidade');
+      expect(qtyInput).toHaveAttribute('aria-invalid', 'true');
+      expect(qtyInput).toHaveAccessibleDescription(expectedMessage);
+    }
+  });
+
+  it('finds an athlete outside the first page by name in LendDialog, keeps them selected when search changes, and lends', async () => {
+    mockSession(managementUser);
+    mockBaseLoanDeps([]);
+    const payloads: unknown[] = [];
+    server.use(
+      http.get('*/api/athletes/picker', ({ request }) => {
+        const search = new URL(request.url).searchParams.get('search') ?? '';
+        const athletes = search.toLowerCase().includes('zul')
+          ? [
+              {
+                id: ATHLETE_ZULEICA,
+                fullName: 'Zuleica Pereira',
+                category: null,
+                technicalLevel: null,
+                modalities: [],
+              },
+            ]
+          : [
+              {
+                id: ATHLETE_MARIA,
+                fullName: 'Maria Souza',
+                category: null,
+                technicalLevel: null,
+                modalities: [],
+              },
+            ];
+        return HttpResponse.json({
+          page: 1,
+          pageSize: 100,
+          total: 120,
+          athletes,
+        });
+      }),
+      http.post('*/api/loans', async ({ request }) => {
+        payloads.push(await request.json());
+        return HttpResponse.json(
+          makeLoan({ athleteId: ATHLETE_ZULEICA, athleteName: 'Zuleica Pereira' }),
+          { status: 201 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoutes('/estoque?aba=emprestimos');
+
+    await user.click(await screen.findByRole('button', { name: 'Emprestar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Emprestar uniforme' });
+
+    const searchInput = within(dialog).getByLabelText('Buscar atleta por nome');
+    await user.type(searchInput, 'Zul');
+
+    const athleteSelect = within(dialog).getByLabelText('Atleta');
+    await waitFor(() =>
+      expect(
+        within(athleteSelect).getByRole('option', { name: 'Zuleica Pereira' }),
+      ).toBeInTheDocument(),
+    );
+    await user.selectOptions(athleteSelect, ATHLETE_ZULEICA);
+
+    // Changing search keeps Zuleica selected
+    await user.clear(searchInput);
+    await waitFor(() =>
+      expect(
+        within(athleteSelect).getByRole('option', { name: 'Maria Souza' }),
+      ).toBeInTheDocument(),
+    );
+    expect(athleteSelect).toHaveValue(ATHLETE_ZULEICA);
+
+    await user.selectOptions(within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
+    await user.click(within(dialog).getByRole('button', { name: 'Emprestar' }));
+
+    await waitFor(() =>
+      expect(payloads).toEqual([
+        {
+          athleteId: ATHLETE_ZULEICA,
+          variantId: VAR_SHIRT_M,
+          quantity: 1,
+        },
+      ]),
+    );
+  });
+
+  it('shows pt-BR error with retry when athlete or item queries fail in LendDialog', async () => {
+    mockSession(managementUser);
+    mockBaseLoanDeps([]);
+    let athletesFail = true;
+    let itemsFail = true;
+    server.use(
+      http.get('*/api/athletes/picker', () => {
+        if (athletesFail) {
+          return HttpResponse.json(errorBody('internal', 'err'), { status: 500 });
+        }
+        return HttpResponse.json({
+          page: 1,
+          pageSize: 100,
+          total: 1,
+          athletes: [
+            {
+              id: ATHLETE_MARIA,
+              fullName: 'Maria Souza',
+              category: null,
+              technicalLevel: null,
+              modalities: [],
+            },
+          ],
+        });
+      }),
+      http.get('*/api/inventory/items', () => {
+        if (itemsFail) {
+          return HttpResponse.json(errorBody('internal', 'err'), { status: 500 });
+        }
+        return HttpResponse.json([shirtItem]);
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderRoutes('/estoque?aba=emprestimos');
+
+    await user.click(await screen.findByRole('button', { name: 'Emprestar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Emprestar uniforme' });
+
+    expect(await within(dialog).findByText('Não foi possível carregar os atletas.')).toBeVisible();
+    expect(
+      await within(dialog).findByText('Não foi possível carregar os itens do estoque.'),
+    ).toBeVisible();
+
+    athletesFail = false;
+    itemsFail = false;
+    const retryButtons = within(dialog).getAllByRole('button', { name: 'Tentar novamente' });
+    expect(retryButtons).toHaveLength(2);
+
+    await user.click(retryButtons[0]!);
+    await waitFor(() =>
+      expect(
+        within(within(dialog).getByLabelText('Atleta')).getByRole('option', {
+          name: 'Maria Souza',
+        }),
+      ).toBeInTheDocument(),
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Tentar novamente' }));
+    await waitFor(() =>
+      expect(
+        within(within(dialog).getByLabelText('Item / tamanho')).getByRole('option', {
+          name: /Camiseta oficial — M/,
+        }),
+      ).toBeInTheDocument(),
+    );
   });
 
   it('shows Emprestar button on /estoque/itens/:id for loanable item and hides it for non-loanable item', async () => {
@@ -598,10 +827,25 @@ describe('Perdido dialog', () => {
     expect(dialog.textContent).not.toMatch(/Invalid input|expected number|Too small|NaN/i);
     expect(payloads).toHaveLength(0);
 
-    // Valid submit
-    await user.type(qtyInput, '1');
+    // Quantity larger than outstanding blocked client-side on the field
+    await user.type(qtyInput, '5');
     await user.clear(noteInput);
     await user.type(noteInput, 'Esquecida no ginásio');
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar perda' }));
+    expect(
+      await within(dialog).findByText(
+        'A quantidade informada é maior do que a que ainda está emprestada.',
+      ),
+    ).toBeVisible();
+    expect(qtyInput).toHaveAttribute('aria-invalid', 'true');
+    expect(qtyInput).toHaveAccessibleDescription(
+      'A quantidade informada é maior do que a que ainda está emprestada.',
+    );
+    expect(payloads).toHaveLength(0);
+
+    // Valid submit
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '1');
     await user.click(within(dialog).getByRole('button', { name: 'Registrar perda' }));
 
     await waitFor(() => expect(payloads).toEqual([{ quantity: 1, note: 'Esquecida no ginásio' }]));

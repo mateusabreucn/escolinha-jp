@@ -12,17 +12,26 @@ import {
   LOAN_NOTE_MAX_LENGTH,
   inventoryErrorLabel,
 } from '@escolinha/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
-import { DialogActions, FormError } from '@/features/groups/ui-parts';
+import { DialogActions, FormError, RetryNote } from '@/features/groups/ui-parts';
 import { todayInBrazil } from '@/lib/format-day';
-import { inventoryUiError } from './labels';
+import { INVENTORY_LOAD_ERROR, inventoryUiError } from './labels';
 import { useInvalidateInventory } from './use-invalidate-inventory';
+
+function useDebounced(value: string, delayMs: number): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
 
 export interface LoanActionTarget {
   id: string;
@@ -80,7 +89,11 @@ export function LendDialog({
   onClose: () => void;
 }) {
   const invalidate = useInvalidateInventory();
-  const [athleteId, setAthleteId] = useState(fixedAthlete?.id ?? '');
+  const [athleteSearch, setAthleteSearch] = useState('');
+  const athleteTerm = useDebounced(athleteSearch.trim(), 200);
+  const [selectedAthlete, setSelectedAthlete] = useState<{ id: string; fullName: string } | null>(
+    fixedAthlete ?? null,
+  );
   const [variantId, setVariantId] = useState(initialVariantId ?? '');
   const [quantityRaw, setQuantityRaw] = useState('1');
   const [lentOn, setLentOn] = useState('');
@@ -94,8 +107,15 @@ export function LendDialog({
   const [generalError, setGeneralError] = useState<string | null>(null);
 
   const athletesQuery = useQuery({
-    ...getApiAthletesPickerOptions({ query: { page: 1, pageSize: 100 } }),
+    ...getApiAthletesPickerOptions({
+      query: {
+        page: 1,
+        pageSize: 100,
+        ...(athleteTerm !== '' && { search: athleteTerm }),
+      },
+    }),
     enabled: fixedAthlete === undefined,
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
@@ -104,6 +124,12 @@ export function LendDialog({
     enabled: fixedItem === undefined,
     retry: false,
   });
+
+  const fetchedAthletes = athletesQuery.data?.athletes ?? [];
+  const athleteOptions =
+    selectedAthlete !== null && !fetchedAthletes.some((a) => a.id === selectedAthlete.id)
+      ? [selectedAthlete, ...fetchedAthletes]
+      : fetchedAthletes;
 
   const variantOptions: VariantOption[] =
     fixedItem !== undefined
@@ -123,7 +149,7 @@ export function LendDialog({
     lend.reset();
 
     let hasError = false;
-    const chosenAthleteId = fixedAthlete?.id ?? athleteId;
+    const chosenAthleteId = fixedAthlete?.id ?? selectedAthlete?.id ?? '';
     if (chosenAthleteId === '') {
       setAthleteError('Selecione um atleta.');
       hasError = true;
@@ -211,58 +237,90 @@ export function LendDialog({
         {generalError && <FormError>{generalError}</FormError>}
 
         {!fixedAthlete && (
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="loan-athlete">Atleta</Label>
-            <Select
-              id="loan-athlete"
-              value={athleteId}
-              aria-invalid={athleteError ? 'true' : undefined}
-              aria-describedby={athleteError ? 'loan-athlete-error' : undefined}
-              onChange={(e) => {
-                setAthleteId(e.target.value);
-                if (athleteError) setAthleteError(null);
-              }}
-            >
-              <option value="">Selecione um atleta</option>
-              {(athletesQuery.data?.athletes ?? []).map((athlete) => (
-                <option key={athlete.id} value={athlete.id}>
-                  {athlete.fullName}
-                </option>
-              ))}
-            </Select>
-            {athleteError && (
-              <p id="loan-athlete-error" role="alert" className="text-sm font-medium text-danger">
-                {athleteError}
-              </p>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="loan-athlete-search">Buscar atleta por nome</Label>
+              <Input
+                id="loan-athlete-search"
+                type="search"
+                autoComplete="off"
+                maxLength={120}
+                placeholder="Digite o nome do atleta"
+                value={athleteSearch}
+                onChange={(e) => setAthleteSearch(e.target.value)}
+              />
+            </div>
+
+            {athletesQuery.isError ? (
+              <RetryNote
+                message="Não foi possível carregar os atletas."
+                onRetry={() => void athletesQuery.refetch()}
+              />
+            ) : (
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="loan-athlete">Atleta</Label>
+                <Select
+                  id="loan-athlete"
+                  value={selectedAthlete?.id ?? ''}
+                  aria-invalid={athleteError ? 'true' : undefined}
+                  aria-describedby={athleteError ? 'loan-athlete-error' : undefined}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    const found = athleteOptions.find((a) => a.id === nextId);
+                    setSelectedAthlete(found ? { id: found.id, fullName: found.fullName } : null);
+                    if (athleteError) setAthleteError(null);
+                  }}
+                >
+                  <option value="">Selecione um atleta</option>
+                  {athleteOptions.map((athlete) => (
+                    <option key={athlete.id} value={athlete.id}>
+                      {athlete.fullName}
+                    </option>
+                  ))}
+                </Select>
+                {athleteError && (
+                  <p
+                    id="loan-athlete-error"
+                    role="alert"
+                    className="text-sm font-medium text-danger"
+                  >
+                    {athleteError}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         )}
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="loan-variant">Item / tamanho</Label>
-          <Select
-            id="loan-variant"
-            value={variantId}
-            aria-invalid={variantError ? 'true' : undefined}
-            aria-describedby={variantError ? 'loan-variant-error' : undefined}
-            onChange={(e) => {
-              setVariantId(e.target.value);
-              if (variantError) setVariantError(null);
-            }}
-          >
-            <option value="">Selecione um item e tamanho</option>
-            {variantOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-          {variantError && (
-            <p id="loan-variant-error" role="alert" className="text-sm font-medium text-danger">
-              {variantError}
-            </p>
-          )}
-        </div>
+        {fixedItem === undefined && itemsQuery.isError ? (
+          <RetryNote message={INVENTORY_LOAD_ERROR} onRetry={() => void itemsQuery.refetch()} />
+        ) : (
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="loan-variant">Item / tamanho</Label>
+            <Select
+              id="loan-variant"
+              value={variantId}
+              aria-invalid={variantError ? 'true' : undefined}
+              aria-describedby={variantError ? 'loan-variant-error' : undefined}
+              onChange={(e) => {
+                setVariantId(e.target.value);
+                if (variantError) setVariantError(null);
+              }}
+            >
+              <option value="">Selecione um item e tamanho</option>
+              {variantOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+            {variantError && (
+              <p id="loan-variant-error" role="alert" className="text-sm font-medium text-danger">
+                {variantError}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-1">
           <Label htmlFor="loan-quantity">Quantidade</Label>

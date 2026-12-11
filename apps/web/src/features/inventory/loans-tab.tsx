@@ -5,12 +5,13 @@ import {
   type UniformLoan,
 } from '@escolinha/api-client';
 import { loanClosed, localDay } from '@escolinha/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -26,6 +27,15 @@ import { LendDialog, MarkLostLoanDialog, ReturnLoanDialog } from './loan-dialogs
 
 type LoanStatusFilter = 'open' | 'all';
 
+function useDebounced(value: string, delayMs: number): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
+
 /**
  * `/estoque?aba=emprestimos` — staff uniform loans list (M8-D18, §4.2).
  * Lists open loans first, oldest first, with filters by status, athlete, and item,
@@ -34,14 +44,27 @@ type LoanStatusFilter = 'open' | 'all';
 export function LoansTab() {
   const isWide = useIsWide();
   const [status, setStatus] = useState<LoanStatusFilter>('open');
-  const [athleteId, setAthleteId] = useState('');
+  const [athleteSearch, setAthleteSearch] = useState('');
+  const athleteTerm = useDebounced(athleteSearch.trim(), 200);
+  const [selectedAthlete, setSelectedAthlete] = useState<{ id: string; fullName: string } | null>(
+    null,
+  );
   const [itemId, setItemId] = useState('');
   const [lendOpen, setLendOpen] = useState(false);
   const [returningLoan, setReturningLoan] = useState<UniformLoan | null>(null);
   const [lostLoan, setLostLoan] = useState<UniformLoan | null>(null);
 
+  const athleteId = selectedAthlete?.id ?? '';
+
   const athletesQuery = useQuery({
-    ...getApiAthletesOptions({ query: { page: 1, pageSize: 100 } }),
+    ...getApiAthletesOptions({
+      query: {
+        page: 1,
+        pageSize: 100,
+        ...(athleteTerm !== '' && { search: athleteTerm }),
+      },
+    }),
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
@@ -63,7 +86,11 @@ export function LoansTab() {
     retry: false,
   });
 
-  const athletes = athletesQuery.data?.athletes ?? [];
+  const fetchedAthletes = athletesQuery.data?.athletes ?? [];
+  const athletes =
+    selectedAthlete !== null && !fetchedAthletes.some((a) => a.id === selectedAthlete.id)
+      ? [selectedAthlete, ...fetchedAthletes]
+      : fetchedAthletes;
   const loanableItems = (itemsQuery.data ?? []).filter((item) => item.loanable);
   const rows = loansQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -83,12 +110,29 @@ export function LoansTab() {
             </Select>
           </div>
 
+          <div className="flex flex-col gap-1 sm:w-52">
+            <Label htmlFor="loans-athlete-search">Buscar atleta por nome</Label>
+            <Input
+              id="loans-athlete-search"
+              type="search"
+              autoComplete="off"
+              maxLength={120}
+              placeholder="Filtrar atletas"
+              value={athleteSearch}
+              onChange={(e) => setAthleteSearch(e.target.value)}
+            />
+          </div>
+
           <div className="flex flex-col gap-1 sm:w-56">
             <Label htmlFor="loans-athlete-filter">Atleta</Label>
             <Select
               id="loans-athlete-filter"
               value={athleteId}
-              onChange={(e) => setAthleteId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                const found = athletes.find((a) => a.id === nextId);
+                setSelectedAthlete(found ? { id: found.id, fullName: found.fullName } : null);
+              }}
             >
               <option value="">Todos os atletas</option>
               {athletes.map((athlete) => (
