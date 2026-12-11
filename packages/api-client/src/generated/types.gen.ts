@@ -3148,6 +3148,16 @@ export type InventoryItemInput = {
     variants: Array<InventoryVariantInput>;
 };
 
+export type InventorySummary = {
+    lowStockCount: number;
+    openLoansCount: number;
+};
+
+export type InventorySummaryInput = {
+    lowStockCount: number;
+    openLoansCount: number;
+};
+
 export type InventoryVariant = {
     active: boolean;
     createdAt: string;
@@ -3180,6 +3190,42 @@ export type LoginInviteResultInput = {
     email: string;
     loginStatus: 'invited';
     resent: boolean;
+};
+
+export type LowStockItem = {
+    categoryId: string;
+    categoryName: string;
+    deficit: number;
+    itemId: string;
+    itemName: string;
+    loanable: boolean;
+    minQuantity: number;
+    quantity: number;
+    variantId: string;
+    variantLabel: string;
+};
+
+export type LowStockItemInput = {
+    categoryId: string;
+    categoryName: string;
+    deficit: number;
+    itemId: string;
+    itemName: string;
+    loanable: boolean;
+    minQuantity: number;
+    quantity: number;
+    variantId: string;
+    variantLabel: string;
+};
+
+export type LowStockListResponse = {
+    count: number;
+    items: Array<LowStockItem>;
+};
+
+export type LowStockListResponseInput = {
+    count: number;
+    items: Array<LowStockItemInput>;
 };
 
 export type MarkDiscipline = {
@@ -11019,6 +11065,35 @@ export type PostApiInventoryItemsByIdVariantsResponses = {
 
 export type PostApiInventoryItemsByIdVariantsResponse = PostApiInventoryItemsByIdVariantsResponses[keyof PostApiInventoryItemsByIdVariantsResponses];
 
+export type GetApiInventoryLowStockData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/inventory/low-stock';
+};
+
+export type GetApiInventoryLowStockErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiInventoryLowStockError = GetApiInventoryLowStockErrors[keyof GetApiInventoryLowStockErrors];
+
+export type GetApiInventoryLowStockResponses = {
+    /**
+     * Default Response
+     */
+    200: LowStockListResponse;
+};
+
+export type GetApiInventoryLowStockResponse = GetApiInventoryLowStockResponses[keyof GetApiInventoryLowStockResponses];
+
 export type GetApiInventoryMovementsData = {
     body?: never;
     path?: never;
@@ -11056,6 +11131,35 @@ export type GetApiInventoryMovementsResponses = {
 };
 
 export type GetApiInventoryMovementsResponse = GetApiInventoryMovementsResponses[keyof GetApiInventoryMovementsResponses];
+
+export type GetApiInventorySummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/inventory/summary';
+};
+
+export type GetApiInventorySummaryErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiInventorySummaryError = GetApiInventorySummaryErrors[keyof GetApiInventorySummaryErrors];
+
+export type GetApiInventorySummaryResponses = {
+    /**
+     * Default Response
+     */
+    200: InventorySummary;
+};
+
+export type GetApiInventorySummaryResponse = GetApiInventorySummaryResponses[keyof GetApiInventorySummaryResponses];
 
 export type DeleteApiInventoryVariantsByIdData = {
     body?: never;
