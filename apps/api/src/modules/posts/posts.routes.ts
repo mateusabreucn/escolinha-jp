@@ -81,6 +81,7 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db
     db,
     files: app.files,
     imageSlots: new SubmissionSlots(MAX_CONCURRENT_POST_IMAGE_UPLOADS),
+    now,
   };
 
   app.addHook('onSend', (_request, reply, payload, done) => {
