@@ -124,3 +124,71 @@ export const inventorySummarySchema = z
   .meta({ id: 'InventorySummary' });
 
 export type InventorySummaryDto = z.output<typeof inventorySummarySchema>;
+
+export const loanSchema = z
+  .object({
+    id: z.uuid(),
+    athleteId: z.uuid(),
+    athleteName: z.string(),
+    athleteInactive: z.boolean(),
+    itemId: z.uuid(),
+    itemName: z.string(),
+    variantId: z.uuid(),
+    variantLabel: z.string(),
+    quantity: z.number().int(),
+    returnedQuantity: z.number().int(),
+    lostQuantity: z.number().int(),
+    outstandingQuantity: z.number().int(),
+    note: z.string().nullable(),
+    lentBy: stockMovementActorSchema,
+    lentAt: z.iso.datetime(),
+    closedAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'UniformLoan' });
+
+export type LoanDto = z.output<typeof loanSchema>;
+
+export const loansListQuerySchema = z.object({
+  status: z.enum(['open', 'all']).default('open'),
+  athleteId: z.uuid().optional(),
+  itemId: z.uuid().optional(),
+  cursor: z.string().min(1).max(300).optional(),
+});
+
+export type LoansListQuery = z.output<typeof loansListQuerySchema>;
+
+export const loansListResponseSchema = z
+  .object({
+    items: z.array(loanSchema),
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: 'LoansListResponse' });
+
+export type LoansListResponse = z.output<typeof loansListResponseSchema>;
+
+/** Narrow loan projection for `GET /api/athletes/:id/loans` (M8-D20): exposes no stock levels or staff internals. */
+export const athleteLoanSchema = z
+  .object({
+    id: z.uuid(),
+    itemName: z.string(),
+    variantLabel: z.string(),
+    quantity: z.number().int(),
+    returnedQuantity: z.number().int(),
+    lostQuantity: z.number().int(),
+    outstandingQuantity: z.number().int(),
+    note: z.string().nullable(),
+    lentAt: z.iso.datetime(),
+    closedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: 'AthleteLoan' });
+
+export type AthleteLoanDto = z.output<typeof athleteLoanSchema>;
+
+export const athleteLoansListResponseSchema = z
+  .object({
+    items: z.array(athleteLoanSchema),
+  })
+  .meta({ id: 'AthleteLoansListResponse' });
+
+export type AthleteLoansListResponse = z.output<typeof athleteLoansListResponseSchema>;
