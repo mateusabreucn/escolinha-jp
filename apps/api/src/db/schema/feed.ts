@@ -127,6 +127,10 @@ export const postImages = pgTable(
       .notNull()
       .unique()
       .references(() => files.id),
+    /** Public metadata-stripped copy of the image while the post is public (M9-D10). */
+    publicFileId: uuid('public_file_id')
+      .unique()
+      .references(() => files.id),
     position: smallint('position').notNull(),
     caption: varchar('caption', { length: 200 }),
   },

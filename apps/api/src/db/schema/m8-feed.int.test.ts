@@ -642,6 +642,7 @@ describe('M8 S1 feed schema', () => {
         'file_id uuid',
         'position smallint',
         'caption character varying(200)?',
+        'public_file_id uuid?',
       ],
     ],
     [
@@ -722,6 +723,7 @@ describe('M8 S1 feed schema', () => {
       'post_comments.post_id -> posts',
       'post_images.file_id -> files',
       'post_images.post_id -> posts',
+      'post_images.public_file_id -> files',
       'post_likes.post_id -> posts',
       'post_likes.user_id -> users',
       'post_targets.athlete_id -> athletes',

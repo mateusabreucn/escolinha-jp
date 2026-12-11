@@ -1,12 +1,24 @@
-// Escolinha JP — Data model (v0.10 · 2026-12-09)
+// Escolinha JP — Data model (v0.11 · 2026-12-11)
 // Database: PostgreSQL · ORM: Drizzle
 //
 // Conventions:
-// - ids are uuid (except audit_logs and foundation_settings); created_at/updated_at on every table (omitted below where they add nothing).
+// - ids are uuid (except audit_logs, foundation_settings and site_settings); created_at/updated_at on every table (omitted below where they add nothing).
 // - Enum VALUES are English; the UI shows Portuguese labels.
 // - Files always go through `files`.
 // - The Drizzle schema is the source of truth in code; this file is the design reference and is updated at every milestone.
 // - [PROVISIONAL] = agreed for now, expected to be revisited.
+//
+// Changes from v0.10 (M9 schema, one migration, DEV-295):
+// - NEW enum `site_partner_kind` (`realization`, `sponsor`, `partner`, `supervision`, `timing`, `insurance`).
+// - NEW tables `site_settings` (single row, `id = 1`, seeded with `active_circuit_year` = current year in Rio Verde
+//   and all five section switches on), `site_races`, `site_partners` (replacing provisional `banners` and `quick_links`).
+// - Sample-content markers (M9-D22): `site_settings.sample_content`, `site_races.is_sample`, `site_partners.is_sample`
+//   (`boolean not null default false`, panel-only, never public).
+// - NEW column `post_images.public_file_id` (unique, nullable FK to `files`, M9-D10).
+// - CHECKs: `site_settings.id = 1`, `active_circuit_year` and `circuit_year` 2000–2100, `about_text <= 2000`,
+//   `about_numbers` is a jsonb array of at most 4 items, `site_partners.position >= 0`.
+// - Deferred unique constraint on `site_partners(kind, position)` for transactional reordering; index on `site_races(circuit_year, race_date)`.
+// - No foreign key cascades and no backfill.
 //
 // Changes from v0.9 (M8 schema, two migrations S1 then S2; tables land in DEV-258 and DEV-259):
 // - S1 feed (M8-1): enums `post_type`, `post_target_kind`, `post_target_role`; `file_kind` += `post_image`.
@@ -329,6 +341,14 @@ Enum email_status {
   sent
   failed
   suppressed
+}
+Enum site_partner_kind {
+  realization
+  sponsor
+  partner
+  supervision
+  timing
+  insurance
 }
 
 // ─────────────────── PEOPLE, ACCESS AND AUDIT ───────────────────
@@ -1155,6 +1175,7 @@ Table post_images {
   id uuid [pk]
   post_id uuid [ref: > posts.id, not null]
   file_id uuid [unique, not null, ref: - files.id]
+  public_file_id uuid [unique, ref: -? files.id, note: 'public metadata-stripped copy while the post is public (M9-D10)']
   position smallint [not null, note: 'CHECK >= 0']
   caption varchar(200)
   indexes {
@@ -1291,26 +1312,64 @@ Table uniform_loans {
 
 // ─────────────────── SITE CONTENT ───────────────────
 
-Table banners {
-  id uuid [pk]
-  title varchar [not null]
-  subtitle varchar
-  image_file_id uuid [ref: > files.id, not null]
-  cta_label varchar
-  cta_url varchar
-  starts_at timestamptz
-  ends_at timestamptz
-  position int [not null]
-  active boolean [not null, default: true]
+Table site_settings {
+  id int [pk, note: 'always 1 (CHECK id = 1)']
+  active_circuit_year int [not null, note: 'CHECK 2000–2100; seeded to the current year in Rio Verde']
+  hero_headline varchar(80)
+  hero_subline varchar(160)
+  hero_image_file_id uuid [ref: >? files.id]
+  about_text text [note: 'limited Markdown (M8-D5); CHECK <= 2000']
+  about_image_file_id uuid [ref: >? files.id]
+  about_numbers jsonb [not null, default: '[]', note: 'array of up to 4 { label, value } (CHECK jsonb array length <= 4)']
+  instagram_url varchar(500)
+  whatsapp varchar(30)
+  opening_hours varchar(160)
+  directions_note varchar(240)
+  map_url varchar(500)
+  show_races boolean [not null, default: true]
+  show_about boolean [not null, default: true]
+  show_partners boolean [not null, default: true]
+  show_news boolean [not null, default: true]
+  show_events boolean [not null, default: true]
+  sample_content boolean [not null, default: false, note: 'panel-only marker for demo seed content (M9-D22); never public']
+  updated_at timestamptz [not null]
+  Note: 'Single-row public site settings (M9-D4, D5, D22). Seeded idempotently.'
 }
 
-Table quick_links {
+Table site_races {
   id uuid [pk]
-  label varchar [not null]
-  url varchar [not null]
-  icon varchar
-  position int [not null]
+  circuit_year int [not null, note: 'CHECK 2000–2100']
+  title varchar(120) [not null]
+  race_date date [not null]
+  city varchar(120) [not null]
+  place varchar(160)
+  image_file_id uuid [ref: >? files.id]
+  registration_url varchar(500)
+  note varchar(120)
+  is_sample boolean [not null, default: false, note: 'panel-only marker for demo seed content (M9-D22); never public']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (circuit_year, race_date)
+  }
+  Note: 'Street race stages per circuit year (M9-D2). Races of other years stay stored when active_circuit_year changes.'
+}
+
+Table site_partners {
+  id uuid [pk]
+  kind site_partner_kind [not null]
+  name varchar(120) [not null]
+  logo_file_id uuid [ref: >? files.id]
+  link_url varchar(500)
+  position int [not null, note: 'CHECK >= 0']
   active boolean [not null, default: true]
+  is_sample boolean [not null, default: false, note: 'panel-only marker for demo seed content (M9-D22); never public']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (kind, position) [unique, note: 'DEFERRABLE INITIALLY DEFERRED for transactional reordering']
+  }
+  Note: 'Institutional supporters and sponsors grouped by kind on the public site (M9-D3).'
 }
 
 // ─────────────────── DIAGRAM GROUPS ───────────────────
@@ -1396,6 +1455,7 @@ TableGroup inventory {
   uniform_loans
 }
 TableGroup site {
-  banners
-  quick_links
+  site_settings
+  site_races
+  site_partners
 }
