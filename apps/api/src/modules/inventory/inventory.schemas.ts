@@ -89,3 +89,38 @@ export const stockMovementsListResponseSchema = z
   .meta({ id: 'StockMovementsListResponse' });
 
 export type StockMovementsListResponse = z.output<typeof stockMovementsListResponseSchema>;
+
+export const lowStockItemSchema = z
+  .object({
+    itemId: z.uuid(),
+    itemName: z.string(),
+    categoryId: z.uuid(),
+    categoryName: z.string(),
+    loanable: z.boolean(),
+    variantId: z.uuid(),
+    variantLabel: z.string(),
+    quantity: z.number().int().nonnegative(),
+    minQuantity: z.number().int().positive(),
+    deficit: z.number().int().positive(),
+  })
+  .meta({ id: 'LowStockItem' });
+
+export type LowStockItemDto = z.output<typeof lowStockItemSchema>;
+
+export const lowStockListResponseSchema = z
+  .object({
+    items: z.array(lowStockItemSchema),
+    count: z.number().int().nonnegative(),
+  })
+  .meta({ id: 'LowStockListResponse' });
+
+export type LowStockListResponse = z.output<typeof lowStockListResponseSchema>;
+
+export const inventorySummarySchema = z
+  .object({
+    lowStockCount: z.number().int().nonnegative(),
+    openLoansCount: z.number().int().nonnegative(),
+  })
+  .meta({ id: 'InventorySummary' });
+
+export type InventorySummaryDto = z.output<typeof inventorySummarySchema>;

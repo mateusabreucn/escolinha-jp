@@ -15,7 +15,9 @@ import {
   inventoryItemSchema,
   inventoryItemsListQuerySchema,
   inventoryItemsListSchema,
+  inventorySummarySchema,
   inventoryVariantSchema,
+  lowStockListResponseSchema,
   stockMovementSchema,
   stockMovementsListQuerySchema,
   stockMovementsListResponseSchema,
@@ -32,6 +34,7 @@ import {
   updateInventoryItem,
   updateInventoryVariant,
 } from './inventory.service.js';
+import { getInventorySummary, listLowStock } from './low-stock.service.js';
 import { createStockMovement, listStockMovements } from './movements.service.js';
 
 export interface InventoryRoutesOptions {
@@ -382,6 +385,48 @@ export const inventoryRoutes: FastifyPluginAsyncZod<InventoryRoutesOptions> = (a
     async (request, reply) => {
       const { actor } = sessionOf(request);
       const result = await listStockMovements(db, actor, request.query);
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.get(
+    '/inventory/low-stock',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'List low-stock inventory variants',
+        response: {
+          200: lowStockListResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await listLowStock(db, actor);
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.get(
+    '/inventory/summary',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Get inventory summary counts',
+        response: {
+          200: inventorySummarySchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await getInventorySummary(db, actor);
       return reply.code(200).send(result);
     },
   );
