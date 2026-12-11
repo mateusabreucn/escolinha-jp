@@ -1,0 +1,170 @@
+import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { and, eq } from 'drizzle-orm';
+import type { Db } from '../../db/client.js';
+import { files } from '../../db/schema/index.js';
+import { notFound } from '../../http/errors.js';
+import { processPublicImage, type SitePurpose } from './files.images.js';
+import { findFileById, insertFile, type FileRow, type FilesExecutor } from './files.repository.js';
+import { newStorageKey, type StorageDriver } from './files.storage.js';
+import type { StoredFile } from './files.service.js';
+
+// The public side of the files module (M9-D8, D9): images that went through `processPublicImage`,
+// stored in the public bucket, and the one read that serves them. Like `storeUpload`, nothing here
+// checks a permission: the caller does that first.
+
+export interface StorePublicImageOptions {
+  /** The user uploading; `null` only for content no user uploaded (the demo seed). */
+  uploadedBy: string | null;
+  purpose: SitePurpose;
+}
+
+export interface PublicImagesService {
+  /**
+   * Re-encodes `bytes` (see `processPublicImage`), stores the result in the public bucket under a
+   * fresh random key and inserts its `files` row (kind `site_image`, public) with `tx`. The row is
+   * inserted before the object is written, as `storeUpload` does. The original is not kept.
+   * Refusals are 400 `file_type_not_allowed` and `image_too_small`; nothing is stored then.
+   */
+  storePublicImage(
+    tx: FilesExecutor,
+    input: { bytes: Buffer } & StorePublicImageOptions,
+  ): Promise<StoredFile>;
+  /**
+   * Copies an existing **private** image (any private file of an image type) into the public
+   * bucket through the same pipeline. The source stays as it is. 404 when `sourceFileId` is
+   * unknown or already public; 400 `file_type_not_allowed` when it is not an image.
+   */
+  copyToPublic(
+    tx: FilesExecutor,
+    sourceFileId: string,
+    options: StorePublicImageOptions,
+  ): Promise<StoredFile>;
+  /** Removes the object of a public image whose transaction failed after it was stored. */
+  discardPublicUpload(stored: Pick<StoredFile, 'storageKey'>): Promise<void>;
+  /**
+   * Opens a public image for streaming. 404 for an unknown id, any file that is not a public
+   * `site_image` in the public bucket, and an object that is gone.
+   */
+  openPublicImage(fileId: string): Promise<{ row: FileRow; body: Readable }>;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The largest private image a copy reads into memory (the largest private upload limit). */
+const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+
+const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
+
+async function readAll(body: Readable, maxBytes: number): Promise<Buffer | null> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of body as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > maxBytes) {
+      body.destroy();
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+/** The local driver fails with ENOENT and the R2 driver with `NoSuchKey` for a missing object. */
+function isMissingObject(error: unknown): boolean {
+  if ((error as { code?: unknown } | null)?.code === 'ENOENT') return true;
+  return error instanceof Error && /NoSuchKey/.test(error.message);
+}
+
+export function createPublicImagesService({
+  db,
+  privateStorage,
+  publicStorage,
+}: {
+  db: Db;
+  privateStorage: StorageDriver;
+  publicStorage: StorageDriver;
+}): PublicImagesService {
+  async function storePublicImage(
+    tx: FilesExecutor,
+    { bytes, purpose, uploadedBy }: { bytes: Buffer } & StorePublicImageOptions,
+  ): Promise<StoredFile> {
+    const image = await processPublicImage(bytes, purpose);
+    const storageKey = newStorageKey();
+    const sha256 = createHash('sha256').update(image.bytes).digest('hex');
+    const row = await insertFile(tx, {
+      storageKey,
+      bucket: publicStorage.bucket,
+      // The client's file name can name a person or a place: it is not kept.
+      originalName: `${purpose}.${EXTENSIONS[image.mimeType]}`,
+      mimeType: image.mimeType,
+      sizeBytes: image.bytes.length,
+      sha256,
+      kind: 'site_image',
+      uploadedBy,
+      isPublic: true,
+    });
+    await publicStorage.put(storageKey, Readable.from(image.bytes), {
+      contentType: image.mimeType,
+      sizeBytes: image.bytes.length,
+    });
+    return {
+      id: row.id,
+      storageKey,
+      kind: row.kind,
+      originalName: row.originalName,
+      mimeType: row.mimeType,
+      sizeBytes: row.sizeBytes,
+      sha256,
+      uploadedBy: row.uploadedBy,
+      createdAt: row.createdAt,
+    };
+  }
+
+  return {
+    storePublicImage,
+
+    async copyToPublic(tx, sourceFileId, options) {
+      if (!UUID.test(sourceFileId)) throw notFound();
+      const source = await findFileById(db, sourceFileId);
+      if (!source || source.isPublic || source.kind === 'site_image') throw notFound();
+      let body: Readable;
+      try {
+        body = await privateStorage.get(source.storageKey);
+      } catch (error) {
+        if (isMissingObject(error)) throw notFound();
+        throw error;
+      }
+      const bytes = await readAll(body, MAX_SOURCE_BYTES);
+      // Too large to be a photo: the pipeline would refuse it, so refuse it as "not an image".
+      return storePublicImage(tx, { bytes: bytes ?? Buffer.alloc(0), ...options });
+    },
+
+    async discardPublicUpload({ storageKey }) {
+      await publicStorage.delete(storageKey);
+    },
+
+    async openPublicImage(fileId) {
+      if (!UUID.test(fileId)) throw notFound();
+      const [row] = await db
+        .select()
+        .from(files)
+        .where(
+          and(
+            eq(files.id, fileId),
+            eq(files.kind, 'site_image'),
+            eq(files.isPublic, true),
+            eq(files.bucket, publicStorage.bucket),
+          ),
+        )
+        .limit(1);
+      if (!row) throw notFound();
+      try {
+        return { row, body: await publicStorage.get(row.storageKey) };
+      } catch (error) {
+        if (isMissingObject(error)) throw notFound();
+        throw error;
+      }
+    },
+  };
+}
