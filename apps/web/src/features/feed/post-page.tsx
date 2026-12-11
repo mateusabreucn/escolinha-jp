@@ -218,9 +218,11 @@ export function PostPage() {
     );
   }
 
-  if (postQuery.isError) {
-    const apiError = readApiError(postQuery.error);
-    if (apiError?.code === 'post_not_found' || apiError?.code === 'not_found') {
+  const apiError = postQuery.isError ? readApiError(postQuery.error) : null;
+  const isNotFound = apiError?.code === 'post_not_found' || apiError?.code === 'not_found';
+
+  if (postQuery.isError && (!postQuery.data || isNotFound)) {
+    if (isNotFound) {
       return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
           <p>{POST_NOT_FOUND}</p>
@@ -245,6 +247,14 @@ export function PostPage() {
   }
 
   const post = postQuery.data;
+  if (!post) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <BackToMural />
+        <LoadingNote />
+      </div>
+    );
+  }
   const sortedImages = [...post.images].sort((a, b) => a.position - b.position);
   const likePending = likeMutation.isPending || unlikeMutation.isPending;
   const pinPending = pinMutation.isPending || unpinMutation.isPending;

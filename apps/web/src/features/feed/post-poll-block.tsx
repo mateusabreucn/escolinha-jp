@@ -13,6 +13,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { readApiError } from '@/features/auth/api-error';
 import { FormError } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
 import {
@@ -63,6 +64,16 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
     });
   }
 
+  function handleVoteError(error: unknown, fallback: string) {
+    setErrorMessage(feedErrorMessage(error, fallback));
+    if (readApiError(error)?.code === 'poll_closed') {
+      void queryClient.invalidateQueries({
+        queryKey: getApiPostsByIdQueryKey({ path: { id: postId } }),
+      });
+      void queryClient.invalidateQueries({ queryKey: getApiPostsInfiniteQueryKey() });
+    }
+  }
+
   const voteMutation = useMutation({
     ...putApiPostsByIdVoteMutation(),
     onSuccess: (updatedPoll) => {
@@ -70,7 +81,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
       applyPollUpdate(updatedPoll);
     },
     onError: (error) => {
-      setErrorMessage(feedErrorMessage(error, POLL_VOTE_ERROR));
+      handleVoteError(error, POLL_VOTE_ERROR);
     },
   });
 
@@ -82,7 +93,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
       applyPollUpdate(updatedPoll);
     },
     onError: (error) => {
-      setErrorMessage(feedErrorMessage(error, POLL_WITHDRAW_ERROR));
+      handleVoteError(error, POLL_WITHDRAW_ERROR);
     },
   });
 
@@ -274,13 +285,9 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
   return (
     <section aria-labelledby={headingId}>
       <Card>
-        {showVoteControls ? (
-          <form noValidate onSubmit={handleVoteSubmit} className="flex flex-col gap-3">
-            {content}
-          </form>
-        ) : (
-          <div className="flex flex-col gap-3">{content}</div>
-        )}
+        <form noValidate onSubmit={handleVoteSubmit} className="flex flex-col gap-3">
+          {content}
+        </form>
       </Card>
 
       {confirmClose && (

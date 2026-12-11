@@ -130,6 +130,7 @@ export function PostCommentsSection({
   const canModerate = canModerateComments(actor);
 
   const [draft, setDraft] = useState('');
+  const [recentComments, setRecentComments] = useState<PostComment[]>([]);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
@@ -157,9 +158,12 @@ export function PostCommentsSection({
 
   const createMutation = useMutation({
     ...postApiPostsByIdCommentsMutation(),
-    onSuccess: () => {
+    onSuccess: (created) => {
       setDraft('');
       setCreateError(null);
+      setRecentComments((current) =>
+        current.some((item) => item.id === created.id) ? current : [...current, created],
+      );
       refreshCommentsAndPost();
     },
     onError: (error) => {
@@ -169,9 +173,12 @@ export function PostCommentsSection({
 
   const editMutation = useMutation({
     ...patchApiPostsByIdCommentsByCommentIdMutation(),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       setEditingId(null);
       setEditError(null);
+      setRecentComments((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
       refreshCommentsAndPost();
     },
     onError: (error) => {
@@ -181,9 +188,12 @@ export function PostCommentsSection({
 
   const deleteMutation = useMutation({
     ...deleteApiPostsByIdCommentsByCommentIdMutation(),
-    onSuccess: () => {
+    onSuccess: (updated) => {
       setConfirmTarget(null);
       setDeleteError(null);
+      setRecentComments((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
       refreshCommentsAndPost();
     },
     onError: (error) => {
@@ -202,7 +212,9 @@ export function PostCommentsSection({
     });
   }
 
-  const items = commentsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const pageItems = commentsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const loadedIds = new Set(pageItems.map((comment) => comment.id));
+  const items = [...pageItems, ...recentComments.filter((comment) => !loadedIds.has(comment.id))];
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">

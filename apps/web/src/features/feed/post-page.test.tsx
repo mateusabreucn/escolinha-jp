@@ -371,6 +371,65 @@ describe('/mural/:id — post detail', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Mural' })).toBeVisible();
     });
   });
+
+  it('keeps the post and typed comment draft visible when a refetch fails after liking', async () => {
+    mockSession(guardianUser);
+    let getCount = 0;
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => {
+        getCount += 1;
+        if (getCount === 1) {
+          return HttpResponse.json(makePostDetail({ liked: false, likeCount: 2 }));
+        }
+        return HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 });
+      }),
+      http.get(`*/api/posts/${POST_ID}/comments`, () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
+      http.put(`*/api/posts/${POST_ID}/like`, () => new HttpResponse(null, { status: 204 })),
+    );
+
+    renderRoutes(`/mural/${POST_ID}`);
+    const user = userEvent.setup();
+
+    await screen.findByRole('heading', { level: 1, name: 'Treino de sábado confirmado' });
+    const commentBox = screen.getByLabelText('Novo comentário');
+    await user.type(commentBox, 'Meu rascunho importante');
+
+    await user.click(screen.getByRole('button', { name: /curtir/i }));
+
+    await waitFor(() => {
+      expect(getCount).toBeGreaterThanOrEqual(2);
+    });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Treino de sábado confirmado' }),
+    ).toBeVisible();
+    expect(screen.getByLabelText('Novo comentário')).toHaveValue('Meu rascunho importante');
+  });
+
+  it('shows mixed post actions for a coach author (no Fixar, but Editar, Fechar comentários and Excluir post)', async () => {
+    mockSession(coachUser);
+    mockPostAndComments(
+      makePostDetail({
+        author: { userId: coachUser.id, name: coachUser.fullName },
+        canEdit: true,
+        canPin: false,
+        canManageComments: true,
+        canDelete: true,
+      }),
+    );
+
+    renderRoutes(`/mural/${POST_ID}`);
+    await screen.findByRole('heading', { level: 1, name: 'Treino de sábado confirmado' });
+
+    expect(screen.queryByRole('button', { name: 'Fixar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Desafixar' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Editar' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Fechar comentários' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Excluir post' })).toBeVisible();
+  });
 });
 
 describe('/mural/:id — comments', () => {
@@ -618,6 +677,105 @@ describe('/mural/:id — comments', () => {
     expect(screen.queryByLabelText('Novo comentário')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Comentar' })).toBeNull();
   });
+
+  it('keeps a newly created comment visible when earlier pages have nextCursor and deduplicates once loaded', async () => {
+    mockSession(guardianUser);
+    const createdComment = makeComment({
+      id: COMMENT_3,
+      author: { userId: guardianUser.id, name: guardianUser.fullName },
+      body: 'Comentário recém-enviado na página final',
+      createdAt: '2026-12-10T16:00:00.000Z',
+      canEdit: true,
+      canDelete: true,
+    });
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(makePostDetail())),
+      http.get(`*/api/posts/${POST_ID}/comments`, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        if (!cursor) {
+          return HttpResponse.json({
+            items: [
+              makeComment({
+                id: COMMENT_1,
+                body: 'Primeiro comentário antigo',
+                createdAt: '2026-12-10T14:00:00.000Z',
+              }),
+            ],
+            nextCursor: 'cursor-more',
+          });
+        }
+        return HttpResponse.json({
+          items: [createdComment],
+          nextCursor: null,
+        });
+      }),
+      http.post(`*/api/posts/${POST_ID}/comments`, () =>
+        HttpResponse.json(createdComment, { status: 201 }),
+      ),
+    );
+
+    renderRoutes(`/mural/${POST_ID}`);
+    const user = userEvent.setup();
+    await screen.findByText('Primeiro comentário antigo');
+
+    await user.type(
+      screen.getByLabelText('Novo comentário'),
+      'Comentário recém-enviado na página final',
+    );
+    await user.click(screen.getByRole('button', { name: 'Comentar' }));
+
+    expect(await screen.findByText('Comentário recém-enviado na página final')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Carregar mais' }));
+    await waitFor(() => {
+      expect(screen.getAllByText('Comentário recém-enviado na página final')).toHaveLength(1);
+    });
+  });
+
+  it('shows pt-BR API error messages when editing or deleting a comment fails', async () => {
+    mockSession(guardianUser);
+    const ownComment = makeComment({
+      id: COMMENT_1,
+      author: { userId: guardianUser.id, name: guardianUser.fullName },
+      body: 'Meu comentário',
+      canEdit: true,
+      canDelete: true,
+    });
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () => HttpResponse.json(makePostDetail())),
+      http.get(`*/api/posts/${POST_ID}/comments`, () =>
+        HttpResponse.json({ items: [ownComment], nextCursor: null }),
+      ),
+      http.patch(`*/api/posts/${POST_ID}/comments/${COMMENT_1}`, () =>
+        HttpResponse.json(
+          errorBody('comment_not_author', 'Você só pode editar seus próprios comentários.'),
+          { status: 403 },
+        ),
+      ),
+      http.delete(`*/api/posts/${POST_ID}/comments/${COMMENT_1}`, () =>
+        HttpResponse.json(errorBody('comment_deleted', 'Este comentário já foi removido.'), {
+          status: 409,
+        }),
+      ),
+    );
+
+    renderRoutes(`/mural/${POST_ID}`);
+    const user = userEvent.setup();
+    await screen.findByText('Meu comentário');
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    await user.type(screen.getByLabelText('Editar comentário'), ' editado');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Você só pode editar seus próprios comentários.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+    expect(await within(dialog).findByText('Este comentário já foi removido.')).toBeVisible();
+  });
 });
 
 describe('/mural/:id — poll block', () => {
@@ -668,6 +826,7 @@ describe('/mural/:id — poll block', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText(/voto/i)).toBeNull();
     expect(screen.queryByText(/Votaram:/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Encerrar enquete' })).toBeNull();
 
     // Cast vote
     await user.click(radioMorning);
@@ -736,10 +895,11 @@ describe('/mural/:id — poll block', () => {
     expect(screen.queryByRole('button', { name: 'Encerrar enquete' })).toBeNull();
   });
 
-  it('renders checkboxes for multiple-choice polls and shows poll API errors in pt-BR next to the poll control', async () => {
+  it('renders checkboxes for multiple-choice polls, sends all selected option IDs, and refetches to closed state on poll_closed', async () => {
     mockSession(athleteUser);
-    const poll = makeReaderPoll({ multiple: true, canVote: true, isOpen: true });
+    let poll: PostPollReaderView = makeReaderPoll({ multiple: true, canVote: true, isOpen: true });
     let errorCode: 'poll_closed' | 'invalid_vote' = 'invalid_vote';
+    const capturedVoteBodies: Array<{ optionIds: string[] }> = [];
 
     server.use(
       http.get(`*/api/posts/${POST_ID}`, () =>
@@ -748,13 +908,26 @@ describe('/mural/:id — poll block', () => {
       http.get(`*/api/posts/${POST_ID}/comments`, () =>
         HttpResponse.json({ items: [], nextCursor: null }),
       ),
-      http.put(`*/api/posts/${POST_ID}/vote`, () => {
+      http.put(`*/api/posts/${POST_ID}/vote`, async ({ request }) => {
+        const body = (await request.json()) as { optionIds: string[] };
+        capturedVoteBodies.push(body);
         if (errorCode === 'invalid_vote') {
           return HttpResponse.json(
             errorBody('invalid_vote', 'Selecione uma opção válida para votar.'),
             { status: 400 },
           );
         }
+        poll = makeReaderPoll({
+          multiple: true,
+          canVote: true,
+          isOpen: false,
+          closedAt: '2026-12-10T17:30:00.000Z',
+          totalVoters: 2,
+          options: [
+            { id: OPT_1, label: 'Manhã (08h)', position: 0, voteCount: 1 },
+            { id: OPT_2, label: 'Tarde (16h)', position: 1, voteCount: 1 },
+          ],
+        });
         return HttpResponse.json(errorBody('poll_closed', 'Esta enquete já foi encerrada.'), {
           status: 409,
         });
@@ -771,9 +944,13 @@ describe('/mural/:id — poll block', () => {
 
     await user.click(screen.getByRole('button', { name: 'Votar' }));
     expect(await screen.findByText('Selecione uma opção válida para votar.')).toBeVisible();
+    expect(capturedVoteBodies[0]).toEqual({ optionIds: [OPT_1, OPT_2] });
 
     errorCode = 'poll_closed';
     await user.click(screen.getByRole('button', { name: 'Votar' }));
     expect(await screen.findByText('Esta enquete já foi encerrada.')).toBeVisible();
+    expect(await screen.findByText(/Enquete encerrada em 10\/12\/2026 14:30/)).toBeVisible();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Votar' })).toBeNull();
   });
 });
