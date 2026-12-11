@@ -9,7 +9,7 @@ import {
   type InventoryItem,
   type InventoryVariant,
 } from '@escolinha/api-client';
-import { inventoryErrorLabel, isLowStock } from '@escolinha/shared';
+import { isLowStock } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -22,7 +22,12 @@ import { Badge, FormError, LoadingNote, RetryNote } from '@/features/groups/ui-p
 import { useIsWide } from '@/lib/use-is-wide';
 import { InventoryGate } from './inventory-gate';
 import { EditItemDialog } from './item-form-dialog';
-import { INVENTORY_ITEM_LOAD_ERROR, INVENTORY_ITEM_NOT_FOUND, INVENTORY_NO_ACCESS } from './labels';
+import {
+  INVENTORY_ITEM_LOAD_ERROR,
+  INVENTORY_ITEM_NOT_FOUND,
+  INVENTORY_NO_ACCESS,
+  inventoryUiError,
+} from './labels';
 import { MovementDialog } from './movement-dialog';
 import { MovementsList } from './movements-tab';
 import { useInvalidateInventory } from './use-invalidate-inventory';
@@ -59,7 +64,7 @@ function ConfirmActionDialog({
       const apiErr = readApiError(err);
       setError(
         apiErr
-          ? inventoryErrorLabel(apiErr.code)
+          ? inventoryUiError(apiErr.code)
           : 'Não foi possível concluir a ação. Tente novamente.',
       );
     } finally {

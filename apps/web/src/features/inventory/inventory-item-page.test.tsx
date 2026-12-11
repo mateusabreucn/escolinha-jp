@@ -249,5 +249,195 @@ describe('/estoque/itens/:id', () => {
         ),
       );
     });
+
+    it('shows pt-BR validation message under quantity when submitted empty', async () => {
+      mockSession(adminUser);
+      mockItemScreen(loanableItem);
+      renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
+      await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
+      await userEvent.click(screen.getByRole('button', { name: 'Registrar movimentação de M' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+
+      const quantityInput = within(dialog).getByLabelText('Quantidade');
+      expect(quantityInput).toHaveAccessibleDescription('Informe uma quantidade válida.');
+    });
+
+    it('refreshes the displayed variant quantity after recording a movement', async () => {
+      mockSession(adminUser);
+      let currentQty = 2;
+      server.use(
+        http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+        http.get(`*/api/inventory/items/${ITEM_SHIRT}`, () =>
+          HttpResponse.json({
+            ...loanableItem,
+            variants: [{ ...loanableItem.variants[0], quantity: currentQty }],
+          }),
+        ),
+        http.get('*/api/inventory/movements', () =>
+          HttpResponse.json({ items: [], nextCursor: null }),
+        ),
+        http.post(`*/api/inventory/variants/${VAR_SHIRT_M}/movements`, () => {
+          currentQty = 7;
+          return HttpResponse.json({ id: 'm1' }, { status: 201 });
+        }),
+      );
+      renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
+      expect(await screen.findByText(/Quantidade: 2/)).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Registrar movimentação de M' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
+      await userEvent.type(within(dialog).getByLabelText('Quantidade'), '5');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+
+      expect(await screen.findByText(/Quantidade: 7/)).toBeVisible();
+    });
+  });
+
+  it('edits an item (name and loanable) and sends the expected PATCH payload', async () => {
+    mockSession(adminUser);
+    mockItemScreen(loanableItem);
+    let patchBody: unknown = null;
+    server.use(
+      http.patch(`*/api/inventory/items/${ITEM_SHIRT}`, async ({ request }) => {
+        patchBody = await request.json();
+        return HttpResponse.json({
+          ...loanableItem,
+          name: 'Camiseta de treino',
+          loanable: false,
+        });
+      }),
+    );
+    renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
+    await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Editar item' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar item' });
+    const nameInput = within(dialog).getByLabelText('Nome');
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, 'Camiseta de treino');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Só empréstimo' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(patchBody).toEqual({ name: 'Camiseta de treino', loanable: false }));
+  });
+
+  it('deactivates and reactivates an item', async () => {
+    mockSession(adminUser);
+    let active = true;
+    let deactivated = false;
+    let reactivated = false;
+    server.use(
+      http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+      http.get(`*/api/inventory/items/${ITEM_SHIRT}`, () =>
+        HttpResponse.json({ ...loanableItem, active }),
+      ),
+      http.get('*/api/inventory/movements', () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
+      http.post(`*/api/inventory/items/${ITEM_SHIRT}/deactivate`, () => {
+        deactivated = true;
+        active = false;
+        return HttpResponse.json({ ...loanableItem, active: false });
+      }),
+      http.post(`*/api/inventory/items/${ITEM_SHIRT}/reactivate`, () => {
+        reactivated = true;
+        active = true;
+        return HttpResponse.json({ ...loanableItem, active: true });
+      }),
+    );
+    renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
+    await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desativar item' }));
+    const deactivateDialog = await screen.findByRole('alertdialog', {
+      name: 'Desativar Camiseta oficial?',
+    });
+    await userEvent.click(within(deactivateDialog).getByRole('button', { name: 'Desativar' }));
+    await waitFor(() => expect(deactivated).toBe(true));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reativar item' }));
+    const reactivateDialog = await screen.findByRole('alertdialog', {
+      name: 'Reativar Camiseta oficial?',
+    });
+    await userEvent.click(within(reactivateDialog).getByRole('button', { name: 'Reativar' }));
+    await waitFor(() => expect(reactivated).toBe(true));
+  });
+
+  it('deactivates and reactivates a variant', async () => {
+    mockSession(adminUser);
+    let variantActive = true;
+    let deactivated = false;
+    let reactivated = false;
+    server.use(
+      http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+      http.get(`*/api/inventory/items/${ITEM_SHIRT}`, () =>
+        HttpResponse.json({
+          ...loanableItem,
+          variants: [{ ...loanableItem.variants[0], active: variantActive }],
+        }),
+      ),
+      http.get('*/api/inventory/movements', () =>
+        HttpResponse.json({ items: [], nextCursor: null }),
+      ),
+      http.post(`*/api/inventory/variants/${VAR_SHIRT_M}/deactivate`, () => {
+        deactivated = true;
+        variantActive = false;
+        return HttpResponse.json({ ...loanableItem.variants[0], active: false });
+      }),
+      http.post(`*/api/inventory/variants/${VAR_SHIRT_M}/reactivate`, () => {
+        reactivated = true;
+        variantActive = true;
+        return HttpResponse.json({ ...loanableItem.variants[0], active: true });
+      }),
+    );
+    renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
+    await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desativar variação M' }));
+    const deactivateDialog = await screen.findByRole('alertdialog', {
+      name: 'Desativar variação M?',
+    });
+    await userEvent.click(within(deactivateDialog).getByRole('button', { name: 'Desativar' }));
+    await waitFor(() => expect(deactivated).toBe(true));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reativar variação M' }));
+    const reactivateDialog = await screen.findByRole('alertdialog', {
+      name: 'Reativar variação M?',
+    });
+    await userEvent.click(within(reactivateDialog).getByRole('button', { name: 'Reativar' }));
+    await waitFor(() => expect(reactivated).toBe(true));
+  });
+
+  it('shows pt-BR validation message when adding a variant with empty label and specific API errors for duplicate/limit', async () => {
+    mockSession(adminUser);
+    mockItemScreen(loanableItem);
+    renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
+    await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nova variação' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova variação' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Informe o tamanho ou variação.');
+
+    server.use(
+      http.post(`*/api/inventory/items/${ITEM_SHIRT}/variants`, () =>
+        HttpResponse.json(errorBody('duplicate_variant_label', 'duplicate'), { status: 409 }),
+      ),
+    );
+    await userEvent.type(within(dialog).getByLabelText('Tamanho / variação'), 'M');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Já existe uma variação com este rótulo neste item.',
+    );
+
+    server.use(
+      http.post(`*/api/inventory/items/${ITEM_SHIRT}/variants`, () =>
+        HttpResponse.json(errorBody('too_many_variants', 'too many'), { status: 400 }),
+      ),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Este item já atingiu o limite máximo de variações.',
+    );
   });
 });

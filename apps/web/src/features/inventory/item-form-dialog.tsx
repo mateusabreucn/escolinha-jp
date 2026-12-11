@@ -8,7 +8,6 @@ import {
   INVENTORY_ITEM_DESCRIPTION_MAX_LENGTH,
   INVENTORY_ITEM_NAME_MAX_LENGTH,
   INVENTORY_VARIANT_LABEL_MAX_LENGTH,
-  inventoryErrorLabel,
   inventoryItemCreateSchema,
 } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -21,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { DialogActions, FormError } from '@/features/groups/ui-parts';
+import { inventoryUiError } from './labels';
 import { useInvalidateInventory } from './use-invalidate-inventory';
 
 interface VariantDraft {
@@ -79,16 +79,37 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    const trimmedName = name.trim();
+    if (trimmedName === '') {
+      setProblem('Informe o nome do item.');
+      return;
+    }
+
     const parsedVariants = variants.map((v) => ({
       label: v.label.trim(),
       quantity: parseNonNegativeInt(v.quantity),
       minQuantity: parseNonNegativeInt(v.minQuantity),
     }));
 
+    for (const v of parsedVariants) {
+      if (v.label === '') {
+        setProblem('Informe o tamanho ou variação.');
+        return;
+      }
+      if (Number.isNaN(v.quantity)) {
+        setProblem('Informe a quantidade inicial com um número inteiro.');
+        return;
+      }
+      if (Number.isNaN(v.minQuantity)) {
+        setProblem('Informe a quantidade mínima com um número inteiro.');
+        return;
+      }
+    }
+
     const trimmedDesc = description.trim();
     const candidate = {
       categoryId: selectedCategory,
-      name: name.trim(),
+      name: trimmedName,
       ...(trimmedDesc !== '' && { description: trimmedDesc }),
       loanable,
       variants: parsedVariants,
@@ -125,7 +146,7 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
   const errorMessage =
     problem ??
     (apiError
-      ? inventoryErrorLabel(apiError.code)
+      ? inventoryUiError(apiError.code)
       : create.isError
         ? 'Não foi possível criar o item. Tente novamente.'
         : null);
@@ -333,7 +354,7 @@ export function EditItemDialog({ item, onClose }: { item: InventoryItem; onClose
   const errorMessage =
     problem ??
     (apiError
-      ? inventoryErrorLabel(apiError.code)
+      ? inventoryUiError(apiError.code)
       : update.isError
         ? 'Não foi possível salvar as alterações. Tente novamente.'
         : null);

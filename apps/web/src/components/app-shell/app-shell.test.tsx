@@ -354,7 +354,7 @@ describe('AppShell', () => {
       const link = await screen.findByRole('link', { name: /Estoque/ });
       expect(link).toHaveAttribute('href', '/estoque');
       expect(await within(link).findByText('3')).toBeVisible();
-      expect(within(link).getByText('3 itens com estoque baixo')).toBeInTheDocument();
+      expect(within(link).getByText('3 tamanhos com estoque baixo')).toBeInTheDocument();
     });
 
     it('hides "Estoque" from a coach and never requests the inventory summary', async () => {

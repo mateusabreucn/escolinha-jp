@@ -5,7 +5,6 @@ import {
 } from '@escolinha/api-client';
 import {
   INVENTORY_VARIANT_LABEL_MAX_LENGTH,
-  inventoryErrorLabel,
   inventoryVariantCreateSchema,
 } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
@@ -15,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readApiError } from '@/features/auth/api-error';
 import { DialogActions, FormError } from '@/features/groups/ui-parts';
+import { inventoryUiError } from './labels';
 import { useInvalidateInventory } from './use-invalidate-inventory';
 
 function parseNonNegativeInt(raw: string): number {
@@ -48,8 +48,21 @@ export function VariantFormDialog({
     const trimmedLabel = label.trim();
     const parsedMin = parseNonNegativeInt(minQuantity);
 
+    if (trimmedLabel === '') {
+      setProblem('Informe o tamanho ou variação.');
+      return;
+    }
+    if (Number.isNaN(parsedMin) || parsedMin < 0) {
+      setProblem('Informe uma quantidade mínima válida.');
+      return;
+    }
+
     if (!variant) {
       const parsedQty = parseNonNegativeInt(quantity);
+      if (Number.isNaN(parsedQty)) {
+        setProblem('Informe a quantidade inicial com um número inteiro.');
+        return;
+      }
       const checked = inventoryVariantCreateSchema.safeParse({
         label: trimmedLabel,
         quantity: parsedQty,
@@ -109,7 +122,7 @@ export function VariantFormDialog({
   const errorMessage =
     problem ??
     (apiError
-      ? inventoryErrorLabel(apiError.code)
+      ? inventoryUiError(apiError.code)
       : failure
         ? 'Não foi possível salvar a variação. Tente novamente.'
         : null);

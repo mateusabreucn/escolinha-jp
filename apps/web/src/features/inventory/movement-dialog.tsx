@@ -20,7 +20,12 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { DialogActions, FormError } from '@/features/groups/ui-parts';
-import { MANUAL_MOVEMENT_KINDS, allowedManualReasons, type ManualMovementKind } from './labels';
+import {
+  MANUAL_MOVEMENT_KINDS,
+  allowedManualReasons,
+  inventoryUiError,
+  type ManualMovementKind,
+} from './labels';
 import { useInvalidateInventory } from './use-invalidate-inventory';
 
 /**
@@ -71,6 +76,11 @@ export function MovementDialog({
     const trimmedQty = quantityRaw.trim();
     const parsedQty = /^-?\d+$/.test(trimmedQty) ? Number.parseInt(trimmedQty, 10) : Number.NaN;
     const trimmedNote = note.trim();
+
+    if (Number.isNaN(parsedQty)) {
+      setQuantityError('Informe uma quantidade válida.');
+      return;
+    }
 
     const allowed = movementAllowed(
       kind,
@@ -126,7 +136,7 @@ export function MovementDialog({
             setGeneralError('Não foi possível registrar a movimentação. Tente novamente.');
             return;
           }
-          const msg = inventoryErrorLabel(apiErr.code);
+          const msg = inventoryUiError(apiErr.code);
           if (apiErr.code === 'insufficient_stock') {
             setQuantityError(msg);
           } else if (apiErr.code === 'note_required') {

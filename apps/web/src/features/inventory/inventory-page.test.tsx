@@ -135,8 +135,11 @@ describe('/estoque', () => {
       ).not.toBeInTheDocument(),
     );
 
+    expect(queries[0]).toContain('active=true');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Só ativos' }));
     await waitFor(() => expect(queries.some((q) => q.includes('active=all'))).toBe(true));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Só ativos' }));
+    await waitFor(() => expect(queries[queries.length - 1]).toContain('active=true'));
   });
 
   it('creates a new item with variants from the "Novo item" dialog', async () => {
@@ -283,5 +286,46 @@ describe('/estoque', () => {
     server.use(http.get('*/api/inventory/items', () => HttpResponse.json([])));
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Nenhum item encontrado.')).toBeVisible();
+  });
+
+  it('shows pt-BR validation messages in "Novo item" when name or variant label is empty', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+      http.get('*/api/inventory/items', () => HttpResponse.json([shirtItem])),
+    );
+    renderRoutes('/estoque');
+    await screen.findByRole('link', { name: /Camiseta oficial/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Novo item' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Novo item' });
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Informe o nome do item.');
+
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Short oficial');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Informe o tamanho ou variação.');
+  });
+
+  it('shows specific pt-BR error when creating an item returns 409 duplicate_item_name', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+      http.get('*/api/inventory/items', () => HttpResponse.json([shirtItem])),
+      http.post('*/api/inventory/items', () =>
+        HttpResponse.json(errorBody('duplicate_item_name', 'duplicate'), { status: 409 }),
+      ),
+    );
+    renderRoutes('/estoque');
+    await screen.findByRole('link', { name: /Camiseta oficial/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Novo item' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Novo item' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Camiseta oficial');
+    await userEvent.type(within(dialog).getByLabelText('Tamanho / variação 1'), 'M');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Já existe um item ativo com este nome nesta categoria.',
+    );
   });
 });
