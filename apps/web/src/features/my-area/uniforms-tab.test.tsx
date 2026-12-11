@@ -190,6 +190,9 @@ describe('Minha área, aba Uniformes', () => {
     expect(openRegion).toHaveTextContent('devolvidos 1 de 3');
     expect(openRegion).toHaveTextContent('09/12/2026');
     expect(openRegion).toHaveTextContent('há 1 dia');
+    expect(openRegion).not.toHaveTextContent('Regata treino');
+    expect(openRegion).not.toHaveTextContent('Meião azul');
+    expect(openRegion).not.toHaveTextContent('Bermuda oficial');
 
     const closedRegion = within(panel).getByRole('region', { name: 'Encerrados' });
     expect(closedRegion).toHaveTextContent('Regata treino');
@@ -199,6 +202,8 @@ describe('Minha área, aba Uniformes', () => {
     expect(closedRegion).toHaveTextContent('Bermuda oficial');
     expect(closedRegion).toHaveTextContent('Encerrado');
     expect(closedRegion).toHaveTextContent('devolvidos 1 de 2 · perdidos 1');
+    expect(closedRegion).not.toHaveTextContent('Jaqueta oficial');
+    expect(closedRegion).not.toHaveTextContent('Camiseta oficial');
 
     // Read-only: no action buttons anywhere inside the tabpanel.
     expect(within(panel).queryByRole('button')).not.toBeInTheDocument();
@@ -336,6 +341,46 @@ describe('Minha área, aba Uniformes', () => {
     } finally {
       server.events.removeListener('request:start', onRequest);
     }
+  });
+
+  it('uses the Rio Verde calendar day across the UTC midnight boundary', async () => {
+    mockLoansByAthlete({
+      [MARIA_ID]: [
+        makeLoan({
+          id: '99999999-9999-4999-8999-999999999999',
+          itemName: 'Calção oficial',
+          variantLabel: 'M',
+          quantity: 1,
+          outstandingQuantity: 1,
+          // 02:00 UTC on 2026-12-10 is 23:00 on 2026-12-09 in America/Sao_Paulo (UTC-3).
+          lentAt: '2026-12-10T02:00:00.000Z',
+        }),
+      ],
+    });
+
+    renderRoutes(`/minha-area/${MARIA_ID}?aba=uniformes`);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Uniformes' });
+    expect(panel).toHaveTextContent('Calção oficial');
+    expect(panel).toHaveTextContent('Entregue em 09/12/2026 · há 1 dia');
+    expect(panel).not.toHaveTextContent('10/12/2026');
+  });
+
+  it('hides the "Uniformes" tab on the default view when the loans request fails', async () => {
+    let loansRequested = false;
+    server.use(
+      http.get('*/api/athletes/:id/loans', () => {
+        loansRequested = true;
+        return HttpResponse.json(errorBody('internal', 'Internal error'), { status: 500 });
+      }),
+    );
+
+    renderRoutes(`/minha-area/${MARIA_ID}`);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
+    await waitFor(() => expect(loansRequested).toBe(true));
+    expect(screen.queryByRole('tab', { name: 'Uniformes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('keeps ?aba=treinos redirecting to ?aba=agenda even when the athlete has uniform loans', async () => {
