@@ -1,6 +1,7 @@
 import {
   deleteApiPostsByIdImagesByFileIdMutation,
   getApiPostsByIdQueryKey,
+  getApiPostsHighlightsQueryKey,
   getApiPostsInfiniteQueryKey,
   getApiPostsQueryKey,
   patchApiPostsByIdMutation,
@@ -191,6 +192,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: getApiPostsQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getApiPostsInfiniteQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getApiPostsHighlightsQueryKey() }),
       queryClient.invalidateQueries({
         queryKey: getApiPostsByIdQueryKey({ path: { id: postId } }),
       }),
