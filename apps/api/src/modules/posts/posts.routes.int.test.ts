@@ -575,11 +575,10 @@ describe('Posts API — create, coach scope, public guard, validation and target
     expect(pollBody.poll.options.map((o) => o.label)).toEqual(['Manhã', 'Tarde']);
   });
 
-  it('refuses isPublic: true with 403 public_not_allowed for both staff and coach until M8-9', async () => {
+  it('allows management to create a public post for everyone and refuses coach with 403 public_not_allowed', async () => {
     const staff = await caller(['management']);
     const coach = await caller(['coach']);
     const ownGroup = await createGroup(coach);
-    const beforeCount = (await db().select({ id: posts.id }).from(posts)).length;
 
     const staffRes = await call('POST', '/api/posts', staff, {
       type: 'news',
@@ -588,8 +587,10 @@ describe('Posts API — create, coach scope, public guard, validation and target
       isPublic: true,
       targets: [{ kind: 'everyone' }],
     });
-    expect(staffRes.statusCode).toBe(403);
-    expect(errorOf(staffRes).code).toBe('public_not_allowed');
+    expect(staffRes.statusCode).toBe(201);
+    expect(staffRes.json<{ isPublic: boolean }>().isPublic).toBe(true);
+
+    const beforeCoachCount = (await db().select({ id: posts.id }).from(posts)).length;
 
     const coachRes = await call('POST', '/api/posts', coach, {
       type: 'news',
@@ -601,8 +602,8 @@ describe('Posts API — create, coach scope, public guard, validation and target
     expect(coachRes.statusCode).toBe(403);
     expect(errorOf(coachRes).code).toBe('public_not_allowed');
 
-    const afterCount = (await db().select({ id: posts.id }).from(posts)).length;
-    expect(afterCount).toBe(beforeCount);
+    const afterCoachCount = (await db().select({ id: posts.id }).from(posts)).length;
+    expect(afterCoachCount).toBe(beforeCoachCount);
   });
 
   it('enforces coach scope on create and GET /posts/targets, and blocks athletes/guardians', async () => {
@@ -794,17 +795,23 @@ describe('Posts API — edit, poll edge cases, delete, pin cap and comments-open
     });
     expect(outsideRes.statusCode).toBe(404);
 
-    // Staff cannot set isPublic: true on PATCH until M8-9.
+    // Coach cannot set isPublic: true on PATCH; staff can when switching target to everyone.
+    const coachPubRes = await call('PATCH', `/api/posts/${postId}`, coach, {
+      isPublic: true,
+    });
+    expect(coachPubRes.statusCode).toBe(403);
+    expect(errorOf(coachPubRes).code).toBe('public_not_allowed');
+
     const pubRes = await call('PATCH', `/api/posts/${postId}`, staff, {
       isPublic: true,
       targets: [{ kind: 'everyone' }],
     });
-    expect(pubRes.statusCode).toBe(403);
-    expect(errorOf(pubRes).code).toBe('public_not_allowed');
+    expect(pubRes.statusCode).toBe(200);
+    expect(pubRes.json<{ isPublic: boolean }>().isPublic).toBe(true);
 
     const [rowAfter] = await db().select().from(posts).where(eq(posts.id, postId));
     expect(rowAfter?.title).toBe('Atualizado');
-    expect(rowAfter?.isPublic).toBe(false);
+    expect(rowAfter?.isPublic).toBe(true);
   });
 
   it('allows editing a closed poll without changing pollClosesAt and locks options after first vote', async () => {
