@@ -1,8 +1,11 @@
 import {
+  createLoanCreateBodySchema,
   inventoryItemCreateSchema,
   inventoryItemUpdateSchema,
   inventoryVariantCreateSchema,
   inventoryVariantUpdateSchema,
+  loanLostBodySchema,
+  loanReturnBodySchema,
   stockMovementBodySchema,
 } from '@escolinha/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -17,6 +20,9 @@ import {
   inventoryItemsListSchema,
   inventorySummarySchema,
   inventoryVariantSchema,
+  loanSchema,
+  loansListQuerySchema,
+  loansListResponseSchema,
   lowStockListResponseSchema,
   stockMovementSchema,
   stockMovementsListQuerySchema,
@@ -34,11 +40,14 @@ import {
   updateInventoryItem,
   updateInventoryVariant,
 } from './inventory.service.js';
+import { createLoan, listLoans, markLoanLost, returnLoan } from './loans.service.js';
 import { getInventorySummary, listLowStock } from './low-stock.service.js';
 import { createStockMovement, listStockMovements } from './movements.service.js';
 
 export interface InventoryRoutesOptions {
   db: Db;
+  /** The clock for loan dates and timestamps; tests pass a fixed one. */
+  now?: () => Date;
 }
 
 const commonErrors = {
@@ -48,10 +57,14 @@ const commonErrors = {
 };
 
 /**
- * Inventory catalog routes (M8 spec §5): items and size variants. Management and admin only
- * (`inventoryItems.*` and `inventoryVariants.*`); coaches, athletes and guardians get 403.
+ * Inventory catalog, stock movements and uniform loans routes (M8 spec §5). Management and admin
+ * only; coaches, athletes and guardians get 403.
  */
-export const inventoryRoutes: FastifyPluginAsyncZod<InventoryRoutesOptions> = (app, { db }) => {
+export const inventoryRoutes: FastifyPluginAsyncZod<InventoryRoutesOptions> = (
+  app,
+  { db, now = () => new Date() },
+) => {
+  const loanCreateSchema = createLoanCreateBodySchema(now);
   app.addHook('onSend', (_request, reply, payload, done) => {
     reply.header('cache-control', 'no-store');
     done(null, payload);
@@ -428,6 +441,104 @@ export const inventoryRoutes: FastifyPluginAsyncZod<InventoryRoutesOptions> = (a
       const { actor } = sessionOf(request);
       const result = await getInventorySummary(db, actor);
       return reply.code(200).send(result);
+    },
+  );
+
+  app.post(
+    '/loans',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Deliver a uniform loan and record its delivery movement',
+        body: loanCreateSchema,
+        response: {
+          201: loanSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const loan = await createLoan(db, actor, request.body, { ip: request.ip, now });
+      return reply.code(201).send(loan);
+    },
+  );
+
+  app.get(
+    '/loans',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'List uniform loans, oldest open first',
+        querystring: loansListQuerySchema,
+        response: {
+          200: loansListResponseSchema,
+          ...commonErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await listLoans(db, actor, request.query);
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.post(
+    '/loans/:id/return',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Record a full or partial uniform loan return',
+        params: inventoryIdParamsSchema,
+        body: loanReturnBodySchema,
+        response: {
+          200: loanSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const loan = await returnLoan(db, actor, request.params.id, request.body, {
+        ip: request.ip,
+        now,
+      });
+      return reply.code(200).send(loan);
+    },
+  );
+
+  app.post(
+    '/loans/:id/lost',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['inventory'],
+        summary: 'Mark uniform loan units as lost without moving stock',
+        params: inventoryIdParamsSchema,
+        body: loanLostBodySchema,
+        response: {
+          200: loanSchema,
+          ...commonErrors,
+          404: errorResponseSchema,
+          409: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const loan = await markLoanLost(db, actor, request.params.id, request.body, {
+        ip: request.ip,
+        now,
+      });
+      return reply.code(200).send(loan);
     },
   );
 

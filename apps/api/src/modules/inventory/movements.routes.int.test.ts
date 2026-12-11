@@ -21,6 +21,7 @@ import {
 import { HttpError } from '../../http/errors.js';
 import { createSession } from '../auth/auth.service.js';
 import { deleteInventoryItem, deleteInventoryVariant } from './inventory.service.js';
+import { createStockMovement } from './movements.service.js';
 import {
   assertAllLedgersMatchQuantity,
   assertLedgerMatchesQuantity,
@@ -956,5 +957,117 @@ describe('inventory delete vs movement concurrency (PR #190 review)', () => {
         err instanceof HttpError && err.statusCode === 409 && err.code === 'has_movements',
     );
     expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(2);
+  });
+});
+
+describe('stock movements concurrency and timestamp order (PR #191 review)', () => {
+  it('sets created_at with clock_timestamp() so concurrent movements stay in quantity_after order', async () => {
+    const manager = await caller(['management']);
+    const item = await seedItem(manager, {
+      name: 'Ordem Timestamp',
+      variants: [{ label: 'Único', quantity: 0 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    // T1 begins first (earlier transaction-start now()) and waits before acquiring the row lock.
+    let releaseT1!: () => void;
+    let t1Started!: () => void;
+    const t1Ready = new Promise<void>((resolve) => {
+      t1Started = resolve;
+    });
+
+    const t1Promise = db().transaction(async (tx) => {
+      // Force Postgres to assign the transaction timestamp now().
+      await tx.execute(sql`select 1`);
+      t1Started();
+      await new Promise<void>((resolve) => {
+        releaseT1 = resolve;
+      });
+      return recordMovement(tx, {
+        variantId,
+        kind: 'in',
+        reason: 'purchase',
+        delta: 3,
+        createdBy: manager.userId,
+      });
+    });
+
+    await t1Ready;
+    await new Promise((r) => setTimeout(r, 40));
+
+    // T2 starts 40ms later, acquires the row lock first, commits quantity_after = 5.
+    const t2Result = await db().transaction((tx) =>
+      recordMovement(tx, {
+        variantId,
+        kind: 'in',
+        reason: 'purchase',
+        delta: 5,
+        createdBy: manager.userId,
+      }),
+    );
+
+    // Now T1 resumes, acquires the row lock second, commits quantity_after = 8.
+    releaseT1();
+    const t1Result = await t1Promise;
+
+    expect(t2Result.quantityAfter).toBe(5);
+    expect(t1Result.quantityAfter).toBe(8);
+    // T1 ran after T2, so its created_at must be strictly later than T2's created_at.
+    expect(t1Result.movement.createdAt.getTime()).toBeGreaterThan(
+      t2Result.movement.createdAt.getTime(),
+    );
+
+    const ledgerRes = await call('GET', `/api/inventory/movements?variantId=${variantId}`, manager);
+    expect(ledgerRes.statusCode).toBe(200);
+    expect(ledgerRes.json<MovementsListBody>().items.map((m) => m.quantityAfter)).toEqual([8, 5]);
+    expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(8);
+  });
+
+  it('rejects a movement with 409 variant_inactive when racing a concurrent variant deactivation (proves FOR UPDATE)', async () => {
+    const manager = await caller(['management']);
+    const item = await seedItem(manager, {
+      name: 'Concorrência Desativar Variante',
+      variants: [{ label: 'Único', quantity: 0 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    let releaseDeactivate!: () => void;
+    const deactivateLocked = new Promise<void>((resolve) => {
+      void db().transaction(async (tx) => {
+        await tx
+          .update(inventoryVariants)
+          .set({ active: false, updatedAt: new Date() })
+          .where(eq(inventoryVariants.id, variantId));
+        resolve();
+        await new Promise<void>((r) => {
+          releaseDeactivate = r;
+        });
+      });
+    });
+
+    await deactivateLocked;
+
+    const actor = {
+      userId: manager.userId,
+      personId: manager.personId,
+      roles: ['management'] as StoredRole[],
+      derived: { athleteIds: [], guardianOfAthleteIds: [], coachedAthleteIds: [] },
+    };
+
+    const movementPromise = createStockMovement(db(), actor, variantId, {
+      kind: 'in',
+      reason: 'purchase',
+      quantity: 1,
+    });
+
+    // Give createStockMovement time to reach lockVariantWithItem's FOR UPDATE lock.
+    await new Promise((r) => setTimeout(r, 80));
+    releaseDeactivate();
+
+    await expect(movementPromise).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof HttpError && err.statusCode === 409 && err.code === 'variant_inactive',
+    );
+    expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(0);
   });
 });

@@ -71,7 +71,12 @@ export async function insertStockMovement(
   tx: DbTransaction,
   values: InsertStockMovementValues,
 ): Promise<StockMovementRow> {
-  const [row] = await tx.insert(stockMovements).values(values).returning();
+  // Use clock_timestamp() (wall-clock after the variant row lock) rather than the transaction-start
+  // default now(), so concurrent movements on the same variant stay in quantity_after order.
+  const [row] = await tx
+    .insert(stockMovements)
+    .values({ ...values, createdAt: sql`clock_timestamp()` })
+    .returning();
   if (!row) throw new Error('stock_movements insert returned nothing');
   return row;
 }

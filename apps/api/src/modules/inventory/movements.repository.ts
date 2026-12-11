@@ -21,6 +21,7 @@ export interface LockedVariantWithItem {
   active: boolean;
   itemName: string;
   itemLoanable: boolean;
+  itemActive: boolean;
 }
 
 export interface StockMovementViewRow {
@@ -84,6 +85,7 @@ export async function lockVariantWithItem(
     .select({
       name: inventoryItems.name,
       loanable: inventoryItems.loanable,
+      active: inventoryItems.active,
     })
     .from(inventoryItems)
     .where(eq(inventoryItems.id, locked.itemId));
@@ -93,6 +95,7 @@ export async function lockVariantWithItem(
     ...locked,
     itemName: item.name,
     itemLoanable: item.loanable,
+    itemActive: item.active,
   };
 }
 

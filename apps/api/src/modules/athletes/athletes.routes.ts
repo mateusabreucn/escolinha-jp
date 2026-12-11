@@ -68,6 +68,8 @@ import {
   type AthletesDeps,
 } from './athletes.service.js';
 import { MAX_CONCURRENT_PHOTO_UPLOADS, readPhoto } from './athletes.upload.js';
+import { athleteLoansListResponseSchema } from '../inventory/inventory.schemas.js';
+import { listAthleteLoans } from '../inventory/loans.service.js';
 
 export interface AthletesRoutesOptions {
   db: Db;
@@ -607,6 +609,29 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
     async (request, reply) => {
       const { actor } = sessionOf(request);
       const result = await inviteAthlete(deps, actor, request.params.id, { ip: request.ip });
+      return reply.code(200).send(result);
+    },
+  );
+
+  app.get(
+    '/athletes/:id/loans',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags: ['athletes'],
+        summary: "List an athlete's uniform loans (staff, self, and linked guardians only)",
+        params: athleteIdParamsSchema,
+        response: {
+          200: athleteLoansListResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const result = await listAthleteLoans(db, actor, request.params.id);
       return reply.code(200).send(result);
     },
   );
