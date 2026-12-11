@@ -890,4 +890,267 @@ describe('uniform loans API: list, filters, ordering, pagination, and athleteIna
     expect(new Set(allIds).size).toBe(55);
     expect(new Set(allIds)).toEqual(new Set(insertedIds));
   });
+
+  it('excludes closed loans from the default GET /api/loans list (status=open)', async () => {
+    const manager = await caller(['management']);
+    const athlete = await seedAthlete({ fullName: 'Atleta Filtro Aberto' });
+    const item = await seedItem(manager, {
+      name: 'Camiseta Filtro Aberto',
+      variants: [{ label: 'M', quantity: 5 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    const openLoan = (
+      await call('POST', '/api/loans', manager, {
+        athleteId: athlete.athleteId,
+        variantId,
+        quantity: 1,
+        lentOn: '2026-12-01',
+      })
+    ).json<LoanBody>();
+
+    const closedLoan = (
+      await call('POST', '/api/loans', manager, {
+        athleteId: athlete.athleteId,
+        variantId,
+        quantity: 1,
+        lentOn: '2026-12-02',
+      })
+    ).json<LoanBody>();
+    expect(
+      (await call('POST', `/api/loans/${closedLoan.id}/return`, manager, { quantity: 1 }))
+        .statusCode,
+    ).toBe(200);
+
+    // Default GET /api/loans (status defaults to open) must include openLoan and omit closedLoan
+    const defaultForAthlete = await call(
+      'GET',
+      `/api/loans?athleteId=${athlete.athleteId}`,
+      manager,
+    );
+    expect(defaultForAthlete.statusCode).toBe(200);
+    expect(defaultForAthlete.json<LoansListBody>().items.map((l) => l.id)).toEqual([openLoan.id]);
+
+    // Also verify unfiltered default list omits closedLoan
+    const defaultUnfiltered = await call('GET', '/api/loans', manager);
+    expect(defaultUnfiltered.statusCode).toBe(200);
+    const unfilteredIds = defaultUnfiltered.json<LoansListBody>().items.map((l) => l.id);
+    expect(unfilteredIds).not.toContain(closedLoan.id);
+  });
+
+  it('paginates status=all when page 1 ends on an open loan and remaining closed loans have earlier lentAt', async () => {
+    const manager = await caller(['management']);
+    const athlete = await seedAthlete({ fullName: 'Atleta Cursor Aberto' });
+    const item = await seedItem(manager, {
+      name: 'Uniforme Cursor Aberto',
+      variants: [{ label: 'G', quantity: 100 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    // 51 open loans with later lentAt (2026-12-05...) + 3 closed loans with earlier lentAt (2026-11-01...)
+    const openIds: string[] = [];
+    const closedIds: string[] = [];
+    const openBase = new Date('2026-12-05T12:00:00.000Z');
+    const closedBase = new Date('2026-11-01T12:00:00.000Z');
+
+    for (let i = 0; i < 51; i++) {
+      const [row] = await db()
+        .insert(uniformLoans)
+        .values({
+          athleteId: athlete.athleteId,
+          variantId,
+          quantity: 1,
+          returnedQuantity: 0,
+          lostQuantity: 0,
+          lentBy: manager.userId,
+          lentAt: new Date(openBase.getTime() + i * 1000),
+          closedAt: null,
+        })
+        .returning({ id: uniformLoans.id });
+      openIds.push(row!.id);
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const [row] = await db()
+        .insert(uniformLoans)
+        .values({
+          athleteId: athlete.athleteId,
+          variantId,
+          quantity: 1,
+          returnedQuantity: 1,
+          lostQuantity: 0,
+          lentBy: manager.userId,
+          lentAt: new Date(closedBase.getTime() + i * 1000),
+          closedAt: FIXED_NOW,
+        })
+        .returning({ id: uniformLoans.id });
+      closedIds.push(row!.id);
+    }
+
+    const page1Res = await call(
+      'GET',
+      `/api/loans?status=all&athleteId=${athlete.athleteId}`,
+      manager,
+    );
+    expect(page1Res.statusCode).toBe(200);
+    const page1 = page1Res.json<LoansListBody>();
+    expect(page1.items).toHaveLength(50);
+    expect(page1.items.every((l) => l.closedAt === null)).toBe(true);
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2Res = await call(
+      'GET',
+      `/api/loans?status=all&athleteId=${athlete.athleteId}&cursor=${encodeURIComponent(page1.nextCursor!)}`,
+      manager,
+    );
+    expect(page2Res.statusCode).toBe(200);
+    const page2 = page2Res.json<LoansListBody>();
+    // Remaining 1 open loan + all 3 closed loans (despite earlier lentAt)
+    expect(page2.items.map((l) => l.id)).toEqual([openIds[50], ...closedIds]);
+    expect(page2.nextCursor).toBeNull();
+
+    const allIds = [...page1.items, ...page2.items].map((l) => l.id);
+    expect(new Set(allIds).size).toBe(54);
+    expect(allIds).toEqual([...openIds, ...closedIds]);
+  });
+});
+
+describe('uniform loans API: review mutation guards and deactivated-variant return', () => {
+  it('serializes two concurrent full returns via FOR UPDATE on lockLoanRow (one 200, one 409 loan_closed, stock restored once)', async () => {
+    const manager = await caller(['management']);
+    const athlete = await seedAthlete({ fullName: 'Atleta Concorrência' });
+    const item = await seedItem(manager, {
+      name: 'Uniforme Concorrência',
+      variants: [{ label: 'M', quantity: 5 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    // Lend 2 units (stock: 5 -> 3)
+    const createRes = await call('POST', '/api/loans', manager, {
+      athleteId: athlete.athleteId,
+      variantId,
+      quantity: 2,
+    });
+    expect(createRes.statusCode).toBe(201);
+    const loan = createRes.json<LoanBody>();
+    expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(3);
+
+    // Hold the loan row lock in a separate transaction until both concurrent returns are queued.
+    let releaseHolder!: () => void;
+    let holderAcquired!: () => void;
+    const holderReady = new Promise<void>((resolve) => {
+      holderAcquired = resolve;
+    });
+
+    const holderTx = db().transaction(async (tx) => {
+      await tx
+        .select({ id: uniformLoans.id })
+        .from(uniformLoans)
+        .where(eq(uniformLoans.id, loan.id))
+        .for('update');
+      holderAcquired();
+      await new Promise<void>((resolve) => {
+        releaseHolder = resolve;
+      });
+    });
+
+    await holderReady;
+
+    const returnA = call('POST', `/api/loans/${loan.id}/return`, manager, { quantity: 2 });
+    const returnB = call('POST', `/api/loans/${loan.id}/return`, manager, { quantity: 2 });
+
+    // Give both requests time to reach lockLoanRow before releasing the holder transaction.
+    await new Promise((r) => setTimeout(r, 80));
+    releaseHolder();
+
+    const [resA, resB] = await Promise.all([returnA, returnB]);
+    await holderTx;
+
+    const statuses = [resA.statusCode, resB.statusCode].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+
+    const rejected = resA.statusCode === 409 ? resA : resB;
+    expect(rejected.json<ErrorBody>().error.code).toBe('loan_closed');
+
+    // Stock must be restored exactly once (3 + 2 = 5, never 7) and ledger invariant must hold.
+    expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(5);
+  });
+
+  it('closes the loan when part is marked lost first and the remaining quantity is returned', async () => {
+    const manager = await caller(['management']);
+    const athlete = await seedAthlete({ fullName: 'Atleta Perda Depois Devolução' });
+    const item = await seedItem(manager, {
+      name: 'Uniforme Perda Primeiro',
+      variants: [{ label: 'P', quantity: 5 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    // Lend 3 units (stock: 5 -> 2)
+    const loan = (
+      await call('POST', '/api/loans', manager, {
+        athleteId: athlete.athleteId,
+        variantId,
+        quantity: 3,
+      })
+    ).json<LoanBody>();
+
+    // Mark 1 unit lost first (loan stays open, stock stays 2)
+    const lostRes = await call('POST', `/api/loans/${loan.id}/lost`, manager, {
+      quantity: 1,
+      note: 'Camiseta rasgada',
+    });
+    expect(lostRes.statusCode).toBe(200);
+    expect(lostRes.json<LoanBody>()).toMatchObject({
+      returnedQuantity: 0,
+      lostQuantity: 1,
+      outstandingQuantity: 2,
+      closedAt: null,
+    });
+
+    // Return the remaining 2 units -> returned (2) + lost (1) === 3 -> closedAt MUST be set
+    const returnRes = await call('POST', `/api/loans/${loan.id}/return`, manager, { quantity: 2 });
+    expect(returnRes.statusCode).toBe(200);
+    expect(returnRes.json<LoanBody>()).toMatchObject({
+      returnedQuantity: 2,
+      lostQuantity: 1,
+      outstandingQuantity: 0,
+      closedAt: FIXED_NOW.toISOString(),
+    });
+    expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(4);
+  });
+
+  it('accepts a loan return even when the variant was deactivated after delivery', async () => {
+    const manager = await caller(['management']);
+    const athlete = await seedAthlete({ fullName: 'Atleta Variante Desativada' });
+    const item = await seedItem(manager, {
+      name: 'Uniforme Antigo',
+      variants: [{ label: 'G', quantity: 4 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    // Lend 2 units (stock: 4 -> 2)
+    const loan = (
+      await call('POST', '/api/loans', manager, {
+        athleteId: athlete.athleteId,
+        variantId,
+        quantity: 2,
+      })
+    ).json<LoanBody>();
+
+    // Deactivate the variant after delivery
+    expect(
+      (await call('POST', `/api/inventory/variants/${variantId}/deactivate`, manager)).statusCode,
+    ).toBe(200);
+
+    // Returning the existing loan must still succeed because the uniform comes back physically
+    const returnRes = await call('POST', `/api/loans/${loan.id}/return`, manager, { quantity: 2 });
+    expect(returnRes.statusCode).toBe(200);
+    expect(returnRes.json<LoanBody>()).toMatchObject({
+      id: loan.id,
+      returnedQuantity: 2,
+      outstandingQuantity: 0,
+      closedAt: FIXED_NOW.toISOString(),
+    });
+    expect(await assertLedgerMatchesQuantity(db(), variantId)).toBe(4);
+  });
 });
