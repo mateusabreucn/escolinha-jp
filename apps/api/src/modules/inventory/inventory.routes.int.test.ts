@@ -1,4 +1,4 @@
-import type { StoredRole } from '@escolinha/shared';
+import { INVENTORY_MAX_VARIANTS_PER_ITEM, type StoredRole } from '@escolinha/shared';
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -517,6 +517,25 @@ describe('inventory API: items CRUD, opening stock, and lifecycle', () => {
     expect(actions.filter((a) => a === 'inventory_item.reactivate')).toHaveLength(1);
   });
 
+  it('refuses reactivating an item whose category is inactive (409 inactive_category)', async () => {
+    const manager = await caller(['management']);
+    const item = await seedItemWithVariants(manager, 'Item Categoria Desativada');
+
+    expect(
+      (await call('POST', `/api/inventory/items/${item.id}/deactivate`, manager)).statusCode,
+    ).toBe(200);
+
+    // Deactivate the item's category
+    await db()
+      .update(inventoryCategories)
+      .set({ active: false })
+      .where(eq(inventoryCategories.id, activeCategoryId));
+
+    const reactivate = await call('POST', `/api/inventory/items/${item.id}/reactivate`, manager);
+    expect(reactivate.statusCode).toBe(409);
+    expect(reactivate.json<ErrorBody>().error.code).toBe('inactive_category');
+  });
+
   it('deletes an item with no movements (204 + audit) and refuses one with movements (409 has_movements)', async () => {
     const manager = await caller(['management']);
     const noMovements = await seedItemWithVariants(manager, 'Sem Movimentos');
@@ -631,5 +650,30 @@ describe('inventory API: variants CRUD, opening stock, quantity lock, and delete
     const delLast = await call('DELETE', `/api/inventory/variants/${varM.id}`, manager);
     expect(delLast.statusCode).toBe(409);
     expect(delLast.json<ErrorBody>().error.code).toBe('last_variant');
+  });
+
+  it('rejects adding a variant past INVENTORY_MAX_VARIANTS_PER_ITEM with 400', async () => {
+    const manager = await caller(['management']);
+    const initialVariants = Array.from({ length: INVENTORY_MAX_VARIANTS_PER_ITEM }, (_, i) => ({
+      label: `T${i + 1}`,
+      quantity: 0,
+      minQuantity: 0,
+    }));
+    const created = await call('POST', '/api/inventory/items', manager, {
+      categoryId: activeCategoryId,
+      name: 'Item Limite Variações',
+      variants: initialVariants,
+    });
+    expect(created.statusCode).toBe(201);
+    const item = created.json<ItemBody>();
+    expect(item.variants).toHaveLength(INVENTORY_MAX_VARIANTS_PER_ITEM);
+
+    const overflow = await call('POST', `/api/inventory/items/${item.id}/variants`, manager, {
+      label: 'T51',
+      quantity: 0,
+      minQuantity: 0,
+    });
+    expect(overflow.statusCode).toBe(400);
+    expect(overflow.json<ErrorBody>().error.code).toBe('too_many_variants');
   });
 });

@@ -1,3 +1,4 @@
+import { STOCK_MOVEMENT_KINDS, STOCK_MOVEMENT_REASONS } from '@escolinha/shared';
 import { z } from 'zod';
 
 export const inventoryIdParamsSchema = z.object({
@@ -43,3 +44,48 @@ export const inventoryItemSchema = z
 export type InventoryItemDto = z.output<typeof inventoryItemSchema>;
 
 export const inventoryItemsListSchema = z.array(inventoryItemSchema);
+
+export const stockMovementActorSchema = z
+  .object({
+    userId: z.uuid(),
+    name: z.string(),
+  })
+  .meta({ id: 'StockMovementActor' });
+
+export const stockMovementSchema = z
+  .object({
+    id: z.uuid(),
+    variantId: z.uuid(),
+    variantLabel: z.string(),
+    itemId: z.uuid(),
+    itemName: z.string(),
+    kind: z.enum(STOCK_MOVEMENT_KINDS),
+    reason: z.enum(STOCK_MOVEMENT_REASONS),
+    delta: z.number().int(),
+    quantityAfter: z.number().int(),
+    note: z.string().nullable(),
+    loanId: z.uuid().nullable(),
+    createdBy: stockMovementActorSchema,
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'StockMovement' });
+
+export type StockMovementDto = z.output<typeof stockMovementSchema>;
+
+export const stockMovementsListQuerySchema = z.object({
+  variantId: z.uuid().optional(),
+  itemId: z.uuid().optional(),
+  kind: z.enum(STOCK_MOVEMENT_KINDS).optional(),
+  cursor: z.string().min(1).max(200).optional(),
+});
+
+export type StockMovementsListQuery = z.output<typeof stockMovementsListQuerySchema>;
+
+export const stockMovementsListResponseSchema = z
+  .object({
+    items: z.array(stockMovementSchema),
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: 'StockMovementsListResponse' });
+
+export type StockMovementsListResponse = z.output<typeof stockMovementsListResponseSchema>;

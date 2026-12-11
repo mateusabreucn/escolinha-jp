@@ -3718,6 +3718,58 @@ export type ReviewQueueItemInput = {
     version: number;
 };
 
+export type StockMovement = {
+    createdAt: string;
+    createdBy: StockMovementActor;
+    delta: number;
+    id: string;
+    itemId: string;
+    itemName: string;
+    kind: 'in' | 'out' | 'return' | 'adjustment';
+    loanId: string | null;
+    note: string | null;
+    quantityAfter: number;
+    reason: 'purchase' | 'donation' | 'initial_count' | 'used' | 'damaged' | 'lost' | 'delivery' | 'loan_return' | 'correction' | 'other';
+    variantId: string;
+    variantLabel: string;
+};
+
+export type StockMovementActor = {
+    name: string;
+    userId: string;
+};
+
+export type StockMovementActorInput = {
+    name: string;
+    userId: string;
+};
+
+export type StockMovementInput = {
+    createdAt: string;
+    createdBy: StockMovementActorInput;
+    delta: number;
+    id: string;
+    itemId: string;
+    itemName: string;
+    kind: 'in' | 'out' | 'return' | 'adjustment';
+    loanId: string | null;
+    note: string | null;
+    quantityAfter: number;
+    reason: 'purchase' | 'donation' | 'initial_count' | 'used' | 'damaged' | 'lost' | 'delivery' | 'loan_return' | 'correction' | 'other';
+    variantId: string;
+    variantLabel: string;
+};
+
+export type StockMovementsListResponse = {
+    items: Array<StockMovement>;
+    nextCursor: string | null;
+};
+
+export type StockMovementsListResponseInput = {
+    items: Array<StockMovementInput>;
+    nextCursor: string | null;
+};
+
 export type Training = {
     blocks: Array<TrainingBlock>;
     createdAt: string;
@@ -10967,6 +11019,44 @@ export type PostApiInventoryItemsByIdVariantsResponses = {
 
 export type PostApiInventoryItemsByIdVariantsResponse = PostApiInventoryItemsByIdVariantsResponses[keyof PostApiInventoryItemsByIdVariantsResponses];
 
+export type GetApiInventoryMovementsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        variantId?: string;
+        itemId?: string;
+        kind?: 'in' | 'out' | 'return' | 'adjustment';
+        cursor?: string;
+    };
+    url: '/api/inventory/movements';
+};
+
+export type GetApiInventoryMovementsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiInventoryMovementsError = GetApiInventoryMovementsErrors[keyof GetApiInventoryMovementsErrors];
+
+export type GetApiInventoryMovementsResponses = {
+    /**
+     * Default Response
+     */
+    200: StockMovementsListResponse;
+};
+
+export type GetApiInventoryMovementsResponse = GetApiInventoryMovementsResponses[keyof GetApiInventoryMovementsResponses];
+
 export type DeleteApiInventoryVariantsByIdData = {
     body?: never;
     path: {
@@ -11094,6 +11184,54 @@ export type PostApiInventoryVariantsByIdDeactivateResponses = {
 };
 
 export type PostApiInventoryVariantsByIdDeactivateResponse = PostApiInventoryVariantsByIdDeactivateResponses[keyof PostApiInventoryVariantsByIdDeactivateResponses];
+
+export type PostApiInventoryVariantsByIdMovementsData = {
+    body: {
+        kind: 'in' | 'out' | 'return' | 'adjustment';
+        note?: string | null;
+        quantity: number;
+        reason: 'purchase' | 'donation' | 'initial_count' | 'used' | 'damaged' | 'lost' | 'delivery' | 'loan_return' | 'correction' | 'other';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/inventory/variants/{id}/movements';
+};
+
+export type PostApiInventoryVariantsByIdMovementsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiInventoryVariantsByIdMovementsError = PostApiInventoryVariantsByIdMovementsErrors[keyof PostApiInventoryVariantsByIdMovementsErrors];
+
+export type PostApiInventoryVariantsByIdMovementsResponses = {
+    /**
+     * Default Response
+     */
+    201: StockMovement;
+};
+
+export type PostApiInventoryVariantsByIdMovementsResponse = PostApiInventoryVariantsByIdMovementsResponses[keyof PostApiInventoryVariantsByIdMovementsResponses];
 
 export type PostApiInventoryVariantsByIdReactivateData = {
     body?: never;

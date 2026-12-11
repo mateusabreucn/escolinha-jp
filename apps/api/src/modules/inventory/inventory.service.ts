@@ -24,6 +24,8 @@ import {
   itemHasMovements,
   listItemsWithVariants,
   lockItemRow,
+  lockItemVariants,
+  lockVariantRow,
   updateItem,
   updateVariant,
   variantHasMovements,
@@ -322,6 +324,10 @@ export async function deleteInventoryItem(
     const current = await lockItemRow(tx, id);
     if (!current) throw itemNotFound();
 
+    // Lock all variant rows before checking movements so a concurrent movement commits first
+    // and this delete returns 409 has_movements instead of racing into an FK violation.
+    await lockItemVariants(tx, id);
+
     if (await itemHasMovements(tx, id)) throw hasMovements();
 
     await deleteItemAndVariants(tx, id);
@@ -473,10 +479,15 @@ export async function deleteInventoryVariant(
   if (!can(actor, 'inventoryVariants.delete')) throw forbidden();
 
   await db.transaction(async (tx) => {
-    const current = await findVariantById(tx, id);
+    const initial = await findVariantById(tx, id);
+    if (!initial) throw variantNotFound();
+
+    await lockItemRow(tx, initial.itemId);
+    // Lock and re-read the variant after the item lock so a concurrent movement commits first
+    // and this delete returns 409 has_movements instead of racing into an FK violation.
+    const current = await lockVariantRow(tx, id);
     if (!current) throw variantNotFound();
 
-    await lockItemRow(tx, current.itemId);
     const total = await countItemVariants(tx, current.itemId);
     if (total <= 1) throw lastVariant();
 
