@@ -56,6 +56,8 @@ export const server = setupServer(
   http.get('*/api/inventory/summary', () =>
     HttpResponse.json({ lowStockCount: 0, openLoansCount: 0 }),
   ),
+  // The "Uniformes emprestados" section of an athlete's "Dados" tab (staff view): no loans yet.
+  http.get('*/api/athletes/:id/loans', () => HttpResponse.json({ items: [] })),
   // The "Chamada" section of a scheduled training: not opened yet.
   http.get('*/api/assignments/:id/attendance', () =>
     HttpResponse.json(
