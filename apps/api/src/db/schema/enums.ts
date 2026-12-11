@@ -137,3 +137,12 @@ export const stockMovementReasonEnum = pgEnum('stock_movement_reason', [
   'correction',
   'other',
 ]);
+/** Public site partner groups, in display order (M9-D3). */
+export const sitePartnerKindEnum = pgEnum('site_partner_kind', [
+  'realization',
+  'sponsor',
+  'partner',
+  'supervision',
+  'timing',
+  'insurance',
+]);

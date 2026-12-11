@@ -1,13 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../config/env.js';
+import { localYear } from '../lib/rio-verde-date.js';
 import { seedCatalogDefaults } from '../modules/catalogs/catalogs.seed.js';
 import { bootstrapFirstAdmin, type BootstrapAdminResult } from '../modules/users/users.service.js';
 import { createDb } from './client.js';
-import { foundationSettings } from './schema/index.js';
+import { foundationSettings, siteSettings } from './schema/index.js';
 
 export interface SeedOptions {
   /** M3-D11: from BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_NAME. A null email skips the step. */
   bootstrapAdmin?: { email: string | null; name: string };
+  /** Clock override for deterministic tests; defaults to the current wall clock. */
+  now?: () => Date;
 }
 
 export interface SeedResult {
@@ -17,10 +20,15 @@ export interface SeedResult {
 /** Idempotent: safe to run on every deploy. */
 export async function runSeed(databaseUrl: string, options: SeedOptions = {}): Promise<SeedResult> {
   const connection = createDb(databaseUrl);
+  const now = options.now ?? (() => new Date());
   try {
     await connection.db
       .insert(foundationSettings)
       .values({ id: 1, name: 'Escolinha JP' })
+      .onConflictDoNothing();
+    await connection.db
+      .insert(siteSettings)
+      .values({ id: 1, activeCircuitYear: localYear(now()) })
       .onConflictDoNothing();
     await seedCatalogDefaults(connection.db);
 
