@@ -14,6 +14,7 @@ import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { canCreatePost } from './access';
 import { groupPosts, isPostNew } from './feed-periods';
+import { HighlightsCard } from './highlights-card';
 import {
   ALL_TYPES_LABEL,
   EMPTY_FILTERED_STATE,
@@ -217,6 +218,8 @@ export function MuralPage() {
           </Button>
         )}
       </div>
+
+      <HighlightsCard showMuralLink={false} />
 
       <TypeFilter selected={selectedType} onSelect={handleSelectType} />
 

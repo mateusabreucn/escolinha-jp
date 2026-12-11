@@ -1,5 +1,6 @@
 import {
   getApiPostsHighlightsQueryKey,
+  getApiPostsInfiniteQueryKey,
   type CurrentUser,
   type PostComment,
   type PostCommentsListResponse,
@@ -776,6 +777,100 @@ describe('/mural/:id — comments', () => {
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
     expect(await within(dialog).findByText('Este comentário já foi removido.')).toBeVisible();
+  });
+
+  it('invalidates the Mural list query when a comment is created, edited or deleted', async () => {
+    mockSession(guardianUser);
+    let comments: PostComment[] = [];
+
+    server.use(
+      http.get(`*/api/posts/${POST_ID}`, () =>
+        HttpResponse.json(makePostDetail({ commentCount: comments.length })),
+      ),
+      http.get(`*/api/posts/${POST_ID}/comments`, () =>
+        HttpResponse.json({ items: comments, nextCursor: null }),
+      ),
+      http.post(`*/api/posts/${POST_ID}/comments`, async ({ request }) => {
+        const body = (await request.json()) as { body: string };
+        const created = makeComment({
+          id: COMMENT_1,
+          body: body.body,
+          canEdit: true,
+          canDelete: true,
+        });
+        comments = [created];
+        return HttpResponse.json(created, { status: 201 });
+      }),
+      http.patch(`*/api/posts/${POST_ID}/comments/${COMMENT_1}`, async ({ request }) => {
+        const body = (await request.json()) as { body: string };
+        const updated = makeComment({
+          id: COMMENT_1,
+          body: body.body,
+          editedAt: '2026-12-10T14:10:00.000Z',
+          canEdit: true,
+          canDelete: true,
+        });
+        comments = [updated];
+        return HttpResponse.json(updated);
+      }),
+      http.delete(`*/api/posts/${POST_ID}/comments/${COMMENT_1}`, () => {
+        const removed = makeComment({
+          id: COMMENT_1,
+          body: null,
+          deletedAt: '2026-12-10T14:20:00.000Z',
+          canEdit: false,
+          canDelete: false,
+        });
+        comments = [removed];
+        return HttpResponse.json(removed);
+      }),
+    );
+
+    const { queryClient } = renderRoutes(`/mural/${POST_ID}`);
+    const user = userEvent.setup();
+    await screen.findByText('Nenhum comentário ainda.');
+
+    const listKey = getApiPostsInfiniteQueryKey();
+    const seedList = () => {
+      queryClient.setQueryData(listKey, {
+        pages: [{ items: [], nextCursor: null, seenAt: '2026-12-10T12:00:00.000Z' }],
+        pageParams: [{}],
+      });
+    };
+
+    // Create comment -> invalidates Mural list
+    seedList();
+    expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(false);
+    await user.type(screen.getByLabelText('Novo comentário'), 'Primeiro comentário');
+    await user.click(screen.getByRole('button', { name: 'Comentar' }));
+    expect(await screen.findByText('Primeiro comentário')).toBeVisible();
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    });
+
+    // Edit comment -> invalidates Mural list
+    seedList();
+    expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    const editBox = screen.getByLabelText('Editar comentário');
+    await user.clear(editBox);
+    await user.type(editBox, 'Comentário atualizado');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Comentário atualizado')).toBeVisible();
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    });
+
+    // Delete comment -> invalidates Mural list
+    seedList();
+    expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
+    expect(await screen.findByText('Comentário removido')).toBeVisible();
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    });
   });
 });
 

@@ -3,6 +3,7 @@ import {
   getApiPostsByIdCommentsInfiniteOptions,
   getApiPostsByIdCommentsInfiniteQueryKey,
   getApiPostsByIdQueryKey,
+  getApiPostsInfiniteQueryKey,
   patchApiPostsByIdCommentsByCommentIdMutation,
   postApiPostsByIdCommentsMutation,
   type PostComment,
@@ -153,6 +154,9 @@ export function PostCommentsSection({
     });
     void queryClient.invalidateQueries({
       queryKey: getApiPostsByIdQueryKey({ path: { id: postId } }),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: getApiPostsInfiniteQueryKey(),
     });
   }
 

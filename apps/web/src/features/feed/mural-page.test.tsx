@@ -581,6 +581,48 @@ describe('/mural', () => {
     });
   });
 
+  it.each([
+    ['guardian', guardianUser],
+    ['athlete', athleteUser],
+    ['management', managementUser],
+  ])(
+    'shows "Avisos em destaque" at the top of the Mural for %s without the "Ver todo o mural" link',
+    async (_, user) => {
+      mockSession(user);
+      const highlight = makePost({
+        id: 'post-highlight-1',
+        title: 'Aviso importante para o grupo',
+        important: true,
+        pinnedAt: null,
+      });
+      server.use(
+        http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [highlight] })),
+      );
+      mockFeed({ items: [highlight] });
+
+      renderRoutes('/mural');
+
+      const regions = await screen.findAllByRole('region', { name: 'Avisos em destaque' });
+      expect(regions).toHaveLength(1);
+      const highlights = regions[0]!;
+      expect(
+        await within(highlights).findByRole('link', { name: /Aviso importante para o grupo/ }),
+      ).toHaveAttribute('href', '/mural/post-highlight-1');
+      expect(within(highlights).queryByRole('link', { name: 'Ver todo o mural' })).toBeNull();
+    },
+  );
+
+  it('hides "Avisos em destaque" on the Mural when the API returns no highlights for the caller', async () => {
+    mockSession(guardianUser);
+    server.use(http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })));
+    mockFeed({ items: [makePost()] });
+
+    renderRoutes('/mural');
+
+    await screen.findByRole('listitem', { name: 'Treino de sábado confirmado' });
+    expect(screen.queryByRole('region', { name: 'Avisos em destaque' })).toBeNull();
+  });
+
   it('matches the 360px mobile list structure snapshot', async () => {
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 360 });
     mockSession(guardianUser);

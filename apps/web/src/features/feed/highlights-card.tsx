@@ -1,7 +1,7 @@
 import { getApiPostsHighlightsOptions } from '@escolinha/api-client';
 import { excerpt, parseMarkdown, plainText, postTypeLabels } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Card, CardTitle } from '@/components/ui/card';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -48,17 +48,18 @@ function HighlightBadge({
 }
 
 /**
- * "Avisos em destaque" card on Início (M8-D13): up to 3 pinned or important posts from the last
- * 30 days. Hidden completely when there are no highlights.
+ * "Avisos em destaque" card on Início and at the top of the Mural (M8-D13): up to 3 pinned or
+ * important posts from the last 30 days. Hidden completely when there are no highlights.
  */
-export function HighlightsCard() {
+export function HighlightsCard({ showMuralLink = true }: { showMuralLink?: boolean } = {}) {
+  const headingId = useId();
   const query = useQuery({ ...getApiPostsHighlightsOptions() });
 
   if (query.isPending) {
     return (
       <Card>
-        <section aria-labelledby="home-highlights" className="flex flex-col gap-2">
-          <CardTitle id="home-highlights">{HIGHLIGHTS_TITLE}</CardTitle>
+        <section aria-labelledby={headingId} className="flex flex-col gap-2">
+          <CardTitle id={headingId}>{HIGHLIGHTS_TITLE}</CardTitle>
           <LoadingNote />
         </section>
       </Card>
@@ -68,8 +69,8 @@ export function HighlightsCard() {
   if (query.isError) {
     return (
       <Card>
-        <section aria-labelledby="home-highlights" className="flex flex-col gap-2">
-          <CardTitle id="home-highlights">{HIGHLIGHTS_TITLE}</CardTitle>
+        <section aria-labelledby={headingId} className="flex flex-col gap-2">
+          <CardTitle id={headingId}>{HIGHLIGHTS_TITLE}</CardTitle>
           <RetryNote message={HIGHLIGHTS_LOAD_ERROR} onRetry={() => void query.refetch()} />
         </section>
       </Card>
@@ -81,15 +82,17 @@ export function HighlightsCard() {
 
   return (
     <Card>
-      <section aria-labelledby="home-highlights" className="flex flex-col gap-3">
+      <section aria-labelledby={headingId} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle id="home-highlights">{HIGHLIGHTS_TITLE}</CardTitle>
-          <Link
-            to="/mural"
-            className="flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {VIEW_ALL_MURAL_LABEL}
-          </Link>
+          <CardTitle id={headingId}>{HIGHLIGHTS_TITLE}</CardTitle>
+          {showMuralLink && (
+            <Link
+              to="/mural"
+              className="flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {VIEW_ALL_MURAL_LABEL}
+            </Link>
+          )}
         </div>
 
         <ul className="flex flex-col gap-2">
