@@ -28,6 +28,7 @@ import {
   INVENTORY_NO_ACCESS,
   inventoryUiError,
 } from './labels';
+import { LendDialog } from './loan-dialogs';
 import { MovementDialog } from './movement-dialog';
 import { MovementsList } from './movements-tab';
 import { useInvalidateInventory } from './use-invalidate-inventory';
@@ -96,6 +97,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
   const invalidate = useInvalidateInventory();
 
   const [editingItem, setEditingItem] = useState(false);
+  const [lendOpen, setLendOpen] = useState(false);
   const [confirmItemAction, setConfirmItemAction] = useState<
     'deactivate' | 'reactivate' | 'delete' | null
   >(null);
@@ -132,6 +134,11 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
         {item.description && <p className="text-sm text-foreground">{item.description}</p>}
 
         <div className="flex flex-wrap gap-2">
+          {item.loanable && item.active && item.variants.some((v) => v.active) && (
+            <Button type="button" onClick={() => setLendOpen(true)}>
+              Emprestar
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={() => setEditingItem(true)}>
             Editar item
           </Button>
@@ -322,6 +329,8 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
       </section>
 
       {editingItem && <EditItemDialog item={item} onClose={() => setEditingItem(false)} />}
+
+      {lendOpen && <LendDialog fixedItem={item} onClose={() => setLendOpen(false)} />}
 
       {variantDialog && (
         <VariantFormDialog

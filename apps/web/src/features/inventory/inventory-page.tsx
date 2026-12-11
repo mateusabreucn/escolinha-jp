@@ -3,12 +3,14 @@ import { cn } from '@/lib/utils';
 import { InventoryGate } from './inventory-gate';
 import { ItemsTab } from './items-tab';
 import { INVENTORY_TITLE } from './labels';
+import { LoansTab } from './loans-tab';
 import { LowStockTab } from './low-stock-tab';
 import { MovementsTab } from './movements-tab';
 
 const TABS = [
   { id: 'itens', label: 'Itens' },
   { id: 'baixo', label: 'Estoque baixo' },
+  { id: 'emprestimos', label: 'Empréstimos' },
   { id: 'movimentacoes', label: 'Movimentações' },
 ] as const;
 
@@ -53,6 +55,7 @@ function InventoryContent() {
       >
         {current === 'itens' && <ItemsTab />}
         {current === 'baixo' && <LowStockTab />}
+        {current === 'emprestimos' && <LoansTab />}
         {current === 'movimentacoes' && <MovementsTab />}
       </div>
     </>

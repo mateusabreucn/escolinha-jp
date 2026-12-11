@@ -12,6 +12,7 @@ import { todayInBrazil } from '@/lib/format-day';
 import { AthleteInvite } from './athlete-invite';
 import { CbatSection } from './cbat-section';
 import { DocumentsTab } from '@/features/documents/documents-tab';
+import { AthleteLoansSection } from '@/features/inventory/athlete-loans-section';
 import { MARKS_TAB_LABEL } from '@/features/marks/labels';
 import { MarksTab } from '@/features/marks/marks-tab';
 import { AthletePhoto } from './athlete-photo';
@@ -215,6 +216,9 @@ export function AthleteProfile({
                     athleteId={athleteId}
                     canEdit={can(actor, 'athleteCbat.update', { athleteId })}
                   />
+                )}
+                {can(actor, 'loans.list') && (
+                  <AthleteLoansSection athleteId={athleteId} athleteName={profile.fullName} />
                 )}
               </div>
             )}
