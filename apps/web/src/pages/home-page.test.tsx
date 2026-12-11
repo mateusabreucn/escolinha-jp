@@ -1,4 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import type { CurrentUser, PostListItem } from '@escolinha/api-client';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EVENT_ID,
@@ -16,7 +18,7 @@ import {
   staffUser,
 } from '@/features/my-area/test-fixtures';
 import { useFixedWeek } from '@/features/trainings/assignment-fixtures';
-import { mockSession } from '@/test/api-mocks';
+import { coachUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { http, HttpResponse } from 'msw';
@@ -76,5 +78,295 @@ describe('Início, card "Hoje"', () => {
     renderRoutes('/');
     expect(await card()).toHaveTextContent('Festa');
     expect(screen.getByRole('heading', { name: 'Início' })).toBeVisible();
+  });
+});
+
+const managementUser: CurrentUser = {
+  id: 'user-management',
+  personId: 'person-management',
+  fullName: 'Marina Gestão',
+  email: 'marina@example.com',
+  roles: ['management'],
+  derived: { athleteIds: [], guardianOfAthleteIds: [] },
+};
+
+const adminUser: CurrentUser = {
+  id: 'user-admin',
+  personId: 'person-admin',
+  fullName: 'Ana Admin',
+  email: 'ana@example.com',
+  roles: ['admin'],
+  derived: { athleteIds: [], guardianOfAthleteIds: [] },
+};
+
+function makeHighlight(overrides: Partial<PostListItem> = {}): PostListItem {
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    type: 'notice',
+    title: 'Treino de sábado antecipado',
+    body: 'O treino começa às **08:00** na pista principal.',
+    author: { userId: 'user-management', name: 'Marina Gestão' },
+    important: true,
+    pinnedAt: '2026-12-01T12:00:00.000Z',
+    isPublic: false,
+    commentsOpen: true,
+    editedAt: null,
+    createdAt: '2026-12-01T12:00:00.000Z',
+    firstImage: null,
+    likeCount: 2,
+    liked: false,
+    commentCount: 1,
+    pollOpen: null,
+    ...overrides,
+  };
+}
+
+describe('Início, card "Avisos em destaque"', () => {
+  it('shows up to 3 highlights with title, marks, plain-text excerpt, and links to the post and Mural', async () => {
+    mockSession(coachUser);
+    server.use(
+      http.get('*/api/posts/highlights', () =>
+        HttpResponse.json({
+          items: [
+            makeHighlight({
+              id: '11111111-1111-4111-8111-111111111111',
+              type: 'notice',
+              title: 'Treino de sábado antecipado',
+              body: 'O treino começa às **08:00** na pista principal.',
+              pinnedAt: '2026-12-01T12:00:00.000Z',
+              important: true,
+            }),
+            makeHighlight({
+              id: '22222222-2222-4222-8222-222222222222',
+              type: 'achievement',
+              title: 'Ouro nos 100 metros',
+              body: 'Parabéns à equipe pelo resultado.',
+              pinnedAt: null,
+              important: true,
+            }),
+            makeHighlight({
+              id: '33333333-3333-4333-8333-333333333333',
+              type: 'news',
+              title: 'Uniformes novos disponíveis',
+              body: 'Retirada na secretaria.',
+              pinnedAt: null,
+              important: false,
+            }),
+          ],
+        }),
+      ),
+    );
+
+    renderRoutes('/');
+
+    const highlights = await screen.findByRole('region', { name: 'Avisos em destaque' });
+    expect(
+      await within(highlights).findByRole('link', { name: 'Ver todo o mural' }),
+    ).toHaveAttribute('href', '/mural');
+
+    const firstLink = within(highlights).getByRole('link', {
+      name: /Treino de sábado antecipado/,
+    });
+    expect(firstLink).toHaveAttribute('href', '/mural/11111111-1111-4111-8111-111111111111');
+    expect(firstLink).toHaveTextContent('Fixado');
+    expect(firstLink).toHaveTextContent('Importante');
+    expect(firstLink).toHaveTextContent('Aviso');
+    expect(firstLink).toHaveTextContent('O treino começa às 08:00 na pista principal.');
+    expect(firstLink).not.toHaveTextContent('**08:00**');
+
+    const secondLink = within(highlights).getByRole('link', { name: /Ouro nos 100 metros/ });
+    expect(secondLink).toHaveAttribute('href', '/mural/22222222-2222-4222-8222-222222222222');
+    expect(secondLink).toHaveTextContent('Conquista');
+    expect(secondLink).toHaveTextContent('Importante');
+
+    const thirdLink = within(highlights).getByRole('link', {
+      name: /Uniformes novos disponíveis/,
+    });
+    expect(thirdLink).toHaveAttribute('href', '/mural/33333333-3333-4333-8333-333333333333');
+    expect(thirdLink).toHaveTextContent('Notícia');
+  });
+
+  it('hides the card completely when there are no highlights', async () => {
+    mockSession(coachUser);
+    server.use(http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })));
+
+    renderRoutes('/');
+
+    await screen.findByRole('heading', { name: 'Início' });
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Avisos em destaque' })).toBeNull();
+    });
+  });
+
+  it('shows loading state and retries on error', async () => {
+    const user = userEvent.setup();
+    mockSession(coachUser);
+
+    let attempts = 0;
+    let releaseFirst: (() => void) | null = null;
+    const firstPending = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    server.use(
+      http.get('*/api/posts/highlights', async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          await firstPending;
+          return HttpResponse.json(
+            { error: { code: 'internal_error', message: 'boom' } },
+            { status: 500 },
+          );
+        }
+        return HttpResponse.json({ items: [makeHighlight()] });
+      }),
+    );
+
+    renderRoutes('/');
+
+    const region = await screen.findByRole('region', { name: 'Avisos em destaque' });
+    expect(within(region).getByText('Carregando…')).toBeVisible();
+
+    releaseFirst!();
+
+    expect(
+      await within(region).findByText('Não foi possível carregar os avisos em destaque.'),
+    ).toBeVisible();
+
+    await user.click(within(region).getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(
+      await within(region).findByRole('link', { name: /Treino de sábado antecipado/ }),
+    ).toBeVisible();
+  });
+});
+
+describe('Início, card "Estoque baixo"', () => {
+  it('shows "Estoque baixo: N" linking to /estoque?aba=baixo for management when count > 0', async () => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
+      http.get('*/api/inventory/summary', () =>
+        HttpResponse.json({ lowStockCount: 3, openLoansCount: 1 }),
+      ),
+    );
+
+    renderRoutes('/');
+
+    const stockCard = await screen.findByRole('region', { name: 'Estoque baixo: 3' });
+    expect(within(stockCard).getByText('3 tamanhos estão abaixo do mínimo.')).toBeVisible();
+    expect(within(stockCard).getByRole('link', { name: 'Ver estoque baixo' })).toHaveAttribute(
+      'href',
+      '/estoque?aba=baixo',
+    );
+  });
+
+  it('shows "Estoque baixo: 1" for admin with singular copy', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
+      http.get('*/api/inventory/summary', () =>
+        HttpResponse.json({ lowStockCount: 1, openLoansCount: 0 }),
+      ),
+    );
+
+    renderRoutes('/');
+
+    const stockCard = await screen.findByRole('region', { name: 'Estoque baixo: 1' });
+    expect(within(stockCard).getByText('1 tamanho está abaixo do mínimo.')).toBeVisible();
+  });
+
+  it('hides the card when lowStockCount is 0', async () => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
+      http.get('*/api/inventory/summary', () =>
+        HttpResponse.json({ lowStockCount: 0, openLoansCount: 2 }),
+      ),
+    );
+
+    renderRoutes('/');
+
+    await screen.findByRole('heading', { name: 'Início' });
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
+    });
+  });
+
+  it('shows loading state, error state, and retries when the inventory summary fails', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+
+    let attempts = 0;
+    let releaseFirst: (() => void) | null = null;
+    const firstPending = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    server.use(
+      http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
+      http.get('*/api/inventory/summary', async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          await firstPending;
+          return HttpResponse.json(
+            { error: { code: 'internal_error', message: 'boom' } },
+            { status: 500 },
+          );
+        }
+        return HttpResponse.json({ lowStockCount: 2, openLoansCount: 0 });
+      }),
+    );
+
+    renderRoutes('/');
+
+    const region = await screen.findByRole('region', { name: 'Estoque baixo' });
+    expect(within(region).getByText('Carregando…')).toBeVisible();
+
+    releaseFirst!();
+
+    expect(
+      await within(region).findByText('Não foi possível carregar o resumo do estoque.'),
+    ).toBeVisible();
+
+    await user.click(within(region).getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await screen.findByRole('region', { name: 'Estoque baixo: 2' })).toBeVisible();
+  });
+
+  it('never requests /api/inventory/summary for a coach', async () => {
+    mockSession(coachUser);
+
+    let summaryCalls = 0;
+    server.use(
+      http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
+      http.get('*/api/inventory/summary', () => {
+        summaryCalls += 1;
+        return HttpResponse.json({ lowStockCount: 5, openLoansCount: 0 });
+      }),
+    );
+
+    renderRoutes('/');
+
+    await screen.findByRole('heading', { name: 'Início' });
+    expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
+    expect(summaryCalls).toBe(0);
+  });
+
+  it('never requests /api/inventory/summary for a family user on Início', async () => {
+    mockSession(derivedUser([maria]));
+    mockNotices(withToday);
+
+    let summaryCalls = 0;
+    server.use(
+      http.get('*/api/inventory/summary', () => {
+        summaryCalls += 1;
+        return HttpResponse.json({ lowStockCount: 5, openLoansCount: 0 });
+      }),
+    );
+
+    renderRoutes('/');
+
+    expect(await card()).toHaveTextContent('Festa');
+    expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
+    expect(summaryCalls).toBe(0);
   });
 });
