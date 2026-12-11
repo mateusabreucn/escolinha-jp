@@ -626,7 +626,8 @@ describe('scheduler in the app', () => {
       const { cron, jobs } = fakeCron();
       const instance = await build({ enabled: true, at: now, scheduler: { cron } });
       await instance.ready();
-      expect(jobs).toHaveLength(2);
+      // The monthly and the hourly schedules, then the daily purge of unattached site images.
+      expect(jobs).toHaveLength(3);
       for (const tick of jobs) await tick();
       await instance.close();
     }

@@ -3808,6 +3808,16 @@ export type ReviewQueueItemInput = {
     version: number;
 };
 
+export type SiteImage = {
+    fileId: string;
+    url: string;
+};
+
+export type SiteImageInput = {
+    fileId: string;
+    url: string;
+};
+
 export type StockMovement = {
     createdAt: string;
     createdBy: StockMovementActor;
@@ -13283,6 +13293,33 @@ export type PostApiPublicEnrollmentsResponses = {
 
 export type PostApiPublicEnrollmentsResponse = PostApiPublicEnrollmentsResponses[keyof PostApiPublicEnrollmentsResponses];
 
+export type GetApiPublicMediaByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/public/media/{id}';
+};
+
+export type GetApiPublicMediaByIdErrors = {
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiPublicMediaByIdError = GetApiPublicMediaByIdErrors[keyof GetApiPublicMediaByIdErrors];
+
+export type GetApiPublicMediaByIdResponses = {
+    /**
+     * The re-encoded public image, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiPublicMediaByIdResponse = GetApiPublicMediaByIdResponses[keyof GetApiPublicMediaByIdResponses];
+
 export type GetApiSettingsAttendanceData = {
     body?: never;
     path?: never;
@@ -13488,6 +13525,56 @@ export type PutApiSettingsCompetitionsTravelTemplateResponses = {
 };
 
 export type PutApiSettingsCompetitionsTravelTemplateResponse = PutApiSettingsCompetitionsTravelTemplateResponses[keyof PutApiSettingsCompetitionsTravelTemplateResponses];
+
+export type PostApiSiteImagesData = {
+    body: {
+        /**
+         * JPEG, PNG or WEBP, at most 5 MB; the type is detected from the content, not the name
+         */
+        file: Blob | File;
+        /**
+         * Where the image is used: a logo is cut to 800 px, the others to 2000 px
+         */
+        purpose: 'hero' | 'about' | 'race' | 'logo';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/site/images';
+};
+
+export type PostApiSiteImagesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    413: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiSiteImagesError = PostApiSiteImagesErrors[keyof PostApiSiteImagesErrors];
+
+export type PostApiSiteImagesResponses = {
+    /**
+     * Default Response
+     */
+    201: SiteImage;
+};
+
+export type PostApiSiteImagesResponse = PostApiSiteImagesResponses[keyof PostApiSiteImagesResponses];
 
 export type GetApiTrainingsData = {
     body?: never;

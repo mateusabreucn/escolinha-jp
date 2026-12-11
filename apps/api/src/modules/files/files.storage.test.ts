@@ -5,11 +5,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createLocalStorageDriver, createR2StorageDriver, newStorageKey } from './files.storage.js';
+import {
+  createLocalStorageDriver,
+  createPublicStorageDriver,
+  createR2StorageDriver,
+  createStorageDriver,
+  newStorageKey,
+} from './files.storage.js';
 
 const ACCESS_KEY_ID = 'leaky-access-key-id';
 const SECRET_ACCESS_KEY = 'leaky-secret-access-key';
 const BUCKET = 'private-bucket-name';
+const PUBLIC_BUCKET = 'public-bucket-name';
 
 /**
  * An S3 endpoint that refuses every request the way AWS does, echoing the access key id back in
@@ -43,6 +50,7 @@ describe('r2 driver errors', () => {
       accessKeyId: ACCESS_KEY_ID,
       secretAccessKey: SECRET_ACCESS_KEY,
       bucket: BUCKET,
+      publicBucket: PUBLIC_BUCKET,
     });
 
   /** Everything a logger could print about the error: message, stack and own properties. */
@@ -111,6 +119,7 @@ describe('r2 driver checksums', () => {
       accessKeyId: ACCESS_KEY_ID,
       secretAccessKey: SECRET_ACCESS_KEY,
       bucket: BUCKET,
+      publicBucket: PUBLIC_BUCKET,
     });
     await driver.put(newStorageKey(), Readable.from(Buffer.from('%PDF-')), {
       contentType: 'application/pdf',
@@ -151,5 +160,60 @@ describe('local driver delete', () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe('public storage driver (M9-D8)', () => {
+  it('keeps local public objects in their own directory under bucket local-public, isolated from private objects', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'escolinha-public-storage-'));
+    try {
+      const privateDriver = createStorageDriver({
+        storageDriver: 'local',
+        localStorageDir: directory,
+        r2: null,
+      });
+      const publicDriver = createPublicStorageDriver({
+        storageDriver: 'local',
+        localStorageDir: directory,
+        r2: null,
+      });
+
+      expect(privateDriver.bucket).toBe('local');
+      expect(publicDriver.bucket).toBe('local-public');
+      expect(publicDriver.bucket).not.toBe(privateDriver.bucket);
+
+      const privateKey = newStorageKey();
+      const publicKey = newStorageKey();
+      expect(publicKey).not.toBe(privateKey);
+
+      await privateDriver.put(privateKey, Readable.from(Buffer.from('private-bytes')), {
+        contentType: 'image/png',
+        sizeBytes: 13,
+      });
+      await publicDriver.put(publicKey, Readable.from(Buffer.from('public-bytes')), {
+        contentType: 'image/png',
+        sizeBytes: 12,
+      });
+
+      await expect(publicDriver.get(privateKey)).rejects.toThrow();
+      await expect(privateDriver.get(publicKey)).rejects.toThrow();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('connects to R2_PUBLIC_BUCKET when storageDriver is r2', () => {
+    const driver = createPublicStorageDriver({
+      storageDriver: 'r2',
+      localStorageDir: '.data/files',
+      r2: {
+        endpoint: 'https://0123456789abcdef.r2.cloudflarestorage.com',
+        accessKeyId: ACCESS_KEY_ID,
+        secretAccessKey: SECRET_ACCESS_KEY,
+        bucket: 'escolinha-staging-files',
+        publicBucket: 'escolinha-staging-public',
+      },
+    });
+    expect(driver.bucket).toBe('escolinha-staging-public');
   });
 });
