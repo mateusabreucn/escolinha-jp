@@ -50,6 +50,12 @@ export const server = setupServer(
   // The unread counter behind the badge on "Mural": nothing unread.
   http.get('*/api/posts/unread-count', () => HttpResponse.json({ count: 0 })),
   http.post('*/api/posts/seen', () => new HttpResponse(null, { status: 204 })),
+  // The "Avisos em destaque" card on Início: no highlights.
+  http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
+  // The "Estoque baixo" card on Início: nothing low.
+  http.get('*/api/inventory/summary', () =>
+    HttpResponse.json({ lowStockCount: 0, openLoansCount: 0 }),
+  ),
   // The "Chamada" section of a scheduled training: not opened yet.
   http.get('*/api/assignments/:id/attendance', () =>
     HttpResponse.json(

@@ -4,6 +4,9 @@ import { readApiError } from '@/features/auth/api-error';
 export type FeedPeriod = 'today' | 'this_week' | 'this_month' | 'older';
 
 export const MURAL_TITLE = 'Mural';
+export const HIGHLIGHTS_TITLE = 'Avisos em destaque';
+export const HIGHLIGHTS_LOAD_ERROR = 'Não foi possível carregar os avisos em destaque.';
+export const VIEW_ALL_MURAL_LABEL = 'Ver todo o mural';
 export const NEW_POST_TITLE = 'Nova publicação';
 export const EDIT_POST_TITLE = 'Editar publicação';
 export const NO_ACCESS = 'Você não tem permissão para ver isto.';
