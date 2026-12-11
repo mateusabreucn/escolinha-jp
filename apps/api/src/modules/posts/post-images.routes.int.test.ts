@@ -406,6 +406,53 @@ describe('Post images API — 6-image limit, positioning and unlink', () => {
       404,
     );
   });
+
+  it('sets editedAt and updatedAt on the post when adding or removing an image', async () => {
+    const staff = await caller(['management']);
+    const earlier = new Date('2026-12-10T14:00:00.000Z');
+    const postId = await createPostRow(staff.userId, [{ kind: 'everyone' }], {
+      createdAt: earlier,
+      updatedAt: earlier,
+      editedAt: null,
+    });
+
+    const uploadRes = await uploadImage(postId, staff, [
+      { name: 'file', filename: 'foto.png', content: fixtures.png(), contentType: 'image/png' },
+    ]);
+    expect(uploadRes.statusCode).toBe(201);
+    const { fileId } = uploadRes.json<{ fileId: string }>();
+
+    const [afterUploadRow] = await db()
+      .select({ editedAt: posts.editedAt, updatedAt: posts.updatedAt })
+      .from(posts)
+      .where(eq(posts.id, postId));
+    expect(afterUploadRow?.editedAt).toEqual(NOW);
+    expect(afterUploadRow?.updatedAt).toEqual(NOW);
+
+    const detailAfterUpload = await call('GET', `/api/posts/${postId}`, staff);
+    expect(detailAfterUpload.statusCode).toBe(200);
+    expect(detailAfterUpload.json<{ editedAt: string | null }>().editedAt).toBe(NOW.toISOString());
+
+    // Reset timestamps to verify removal independently sets editedAt and updatedAt.
+    await db()
+      .update(posts)
+      .set({ editedAt: null, updatedAt: earlier })
+      .where(eq(posts.id, postId));
+
+    const delRes = await call('DELETE', `/api/posts/${postId}/images/${fileId}`, staff);
+    expect(delRes.statusCode).toBe(204);
+
+    const [afterRemoveRow] = await db()
+      .select({ editedAt: posts.editedAt, updatedAt: posts.updatedAt })
+      .from(posts)
+      .where(eq(posts.id, postId));
+    expect(afterRemoveRow?.editedAt).toEqual(NOW);
+    expect(afterRemoveRow?.updatedAt).toEqual(NOW);
+
+    const detailAfterRemove = await call('GET', `/api/posts/${postId}`, staff);
+    expect(detailAfterRemove.statusCode).toBe(200);
+    expect(detailAfterRemove.json<{ editedAt: string | null }>().editedAt).toBe(NOW.toISOString());
+  });
 });
 
 describe('Post images API — streaming, headers and audience isolation', () => {

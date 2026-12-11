@@ -26,6 +26,7 @@ import {
   findTargetsForPosts,
   loadActorFeedScope,
   lockReachablePostById,
+  updatePost,
 } from './posts.repository.js';
 import type { PostImageItem } from './posts.schemas.js';
 import { postNotFound, toPostTarget } from './posts.service.js';
@@ -34,6 +35,7 @@ export interface PostImagesDeps {
   db: Db;
   files: FilesApi;
   imageSlots: SubmissionSlots;
+  now: () => Date;
 }
 
 const ENTITY = 'post';
@@ -130,6 +132,9 @@ export async function uploadPostImage(
         caption: upload.caption,
       });
 
+      const now = deps.now();
+      await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
+
       await recordAudit(tx, {
         actor,
         action: 'post.update',
@@ -194,6 +199,9 @@ export async function removePostImage(
     const existing = await findPostImagesForPost(tx, row.id);
     const removed = await deletePostImageAndCompact(tx, row.id, fileId);
     if (!removed) throw postImageNotFound();
+
+    const now = deps.now();
+    await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
 
     await recordAudit(tx, {
       actor,

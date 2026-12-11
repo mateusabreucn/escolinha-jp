@@ -92,4 +92,46 @@ describe('MarkdownView', () => {
     render(<MarkdownView tree={tree} />);
     expect(screen.getByText('fixado').tagName).toBe('STRONG');
   });
+
+  it('never nests anchors and discloses the real host when a URL-like label points elsewhere', () => {
+    const text = [
+      '[see https://x.com now](https://y.com)',
+      '[https://banco.com](https://evil.com)',
+      '[http://banco.com/login](https://evil.com/phish)',
+      '[www.banco.com](https://evil.com)',
+      '[**https://banco.com**](https://evil.com)',
+      '[https://banco.com](https://banco.com/conta)',
+      '[www.banco.com](https://www.banco.com/inicio)',
+    ].join('\n\n');
+
+    const { container } = render(<MarkdownView text={text} />);
+
+    expect(container.querySelector('a a')).toBeNull();
+
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(7);
+
+    expect(links[0]).toHaveAttribute('href', 'https://y.com');
+    expect(links[0]).toHaveTextContent('see https://x.com now');
+
+    expect(links[1]).toHaveAttribute('href', 'https://evil.com');
+    expect(links[1]).toHaveTextContent('https://banco.com (evil.com)');
+
+    expect(links[2]).toHaveAttribute('href', 'https://evil.com/phish');
+    expect(links[2]).toHaveTextContent('http://banco.com/login (evil.com)');
+
+    expect(links[3]).toHaveAttribute('href', 'https://evil.com');
+    expect(links[3]).toHaveTextContent('www.banco.com (evil.com)');
+
+    expect(links[4]).toHaveAttribute('href', 'https://evil.com');
+    expect(links[4]).toHaveTextContent('https://banco.com (evil.com)');
+
+    expect(links[5]).toHaveAttribute('href', 'https://banco.com/conta');
+    expect(links[5]).toHaveTextContent('https://banco.com');
+    expect(links[5]?.textContent).not.toContain('(banco.com)');
+
+    expect(links[6]).toHaveAttribute('href', 'https://www.banco.com/inicio');
+    expect(links[6]).toHaveTextContent('www.banco.com');
+    expect(links[6]?.textContent).not.toContain('(www.banco.com)');
+  });
 });

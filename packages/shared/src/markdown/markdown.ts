@@ -117,7 +117,7 @@ function matchLink(line: string, start: number): { node: MarkdownInline; next: n
   const label = line.slice(start + 1, labelEnd);
   const href = line.slice(labelEnd + 2, urlEnd).trim();
   if (label.length > 0 && isHttpUrl(href)) {
-    return { node: { type: 'link', href, children: parseInlines(label) }, next: urlEnd + 1 };
+    return { node: { type: 'link', href, children: parseInlines(label, false) }, next: urlEnd + 1 };
   }
   return { node: { type: 'text', text: raw }, next: urlEnd + 1 };
 }
@@ -165,7 +165,7 @@ function looksLikeTag(line: string, index: number): boolean {
   return /[A-Za-z/!]/.test(line[index + 1] ?? '');
 }
 
-function parseInlines(line: string): MarkdownInline[] {
+function parseInlines(line: string, allowLinks = true): MarkdownInline[] {
   const nodes: MarkdownInline[] = [];
   let buffer = '';
   const flush = () => {
@@ -192,7 +192,7 @@ function parseInlines(line: string): MarkdownInline[] {
       }
     }
 
-    if (line[index] === '[') {
+    if (allowLinks && line[index] === '[') {
       const linked = matchLink(line, index);
       if (linked !== null) {
         flush();
@@ -211,7 +211,7 @@ function parseInlines(line: string): MarkdownInline[] {
       const emphasis = findEmphasis(line, index, '**');
       if (emphasis !== null) {
         flush();
-        nodes.push({ type: 'bold', children: parseInlines(emphasis.inner) });
+        nodes.push({ type: 'bold', children: parseInlines(emphasis.inner, allowLinks) });
         index = emphasis.next;
         continue;
       }
@@ -221,18 +221,24 @@ function parseInlines(line: string): MarkdownInline[] {
       const emphasis = findEmphasis(line, index, '*');
       if (emphasis !== null) {
         flush();
-        nodes.push({ type: 'italic', children: parseInlines(emphasis.inner) });
+        nodes.push({ type: 'italic', children: parseInlines(emphasis.inner, allowLinks) });
         index = emphasis.next;
         continue;
       }
     }
 
-    const bare = matchBareUrl(line, index);
-    if (bare !== null) {
-      flush();
-      nodes.push({ type: 'link', href: bare.href, children: [{ type: 'text', text: bare.href }] });
-      index = bare.next;
-      continue;
+    if (allowLinks) {
+      const bare = matchBareUrl(line, index);
+      if (bare !== null) {
+        flush();
+        nodes.push({
+          type: 'link',
+          href: bare.href,
+          children: [{ type: 'text', text: bare.href }],
+        });
+        index = bare.next;
+        continue;
+      }
     }
 
     buffer += line[index];

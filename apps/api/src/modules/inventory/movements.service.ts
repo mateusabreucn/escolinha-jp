@@ -97,7 +97,7 @@ export async function createStockMovement(
   return db.transaction(async (tx) => {
     const variant = await lockVariantWithItem(tx, variantId);
     if (!variant) throw variantNotFound();
-    if (!variant.active) {
+    if (!variant.active || !variant.itemActive) {
       throw new HttpError(409, 'variant_inactive', inventoryErrorLabel('variant_inactive'));
     }
 

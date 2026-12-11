@@ -581,6 +581,29 @@ describe('stock movements API: reason, note, and variant state rules (M8-D17)', 
 
     expect(await snapshotCounts()).toEqual(before);
   });
+
+  it('refuses a manual movement on an active variant of an inactive item (409 variant_inactive)', async () => {
+    const manager = await caller(['management']);
+    const item = await seedItem(manager, {
+      variants: [{ label: 'M', quantity: 4 }],
+    });
+    const variantId = item.variants[0]!.id;
+
+    expect(
+      (await call('POST', `/api/inventory/items/${item.id}/deactivate`, manager)).statusCode,
+    ).toBe(200);
+    const before = await snapshotCounts();
+
+    const res = await call('POST', `/api/inventory/variants/${variantId}/movements`, manager, {
+      kind: 'in',
+      reason: 'purchase',
+      quantity: 2,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json<ErrorBody>().error.code).toBe('variant_inactive');
+
+    expect(await snapshotCounts()).toEqual(before);
+  });
 });
 
 describe('recordMovement service: loanId invariant (DEV-259 review)', () => {
