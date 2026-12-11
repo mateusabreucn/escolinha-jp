@@ -158,7 +158,7 @@ Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-
 - Management and admin see every inventory route. The athlete and linked guardians read only that athlete's open and closed loans (M8-D20).
 
 ### 4.10 Public site
-Home, about, modalities, contact, news (public posts), upcoming events (open events only, as marked for the website), banners, quick links, privacy policy, terms. Banners and quick links managed in the panel. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
+One page (home, about, modalities, contact) plus news (public posts), upcoming events (open events only, as marked for the website), legal pages (privacy policy, terms) and the sitemap (M9, 2026-12-11). The races and the partners, managed in the panel, replace the banners and quick links; the quick links idea is dropped. Footer and contact data from foundation settings. Next.js with ISR and **on-demand revalidation** triggered by the API. SEO metadata, sitemap, Open Graph.
 
 ### 4.11 Settings
 No separate module. The "Configurações" screen links to catalogs owned by each module: categories, technical levels, modalities and disciplines, document types, locations, inventory categories, foundation data, attendance threshold and the management notice email (recipient of the monthly attendance email, §4.6). Management and admin edit. Competições (M7) adds the CBAt club code, the acronym and the default travel template; the discipline catalogue is seeded from CBAt Norma 12 with stable codes. **Inventory categories** are the catalog of M8-D22 (seeded defaults, same lifecycle as the other catalogs). Items in use are deactivated, never deleted. Defaults are seeded. Editing category age ranges asks for confirmation (it changes every athlete's computed category).
@@ -202,7 +202,7 @@ Shared Caddy (only process on 80/443) routes by host.
 - Panel and API share an origin: session cookie `httpOnly`, `Secure`, `SameSite=Strict`; no CORS.
 - The site reads `/api/public/*` (read-only) server-side; the API calls the site's revalidation endpoint when public content changes.
 - API modules: routes, service, repository and tests together. Permission checks in the service layer.
-- **Files:** uploads go through the API (size limit, type allowlist, content sniffing, server-generated keys) into a private R2 bucket. Downloads are streamed through the API after a permission check, with no signed or public URL (M4-D4). Only site images live in the public bucket.
+- **Files:** uploads go through the API (size limit, type allowlist, content sniffing, server-generated keys) into a private R2 bucket. Downloads are streamed through the API after a permission check, with no signed or public URL (M4-D4). Only site images live in the public bucket, served through `GET /api/public/media/:id`, not by a bucket domain (M9).
 - **Background jobs:** a single-instance scheduler (`node-cron`) inside the API process sends the monthly attendance email on day 6 (M6-D21, M6-D22); an outbox loop sends queued emails with retries (`email_outbox`, `FOR UPDATE SKIP LOCKED`).
 - Outside production, email is only sent to an allowlist of test addresses.
 
