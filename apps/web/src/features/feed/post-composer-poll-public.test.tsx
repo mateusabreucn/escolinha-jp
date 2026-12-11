@@ -509,4 +509,70 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
       ),
     ).toBeVisible();
   });
+
+  it('blocks a poll with two filled options plus a blank option and sends nothing', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+
+    let postCalls = 0;
+    server.use(
+      http.post('*/api/posts', () => {
+        postCalls += 1;
+        return HttpResponse.json(makePostDetail(), { status: 201 });
+      }),
+    );
+
+    renderRoutes('/mural/novo');
+
+    await user.selectOptions(await screen.findByLabelText('Tipo'), 'poll');
+    await user.type(screen.getByLabelText('Título'), 'Enquete com opção em branco');
+    await user.type(screen.getByLabelText('Opção 1'), 'Manhã');
+    await user.type(screen.getByLabelText('Opção 2'), 'Tarde');
+    await user.click(screen.getByRole('button', { name: 'Adicionar opção' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
+
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    expect(await screen.findByText('Preencha ou remova as opções em branco.')).toBeVisible();
+    expect(postCalls).toBe(0);
+  });
+
+  it('blocks a closing date without a time and a time without a date, sending nothing', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockTargets(staffTargets);
+
+    let postCalls = 0;
+    server.use(
+      http.post('*/api/posts', () => {
+        postCalls += 1;
+        return HttpResponse.json(makePostDetail(), { status: 201 });
+      }),
+    );
+
+    renderRoutes('/mural/novo');
+
+    await user.selectOptions(await screen.findByLabelText('Tipo'), 'poll');
+    await user.type(screen.getByLabelText('Título'), 'Enquete com encerramento incompleto');
+    await user.type(screen.getByLabelText('Opção 1'), 'Sim');
+    await user.type(screen.getByLabelText('Opção 2'), 'Não');
+    await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
+
+    const dateInput = screen.getByLabelText('Data de encerramento');
+    const timeInput = screen.getByLabelText('Hora de encerramento');
+
+    // Date set without time -> shows pt-BR error and sends nothing.
+    fireEvent.change(dateInput, { target: { value: '2099-05-10' } });
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Informe a hora de encerramento.')).toBeVisible();
+    expect(postCalls).toBe(0);
+
+    // Clear date and set time without date -> shows pt-BR error and sends nothing.
+    fireEvent.change(dateInput, { target: { value: '' } });
+    fireEvent.change(timeInput, { target: { value: '18:30' } });
+    await user.click(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Informe a data de encerramento.')).toBeVisible();
+    expect(postCalls).toBe(0);
+  });
 });
