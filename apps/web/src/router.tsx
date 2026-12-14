@@ -29,6 +29,7 @@ import { InventoryPage } from '@/features/inventory/inventory-page';
 import { AttendanceSettingsPage } from '@/features/settings/attendance-settings-page';
 import { CompetitionSettingsPage } from '@/features/settings/competition-settings-page';
 import { CatalogPage } from '@/features/settings/catalog-page';
+import { FoundationSettingsPage } from '@/features/settings/foundation-settings-page';
 import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
 import { SitePage } from '@/features/site/site-page';
@@ -126,6 +127,7 @@ export const routes: RouteObject[] = [
       { path: '/minha-conta', element: <AccountPage /> },
       { path: '/auditoria', element: <AuditPage /> },
       { path: '/configuracoes', element: <SettingsPage /> },
+      { path: '/configuracoes/fundacao', element: <FoundationSettingsPage /> },
       { path: '/configuracoes/frequencia', element: <AttendanceSettingsPage /> },
       { path: '/configuracoes/competicoes', element: <CompetitionSettingsPage /> },
       { path: '/configuracoes/:catalog', element: <CatalogPage /> },
