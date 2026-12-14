@@ -368,7 +368,7 @@ every `/api/*` request to the Fastify API (`escolinha-staging-api:3000`), while 
   Then re-run step 8b.
 - **Undo the `.env` change:** `sudo cp -p /opt/escolinha/staging/.env.bak-<date> /opt/escolinha/staging/.env`,
   then re-run **deploy** with the previous SHA.
-- **Production cutover (M11):** set `VITE_PUBLIC_SITE_URL=https://escolinhajp.com.br` in the
+- **Production cutover (M10):** set `VITE_PUBLIC_SITE_URL=https://escolinhajp.com.br` in the
   production `.env` and GitHub variable, use unique production `proxy` aliases
   (`escolinha-prod-api` and `escolinha-prod-site`), and generate a fresh `SITE_REVALIDATE_SECRET`
   (never reuse the staging secret).

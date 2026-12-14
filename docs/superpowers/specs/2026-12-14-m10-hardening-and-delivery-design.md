@@ -31,7 +31,8 @@ Dates stay as in Linear. Mateus decided on 2026-12-07 to deliver the full scope 
 - Branch names for this phase are `rebrand/<short-topic>` (the usual rule "branch = issue ID" has
   no issue to name). PR title: `[rebrand] <what changed>`. The agent rules in `AGENTS.md` get this
   exception when phase B starts.
-- The Tech Lead reviews a PR of this phase only when Mateus asks.
+- The Tech Lead reviews a PR of this phase only when Mateus asks. A PR that touches screens behind
+  permissions should at least go through the `reviewer` agent.
 - What must not break: permissions, tests, 360 px layout, 44 px touch targets, pt-BR text and the
   contrast rules of `brand-guidelines` (updated by Mateus if the palette changes).
 - Anything in section 4 that is only about looks moves to this phase (see the notes there).
@@ -76,7 +77,7 @@ phase B replaces it.
   the operations guides stay.
 - **Manuals** (pt-BR, plain words, with screenshots taken on staging): one per role (coordenação and
   administração, treinador, atleta e responsável) and one for operations (backup, restore, deploy,
-  create a user, what to do when something fails).
+  create a user, what to do when something fails). Phase E changes the screens, so the screenshots are refreshed once after phase E.
 - **Development report.** What was built per milestone, how it was built (agents, tests, reviews),
   numbers (tests, PRs, issues), decisions and risks, and what is left for later.
 
@@ -85,32 +86,73 @@ phase B replaces it.
 - Security ship-check (`securitymaxxing:ship-check`) on the final code, and `security-diff` on the
   PRs that need it. Blockers are fixed before phase E.
 - DEV-82: one SSH key per environment, restricted `prod` environment, deploy that survives a dropped
-  SSH session, pinned actions and images.
+  SSH session, pinned actions and images, **and the split of the app and the migration database
+  roles** (M3-D10), which the audit log's append-only guarantee depends on.
 - Legal: the texts are in `apps/site/content/legal/` and the questions for the lawyer are in
-  `docs/legal-review-notes.md`. Mateus sends both to the lawyer as soon as possible; the answer is
-  applied before the cutover. The lawyer's text must also decide where the enrollment contract is
-  shown to the family (image use).
+  `docs/legal-review-notes.md` (section 3 lists what the system does not do yet). Mateus sends both
+  to the lawyer as soon as possible. The lawyer's answer is applied **before phase E**, so the
+  client tests the final flow. It will probably need code: separate consent boxes (health, image,
+  "I am the adult athlete or the legal guardian"), enforcing the image authorization on public
+  posts, a deletion or anonymization path, guardian access after the athlete turns 18, and a way
+  to collect consent from the athletes loaded at the cutover. These changes are in scope of
+  phase D (see section 9) and become issues after the answer.
 
 ## 7. Phase F: cutover
 
 Done only after the client approves in phase E. Each step is run by Mateus with exact commands from
-the Tech Lead (which machine, success output, why).
+the Tech Lead (which machine, success output, why). The order matters: nothing is sent to a real
+person before the domain, the certificates and the e-mail domain work.
 
-1. **Production environment.** Production shares the VPS with staging (D3), so check memory, CPU and disk
-   headroom first. Create the `prod` stack, the production hostnames
-   (`escolinhajp.com.br` for the site, `app.escolinhajp.com.br` for the panel), unique network
-   aliases (`escolinha-prod-api`, `escolinha-prod-site`), a new `SITE_REVALIDATE_SECRET`.
-2. **Buckets.** Separate production buckets: private files, public site images
+Prerequisites (before phase F starts, as issues in phase A or D):
+
+- **Panel site URL at runtime.** `VITE_PUBLIC_SITE_URL` is baked into the web image at build time
+  and `deploy.yml` never rebuilds an existing tag, so production would reuse the staging image and
+  link to the staging Terms and Policy. The panel reads the site URL at runtime (or the image is
+  built per environment). Check the same for `NEXT_PUBLIC_SITE_URL` in the site image.
+- **Production compose and Caddy files in the repo, reviewed and tested** (like
+  `deploy/tests/staging-compose.test.sh`): own network names (never `escolinha_staging*`), compose
+  project `escolinha-prod`, no `seed-demo`, no `X-Robots-Tag noindex`, panel CSP, and its own proxy
+  network with a narrow `TRUSTED_PROXY_CIDR` shared only with Caddy (D3: the shared `proxy`
+  network would let other containers fake client IPs and call the revalidate endpoint).
+- **Backups per environment.** `backup.sh` and `deploy.sh` take the backup bucket from the
+  environment, not the default `escolinha-backups`. Prod cron and heartbeat, R2 lifecycle on the
+  backups bucket, age key decision, weekly VPS snapshot and an external uptime monitor. The files
+  buckets get object versioning or a sync, because only Postgres is backed up today.
+- **Import of the current athletes.** There is no create-athlete route; the only path is the public
+  form plus approval, and an athlete created otherwise has no consent. Decide with the lawyer
+  answer how families give consent (for example, each family fills in the public form) and add the
+  issue (promised for M10 by the M4 spec).
+- **Rollback plan** written in the operations manual: redeploy the previous SHA; if a migration ran,
+  restore the pre-deploy backup.
+
+Steps:
+
+1. **Domain control.** The client's `escolinhajp.com.br` is under Mateus's control at the DNS
+   provider (open item of the system spec §11).
+2. **DNS, certificates and e-mail domain.** Records for the site, the panel and the e-mail
+   provider (SPF, DKIM, DMARC), certificate check.
+3. **Production environment.** Production shares the VPS with staging (D3), so check memory, CPU
+   and disk headroom first. Create the `prod` stack, the hostnames (`escolinhajp.com.br` for the
+   site, `app.escolinhajp.com.br` for the panel), unique network aliases (`escolinha-prod-api`,
+   `escolinha-prod-site`), a new `SITE_REVALIDATE_SECRET`, a new `POSTGRES_PASSWORD`, `APP_URL`,
+   `TRUSTED_PROXY_CIDR`, the monthly notice e-mail and the GitHub `prod` environment secrets.
+4. **Buckets.** Separate production buckets: private files, public site images
    (`escolinha-prod-public`) and backups. A separate API key for each.
-3. **Variables.** `VITE_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SITE_URL` become `https://escolinhajp.com.br`;
-   the e-mail sender domain is verified at the e-mail provider (SPF and DKIM).
-4. **First production deploy** (a backup runs before it, DEV-82 applies).
-5. **Data load.** The real athletes and guardians, with invitations sent inside the daily quota
-   (DEV-248). The demo seed is never run on production (its guard refuses it).
-6. **Restore drill on production**, with the result written in the operations manual.
-7. **Domain switch** at the DNS provider, certificate check, `/api/health`, site and panel smoke test.
-8. **Training** of the client's staff with the manuals.
-9. **Repository visibility:** reminder on 2027-01-01 to decide on making the repository private.
+5. **Variables.** `NEXT_PUBLIC_SITE_URL` and the panel site URL become
+   `https://escolinhajp.com.br`.
+6. **First production deploy** (a backup runs before it, DEV-82 applies), with the first admin
+   created through `BOOTSTRAP_ADMIN_EMAIL`. The demo seed is never run on production (its guard
+   refuses it). The "Texto em revisão jurídica" banner is removed once the lawyer approves.
+7. **Restore drill on production, before real data**, with the result written in the operations
+   manual (system spec §1: a restore is tested before real data is loaded).
+8. **Data load.** The real athletes and guardians, then the invitations, inside the daily quota
+   (DEV-248).
+9. **Smoke test:** `/api/health`, site and panel.
+10. **Training** of the client's staff with the manuals.
+11. **Repository visibility:** reminder on 2027-01-01 to decide on making the repository private.
+
+While phase E runs, staging holds only synthetic data: its public enrollment form is reachable on
+the internet.
 
 ## 8. Decisions (Mateus, 2026-12-14)
 
@@ -124,4 +166,5 @@ the Tech Lead (which machine, success output, why).
 ## 9. Out of scope
 
 New features, new modules, a chat or push notifications (kept for after delivery), and any change
-to the permission model, unless a phase-E finding requires it.
+to the permission model, unless a phase-D legal or security finding or a phase-E finding requires
+it. Phase-D changes are finished before phase E starts.
