@@ -2,7 +2,7 @@
 
 Última atualização: 14 de dezembro de 2026.
 
-Estes Termos de Uso explicam as regras para usar o site e o Hub Institucional da **{{name}}** (CNPJ: {{cnpj}}). Ao usar o site, ao aceitar estes Termos na matrícula ou ao entrar no Hub Institucional, você concorda com eles. Para saber como cuidamos dos seus dados, leia também a Política de Privacidade.
+Estes Termos de Uso explicam as regras para usar o site e o Hub Institucional da **{{name}}** (CNPJ: 07.956.862/0001-31). Ao usar o site, ao aceitar estes Termos na matrícula ou ao entrar no Hub Institucional, você concorda com eles. Para saber como cuidamos dos seus dados, leia também a Política de Privacidade.
 
 **1. O que é cada coisa**
 

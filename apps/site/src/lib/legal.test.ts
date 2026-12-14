@@ -5,27 +5,26 @@ import { describe, expect, it } from 'vitest';
 import { loadLegalDocument } from './legal';
 
 describe('legal Markdown documents', () => {
-  it('loads privacidade and termos and interpolates foundation name, e-mail and optional CNPJ', async () => {
+  it('loads privacidade and termos and interpolates foundation name and e-mail and keeps the written CNPJ', async () => {
     const privacidade = await loadLegalDocument('privacidade', {
       name: 'Escolinha de Atletismo e Fundação Social JP',
       email: 'contato@escolinhajp.com.br',
-      cnpj: '12.345.678/0001-90',
     });
     const privacidadeText = plainText(privacidade);
     expect(privacidadeText).toContain('Escolinha de Atletismo e Fundação Social JP');
     expect(privacidadeText).toContain('contato@escolinhajp.com.br');
-    expect(privacidadeText).toContain('12.345.678/0001-90');
+    expect(privacidadeText).toContain('07.956.862/0001-31');
     expect(privacidadeText).not.toContain('{{');
     expect(privacidadeText).not.toMatch(/[\u2013\u2014]/);
 
     const termos = await loadLegalDocument('termos', {
       name: 'Escolinha JP',
       email: 'escolinhadeatletismojp@gmail.com',
-      cnpj: null,
     });
     const termosText = plainText(termos);
     expect(termosText).toContain('Escolinha JP');
     expect(termosText).toContain('escolinhadeatletismojp@gmail.com');
+    expect(termosText).toContain('07.956.862/0001-31');
     expect(termosText).not.toContain('{{');
     expect(termosText).not.toMatch(/[\u2013\u2014]/);
   });
@@ -39,11 +38,12 @@ describe('legal Markdown documents', () => {
       expect(raw).not.toMatch(/[\u2013\u2014]/);
       expect(raw).toContain('{{name}}');
       expect(raw).toContain('{{email}}');
-      expect(raw).toContain('{{cnpj}}');
+      expect(raw).toContain('07.956.862/0001-31');
+      expect(raw).not.toContain('{{cnpj}}');
 
       const document = await loadLegalDocument(slug, { name: 'Escola Teste', email: 'a@b.com' });
       expect(document.children.length).toBeGreaterThan(10);
-      expect(plainText(document)).toContain('a informar');
+      expect(plainText(document)).not.toContain('a informar');
     },
   );
 

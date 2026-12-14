@@ -2,11 +2,11 @@
 
 Última atualização: 14 de dezembro de 2026.
 
-Esta Política de Privacidade explica, em linguagem simples, quais dados pessoais a **{{name}}** (CNPJ: {{cnpj}}) guarda, para que usa, com quem compartilha e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Ela vale para este site, para o formulário de matrícula e para o Hub Institucional, o sistema interno de uso da Escolinha JP.
+Esta Política de Privacidade explica, em linguagem simples, quais dados pessoais a **{{name}}** (CNPJ: 07.956.862/0001-31) guarda, para que usa, com quem compartilha e quais são os seus direitos, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Ela vale para este site, para o formulário de matrícula e para o Hub Institucional, o sistema interno de uso da Escolinha JP.
 
 **1. Quem é responsável pelos dados**
 
-A responsável pelos dados é a {{name}}, CNPJ {{cnpj}}, de Rio Verde, Goiás. A coordenação da escola atende as dúvidas e os pedidos sobre dados pessoais pelo e-mail {{email}}. Esse é o canal de contato com o encarregado pelo tratamento de dados pessoais.
+A responsável pelos dados é a {{name}}, CNPJ 07.956.862/0001-31, de Rio Verde, Goiás. A coordenação da escola atende as dúvidas e os pedidos sobre dados pessoais pelo e-mail {{email}}. Esse é o canal de contato com o encarregado pelo tratamento de dados pessoais.
 
 **2. Quais dados guardamos**
 

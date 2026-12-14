@@ -57,9 +57,9 @@ jurídica") de cada arquivo.
    confirmada com o contrato de hospedagem.
 5. **Encarregado (DPO).** O texto usa a coordenação e o e-mail da escola como canal. Confirmar se
    é preciso nomear uma pessoa e publicar o nome.
-6. **CNPJ.** O texto preenche o CNPJ a partir dos dados da fundação, mas o site público não
-   recebe esse dado e mostra "a informar". Antes de ir ao ar, escolher: escrever o CNPJ direto no
-   arquivo (é dado público da fundação) ou criar um campo público.
+6. **CNPJ.** O CNPJ da escola (07.956.862/0001-31, informado pelo Mateus em 14/12/2026) está escrito
+   direto nos dois textos, porque o site público não recebe esse dado. Confirmar se é o CNPJ
+   correto do responsável pelos dados (escola ou fundação) e se deve constar o nome empresarial.
 7. **Prazo de resposta a pedidos.** O texto promete responder em até 15 dias (art. 19 da LGPD).
    Confirmar se a escola consegue cumprir.
 8. **Foro e lei aplicável.** O texto indica a comarca de Rio Verde, GO. Confirmar, inclusive a
@@ -77,5 +77,5 @@ jurídica") de cada arquivo.
 
 1. Aplicar as mudanças do advogado nos dois arquivos de `apps/site/content/legal/`.
 2. Remover a primeira linha ("Texto em revisão jurídica") de cada arquivo.
-3. Resolver o CNPJ (ponto 6) e atualizar a data de "Última atualização".
+3. Conferir o CNPJ (ponto 6) e atualizar a data de "Última atualização".
 4. Se o contrato de matrícula mudar, atualizar o texto de aceite do formulário.
