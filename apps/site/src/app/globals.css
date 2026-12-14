@@ -11,7 +11,15 @@
       var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, -apple-system,
       'Segoe UI', Roboto, sans-serif;
     font-family: var(--font-sans);
+    scroll-behavior: smooth;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   h1,
   h2,
   h3,
@@ -20,6 +28,7 @@
   h6 {
     font-family: var(--font-display);
   }
+
   body {
     @apply bg-background text-foreground antialiased;
   }

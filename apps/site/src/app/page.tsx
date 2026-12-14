@@ -1,13 +1,17 @@
-export default function HomePage() {
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-3 p-6">
-      {/* Plain <img>: the shield is an SVG, so the image optimizer adds nothing. */}
-      <img src="/brand/shield.svg" alt="Escolinha JP" width={96} height={96} />
-      <div>
-        <h1 className="text-3xl font-semibold text-primary">Escolinha JP</h1>
-        <span aria-hidden className="mt-2 block h-1 w-12 rounded-full bg-accent" />
-      </div>
-      <p className="text-muted-foreground">Site em construção.</p>
-    </main>
-  );
+import { HomeView } from '@/components/home-view';
+import { SiteFallback } from '@/components/site-fallback';
+import { fetchPublicSite } from '@/lib/api';
+
+// Render on request so build-time static prerendering never bakes the fallback page into the image;
+// `fetchPublicSite` caches the API response in Next's Data Cache (`tags: ['site']`, 5m revalidate).
+export const dynamic = 'force-dynamic';
+
+const SHIELD_LOGO_PATH = '/brand/shield.svg';
+
+export default async function HomePage() {
+  const site = await fetchPublicSite();
+  if (!site) {
+    return <SiteFallback logoSrc={SHIELD_LOGO_PATH} />;
+  }
+  return <HomeView site={site} logoSrc={SHIELD_LOGO_PATH} />;
 }

@@ -9,8 +9,12 @@
     "allowJs": true,
     "incremental": true,
     "types": ["node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@escolinha/shared": ["../../packages/shared/src/index.ts"]
+    },
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "src", "next.config.ts", ".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "src", "next.config.ts", "vitest.config.ts", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }
