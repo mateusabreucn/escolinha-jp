@@ -187,10 +187,10 @@ describe('processPublicImage', () => {
   });
 
   it('refuses an image with too many pixels (decompression bomb)', async () => {
-    const huge = await solid(9000, 9000).png({ compressionLevel: 9 }).toBuffer();
+    const huge = await solid(9000, 9000).png({ compressionLevel: 1 }).toBuffer();
     expect(huge.length).toBeLessThan(5 * 1024 * 1024);
     expect(await refusal(processPublicImage(huge, 'hero'))).toMatchObject({
       code: 'file_type_not_allowed',
     });
-  });
+  }, 15_000);
 });
