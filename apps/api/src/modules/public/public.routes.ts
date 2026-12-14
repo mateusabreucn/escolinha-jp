@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyReply } from 'fastify';
 import { type FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -23,6 +24,13 @@ import {
 export interface PublicRoutesOptions {
   db: Db;
   now: () => Date;
+  /**
+   * Trusted Docker/proxy CIDR (same value as `TRUSTED_PROXY_CIDR`). Requests whose resolved
+   * `request.ip` falls inside this range come directly from the internal site container (SSR fetch
+   * or `next/image` optimizer) and skip the shared 300/min limit; external visitors arriving via
+   * the proxy keep their forwarded IP and remain rate-limited individually.
+   */
+  trustedProxyCidr?: string | null;
 }
 
 const tags = ['public'];
@@ -32,6 +40,25 @@ const tags = ['public'];
  * site's own server is the main caller and caches the answers).
  */
 export const PUBLIC_RATE_LIMIT = { max: 300, timeWindow: 60_000 };
+
+function buildTrustedRange(cidr: string | null | undefined): BlockList | null {
+  if (!cidr) return null;
+  const [address, prefix] = cidr.split('/');
+  if (!address || !prefix) return null;
+  const version = isIP(address);
+  if (version !== 4 && version !== 6) return null;
+  const list = new BlockList();
+  list.addSubnet(address, Number(prefix), version === 4 ? 'ipv4' : 'ipv6');
+  return list;
+}
+
+function isInTrustedRange(ip: string, range: BlockList | null): boolean {
+  if (!range) return false;
+  const normalized = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+  const version = isIP(normalized);
+  if (version !== 4 && version !== 6) return false;
+  return range.check(normalized, version === 4 ? 'ipv4' : 'ipv6');
+}
 
 /** The JSON answers may be kept by any cache for a minute (M9-D11). */
 const cacheable = (reply: FastifyReply) => reply.header('cache-control', 'public, max-age=60');
@@ -45,13 +72,15 @@ const limited = { 429: errorResponseSchema };
  */
 export const publicRoutes: FastifyPluginAsyncZod<PublicRoutesOptions> = async (
   app,
-  { db, now },
+  { db, now, trustedProxyCidr },
 ) => {
+  const trustedRange = buildTrustedRange(trustedProxyCidr);
   // Not global for the app: registered in this plugin's scope, it limits only the routes below,
   // and with no per-route setting they all share one count per address. No HEAD twins, which
   // would answer outside the allowlisted GET routes.
   await app.register(rateLimit, {
     ...PUBLIC_RATE_LIMIT,
+    allowList: (request) => isInTrustedRange(request.ip, trustedRange),
     errorResponseBuilder: () => rateLimited(),
   });
   const deps: PublicDeps = { db, now };
