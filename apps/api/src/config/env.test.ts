@@ -70,6 +70,20 @@ describe('loadConfig', () => {
       expect(config.trustedProxyCidr).toBe('fd00::/64');
     });
 
+    it('accepts a loopback /32 CIDR in development and test (Playwright E2E)', () => {
+      expect(
+        loadConfig({ DATABASE_URL: databaseUrl, TRUSTED_PROXY_CIDR: '127.0.0.1/32' })
+          .trustedProxyCidr,
+      ).toBe('127.0.0.1/32');
+      expect(
+        loadConfig({
+          DATABASE_URL: databaseUrl,
+          APP_ENV: 'test',
+          TRUSTED_PROXY_CIDR: '127.0.0.1/32',
+        }).trustedProxyCidr,
+      ).toBe('127.0.0.1/32');
+    });
+
     it.each([
       '172.18.0.0',
       '172.18.0.0/33',
@@ -78,17 +92,38 @@ describe('loadConfig', () => {
       'true',
       '0.0.0.0/0',
       '::/0',
-      '172.18.0.2/32',
-      '172.18.0.0/31',
-      '172.18.0.0/30',
-      '127.0.0.0/8',
-      '::1/128',
-      'fd00::1/128',
     ])('rejects %s', (value) => {
       expect(() => loadConfig({ DATABASE_URL: databaseUrl, TRUSTED_PROXY_CIDR: value })).toThrow(
         /TRUSTED_PROXY_CIDR/,
       );
     });
+
+    it.each(['staging', 'production'])(
+      'rejects loopback or narrow CIDRs that cannot contain the proxy network in %s',
+      (appEnv) => {
+        const deployed = {
+          ...emailResend,
+          ...storageR2,
+          ...siteRevalidate,
+          DATABASE_URL: databaseUrl,
+          APP_ENV: appEnv,
+          APP_URL: appUrl,
+        };
+        for (const value of [
+          '172.18.0.2/32',
+          '172.18.0.0/31',
+          '172.18.0.0/30',
+          '127.0.0.0/8',
+          '127.0.0.1/32',
+          '::1/128',
+          'fd00::1/128',
+        ]) {
+          expect(() => loadConfig({ ...deployed, TRUSTED_PROXY_CIDR: value })).toThrow(
+            /TRUSTED_PROXY_CIDR/,
+          );
+        }
+      },
+    );
 
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
       const missing = {
