@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import fp from 'fastify-plugin';
 import type { AppConfig } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
@@ -8,6 +8,7 @@ import {
   SCHEDULE_TIME_ZONE,
   type CronEngine,
 } from '../attendance/monthly-email.scheduler.js';
+import { siteImageUnreferenced } from './files.references.js';
 import { createPublicStorageDriver, type StorageDriver } from './files.storage.js';
 
 // An image uploaded for the public site and never saved into a row (the panel form was closed, the
@@ -19,9 +20,6 @@ export const ORPHAN_SITE_IMAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Every day at 03:30 in Rio Verde, when nobody is editing the site. */
 export const PURGE_SCHEDULE = '30 3 * * *';
-
-/** Qualified, because inside the sub-selects a bare `id` would be the other table's own column. */
-const FILE_ID = sql`"files"."id"`;
 
 export interface PurgeLogger {
   warn(data: object, message: string): void;
@@ -53,10 +51,7 @@ export async function purgeOrphanSiteImages({
         eq(files.kind, 'site_image'),
         eq(files.bucket, storage.bucket),
         lt(files.createdAt, cutoff),
-        sql`not exists (select 1 from site_settings s where s.hero_image_file_id = ${FILE_ID} or s.about_image_file_id = ${FILE_ID})`,
-        sql`not exists (select 1 from site_races r where r.image_file_id = ${FILE_ID})`,
-        sql`not exists (select 1 from site_partners p where p.logo_file_id = ${FILE_ID})`,
-        sql`not exists (select 1 from post_images i where i.public_file_id = ${FILE_ID})`,
+        ...siteImageUnreferenced(),
       ),
     )
     .returning({ storageKey: files.storageKey });

@@ -56,6 +56,20 @@ export interface FilesApi {
    * unknown or already public source, 400 `file_type_not_allowed` when it is not an image.
    */
   copyToPublic: PublicImagesService['copyToPublic'];
+  /**
+   * Copies a public site image into a new public image of its own (a new row and a new object),
+   * used when a year of races is copied. The source is untouched. 404 when it is not a public site
+   * image.
+   */
+  copyPublicImage: PublicImagesService['copyPublicImage'];
+  /** True when the file is a `site_image` in the public bucket: the only kind a site field may use. */
+  isPublicImage: PublicImagesService['isPublicImage'];
+  /**
+   * Deletes the row of a public image that nothing references and answers its storage key (null
+   * when it is still in use or is not a public image). The caller removes the object after the
+   * transaction commits, with `discardPublicUpload`.
+   */
+  removePublicImage: PublicImagesService['removePublicImage'];
   /** Removes the public object of an upload whose transaction failed after `storePublicImage`. */
   discardPublicUpload: PublicImagesService['discardPublicUpload'];
   /**
@@ -114,6 +128,10 @@ export const filesPlugin = fp<FilesPluginOptions>(
       storePublicImage: (tx, input) => publicImages.storePublicImage(tx, input),
       copyToPublic: (tx, sourceFileId, options) =>
         publicImages.copyToPublic(tx, sourceFileId, options),
+      copyPublicImage: (tx, sourceFileId, options) =>
+        publicImages.copyPublicImage(tx, sourceFileId, options),
+      isPublicImage: (executor, fileId) => publicImages.isPublicImage(executor, fileId),
+      removePublicImage: (tx, fileId) => publicImages.removePublicImage(tx, fileId),
       discardPublicUpload: (stored) => publicImages.discardPublicUpload(stored),
       async sendPublicImage(reply, fileId) {
         const { row, body } = await publicImages.openPublicImage(fileId);

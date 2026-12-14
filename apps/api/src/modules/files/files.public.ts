@@ -6,6 +6,7 @@ import { files } from '../../db/schema/index.js';
 import { notFound } from '../../http/errors.js';
 import { processPublicImage, type SitePurpose } from './files.images.js';
 import { findFileById, insertFile, type FileRow, type FilesExecutor } from './files.repository.js';
+import { siteImageUnreferenced } from './files.references.js';
 import { newStorageKey, type StorageDriver } from './files.storage.js';
 import type { StoredFile } from './files.service.js';
 
@@ -40,6 +41,26 @@ export interface PublicImagesService {
     sourceFileId: string,
     options: StorePublicImageOptions,
   ): Promise<StoredFile>;
+  /**
+   * Copies an existing **public** site image into a new public image of its own (a new row, a new
+   * random object), through the same pipeline. Used when a whole year of races is copied, so that
+   * deleting one race never breaks another. The source stays as it is. 404 when `sourceFileId` is
+   * not a public site image or its object is gone.
+   */
+  copyPublicImage(
+    tx: FilesExecutor,
+    sourceFileId: string,
+    options: StorePublicImageOptions,
+  ): Promise<StoredFile>;
+  /** True when `fileId` is a `site_image` in the public bucket, the only kind a site field may use. */
+  isPublicImage(executor: Pick<Db, 'select'>, fileId: string): Promise<boolean>;
+  /**
+   * Deletes the `files` row of a public site image that nothing points to any more and answers its
+   * storage key, so the caller can delete the object once its transaction has committed
+   * (`discardPublicUpload`). Answers `null` and deletes nothing when the image is unknown, not a
+   * public site image, or still used by a setting, a race, a partner or a post copy.
+   */
+  removePublicImage(tx: Pick<Db, 'delete'>, fileId: string): Promise<{ storageKey: string } | null>;
   /** Removes the object of a public image whose transaction failed after it was stored. */
   discardPublicUpload(stored: Pick<StoredFile, 'storageKey'>): Promise<void>;
   /**
@@ -121,6 +142,33 @@ export function createPublicImagesService({
     };
   }
 
+  /** The row of a public site image in the public bucket, or null. */
+  async function findPublicRow(
+    executor: Pick<Db, 'select'>,
+    fileId: string,
+  ): Promise<FileRow | null> {
+    const [row] = await executor
+      .select()
+      .from(files)
+      .where(
+        and(
+          eq(files.id, fileId),
+          eq(files.kind, 'site_image'),
+          eq(files.isPublic, true),
+          eq(files.bucket, publicStorage.bucket),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  async function openPublicRow(fileId: string): Promise<FileRow> {
+    if (!UUID.test(fileId)) throw notFound();
+    const row = await findPublicRow(db, fileId);
+    if (!row) throw notFound();
+    return row;
+  }
+
   return {
     storePublicImage,
 
@@ -140,25 +188,47 @@ export function createPublicImagesService({
       return storePublicImage(tx, { bytes: bytes ?? Buffer.alloc(0), ...options });
     },
 
-    async discardPublicUpload({ storageKey }) {
-      await publicStorage.delete(storageKey);
+    async copyPublicImage(tx, sourceFileId, options) {
+      const source = await openPublicRow(sourceFileId);
+      let body: Readable;
+      try {
+        body = await publicStorage.get(source.storageKey);
+      } catch (error) {
+        if (isMissingObject(error)) throw notFound();
+        throw error;
+      }
+      const bytes = await readAll(body, MAX_SOURCE_BYTES);
+      return storePublicImage(tx, { bytes: bytes ?? Buffer.alloc(0), ...options });
     },
 
-    async openPublicImage(fileId) {
-      if (!UUID.test(fileId)) throw notFound();
-      const [row] = await db
-        .select()
-        .from(files)
+    async isPublicImage(executor, fileId) {
+      if (!UUID.test(fileId)) return false;
+      return (await findPublicRow(executor, fileId)) !== null;
+    },
+
+    async removePublicImage(tx, fileId) {
+      if (!UUID.test(fileId)) return null;
+      const [removed] = await tx
+        .delete(files)
         .where(
           and(
             eq(files.id, fileId),
             eq(files.kind, 'site_image'),
             eq(files.isPublic, true),
             eq(files.bucket, publicStorage.bucket),
+            ...siteImageUnreferenced(),
           ),
         )
-        .limit(1);
-      if (!row) throw notFound();
+        .returning({ storageKey: files.storageKey });
+      return removed ?? null;
+    },
+
+    async discardPublicUpload({ storageKey }) {
+      await publicStorage.delete(storageKey);
+    },
+
+    async openPublicImage(fileId) {
+      const row = await openPublicRow(fileId);
       try {
         return { row, body: await publicStorage.get(row.storageKey) };
       } catch (error) {
