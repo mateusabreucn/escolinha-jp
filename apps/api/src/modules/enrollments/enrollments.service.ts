@@ -273,6 +273,33 @@ async function transition(
   return detailOf(db, id);
 }
 
+/**
+ * Keeps legacy `imageConsent`/`dataConsent` fields when staff edits a pre-change enrollment so
+ * fixing a typo never turns a stored refusal into `agreementAccepted: true`.
+ */
+function preserveLegacyConsent(existing: unknown, incoming: EnrollmentForm): StoredEnrollmentForm {
+  if (typeof existing !== 'object' || existing === null) return incoming;
+  const stored = existing as Record<string, unknown>;
+  const hasLegacy =
+    stored.agreementAccepted === undefined &&
+    (typeof stored.imageConsent === 'boolean' || typeof stored.dataConsent === 'boolean');
+  if (!hasLegacy) return incoming;
+
+  return {
+    athlete: incoming.athlete,
+    address: incoming.address,
+    school: incoming.school,
+    health: incoming.health,
+    emergencyContact: incoming.emergencyContact,
+    sizes: incoming.sizes,
+    modalityIds: incoming.modalityIds,
+    guardians: incoming.guardians,
+    socioeconomic: incoming.socioeconomic,
+    ...(typeof stored.imageConsent === 'boolean' ? { imageConsent: stored.imageConsent } : {}),
+    ...(typeof stored.dataConsent === 'boolean' ? { dataConsent: stored.dataConsent } : {}),
+  };
+}
+
 /** Replaces the snapshot while `pending` or `in_review` (M4-D11), audited by field path (M4-D19). */
 export function updateEnrollmentSnapshot(
   db: Db,
@@ -283,9 +310,10 @@ export function updateEnrollmentSnapshot(
 ): Promise<EnrollmentDetail> {
   if (!can(actor, 'enrollments.update')) return Promise.reject(forbidden());
   return transition(db, id, OPEN_STATUSES, alreadyDecided, async (tx, row) => {
-    await updateEnrollment(tx, id, { formData: form });
+    const nextForm = preserveLegacyConsent(row.formData, form);
+    await updateEnrollment(tx, id, { formData: nextForm });
     const before = snapshotPaths(row.formData);
-    const after = snapshotPaths(form);
+    const after = snapshotPaths(nextForm);
     await recordAudit(tx, {
       actor,
       action: 'enrollment.update',
@@ -545,6 +573,7 @@ export async function approveEnrollment(
       const athletePersonId = await personFor(tx, plan.athlete, actor, meta);
       const registrationNumber = await nextRegistrationNumber(tx);
       const { school, health, emergencyContact, sizes, socioeconomic } = form;
+      const imageConsent = form.agreementAccepted ? true : (form.imageConsent ?? false);
       const athleteId = await insertAthlete(tx, {
         personId: athletePersonId,
         registrationNumber,
@@ -558,8 +587,8 @@ export async function approveEnrollment(
         shirtSize: sizes.shirt ?? null,
         shortsSize: sizes.shorts ?? null,
         shoeSize: sizes.shoe ?? null,
-        imageConsent: form.imageConsent,
-        imageConsentAt: form.imageConsent ? now : null,
+        imageConsent,
+        imageConsentAt: imageConsent ? now : null,
         status: 'active',
         enrolledAt: today,
       });
@@ -593,7 +622,7 @@ export async function approveEnrollment(
           shirtSize: sizes.shirt ?? null,
           shortsSize: sizes.shorts ?? null,
           shoeSize: sizes.shoe ?? null,
-          imageConsent: form.imageConsent,
+          imageConsent,
           modalityIds,
           ...socioeconomicValues,
         },

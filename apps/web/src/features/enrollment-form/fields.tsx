@@ -197,7 +197,7 @@ export function SelectField({
 
 interface CheckboxFieldProps {
   name: FieldName;
-  label: string;
+  label: ReactNode;
   hint?: string;
 }
 

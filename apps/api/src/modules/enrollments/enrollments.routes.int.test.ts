@@ -447,7 +447,7 @@ describe('PATCH /api/enrollments/:id', () => {
 
     const response = await call('PATCH', `/api/enrollments/${row.id}`, management, {
       ...form,
-      imageConsent: false,
+      sizes: { ...form.sizes, shirt: 'G' },
     });
     expect(response.statusCode).toBe(200);
   });

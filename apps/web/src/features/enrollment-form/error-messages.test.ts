@@ -33,10 +33,10 @@ describe('messageFor', () => {
       'Este CPF já foi usado nesta inscrição.',
     ],
     [
-      'dataConsent',
+      'agreementAccepted',
       'invalid_value',
       'Invalid input',
-      'Para enviar a inscrição, aceite o uso dos dados.',
+      'Para enviar a inscrição, aceite os termos.',
     ],
     ['sizes.shoe', 'invalid_type', 'Invalid input', 'Informe um número válido.'],
     ['health.allergies', 'too_big', 'Too big', 'Texto longo demais.'],

@@ -96,8 +96,9 @@ export const enrollmentFormDataSchema = z
     emergencyContact: z.object({ name: z.string(), phone: z.string() }),
     sizes: z.object({ shirt: optional, shorts: optional, shoe: z.number().int().optional() }),
     modalityIds: z.array(z.string()),
-    imageConsent: z.boolean(),
-    dataConsent: z.boolean(),
+    agreementAccepted: z.boolean().optional(),
+    imageConsent: z.boolean().optional(),
+    dataConsent: z.boolean().optional(),
     guardians: z
       .array(
         z.object({
