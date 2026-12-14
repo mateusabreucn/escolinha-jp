@@ -8,18 +8,22 @@ import { NOOP_SITE_REVALIDATOR, type SiteRevalidator } from '../site/revalidate.
 import {
   attendanceSettingsSchema,
   competitionSettingsSchema,
+  foundationSettingsSchema,
   putTravelTemplateBodySchema,
   travelTemplateContentSchema,
   updateAttendanceSettingsBodySchema,
   updateCompetitionSettingsBodySchema,
+  updateFoundationSettingsBodySchema,
 } from './settings.schemas.js';
 import {
   putTravelTemplate,
   readAttendanceSettings,
   readCompetitionSettings,
+  readFoundationSettings,
   travelTemplateFileId,
   updateAttendanceSettingsAs,
   updateCompetitionSettingsAs,
+  updateFoundationSettingsAs,
   type CompetitionSettingsDeps,
 } from './settings.service.js';
 
@@ -209,6 +213,55 @@ export const settingsRoutes: FastifyPluginAsyncZod<SettingsRoutesOptions> = (
     async (request, reply) => {
       const { actor } = sessionOf(request);
       return app.files.sendFile(reply, await travelTemplateFileId(db, actor));
+    },
+  );
+
+  app.get(
+    '/settings/foundation',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "Read the foundation's public name, address, phone and email",
+        response: {
+          200: foundationSettingsSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await readFoundationSettings(db, actor));
+    },
+  );
+
+  app.patch(
+    '/settings/foundation',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "Change the foundation's public name, address, phone or email",
+        body: updateFoundationSettingsBodySchema,
+        response: {
+          200: foundationSettingsSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      const settings = await updateFoundationSettingsAs(
+        db,
+        actor,
+        request.body,
+        { ip: request.ip },
+        siteRevalidator,
+      );
+      return reply.code(200).send(settings);
     },
   );
 

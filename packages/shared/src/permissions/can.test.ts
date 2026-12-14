@@ -113,6 +113,8 @@ describe('can', () => {
       'settings.updateAttendance',
       'settings.readCompetitions',
       'settings.updateCompetitions',
+      'settings.readFoundation',
+      'settings.updateFoundation',
     ]);
   });
 

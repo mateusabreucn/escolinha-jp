@@ -12,14 +12,18 @@ import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
   findAttendanceSettings,
   findCompetitionSettings,
+  findFoundationSettings,
   lockAttendanceSettings,
   lockCompetitionSettings,
+  lockFoundationSettings,
   updateAttendanceSettings,
   updateCompetitionSettings,
+  updateFoundationSettings,
   type AttendanceSettingsRow,
   type CompetitionSettingsRow,
+  type FoundationSettingsRow,
 } from './settings.repository.js';
-import type { CompetitionSettingsBody } from './settings.schemas.js';
+import type { CompetitionSettingsBody, FoundationSettingsBody } from './settings.schemas.js';
 
 export type AttendanceSettings = AttendanceSettingsRow;
 
@@ -225,4 +229,66 @@ export async function travelTemplateFileId(db: Db, actor: Actor): Promise<string
   const fileId = await defaultTravelTemplateFileId(db);
   if (fileId === null) throw templateMissing();
   return fileId;
+}
+
+export type FoundationSettings = FoundationSettingsRow;
+
+const EMPTY_FOUNDATION_SETTINGS: FoundationSettings = {
+  name: null,
+  address: null,
+  phone: null,
+  email: null,
+};
+
+/** `GET /settings/foundation`: management and admin (M9-D4/D11), 403 to anyone else. */
+export async function readFoundationSettings(db: Db, actor: Actor): Promise<FoundationSettings> {
+  if (!can(actor, 'settings.readFoundation')) throw forbidden();
+  return (await findFoundationSettings(db)) ?? EMPTY_FOUNDATION_SETTINGS;
+}
+
+/**
+ * `PATCH /settings/foundation`: changes the foundation's public name, address, phone and e-mail
+ * (never CNPJ), audited as `settings.update` on `foundation_settings` and followed by one site
+ * revalidation after commit. An empty or no-op patch changes nothing and sends no revalidation.
+ */
+export async function updateFoundationSettingsAs(
+  db: Db,
+  actor: Actor,
+  body: FoundationSettingsBody,
+  meta: RequestMeta,
+  siteRevalidator: SiteRevalidator = NOOP_SITE_REVALIDATOR,
+): Promise<FoundationSettings> {
+  if (!can(actor, 'settings.updateFoundation')) throw forbidden();
+  const values: Partial<FoundationSettings> = {};
+  if (body.name !== undefined) values.name = body.name;
+  if (body.address !== undefined) values.address = body.address;
+  if (body.phone !== undefined) values.phone = body.phone;
+  if (body.email !== undefined) values.email = body.email;
+  if (Object.keys(values).length === 0) {
+    return (await findFoundationSettings(db)) ?? EMPTY_FOUNDATION_SETTINGS;
+  }
+
+  let didChange = false;
+  const result = await db.transaction(async (tx) => {
+    const before = await lockFoundationSettings(tx);
+    const after = await updateFoundationSettings(tx, values);
+    const changed = (Object.keys(values) as (keyof FoundationSettings)[]).some(
+      (field) => before[field] !== after[field],
+    );
+    if (changed) {
+      didChange = true;
+      await recordAudit(tx, {
+        actor,
+        action: 'settings.update',
+        entity: 'foundation_settings',
+        entityId: null,
+        before: { ...before },
+        after: { ...after },
+        ip: meta.ip,
+      });
+    }
+    return after;
+  });
+  if (didChange) siteRevalidator.notify();
+  return result;
 }

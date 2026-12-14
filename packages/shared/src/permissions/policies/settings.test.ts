@@ -21,4 +21,12 @@ describe('settings policy', () => {
       expect(check(MATRIX_ACTORS[role], action)).toBe(allowed);
     },
   );
+
+  // M9-D4/D11 (DEV-309): Configurações → Fundação, management and admin only.
+  it.each(matrixRows({ 'settings.readFoundation': STAFF, 'settings.updateFoundation': STAFF }))(
+    '$role → $action: $allowed',
+    ({ role, action, allowed }) => {
+      expect(check(MATRIX_ACTORS[role], action)).toBe(allowed);
+    },
+  );
 });
