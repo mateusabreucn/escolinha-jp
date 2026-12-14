@@ -7,9 +7,65 @@ export const SITE_UPDATE_NOTE = 'Depois de salvar, o site é atualizado em algun
 export const SAVED_MESSAGE = 'Salvo.';
 export const EXAMPLE_BADGE = 'Exemplo';
 export const EXAMPLE_HINT = 'Conteúdo de exemplo: edite para trocar pelo conteúdo real.';
+export const SAMPLE_CONTENT_NOTICE =
+  'Este conteúdo é de exemplo. Edite os textos e as fotos antes de publicar.';
 
 export const RACES_LOAD_ERROR = 'Não foi possível carregar as corridas.';
 export const PARTNERS_LOAD_ERROR = 'Não foi possível carregar os parceiros.';
+export const CONTENT_LOAD_ERROR = 'Não foi possível carregar os textos e as fotos.';
+export const CONTENT_SAVE_ERROR = 'Não foi possível salvar os textos e as fotos. Tente novamente.';
+export const SECTIONS_LOAD_ERROR = 'Não foi possível carregar as seções.';
+export const SECTIONS_SAVE_ERROR = 'Não foi possível salvar as seções. Tente novamente.';
+export const FOUNDATION_LOAD_ERROR = 'Não foi possível carregar os dados da fundação.';
+export const MARKDOWN_HELP = 'Use **negrito**, *itálico*, listas com - e links com https://';
+export const PREVIEW_EMPTY_HINT = 'A pré-visualização aparece aqui enquanto você escreve.';
+export const VIEW_SITE_LABEL = 'Ver o site';
+
+export type SiteToggleSectionKey =
+  'showRaces' | 'showAbout' | 'showPartners' | 'showNews' | 'showEvents';
+
+export const SITE_TOGGLE_SECTIONS: ReadonlyArray<{
+  key: SiteToggleSectionKey;
+  label: string;
+  description: string;
+}> = [
+  {
+    key: 'showRaces',
+    label: 'Corridas',
+    description: 'Mostra as etapas do circuito de corridas de rua do ano ativo.',
+  },
+  {
+    key: 'showAbout',
+    label: 'Quem somos',
+    description: 'Mostra o texto institucional, a foto e os números da fundação.',
+  },
+  {
+    key: 'showPartners',
+    label: 'Parceiros',
+    description: 'Mostra as logos de realização, patrocinadores e parceiros.',
+  },
+  {
+    key: 'showNews',
+    label: 'Novidades',
+    description: 'Mostra as publicações marcadas como públicas no Mural.',
+  },
+  {
+    key: 'showEvents',
+    label: 'Próximos eventos',
+    description: 'Mostra os próximos eventos abertos marcados para aparecer no site.',
+  },
+];
+
+export const ALWAYS_VISIBLE_SECTIONS = {
+  hero: {
+    label: 'Topo',
+    description: 'Foto principal, título e chamada no topo do site.',
+  },
+  where: {
+    label: 'Onde estamos',
+    description: 'Mapa, endereço, telefone, e-mail, horários e Instagram.',
+  },
+} as const;
 
 export const RACE_STATUS_LABELS: Record<SiteRaceStatus, string> = {
   open: 'Inscreva-se',

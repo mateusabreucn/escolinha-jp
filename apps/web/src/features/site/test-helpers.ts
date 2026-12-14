@@ -1,4 +1,9 @@
-import type { SitePartner, SiteRace } from '@escolinha/api-client';
+import type {
+  GetApiPublicSiteResponse,
+  SitePartner,
+  SiteRace,
+  SiteSettings,
+} from '@escolinha/api-client';
 import { http, HttpResponse } from 'msw';
 import { coachUser, errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
@@ -55,18 +60,81 @@ export function makePartner(n: number, overrides: Partial<SitePartner> = {}): Si
   };
 }
 
+export type FoundationPublicInfo = GetApiPublicSiteResponse['foundation'];
+
+export function makeSettings(overrides: Partial<SiteSettings> = {}): SiteSettings {
+  return {
+    activeCircuitYear: 2027,
+    heroHeadline: 'Atletismo para transformar vidas',
+    heroSubline: 'Formação esportiva e cidadania em Rio Verde-GO.',
+    heroImageFileId: id(20),
+    heroImageUrl: `/api/public/media/${id(20)}`,
+    aboutText: 'Somos uma **fundação social** dedicada ao atletismo.',
+    aboutImageFileId: id(21),
+    aboutImageUrl: `/api/public/media/${id(21)}`,
+    aboutNumbers: [
+      { value: '17', label: 'anos de atuação' },
+      { value: '200+', label: 'atletas atendidos' },
+    ],
+    instagramUrl: 'https://www.instagram.com/escolinhajp/',
+    whatsapp: '5564992737883',
+    openingHours: 'Seg a Sex, 14h às 18h',
+    directionsNote: 'Entrada pelo portão principal da pista.',
+    mapUrl: 'https://maps.google.com/?q=Rio+Verde+GO',
+    showRaces: true,
+    showAbout: true,
+    showPartners: true,
+    showNews: true,
+    showEvents: true,
+    sampleContent: false,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+export function makeFoundation(
+  overrides: Partial<FoundationPublicInfo> = {},
+): FoundationPublicInfo {
+  return {
+    name: 'Escolinha de Atletismo e Fundação Social JP',
+    address: 'Rua 24, nº 636, Bairro Martins, Rio Verde - GO',
+    phone: '(64) 99273-7883',
+    email: 'escolinhadeatletismojp@gmail.com',
+    cbatClubCode: '1234',
+    cbatClubAcronym: 'EJP',
+    ...overrides,
+  };
+}
+
 export interface SiteApiOptions {
   races?: SiteRace[];
   partners?: SitePartner[];
   activeYear?: number;
+  settings?: Partial<SiteSettings>;
+  foundation?: Partial<FoundationPublicInfo>;
 }
 
 /**
  * A small stateful copy of the site management API: the lists, the writes, and what the real API
- * does on a save (an edit clears `isSample`). `calls` records every request as `METHOD path`.
+ * does on a save (an edit clears `isSample` and `sampleContent`). `calls` records every request
+ * as `METHOD path`.
  */
-export function mockSiteApi({ races = [], partners = [], activeYear = 2027 }: SiteApiOptions = {}) {
-  const state = { races: [...races], partners: [...partners], activeYear };
+export function mockSiteApi({
+  races = [],
+  partners = [],
+  activeYear = 2027,
+  settings = {},
+  foundation = {},
+}: SiteApiOptions = {}) {
+  const initialSettings = makeSettings({ activeCircuitYear: activeYear, ...settings });
+  const initialFoundation = makeFoundation(foundation);
+  const state = {
+    races: [...races],
+    partners: [...partners],
+    activeYear: initialSettings.activeCircuitYear,
+    settings: initialSettings,
+    foundation: initialFoundation,
+  };
   const calls: string[] = [];
   const bodies: Record<string, unknown[]> = {};
   const record = (method: string, path: string, body?: unknown) => {
@@ -183,16 +251,66 @@ export function mockSiteApi({ races = [], partners = [], activeYear = 2027 }: Si
       }
       return HttpResponse.json({ items: state.partners });
     }),
+    http.get('*/api/site/settings', () => {
+      record('GET', '/site/settings');
+      return HttpResponse.json(state.settings);
+    }),
     http.patch('*/api/site/settings', async ({ request }) => {
-      const body = (await request.json()) as { activeCircuitYear?: number };
+      const body = (await request.json()) as Partial<SiteSettings>;
       record('PATCH', '/site/settings', body);
       if (body.activeCircuitYear) state.activeYear = body.activeCircuitYear;
-      return HttpResponse.json({ activeCircuitYear: state.activeYear });
+      const next: SiteSettings = {
+        ...state.settings,
+        ...body,
+        ...(body.heroImageFileId !== undefined && {
+          heroImageUrl: body.heroImageFileId ? `/api/public/media/${body.heroImageFileId}` : null,
+        }),
+        ...(body.aboutImageFileId !== undefined && {
+          aboutImageUrl: body.aboutImageFileId
+            ? `/api/public/media/${body.aboutImageFileId}`
+            : null,
+        }),
+        sampleContent: false,
+      };
+      state.settings = next;
+      return HttpResponse.json(next);
+    }),
+    http.get('*/api/public/site', () => {
+      record('GET', '/public/site');
+      return HttpResponse.json({
+        settings: {
+          activeCircuitYear: state.settings.activeCircuitYear,
+          heroHeadline: state.settings.heroHeadline,
+          heroSubline: state.settings.heroSubline,
+          heroImageUrl: state.settings.heroImageUrl,
+          aboutText: state.settings.aboutText,
+          aboutImageUrl: state.settings.aboutImageUrl,
+          aboutNumbers: state.settings.aboutNumbers,
+          instagramUrl: state.settings.instagramUrl,
+          whatsapp: state.settings.whatsapp,
+          openingHours: state.settings.openingHours,
+          directionsNote: state.settings.directionsNote,
+          mapUrl: state.settings.mapUrl,
+        },
+        foundation: state.foundation,
+        sections: {
+          races: state.settings.showRaces,
+          about: state.settings.showAbout,
+          partners: state.settings.showPartners,
+          news: state.settings.showNews,
+          events: state.settings.showEvents,
+        },
+        races: [],
+        partners: [],
+        news: [],
+        events: [],
+      });
     }),
     http.post('*/api/site/images', async ({ request }) => {
       const form = await request.formData();
-      record('POST', '/site/images', { purpose: form.get('purpose') });
-      const fileId = id(9);
+      const purpose = form.get('purpose');
+      record('POST', '/site/images', { purpose });
+      const fileId = id(nextId++);
       return HttpResponse.json({ fileId, url: `/api/public/media/${fileId}` }, { status: 201 });
     }),
   );

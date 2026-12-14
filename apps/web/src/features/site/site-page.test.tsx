@@ -1,11 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { guardianUser, managementUser, mockSiteApi, trackSiteRequests } from './test-helpers';
 
 describe('/site', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each([
     ['a coach', coachUser],
     ['a guardian', guardianUser],
@@ -15,6 +19,7 @@ describe('/site', () => {
     renderRoutes('/site');
     expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();
     expect(screen.queryByRole('tab', { name: 'Corridas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ver o site/i })).not.toBeInTheDocument();
     expect(requested).toEqual([]);
   });
 
@@ -41,15 +46,31 @@ describe('/site', () => {
     expect(screen.getByRole('tab', { name: 'Parceiros' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it.each([
-    ['textos', 'Textos e fotos'],
-    ['secoes', 'Seções'],
-  ])('shows an "em breve" state on the "%s" tab', async (aba, label) => {
+  it('renders the real "Textos e fotos" and "Seções" tabs instead of "Em breve"', async () => {
     mockSession(managementUser);
     mockSiteApi();
-    renderRoutes(`/site?aba=${aba}`);
-    const panel = await screen.findByRole('tabpanel', { name: label });
-    expect(within(panel).getByText('Em breve')).toBeVisible();
+    const user = userEvent.setup();
+    renderRoutes('/site?aba=textos');
+    const contentPanel = await screen.findByRole('tabpanel', { name: 'Textos e fotos' });
+    expect(await within(contentPanel).findByLabelText('Título principal')).toBeVisible();
+    expect(within(contentPanel).queryByText('Em breve')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Seções' }));
+    const sectionsPanel = await screen.findByRole('tabpanel', { name: 'Seções' });
+    expect(await within(sectionsPanel).findByRole('switch', { name: /Corridas/i })).toBeVisible();
+    expect(within(sectionsPanel).queryByText('Em breve')).not.toBeInTheDocument();
+  });
+
+  it('shows a "Ver o site" link opening the configured public URL in a new tab', async () => {
+    vi.stubEnv('VITE_PUBLIC_SITE_URL', 'https://escolinhajp.com.br');
+    mockSession(managementUser);
+    mockSiteApi();
+    renderRoutes('/site');
+    const link = await screen.findByRole('link', { name: /Ver o site/i });
+    expect(link).toBeVisible();
+    expect(link).toHaveAttribute('href', 'https://escolinhajp.com.br');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('says that the site updates in a few seconds', async () => {
