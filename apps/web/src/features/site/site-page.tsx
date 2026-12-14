@@ -1,9 +1,13 @@
+import { ExternalLink } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { cn } from '@/lib/utils';
+import { ContentTab } from './content-tab';
+import { SITE_TITLE, SITE_UPDATE_NOTE, VIEW_SITE_LABEL } from './labels';
 import { PartnersTab } from './partners-tab';
 import { RacesTab } from './races-tab';
-import { SITE_TITLE, SITE_UPDATE_NOTE } from './labels';
+import { SectionsTab } from './sections-tab';
 import { SiteGate } from './site-gate';
+import { getPublicSiteUrl } from './site-url';
 
 const TABS = [
   { id: 'corridas', label: 'Corridas' },
@@ -14,27 +18,25 @@ const TABS = [
 
 type SiteTabId = (typeof TABS)[number]['id'];
 
-const COMING_SOON: Record<'textos' | 'secoes', string> = {
-  textos: 'Aqui você vai editar os textos e as fotos do site.',
-  secoes: 'Aqui você vai escolher quais seções aparecem no site.',
-};
-
-function ComingSoon({ tab }: { tab: 'textos' | 'secoes' }) {
-  return (
-    <div className="flex flex-col gap-1 py-4">
-      <p className="font-semibold">Em breve</p>
-      <p className="text-sm text-muted-foreground">{COMING_SOON[tab]}</p>
-    </div>
-  );
-}
-
 function SiteContent() {
   const [params, setParams] = useSearchParams();
   const current: SiteTabId = TABS.find((tab) => tab.id === params.get('aba'))?.id ?? 'corridas';
+  const publicSiteUrl = getPublicSiteUrl();
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">{SITE_UPDATE_NOTE}</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">{SITE_UPDATE_NOTE}</p>
+        <a
+          href={publicSiteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-md border border-border bg-background px-4 text-sm font-medium text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto"
+        >
+          {VIEW_SITE_LABEL}
+          <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+        </a>
+      </div>
       <div
         role="tablist"
         aria-label="Seções do painel do site"
@@ -64,7 +66,8 @@ function SiteContent() {
       <div role="tabpanel" id={`site-panel-${current}`} aria-labelledby={`site-tab-${current}`}>
         {current === 'corridas' && <RacesTab />}
         {current === 'parceiros' && <PartnersTab />}
-        {(current === 'textos' || current === 'secoes') && <ComingSoon tab={current} />}
+        {current === 'textos' && <ContentTab />}
+        {current === 'secoes' && <SectionsTab />}
       </div>
     </>
   );
