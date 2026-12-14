@@ -198,7 +198,7 @@ export async function buildApp({
   await app.register(calendarRoutes, { prefix: '/api', db, config, now });
   await app.register(postsRoutes, { prefix: '/api', db, now });
   await app.register(inventoryRoutes, { prefix: '/api', db, now });
-  await app.register(siteRoutes, { prefix: '/api', db });
+  await app.register(siteRoutes, { prefix: '/api', db, now });
   await app.register(publicRoutes, { prefix: '/api' });
   return app;
 }
