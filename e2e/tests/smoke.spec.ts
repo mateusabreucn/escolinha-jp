@@ -38,11 +38,21 @@ test.describe('panel', () => {
 });
 
 test.describe('site', () => {
-  test('home shows the heading', async ({ page }) => {
+  test('home renders the brand, main heading, and where-we-are section without overflow', async ({
+    page,
+  }) => {
     await page.goto(`${site}/`);
-    await expect(page.getByRole('heading', { name: 'Escolinha JP' })).toBeVisible();
-    await expect(page.getByText('Site em construção.')).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Escolinha JP' })).toBeVisible();
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'Escolinha JP' })).toBeVisible();
+    await expect(header.locator('img[src="/brand/shield.svg"]')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Onde estamos' })).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
 
