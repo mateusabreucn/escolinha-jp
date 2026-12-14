@@ -62,7 +62,7 @@ describe('/site, aba Textos e fotos', () => {
     expect(within(foundationSection).getByText('escolinhadeatletismojp@gmail.com')).toBeVisible();
     expect(within(foundationSection).getByRole('link', { name: /Configurações/i })).toHaveAttribute(
       'href',
-      '/configuracoes',
+      '/configuracoes/fundacao',
     );
   });
 
