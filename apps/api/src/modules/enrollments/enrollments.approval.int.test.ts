@@ -1063,6 +1063,54 @@ describe('a matched person without a login (M4-D22)', () => {
     expect(await outboxTo(email)).toHaveLength(1);
     expect(await userInvitesFor(email)).toHaveLength(1);
   });
+
+  it('reads and approves a pre-existing enrollment stored with legacy consent fields', async () => {
+    const management = await caller(['management']);
+    const base = minorForm();
+    const legacySnapshot: Record<string, unknown> = {
+      ...base,
+      athlete: {
+        ...base.athlete,
+        cpf: base.athlete.cpf.replace(/\D/g, ''),
+        phone: base.athlete.phone.replace(/\D/g, ''),
+        email: undefined,
+      },
+      address: { ...base.address, zip: base.address.zip.replace(/\D/g, '') },
+      guardians: base.guardians.map((g) => ({
+        ...g,
+        cpf: (g.cpf as string).replace(/\D/g, ''),
+        phone: (g.phone as string).replace(/\D/g, ''),
+      })),
+      imageConsent: false,
+      dataConsent: true,
+    };
+    delete legacySnapshot.agreementAccepted;
+    const [row] = await db()
+      .insert(enrollments)
+      .values({
+        protocol: `INS-2026-${String(9000 + counter++)}`,
+        status: 'pending',
+        formData: legacySnapshot,
+        submittedAt: ENROLLMENT_TEST_NOW,
+      })
+      .returning();
+
+    const detailResponse = await call('GET', `/api/enrollments/${row!.id}`, management);
+    expect(detailResponse.statusCode).toBe(200);
+    expect(detailResponse.json<{ formData: Record<string, unknown> }>().formData).toMatchObject({
+      imageConsent: false,
+      dataConsent: true,
+    });
+
+    const approveResponse = await approve(row!.id, management);
+    expect(approveResponse.statusCode).toBe(200);
+    const { athleteId } = approveResponse.json<ApprovalBody>();
+    const [athlete] = await db().select().from(athletes).where(eq(athletes.id, athleteId));
+    expect(athlete).toMatchObject({
+      imageConsent: false,
+      imageConsentAt: null,
+    });
+  });
 });
 
 describe('access to the approval routes', () => {

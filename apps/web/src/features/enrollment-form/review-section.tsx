@@ -197,10 +197,7 @@ export function ReviewSection({ values, options, attached, onEdit }: ReviewSecti
         title={titleOf('consents')}
         step="consents"
         onEdit={onEdit}
-        rows={[
-          ['Uso de imagem', yesNo(values.imageConsent)],
-          ['Tratamento dos dados', yesNo(values.dataConsent === true)],
-        ]}
+        rows={[['Termos e política de privacidade', yesNo(values.agreementAccepted === true)]]}
       />
       {attached && (
         <Block title={titleOf('documents')} step="documents" onEdit={onEdit}>

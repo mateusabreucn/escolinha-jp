@@ -17,7 +17,6 @@ export const defaultValues: DefaultValues<FormValues> = {
   emergencyContact: { name: '', phone: '' },
   sizes: { shirt: '', shorts: '' },
   modalityIds: [],
-  imageConsent: false,
   guardians: [],
   socioeconomic: { familyIncomeRange: '', schoolType: '' },
 };
@@ -65,7 +64,7 @@ export const STEPS: readonly Step[] = [
   { id: 'guardians', title: 'Responsáveis', fields: ['guardians'] },
   { id: 'modalities', title: 'Modalidades e tamanhos', fields: ['modalityIds', 'sizes'] },
   { id: 'socioeconomic', title: 'Socioeconômico', fields: ['socioeconomic'] },
-  { id: 'consents', title: 'Consentimentos', fields: ['imageConsent', 'dataConsent'] },
+  { id: 'consents', title: 'Consentimentos', fields: ['agreementAccepted'] },
   { id: 'documents', title: 'Documentos', fields: [] },
   { id: 'review', title: 'Revisão', fields: [] },
 ];

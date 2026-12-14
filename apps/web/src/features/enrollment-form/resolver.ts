@@ -21,7 +21,7 @@ export function enrollmentResolver(
 ): Resolver<FormValues, unknown, EnrollmentForm> {
   return async (values, context, options) => {
     const consentTurn = CONSENT_STEPS.includes(currentStep());
-    const checked = consentTurn ? values : { ...values, dataConsent: true as const };
+    const checked = consentTurn ? values : { ...values, agreementAccepted: true as const };
     const result = await zod(checked, context, options);
     if (Object.keys(result.errors).length === 0) return result;
     return { values: {}, errors: translateErrors(result.errors, values) };

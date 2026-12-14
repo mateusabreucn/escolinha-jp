@@ -62,8 +62,7 @@ export function adultForm(options: FormOptions = {}) {
     emergencyContact: { name: 'Ana Pereira', phone: '64977776666' },
     sizes: { shirt: 'M', shorts: 'M', shoe: 42 },
     modalityIds: options.modalityIds ?? [],
-    imageConsent: true,
-    dataConsent: true,
+    agreementAccepted: true,
     guardians: [] as Record<string, unknown>[],
     socioeconomic: {
       familyIncomeRange: TRACKED_INCOME,

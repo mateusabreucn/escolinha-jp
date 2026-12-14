@@ -107,7 +107,7 @@ async function fillEnrollment(page: Page) {
 
   await next(page, 'Socioeconômico');
   await next(page, 'Consentimentos');
-  await page.getByLabel(/Concordo com o tratamento dos dados/).check();
+  await page.getByLabel(/Li e concordo com os Termos de Uso/).check();
   await next(page, 'Documentos');
 
   await page.getByLabel(identityType).setInputFiles(pdf);

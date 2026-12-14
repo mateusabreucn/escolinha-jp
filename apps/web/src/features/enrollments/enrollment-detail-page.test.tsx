@@ -204,13 +204,13 @@ describe('Enrollment detail', () => {
         athlete: { fullName: string; cpf: string };
         guardians: { fullName: string }[];
         modalityIds: string[];
-        dataConsent: boolean;
+        agreementAccepted: boolean;
       };
       expect(sent.athlete.fullName).toBe('Maria de Souza');
       expect(sent.athlete.cpf).toBe('52998224725');
       expect(sent.guardians[0]?.fullName).toBe('Joana Souza');
       expect(sent.modalityIds).toHaveLength(2);
-      expect(sent.dataConsent).toBe(true);
+      expect(sent.agreementAccepted).toBe(true);
       expect(await screen.findByRole('button', { name: 'Editar' })).toBeInTheDocument();
       expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument();
     });

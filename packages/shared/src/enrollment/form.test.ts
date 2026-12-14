@@ -37,8 +37,7 @@ function adultForm() {
     emergencyContact: { name: 'Ana Pereira', phone: '64977776666' },
     sizes: { shirt: 'M', shorts: 'M', shoe: 42 },
     modalityIds: [MODALITY_ID],
-    imageConsent: true,
-    dataConsent: true,
+    agreementAccepted: true,
     guardians: [] as (typeof guardian)[],
     socioeconomic: {
       familyIncomeRange: 'Até 2 salários mínimos',
@@ -91,8 +90,7 @@ describe('enrollmentFormSchema', () => {
       address: { ...form.address, complement: undefined },
       health: {},
       emergencyContact: form.emergencyContact,
-      imageConsent: false,
-      dataConsent: true,
+      agreementAccepted: true,
     };
     const result = schema.safeParse(minimal);
     expect(result.success).toBe(true);
@@ -152,11 +150,25 @@ describe('enrollmentFormSchema', () => {
     expect(schema.safeParse(form).success).toBe(false);
   });
 
-  it('refuses a missing or false data-processing consent', () => {
+  it('refuses a missing or false agreement acceptance and drops legacy consent fields', () => {
     const missing: Record<string, unknown> = adultForm();
-    delete missing.dataConsent;
+    delete missing.agreementAccepted;
     expect(schema.safeParse(missing).success).toBe(false);
-    expect(schema.safeParse({ ...adultForm(), dataConsent: false }).success).toBe(false);
+    expect(schema.safeParse({ ...adultForm(), agreementAccepted: false }).success).toBe(false);
+    expect(schema.safeParse({ ...missing, imageConsent: true, dataConsent: true }).success).toBe(
+      false,
+    );
+
+    const parsed = schema.safeParse({
+      ...adultForm(),
+      imageConsent: false,
+      dataConsent: true,
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.agreementAccepted).toBe(true);
+    expect('imageConsent' in parsed.data).toBe(false);
+    expect('dataConsent' in parsed.data).toBe(false);
   });
 
   it('refuses a null character in any text field', () => {

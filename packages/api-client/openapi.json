@@ -10828,6 +10828,9 @@
             ],
             "type": "object"
           },
+          "agreementAccepted": {
+            "type": "boolean"
+          },
           "athlete": {
             "additionalProperties": false,
             "properties": {
@@ -11017,8 +11020,6 @@
           "emergencyContact",
           "sizes",
           "modalityIds",
-          "imageConsent",
-          "dataConsent",
           "guardians",
           "socioeconomic"
         ],
@@ -11059,6 +11060,9 @@
               "state"
             ],
             "type": "object"
+          },
+          "agreementAccepted": {
+            "type": "boolean"
           },
           "athlete": {
             "properties": {
@@ -11242,8 +11246,6 @@
           "emergencyContact",
           "sizes",
           "modalityIds",
-          "imageConsent",
-          "dataConsent",
           "guardians",
           "socioeconomic"
         ],
@@ -34341,6 +34343,12 @@
                     ],
                     "type": "object"
                   },
+                  "agreementAccepted": {
+                    "enum": [
+                      true
+                    ],
+                    "type": "boolean"
+                  },
                   "athlete": {
                     "properties": {
                       "birthDate": {
@@ -34386,12 +34394,6 @@
                       "phone"
                     ],
                     "type": "object"
-                  },
-                  "dataConsent": {
-                    "enum": [
-                      true
-                    ],
-                    "type": "boolean"
                   },
                   "emergencyContact": {
                     "properties": {
@@ -34484,9 +34486,6 @@
                     },
                     "type": "object"
                   },
-                  "imageConsent": {
-                    "type": "boolean"
-                  },
                   "modalityIds": {
                     "default": [],
                     "items": {
@@ -34554,8 +34553,7 @@
                   "athlete",
                   "address",
                   "emergencyContact",
-                  "imageConsent",
-                  "dataConsent"
+                  "agreementAccepted"
                 ],
                 "type": "object"
               }
@@ -43419,6 +43417,12 @@
                         ],
                         "type": "object"
                       },
+                      "agreementAccepted": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      },
                       "athlete": {
                         "properties": {
                           "birthDate": {
@@ -43464,12 +43468,6 @@
                           "phone"
                         ],
                         "type": "object"
-                      },
-                      "dataConsent": {
-                        "enum": [
-                          true
-                        ],
-                        "type": "boolean"
                       },
                       "emergencyContact": {
                         "properties": {
@@ -43562,9 +43560,6 @@
                         },
                         "type": "object"
                       },
-                      "imageConsent": {
-                        "type": "boolean"
-                      },
                       "modalityIds": {
                         "default": [],
                         "items": {
@@ -43632,8 +43627,7 @@
                       "athlete",
                       "address",
                       "emergencyContact",
-                      "imageConsent",
-                      "dataConsent"
+                      "agreementAccepted"
                     ],
                     "type": "object"
                   },

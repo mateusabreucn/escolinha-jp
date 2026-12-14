@@ -100,8 +100,7 @@ export function detail(overrides: Partial<EnrollmentDetail> = {}): EnrollmentDet
       sizes: { shirt: 'M', shorts: 'M', shoe: 38 },
       modalityIds: [MODALITY.m100, MODALITY.jump],
       socioeconomic: { familyIncomeRange: 'Até 2 salários', socialProgram: true },
-      imageConsent: true,
-      dataConsent: true,
+      agreementAccepted: true,
     },
     ...overrides,
   };

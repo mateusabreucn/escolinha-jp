@@ -545,6 +545,7 @@ export async function approveEnrollment(
       const athletePersonId = await personFor(tx, plan.athlete, actor, meta);
       const registrationNumber = await nextRegistrationNumber(tx);
       const { school, health, emergencyContact, sizes, socioeconomic } = form;
+      const imageConsent = form.agreementAccepted ? true : (form.imageConsent ?? false);
       const athleteId = await insertAthlete(tx, {
         personId: athletePersonId,
         registrationNumber,
@@ -558,8 +559,8 @@ export async function approveEnrollment(
         shirtSize: sizes.shirt ?? null,
         shortsSize: sizes.shorts ?? null,
         shoeSize: sizes.shoe ?? null,
-        imageConsent: form.imageConsent,
-        imageConsentAt: form.imageConsent ? now : null,
+        imageConsent,
+        imageConsentAt: imageConsent ? now : null,
         status: 'active',
         enrolledAt: today,
       });
@@ -593,7 +594,7 @@ export async function approveEnrollment(
           shirtSize: sizes.shirt ?? null,
           shortsSize: sizes.shorts ?? null,
           shoeSize: sizes.shoe ?? null,
-          imageConsent: form.imageConsent,
+          imageConsent,
           modalityIds,
           ...socioeconomicValues,
         },

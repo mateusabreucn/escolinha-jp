@@ -126,8 +126,7 @@ export function createEnrollmentFormSchema(now: () => Date) {
         .max(MAX_ENROLLMENT_MODALITIES)
         .refine((ids) => new Set(ids).size === ids.length, 'must not repeat a modality')
         .default([]),
-      imageConsent: z.boolean(),
-      dataConsent: z.literal(true),
+      agreementAccepted: z.literal(true),
       guardians: z.array(guardianSchema).max(MAX_ENROLLMENT_GUARDIANS).default([]),
       socioeconomic: z
         .object({

@@ -33,13 +33,13 @@ const SELECT_FIELDS = new Set(['state', 'sex', 'bloodType', 'relationship']);
 
 const NUMERIC_FIELDS = new Set(['shoe', 'householdSize']);
 
-const DATA_CONSENT = 'Para enviar a inscrição, aceite o uso dos dados.';
+const AGREEMENT_ACCEPTED = 'Para enviar a inscrição, aceite os termos.';
 
 /** The pt-BR message for one issue of the shared schema. */
 export function messageFor(path: string, type: string, message: string): string {
   const known = BY_SCHEMA_MESSAGE[message];
   if (known) return known;
-  if (path === 'dataConsent') return DATA_CONSENT;
+  if (path === 'agreementAccepted') return AGREEMENT_ACCEPTED;
   const field = path.split('.').at(-1) ?? '';
   if (NUMERIC_FIELDS.has(field)) return 'Informe um número válido.';
   if (type === 'invalid_format') return BY_FIELD[field] ?? 'Formato inválido.';
@@ -86,7 +86,9 @@ function translate(value: unknown, path: string, values: unknown): unknown {
       ? 'Escolha uma opção.'
       : 'Preencha este campo.';
     const message =
-      empty && path !== 'dataConsent' ? required : messageFor(path, value.type, value.message);
+      empty && path !== 'agreementAccepted'
+        ? required
+        : messageFor(path, value.type, value.message);
     return { ...value, message };
   }
   return Object.fromEntries(

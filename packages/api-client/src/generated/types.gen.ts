@@ -2114,6 +2114,7 @@ export type EnrollmentFormData = {
         street: string;
         zip: string;
     };
+    agreementAccepted?: boolean;
     athlete: {
         birthDate: string;
         cpf: string;
@@ -2123,7 +2124,7 @@ export type EnrollmentFormData = {
         rg?: string;
         sex: 'female' | 'male';
     };
-    dataConsent: boolean;
+    dataConsent?: boolean;
     emergencyContact: {
         name: string;
         phone: string;
@@ -2140,7 +2141,7 @@ export type EnrollmentFormData = {
         bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
         medicalNotes?: string;
     };
-    imageConsent: boolean;
+    imageConsent?: boolean;
     modalityIds: Array<string>;
     school: {
         grade?: string;
@@ -2169,6 +2170,7 @@ export type EnrollmentFormDataInput = {
         street: string;
         zip: string;
     };
+    agreementAccepted?: boolean;
     athlete: {
         birthDate: string;
         cpf: string;
@@ -2178,7 +2180,7 @@ export type EnrollmentFormDataInput = {
         rg?: string;
         sex: 'female' | 'male';
     };
-    dataConsent: boolean;
+    dataConsent?: boolean;
     emergencyContact: {
         name: string;
         phone: string;
@@ -2195,7 +2197,7 @@ export type EnrollmentFormDataInput = {
         bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
         medicalNotes?: string;
     };
-    imageConsent: boolean;
+    imageConsent?: boolean;
     modalityIds: Array<string>;
     school: {
         grade?: string;
@@ -9734,6 +9736,7 @@ export type PatchApiEnrollmentsByIdData = {
             street: string;
             zip: string;
         };
+        agreementAccepted: true;
         athlete: {
             birthDate: string;
             cpf: string;
@@ -9743,7 +9746,6 @@ export type PatchApiEnrollmentsByIdData = {
             rg?: string;
             sex: 'female' | 'male';
         };
-        dataConsent: true;
         emergencyContact: {
             name: string;
             phone: string;
@@ -9760,7 +9762,6 @@ export type PatchApiEnrollmentsByIdData = {
             bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
             medicalNotes?: string;
         };
-        imageConsent: boolean;
         modalityIds?: Array<string>;
         school?: {
             grade?: string;
@@ -13759,6 +13760,7 @@ export type PostApiPublicEnrollmentsData = {
                 street: string;
                 zip: string;
             };
+            agreementAccepted: true;
             athlete: {
                 birthDate: string;
                 cpf: string;
@@ -13768,7 +13770,6 @@ export type PostApiPublicEnrollmentsData = {
                 rg?: string;
                 sex: 'female' | 'male';
             };
-            dataConsent: true;
             emergencyContact: {
                 name: string;
                 phone: string;
@@ -13785,7 +13786,6 @@ export type PostApiPublicEnrollmentsData = {
                 bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
                 medicalNotes?: string;
             };
-            imageConsent: boolean;
             modalityIds?: Array<string>;
             school?: {
                 grade?: string;

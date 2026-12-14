@@ -93,7 +93,6 @@ interface Flow {
   birthDate: string;
   guardian?: boolean;
   modalities?: string[];
-  imageConsent?: boolean;
 }
 
 /** What each step needs to be valid (and a few optional fields, so the body has something to check). */
@@ -135,10 +134,12 @@ const FILL: Record<string, (user: UserEvent, flow: Flow) => Promise<void>> = {
     }
   },
   Socioeconômico: () => Promise.resolve(),
-  Consentimentos: async (user, flow) => {
-    if (flow.imageConsent)
-      await user.click(screen.getByRole('checkbox', { name: /uso de imagem/ }));
-    await user.click(screen.getByRole('checkbox', { name: /tratamento dos dados/ }));
+  Consentimentos: async (user) => {
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: /Li e concordo com os Termos de Uso e a Política de Privacidade e aceito receber e-mails da escola\./,
+      }),
+    );
   },
   Documentos: () => Promise.resolve(),
 };
@@ -400,23 +401,37 @@ describe('modalities and consents', () => {
     expect(screen.getByRole('checkbox', { name: 'Salto em distância' })).toBeInTheDocument();
   });
 
-  it('asks for the data consent and the image consent as two separate checkboxes', async () => {
+  it('asks for one agreement checkbox with links to terms and privacy policy and no image consent', async () => {
     const user = open();
     await goTo(user, 'Consentimentos', { birthDate: ADULT_BIRTH });
-    const image = screen.getByRole('checkbox', { name: /uso de imagem/ });
-    const data = screen.getByRole('checkbox', { name: /tratamento dos dados/ });
-    expect(image).not.toBe(data);
-    expect(image).not.toBeChecked();
-    expect(data).not.toBeChecked();
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(1);
+    const agreement = screen.getByRole('checkbox', {
+      name: /Li e concordo com os Termos de Uso e a Política de Privacidade e aceito receber e-mails da escola\./,
+    });
+    expect(agreement).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /uso de imagem/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: /tratamento dos dados/ }),
+    ).not.toBeInTheDocument();
+
+    const terms = screen.getByRole('link', { name: 'Termos de Uso' });
+    expect(terms).toHaveAttribute('href', 'http://localhost:3100/termos');
+    expect(terms).toHaveAttribute('target', '_blank');
+    expect(terms).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const privacy = screen.getByRole('link', { name: 'Política de Privacidade' });
+    expect(privacy).toHaveAttribute('href', 'http://localhost:3100/privacidade');
+    expect(privacy).toHaveAttribute('target', '_blank');
+    expect(privacy).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('blocks the consent step without the data consent', async () => {
+  it('blocks the consent step without the agreement', async () => {
     const user = open();
     await goTo(user, 'Consentimentos', { birthDate: ADULT_BIRTH });
-    await user.click(screen.getByRole('checkbox', { name: /uso de imagem/ }));
     await clickButton(user, 'Avançar');
     expect(
-      await screen.findByText('Para enviar a inscrição, aceite o uso dos dados.'),
+      await screen.findByText('Para enviar a inscrição, aceite os termos.'),
     ).toBeInTheDocument();
     await expectStep('Consentimentos');
   });
@@ -544,7 +559,6 @@ describe('review and sending', () => {
     await goTo(user, 'Revisão', {
       birthDate: ADULT_BIRTH,
       modalities: ['100 m', 'Salto em distância'],
-      imageConsent: true,
     });
     expect(screen.getByText('Maria Souza')).toBeInTheDocument();
     expect(screen.getByText('529.982.247-25')).toBeInTheDocument();
@@ -602,10 +616,11 @@ describe('review and sending', () => {
       },
       emergencyContact: { name: 'Joana Souza', phone: '64988887777' },
       modalityIds: [ID.m100],
-      imageConsent: false,
-      dataConsent: true,
+      agreementAccepted: true,
       guardians: [],
     });
+    expect(body?.snapshot).not.toHaveProperty('imageConsent');
+    expect(body?.snapshot).not.toHaveProperty('dataConsent');
   });
 
   it('sends a minor with the guardian and the documents, one document type id per file', async () => {

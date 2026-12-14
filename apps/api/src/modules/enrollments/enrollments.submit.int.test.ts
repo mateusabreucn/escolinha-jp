@@ -579,11 +579,31 @@ describe('POST /api/public/enrollments', () => {
 
     it('refuses an invalid snapshot sent with valid files and stores no file', async () => {
       const form = adultForm();
-      form.dataConsent = false;
+      form.agreementAccepted = false;
       await expectNothingStored(async () => {
         const response = await submit({ snapshot: form, documents: [{ content: fixtures.pdf() }] });
         expect(response.statusCode).toBe(400);
       });
+    });
+
+    it('refuses an enrollment without agreementAccepted and stores nothing', async () => {
+      const missing: Record<string, unknown> = adultForm();
+      delete missing.agreementAccepted;
+      await expectNothingStored(async () => {
+        const response = await submit({ snapshot: missing });
+        expect(response.statusCode).toBe(400);
+      });
+    });
+
+    it('stores the submission timestamp and agreementAccepted when accepted', async () => {
+      const response = await submit({ snapshot: adultForm() });
+      expect(response.statusCode).toBe(201);
+      const { protocol } = response.json<{ protocol: string }>();
+      const [row] = await db().select().from(enrollments).where(eq(enrollments.protocol, protocol));
+      expect(row?.submittedAt).toEqual(ENROLLMENT_TEST_NOW);
+      expect(row?.formData).toMatchObject({ agreementAccepted: true });
+      expect(row?.formData).not.toHaveProperty('imageConsent');
+      expect(row?.formData).not.toHaveProperty('dataConsent');
     });
   });
 });

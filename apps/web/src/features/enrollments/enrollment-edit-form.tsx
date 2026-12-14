@@ -31,24 +31,28 @@ import { useInvalidateEnrollments } from './use-invalidate-enrollments';
 /** The stored snapshot as the form shows it: CPF, phone and CEP masked like the public form. */
 export function toFormValues(data: EnrollmentFormData): FormValues {
   return {
-    ...data,
     athlete: {
       ...data.athlete,
       cpf: maskCpf(data.athlete.cpf),
       phone: maskPhone(data.athlete.phone),
     },
     address: { ...data.address, zip: maskCep(data.address.zip) },
+    school: data.school,
+    health: data.health,
     emergencyContact: {
       ...data.emergencyContact,
       phone: maskPhone(data.emergencyContact.phone),
     },
+    sizes: data.sizes,
+    modalityIds: data.modalityIds,
     guardians: data.guardians.map((guardian) => ({
       ...guardian,
       cpf: maskCpf(guardian.cpf),
       phone: maskPhone(guardian.phone),
     })),
-    // The API only stores a snapshot that has the data consent.
-    dataConsent: true,
+    socioeconomic: data.socioeconomic,
+    // The API only stores a snapshot that has the agreement (or legacy consent) accepted.
+    agreementAccepted: true,
   };
 }
 

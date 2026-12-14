@@ -117,8 +117,7 @@ async function approvedAthlete(address: Address, athlete: Enrolled): Promise<str
     emergencyContact: { name: 'Contato Ficticio', phone: '64977776666' },
     sizes: {},
     modalityIds: [],
-    imageConsent: true,
-    dataConsent: true,
+    agreementAccepted: true,
     guardians:
       athlete.guardian === undefined
         ? []
