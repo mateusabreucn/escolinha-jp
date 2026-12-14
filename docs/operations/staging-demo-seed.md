@@ -15,26 +15,65 @@ non-zero if either fails:
 1. `APP_ENV` must be **explicitly** set to `development`, `test` or `staging`. Unset, empty,
    `production` or any other value is refused.
 2. When `STORAGE_DRIVER=r2`, both `R2_FILES_BUCKET` and `R2_PUBLIC_BUCKET` are checked: if either
-   bucket name contains `prod`, the seed refuses to run.
+   bucket name contains `prod` (case-insensitive), the seed refuses to run. The public bucket name
+   does not have to be a specific string — it only has to avoid the word `prod` and match the
+   bucket your R2 token is scoped to.
 
 Before writing anything, the script prints the environment and storage target it is about to fill.
 
 ## Where to run it
 
+- **Laptop**: your own computer, in a clone of this repository (only if
+  `/opt/escolinha/staging/compose.yml` still needs to be copied to the VPS).
 - **VPS**: over `ssh` as your sudo-capable admin user (not the `deploy` user).
 
 ## Before you start
 
-- Staging is deployed with an API image that includes DEV-311, and `/opt/escolinha/staging/.env`
-  has valid R2 settings (`STORAGE_DRIVER=r2`, `R2_FILES_BUCKET=escolinha-staging-files`,
-  `R2_PUBLIC_BUCKET=escolinha-staging-public`).
+> **Warning:** run the demo seed **only after** the new `compose.yml` has been applied with
+> `sudo /opt/escolinha/bin/deploy.sh staging <sha>` (`docs/operations/staging-site.md`, step 7).
+> Running `seed-demo` first recreates `postgres` on the new `db` network while `api` stays on the
+> old networks: `/api/health` returns `"db":"error"`, the panel cannot verify sessions, and the site
+> stays empty until `deploy.sh` runs.
+
+- Staging is deployed with an API image that includes DEV-311, all services are healthy, and
+  `curl -s https://app-hml.mateusdev.io/api/health` prints `"status":"ok"` and `"db":"ok"`.
+- `/opt/escolinha/staging/.env` has valid R2 settings (`STORAGE_DRIVER=r2`, `R2_FILES_BUCKET`, and
+  `R2_PUBLIC_BUCKET` — for example `escolinha-staging-public`; the public bucket name only has to
+  avoid the word `prod` and match your R2 token).
 - `/opt/escolinha/staging/compose.yml` is up to date with `deploy/compose.staging.yml` (which
-  defines the `seed-demo` profile). If you have not copied it since DEV-311 was merged, run step 2
-  of `docs/operations/vps-deploy-user.md` first:
+  defines the `seed-demo` profile). The VPS has **no clone** of this repository; if you have not
+  copied `compose.staging.yml` since DEV-311 was merged, send it from your **laptop** first:
 
   ```bash
-  sudo install -o root -g root -m 644 deploy/compose.staging.yml /opt/escolinha/staging/compose.yml
+  git fetch origin
+  git show origin/dev:deploy/compose.staging.yml > /tmp/compose.staging.yml
+  scp /tmp/compose.staging.yml <admin-user>@<vps-host>:/tmp/compose.staging.yml
+  rm /tmp/compose.staging.yml
   ```
+
+  **Success:** `scp` prints `compose.staging.yml 100%` (with the file size) and exits `0`.
+
+  Then install it on the **VPS** and apply it with `deploy.sh` before running the seed:
+
+  ```bash
+  sudo install -o root -g root -m 644 /tmp/compose.staging.yml /opt/escolinha/staging/compose.yml
+  rm -f /tmp/compose.staging.yml
+  sudo stat -c '%U:%G %a %n' /opt/escolinha/staging/compose.yml
+  ```
+
+  **Success:** prints `root:root 644 /opt/escolinha/staging/compose.yml`.
+
+  Apply the new `compose.yml` on the **VPS** (clearing `.deployed` so `deploy.sh` recreates every
+  container on the new networks for the current SHA):
+
+  ```bash
+  SHA=$(sudo cat /opt/escolinha/staging/.deployed)
+  sudo rm -f /opt/escolinha/staging/.deployed
+  sudo /opt/escolinha/bin/deploy.sh staging "$SHA"
+  ```
+
+  **Success:** finishes with `deployed staging <sha>`, and
+  `curl -s https://app-hml.mateusdev.io/api/health` prints `"status":"ok"` and `"db":"ok"`.
 
 ## Run the demo seed (VPS)
 
