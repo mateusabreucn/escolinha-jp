@@ -105,7 +105,7 @@ person before the domain, the certificates and the e-mail domain work.
 
 Prerequisites (before phase F starts, as issues in phase A or D):
 
-- **Panel site URL at runtime.** `VITE_PUBLIC_SITE_URL` is baked into the web image at build time
+- **Panel site URL at runtime (DEV-319, frontend, phase A).** `VITE_PUBLIC_SITE_URL` is baked into the web image at build time
   and `deploy.yml` never rebuilds an existing tag, so production would reuse the staging image and
   link to the staging Terms and Policy. The panel reads the site URL at runtime (or the image is
   built per environment). Check the same for `NEXT_PUBLIC_SITE_URL` in the site image.
