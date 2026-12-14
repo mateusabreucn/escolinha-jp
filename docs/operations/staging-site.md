@@ -25,8 +25,11 @@ M9 adds variables that the build and the staging API refuse to run without:
 - `compose.staging.yml` also refuses to start the `site` container if `SITE_REVALIDATE_SECRET` or
   `VITE_PUBLIC_SITE_URL` is missing from `/opt/escolinha/staging/.env`.
 
-Because the build and migrate steps validate these upfront, you configure GitHub and the VPS `.env`
-**before** promoting.
+Because the build and migrate steps validate these upfront, you configure GitHub, update the VPS
+`.env`, and copy the new `compose.staging.yml` from your laptop (the VPS has no clone of the
+repository) **before** promoting. Anytime `/opt/escolinha/staging/compose.yml` changes, you must
+also apply it with `deploy.sh` so every container moves to the new networks together before running
+any one-off job such as the demo seed.
 
 How the two containers talk, so the steps make sense:
 
@@ -85,7 +88,7 @@ password manager now; you will paste it into `/opt/escolinha/staging/.env` in th
 content, and the site verifies it in constant time. The API refuses to start in staging or
 production if the secret is shorter than 24 characters.
 
-## 3. Update the staging `.env` and `compose.yml` (VPS)
+## 3. Update the staging `.env` (VPS)
 
 Keep a backup copy of `.env` first so you can roll back:
 
@@ -139,8 +142,33 @@ sudo stat -c '%U %a' /opt/escolinha/staging/.env
 - The `awk` command prints `ok`.
 - The last command prints `root 600`.
 
-Also ensure `/opt/escolinha/staging/compose.yml` matches the latest `deploy/compose.staging.yml`
-from the repository, then validate it with `docker compose config`:
+## 4. Copy `compose.staging.yml` from laptop to VPS (laptop, then VPS)
+
+The VPS has **no clone** of this repository, and `/opt/escolinha/staging/compose.yml` is root-owned
+so CI never overwrites it. Export the file from `origin/dev` on your **laptop** and send it with
+`scp`:
+
+```bash
+git fetch origin
+git show origin/dev:deploy/compose.staging.yml > /tmp/compose.staging.yml
+scp /tmp/compose.staging.yml <admin-user>@<vps-host>:/tmp/compose.staging.yml
+rm /tmp/compose.staging.yml
+```
+
+**Success:** `scp` prints `compose.staging.yml 100%` (with the file size) and exits `0`.
+
+Next, install it on the **VPS** as root-owned `/opt/escolinha/staging/compose.yml` and remove the
+temporary copy:
+
+```bash
+sudo install -o root -g root -m 644 /tmp/compose.staging.yml /opt/escolinha/staging/compose.yml
+rm -f /tmp/compose.staging.yml
+sudo stat -c '%U:%G %a %n' /opt/escolinha/staging/compose.yml
+```
+
+**Success:** prints `root:root 644 /opt/escolinha/staging/compose.yml`.
+
+Validate the installed file with `docker compose config` on the **VPS**:
 
 ```bash
 TAG=$(sudo cat /opt/escolinha/staging/.deployed)
@@ -151,7 +179,7 @@ echo "exit=$?"
 **Success:** prints `exit=0` with no errors. (Piping to `/dev/null` keeps `SITE_REVALIDATE_SECRET`
 and `POSTGRES_PASSWORD` off your screen.)
 
-## 4. Optional local build check (laptop)
+## 5. Optional local build check (laptop)
 
 Before promoting, you can verify `web.Dockerfile` builds cleanly with the staging URL from the
 repository root:
@@ -168,7 +196,7 @@ git switch -
 **Success:** the build finishes with `naming to docker.io/library/escolinha-web:check` and prints
 `exit=0`.
 
-## 5. Promote to staging (browser)
+## 6. Promote to staging (browser)
 
 GitHub → **Actions** → **promote** → **Run workflow** → `target = staging` → **Run workflow**.
 
@@ -180,7 +208,7 @@ curl -sI https://hml.mateusdev.io | head -n 5
 curl -s https://hml.mateusdev.io/sitemap.xml | head -n 10
 ```
 
-- `/api/health` prints `"status":"ok"` with `version` matching the promoted SHA.
+- `/api/health` prints `"status":"ok"` and `"db":"ok"`, with `commit` matching the promoted SHA.
 - `https://hml.mateusdev.io` responds `HTTP/2 200`.
 - `sitemap.xml` lists `https://hml.mateusdev.io` URLs (not `https://escolinhajp.com.br`).
 
@@ -196,11 +224,57 @@ If the workflow fails before deployment, check the message:
 
 Fix the issue and re-run **deploy** (Actions → **deploy**, same SHA).
 
-## 6. Verify rate-limit exemption and revalidation (VPS)
+## 7. Apply the new `compose.yml` (VPS)
 
-Run both checks on the **VPS** after the deploy turns green. Neither command prints any secret.
+> **Warning:** do **not** run the demo seed (`docs/operations/staging-demo-seed.md`) before this
+> step. Running `seed-demo` against a newly copied `compose.yml` recreates `postgres` on the new
+> `db` network while `api` stays on the old networks: `/api/health` returns `"db":"error"`, the
+> panel cannot verify sessions, and the site stays empty until `deploy.sh` runs.
 
-### 6a. 301 requests from `site` to `api` give no 429
+Whenever `/opt/escolinha/staging/compose.yml` was installed or updated on the VPS (for example, if
+you copied it after step 6 or on a later `compose.staging.yml` change), redeploy the stack with
+`deploy.sh` using the SHA currently recorded in `/opt/escolinha/staging/.deployed`:
+
+```bash
+SHA=$(sudo cat /opt/escolinha/staging/.deployed)
+sudo /opt/escolinha/bin/deploy.sh staging "$SHA"
+```
+
+If every container is already healthy on `$SHA`, `deploy.sh` prints `already deployed staging <sha>`
+and exits without running `docker compose up`. If you updated `compose.yml` **after** step 6 and
+need `deploy.sh` to recreate the stack on the new networks for the same SHA, clear the marker first
+and run it again:
+
+```bash
+sudo rm -f /opt/escolinha/staging/.deployed
+sudo /opt/escolinha/bin/deploy.sh staging "$SHA"
+```
+
+**Success:**
+
+- `deploy.sh` ends with `deployed staging <sha>` (or `already deployed staging <sha>` when step 6
+  already ran with the new `compose.yml`).
+- On the **VPS**, every service reports healthy:
+
+  ```bash
+  sudo IMAGE_TAG="$SHA" docker compose -f /opt/escolinha/staging/compose.yml ps
+  ```
+
+  `postgres`, `api`, `web` and `site` all show `Up ... (healthy)`.
+
+- On your **laptop**, `/api/health` confirms the API can reach Postgres on the new `db` network:
+
+  ```bash
+  curl -s https://app-hml.mateusdev.io/api/health
+  ```
+
+  Prints JSON with `"status":"ok"` and `"db":"ok"`.
+
+## 8. Verify rate-limit exemption and revalidation (VPS and laptop)
+
+Run these checks after step 7 turns green. None of the commands prints any secret.
+
+### 8a. 301 requests from `site` to `api` give no 429 (VPS)
 
 ```bash
 TAG=$(sudo cat /opt/escolinha/staging/.deployed)
@@ -224,11 +298,11 @@ sudo IMAGE_TAG="$TAG" docker compose -f /opt/escolinha/staging/compose.yml exec 
 `429` proves that `escolinha-staging-site` reached `escolinha-staging-api` over the `proxy` network
 and that its IP is inside `TRUSTED_PROXY_CIDR`.
 
-### 6b. Wrong secret answers 401, right secret answers 200
+### 8b. Wrong secret answers 401, right secret answers 200 (VPS and laptop)
 
-This runs inside the `api` container so it reads `SITE_REVALIDATE_URL` and
-`SITE_REVALIDATE_SECRET` from the container environment without putting the secret in your shell
-history:
+First, run the internal check on the **VPS** inside the `api` container so it reads
+`SITE_REVALIDATE_URL` and `SITE_REVALIDATE_SECRET` from the container environment without putting
+the secret in your shell history:
 
 ```bash
 TAG=$(sudo cat /opt/escolinha/staging/.deployed)
@@ -262,6 +336,24 @@ sudo IMAGE_TAG="$TAG" docker compose -f /opt/escolinha/staging/compose.yml exec 
 unauthenticated calls are rejected with `401`, and that the shared secret matches on both
 containers.
 
+You can also verify from your **laptop** that external unauthenticated calls to `/api/revalidate`
+are rejected. Always target the **site host** (`https://hml.mateusdev.io/api/revalidate`), never
+the panel host (`https://app-hml.mateusdev.io/api/revalidate`):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://hml.mateusdev.io/api/revalidate \
+  -H 'content-type: application/json' \
+  -H 'x-revalidate-secret: wrong-secret' \
+  -d '{"tags":["public-site"]}'
+```
+
+**Success:** prints `401`.
+
+**Why:** in `deploy/caddy/escolinha-staging.caddy`, the panel host (`app-hml.mateusdev.io`) routes
+every `/api/*` request to the Fastify API (`escolinha-staging-api:3000`), while the site host
+(`hml.mateusdev.io`) proxies to Next.js (`escolinha-staging-site:3100`), which owns
+`/api/revalidate`.
+
 ## Afterwards
 
 - **Rotate `SITE_REVALIDATE_SECRET`:** generate a new value with `openssl rand -hex 24`, update
@@ -273,7 +365,7 @@ containers.
   sudo IMAGE_TAG="$TAG" docker compose -f /opt/escolinha/staging/compose.yml up -d --force-recreate api site
   ```
 
-  Then re-run step 6b.
+  Then re-run step 8b.
 - **Undo the `.env` change:** `sudo cp -p /opt/escolinha/staging/.env.bak-<date> /opt/escolinha/staging/.env`,
   then re-run **deploy** with the previous SHA.
 - **Production cutover (M11):** set `VITE_PUBLIC_SITE_URL=https://escolinhajp.com.br` in the
