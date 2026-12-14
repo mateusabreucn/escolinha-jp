@@ -4,6 +4,7 @@ import { forbidden, HttpError } from '../../http/errors.js';
 import type { DbExecutor } from '../auth/auth.repository.js';
 import type { RequestMeta } from '../catalogs/catalogs.service.js';
 import type { FilesApi } from '../files/files.plugin.js';
+import type { SiteRevalidator } from './revalidate.js';
 import { publicMediaUrl } from './site.images.service.js';
 
 export type { RequestMeta };
@@ -14,6 +15,7 @@ export interface SiteDeps {
   /** The clock: the Rio Verde day decides a race's status and the default circuit year. */
   now: () => Date;
   log: { warn(data: object, message: string): void };
+  siteRevalidator: SiteRevalidator;
 }
 
 /** `site.manage` (M9-D13): the first thing every management function does. */

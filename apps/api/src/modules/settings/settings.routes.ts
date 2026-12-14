@@ -4,6 +4,7 @@ import { errorResponseSchema, HttpError } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { readSingleFile } from '../files/files.multipart.js';
+import { NOOP_SITE_REVALIDATOR, type SiteRevalidator } from '../site/revalidate.js';
 import {
   attendanceSettingsSchema,
   competitionSettingsSchema,
@@ -30,6 +31,7 @@ const invalidTemplate = () =>
 
 export interface SettingsRoutesOptions {
   db: Db;
+  siteRevalidator?: SiteRevalidator;
 }
 
 const tags = ['settings'];
@@ -38,7 +40,10 @@ const tags = ['settings'];
  * Foundation settings (M6-D23). Every route needs a session; the service checks `can()`: management
  * and admin only, 403 to anyone else. Non-GET requests also pass the Origin check.
  */
-export const settingsRoutes: FastifyPluginAsyncZod<SettingsRoutesOptions> = (app, { db }) => {
+export const settingsRoutes: FastifyPluginAsyncZod<SettingsRoutesOptions> = (
+  app,
+  { db, siteRevalidator = NOOP_SITE_REVALIDATOR },
+) => {
   const competitionDeps: CompetitionSettingsDeps = {
     db,
     files: app.files,
@@ -89,9 +94,13 @@ export const settingsRoutes: FastifyPluginAsyncZod<SettingsRoutesOptions> = (app
     },
     async (request, reply) => {
       const { actor } = sessionOf(request);
-      const settings = await updateAttendanceSettingsAs(db, actor, request.body, {
-        ip: request.ip,
-      });
+      const settings = await updateAttendanceSettingsAs(
+        db,
+        actor,
+        request.body,
+        { ip: request.ip },
+        siteRevalidator,
+      );
       return reply.code(200).send(settings);
     },
   );
@@ -134,9 +143,13 @@ export const settingsRoutes: FastifyPluginAsyncZod<SettingsRoutesOptions> = (app
     },
     async (request, reply) => {
       const { actor } = sessionOf(request);
-      const settings = await updateCompetitionSettingsAs(db, actor, request.body, {
-        ip: request.ip,
-      });
+      const settings = await updateCompetitionSettingsAs(
+        db,
+        actor,
+        request.body,
+        { ip: request.ip },
+        siteRevalidator,
+      );
       return reply.code(200).send(settings);
     },
   );

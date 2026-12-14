@@ -43,6 +43,13 @@ function isR2Endpoint(value: string): boolean {
   );
 }
 
+/** An http(s) URL (with optional path) for the site revalidation webhook (M9-D12). */
+function isHttpUrl(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === 'https:' || url.protocol === 'http:';
+}
+
 /** S3 bucket naming: 3 to 63 lower-case letters, digits, dots and hyphens. */
 const BUCKET_NAME = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 
@@ -115,6 +122,14 @@ const envSchema = z.object({
       .optional(),
   ),
   SCHEDULER_ENABLED: z.preprocess(blankAsUnset, z.enum(['true', 'false']).optional()),
+  SITE_REVALIDATE_URL: z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .refine(isHttpUrl, 'must be an http(s) URL such as https://site.example.org/api/revalidate')
+      .optional(),
+  ),
+  SITE_REVALIDATE_SECRET: z.preprocess(blankAsUnset, z.string().optional()),
 });
 
 const R2_VARIABLES = [
@@ -133,6 +148,12 @@ export interface R2Config {
   bucket: string;
   /** The public site's bucket (M9-D8): re-encoded images only. Never the same as `bucket`. */
   publicBucket: string;
+}
+
+/** Where the API notifies the public site to refresh its cache (M9-D12). Secret: never log it. */
+export interface SiteRevalidateConfig {
+  url: string;
+  secret: string;
 }
 
 export interface AppConfig {
@@ -172,6 +193,8 @@ export interface AppConfig {
    * production and off in development (`pnpm dev`) and test.
    */
   schedulerEnabled: boolean;
+  /** M9-D12: on-demand revalidation of the public site. Null when either variable is unset. */
+  siteRevalidate: SiteRevalidateConfig | null;
 }
 
 // Same relative path works from src/config (dev, tests) and dist/config (image): ../../package.json.
@@ -294,5 +317,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     r2: r2Config(values),
     schedulerEnabled:
       values.SCHEDULER_ENABLED === undefined ? deployed : values.SCHEDULER_ENABLED === 'true',
+    siteRevalidate:
+      values.SITE_REVALIDATE_URL !== undefined && values.SITE_REVALIDATE_SECRET !== undefined
+        ? { url: values.SITE_REVALIDATE_URL, secret: values.SITE_REVALIDATE_SECRET }
+        : null,
   };
 }

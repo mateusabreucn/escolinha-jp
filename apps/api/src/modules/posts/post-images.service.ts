@@ -13,6 +13,7 @@ import { recordAudit } from '../audit/audit.service.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import type { StoredFile } from '../files/files.service.js';
+import type { SiteRevalidator } from '../site/revalidate.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
   deletePostImageAndCompact,
@@ -38,6 +39,7 @@ export interface PostImagesDeps {
   imageSlots: SubmissionSlots;
   now: () => Date;
   log: PublicCopyLog;
+  siteRevalidator: SiteRevalidator;
 }
 
 const ENTITY = 'post';
@@ -94,7 +96,8 @@ export async function uploadPostImage(
     // The concurrency slot stays held until storage write + transaction finish so peak memory stays bounded.
     const upload = await readUpload();
 
-    return await withPublicCopies(deps, (copies) =>
+    let isPublicPost = false;
+    const item = await withPublicCopies(deps, (copies) =>
       deps.db.transaction(async (tx) => {
         const row = await lockReachablePostById(tx, feedActor, postId);
         if (!row) throw postNotFound();
@@ -137,6 +140,7 @@ export async function uploadPostImage(
         });
         // M9-D10: an image added to a public post gets its public copy at once.
         if (row.isPublic) await copies.sync(tx, row.id, true, actor.userId);
+        isPublicPost = row.isPublic;
 
         const now = deps.now();
         await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
@@ -164,6 +168,8 @@ export async function uploadPostImage(
         };
       }),
     );
+    if (isPublicPost) deps.siteRevalidator.notify();
+    return item;
   } catch (error) {
     if (stored !== undefined) {
       await deps.files.discardUpload(stored).catch(() => undefined);
@@ -188,6 +194,7 @@ export async function removePostImage(
   const scope = await loadActorFeedScope(deps.db, actor);
   const feedActor = toFeedActor(actor, scope);
 
+  let isPublicPost = false;
   await withPublicCopies(deps, (copies) =>
     deps.db.transaction(async (tx) => {
       const row = await lockReachablePostById(tx, feedActor, postId);
@@ -209,6 +216,7 @@ export async function removePostImage(
       if (!removed) throw postImageNotFound();
       // M9-D10: the removed image's public copy goes with it.
       await copies.remove(tx, removed.publicFileId);
+      isPublicPost = row.isPublic;
 
       const now = deps.now();
       await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
@@ -225,6 +233,7 @@ export async function removePostImage(
       });
     }),
   );
+  if (isPublicPost) deps.siteRevalidator.notify();
 }
 
 /**

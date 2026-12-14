@@ -72,7 +72,7 @@ export async function updateSiteSettings(
   const problem = siteSettingsProblem(input);
   if (problem !== null) throw siteProblemError(problem);
 
-  return deps.db.transaction(async (tx) => {
+  const saved = await deps.db.transaction(async (tx) => {
     const current = await lockSettings(tx, localYear(deps.now()));
     await assertPublicImages(deps.files, tx, [input.heroImageFileId, input.aboutImageFileId]);
 
@@ -122,4 +122,6 @@ export async function updateSiteSettings(
     });
     return toSettingsDto(updated);
   });
+  deps.siteRevalidator.notify();
+  return saved;
 }

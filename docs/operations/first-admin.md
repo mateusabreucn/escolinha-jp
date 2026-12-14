@@ -120,10 +120,13 @@ From the repository root, on the exact commit you are about to promote:
 git fetch origin
 git switch --detach origin/dev
 docker build -f deploy/docker/api.Dockerfile -t escolinha-api:check .
-docker build -f deploy/docker/web.Dockerfile -t escolinha-web:check .
+docker build -f deploy/docker/web.Dockerfile --build-arg VITE_PUBLIC_SITE_URL=https://hml.mateusdev.io -t escolinha-web:check .
 docker build -f deploy/docker/site.Dockerfile -t escolinha-site:check .
 git switch -        # back to the branch you were on
 ```
+
+`VITE_PUBLIC_SITE_URL` is read by Vite when building the panel (`web.Dockerfile`) and baked into the
+"Ver o site" link; without it, the link falls back to `http://localhost:3100`.
 
 **Success:** each build ends without an error and with a line like
 `naming to docker.io/library/escolinha-api:check`. `echo $?` right after a build prints `0`.

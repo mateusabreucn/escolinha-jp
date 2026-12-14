@@ -8,6 +8,7 @@ import { errorResponseSchema, HttpError } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import { readSingleFile } from '../files/files.multipart.js';
+import { NOOP_SITE_REVALIDATOR, type SiteRevalidator } from '../site/revalidate.js';
 import { athleteAgenda, eventNotices } from './agenda.service.js';
 import {
   agendaQuerySchema,
@@ -58,6 +59,7 @@ import {
 export interface EventsRoutesOptions {
   db: Db;
   now: () => Date;
+  siteRevalidator?: SiteRevalidator;
 }
 
 /** The most templates read into memory at once, across every user, like the other uploads. */
@@ -82,13 +84,17 @@ const oneEventErrors = {
  * does not exist; one they see but may not change answers 403. Non-GET requests also pass the
  * Origin check.
  */
-export const eventsRoutes: FastifyPluginAsyncZod<EventsRoutesOptions> = (app, { db, now }) => {
+export const eventsRoutes: FastifyPluginAsyncZod<EventsRoutesOptions> = (
+  app,
+  { db, now, siteRevalidator = NOOP_SITE_REVALIDATOR },
+) => {
   const deps: EventsDeps = {
     db,
     now,
     files: app.files,
     // One counter per app: the memory it protects is this process's.
     uploadSlots: new SubmissionSlots(MAX_CONCURRENT_EVENT_TEMPLATE_UPLOADS),
+    siteRevalidator,
   };
 
   // Exclusive events and minors' trips: never kept by a browser or proxy cache.

@@ -368,6 +368,66 @@ describe('loadConfig', () => {
     });
   });
 
+  describe('site revalidation (M9-D12)', () => {
+    const base = { DATABASE_URL: databaseUrl, APP_ENV: 'test' };
+    const revalidateUrl = 'http://site:3100/api/revalidate';
+    const revalidateSecret = 'super-secret-revalidate-token';
+
+    it('is off by default when unset or blank', () => {
+      expect(loadConfig(base).siteRevalidate).toBeNull();
+      expect(
+        loadConfig({ ...base, SITE_REVALIDATE_URL: ' ', SITE_REVALIDATE_SECRET: '' })
+          .siteRevalidate,
+      ).toBeNull();
+    });
+
+    it('stays off when only one of URL or secret is set', () => {
+      expect(loadConfig({ ...base, SITE_REVALIDATE_URL: revalidateUrl }).siteRevalidate).toBeNull();
+      expect(
+        loadConfig({ ...base, SITE_REVALIDATE_SECRET: revalidateSecret }).siteRevalidate,
+      ).toBeNull();
+    });
+
+    it('reads both URL and secret when set', () => {
+      expect(
+        loadConfig({
+          ...base,
+          SITE_REVALIDATE_URL: revalidateUrl,
+          SITE_REVALIDATE_SECRET: revalidateSecret,
+        }).siteRevalidate,
+      ).toEqual({
+        url: revalidateUrl,
+        secret: revalidateSecret,
+      });
+    });
+
+    it.each(['not-a-url', 'ftp://site:3100/api/revalidate', 'site:3100/api/revalidate'])(
+      'rejects invalid SITE_REVALIDATE_URL %s without leaking its value',
+      (value) => {
+        const attempt = () =>
+          loadConfig({
+            ...base,
+            SITE_REVALIDATE_URL: value,
+            SITE_REVALIDATE_SECRET: revalidateSecret,
+          });
+        expect(attempt).toThrow(/SITE_REVALIDATE_URL/);
+        expect(attempt).not.toThrow(new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        expect(attempt).not.toThrow(/super-secret-revalidate-token/);
+      },
+    );
+
+    it('never leaks URL credentials or secret in a ConfigError', () => {
+      const attempt = () =>
+        loadConfig({
+          ...base,
+          SITE_REVALIDATE_URL: 'ftp://admin:cred_secret@site:3100/api/revalidate',
+          SITE_REVALIDATE_SECRET: 'header_secret_value',
+        });
+      expect(attempt).toThrow(ConfigError);
+      expect(attempt).not.toThrow(/cred_secret|header_secret_value/);
+    });
+  });
+
   describe('one error for every problem (DEV-113)', () => {
     const message = (env: NodeJS.ProcessEnv): string => {
       try {

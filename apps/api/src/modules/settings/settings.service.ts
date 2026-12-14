@@ -7,6 +7,7 @@ import type { FilesApi } from '../files/files.plugin.js';
 import type { ReadFile } from '../files/files.multipart.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor } from '../auth/auth.repository.js';
+import { NOOP_SITE_REVALIDATOR, type SiteRevalidator } from '../site/revalidate.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
   findAttendanceSettings,
@@ -53,9 +54,11 @@ export async function updateAttendanceSettingsAs(
   actor: Actor,
   body: AttendanceSettingsBody,
   meta: RequestMeta,
+  siteRevalidator: SiteRevalidator = NOOP_SITE_REVALIDATOR,
 ): Promise<AttendanceSettings> {
   if (!can(actor, 'settings.updateAttendance')) throw forbidden();
-  return db.transaction(async (tx) => {
+  let didChange = false;
+  const result = await db.transaction(async (tx) => {
     const before = await lockAttendanceSettings(tx);
     const values: Partial<AttendanceSettings> = {};
     if (body.lowAttendanceThreshold !== undefined) {
@@ -70,6 +73,7 @@ export async function updateAttendanceSettingsAs(
       (field) => before[field] !== after[field],
     );
     if (changed) {
+      didChange = true;
       await recordAudit(tx, {
         actor,
         action: 'settings.update',
@@ -82,6 +86,8 @@ export async function updateAttendanceSettingsAs(
     }
     return after;
   });
+  if (didChange) siteRevalidator.notify();
+  return result;
 }
 
 /** Configurações → Competições (M7-D31). */
@@ -140,16 +146,19 @@ export async function updateCompetitionSettingsAs(
   actor: Actor,
   body: CompetitionSettingsBody,
   meta: RequestMeta,
+  siteRevalidator: SiteRevalidator = NOOP_SITE_REVALIDATOR,
 ): Promise<CompetitionSettings> {
   if (!can(actor, 'settings.updateCompetitions')) throw forbidden();
+  let changed = false;
   await db.transaction(async (tx) => {
     const before = await lockCompetitionSettings(tx);
     const values: Partial<CompetitionSettingsRow> = {};
     if (body.cbatClubCode !== undefined) values.cbatClubCode = body.cbatClubCode || null;
     if (body.cbatClubAcronym !== undefined) values.cbatClubAcronym = body.cbatClubAcronym || null;
     const after = await updateCompetitionSettings(tx, values);
-    await recordSettingsChange(tx, actor, before, after, meta);
+    changed = await recordSettingsChange(tx, actor, before, after, meta);
   });
+  if (changed) siteRevalidator.notify();
   return competitionSettingsOf(db);
 }
 
@@ -159,11 +168,11 @@ async function recordSettingsChange(
   before: CompetitionSettingsRow,
   after: CompetitionSettingsRow,
   meta: RequestMeta,
-): Promise<void> {
+): Promise<boolean> {
   const changed = (Object.keys(after) as (keyof CompetitionSettingsRow)[]).some(
     (field) => before[field] !== after[field],
   );
-  if (!changed) return;
+  if (!changed) return false;
   await recordAudit(tx, {
     actor,
     action: 'settings.update',
@@ -173,6 +182,7 @@ async function recordSettingsChange(
     after: settingsAuditOf(after),
     ip: meta.ip,
   });
+  return true;
 }
 
 /**

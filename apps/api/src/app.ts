@@ -41,6 +41,7 @@ import { travelAuthorizationsRoutes } from './modules/travel-authorizations/trav
 import { filesPlugin } from './modules/files/files.plugin.js';
 import { siteImagePurgePlugin } from './modules/files/files.purge.js';
 import { publicRoutes } from './modules/public/public.routes.js';
+import { createSiteRevalidator } from './modules/site/revalidate.js';
 import { siteRoutes } from './modules/site/site.routes.js';
 import { groupsRoutes } from './modules/groups/groups.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
@@ -79,6 +80,8 @@ export interface AppDeps {
   requestTimeoutMs?: number;
   /** Tests only: how often Node looks for expired requests (its default is 30 s). */
   connectionsCheckingIntervalMs?: number;
+  /** Tests only: a shorter timeout for the site revalidation webhook (default 3 s). */
+  siteRevalidateTimeoutMs?: number;
 }
 
 /** Builds the Fastify app without listening, so tests can use `inject`. */
@@ -91,6 +94,7 @@ export async function buildApp({
   now = () => new Date(),
   requestTimeoutMs = REQUEST_TIMEOUT_MS,
   connectionsCheckingIntervalMs,
+  siteRevalidateTimeoutMs,
 }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
@@ -190,15 +194,24 @@ export async function buildApp({
   await app.register(justificationsRoutes, { prefix: '/api', db, now });
   await app.register(frequencyRoutes, { prefix: '/api', db, now });
   await app.register(monthsRoutes, { prefix: '/api', db, now });
-  await app.register(settingsRoutes, { prefix: '/api', db });
-  await app.register(eventsRoutes, { prefix: '/api', db, now });
+  const siteRevalidator = createSiteRevalidator({
+    config: config.siteRevalidate,
+    log: app.log,
+    timeoutMs: siteRevalidateTimeoutMs,
+  });
+  app.addHook('onClose', () => {
+    siteRevalidator.close?.();
+  });
+
+  await app.register(settingsRoutes, { prefix: '/api', db, siteRevalidator });
+  await app.register(eventsRoutes, { prefix: '/api', db, now, siteRevalidator });
   await app.register(travelAuthorizationsRoutes, { prefix: '/api', db, now });
   await app.register(resultsRoutes, { prefix: '/api', db, now });
   await app.register(marksRoutes, { prefix: '/api', db, now });
   await app.register(calendarRoutes, { prefix: '/api', db, config, now });
-  await app.register(postsRoutes, { prefix: '/api', db, now });
+  await app.register(postsRoutes, { prefix: '/api', db, now, siteRevalidator });
   await app.register(inventoryRoutes, { prefix: '/api', db, now });
-  await app.register(siteRoutes, { prefix: '/api', db, now });
+  await app.register(siteRoutes, { prefix: '/api', db, now, siteRevalidator });
   await app.register(publicRoutes, { prefix: '/api', db, now });
   return app;
 }
