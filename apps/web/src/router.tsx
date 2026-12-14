@@ -31,6 +31,7 @@ import { CompetitionSettingsPage } from '@/features/settings/competition-setting
 import { CatalogPage } from '@/features/settings/catalog-page';
 import { MyAreaPage, MyAreaRedirect } from '@/features/my-area/my-area-page';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { SitePage } from '@/features/site/site-page';
 import { AssignmentPage } from '@/features/trainings/assignment-page';
 import { NewTrainingPage } from '@/features/trainings/new-training-page';
 import { TrainingPage } from '@/features/trainings/training-page';
@@ -116,6 +117,7 @@ export const routes: RouteObject[] = [
       { path: '/mural/:id/editar', element: <EditPostPage /> },
       { path: '/estoque', element: <InventoryPage /> },
       { path: '/estoque/itens/:id', element: <InventoryItemPage /> },
+      { path: '/site', element: <SitePage /> },
       { path: '/documentos', element: <ReviewQueuePage /> },
       { path: '/frequencia', element: <FrequencyPage /> },
       { path: '/minha-area', element: <MyAreaRedirect /> },
