@@ -124,7 +124,7 @@ describe('AppShell', () => {
       renderShell();
       await screen.findAllByRole('link', { name: 'Atletas' });
       const [side, bottom] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
-      expect(within(side!).getAllByRole('link')).toHaveLength(14);
+      expect(within(side!).getAllByRole('link')).toHaveLength(15);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
     });
@@ -390,6 +390,45 @@ describe('AppShell', () => {
       expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Estoque/ })).not.toBeInTheDocument();
       expect(summaryCalled).toBe(false);
+    });
+  });
+
+  describe('"Site" entry', () => {
+    it.each([
+      ['management', { ...coachUser, id: 'user-management', roles: ['management' as const] }],
+      ['admin', adminUser],
+    ])('shows "Site" to %s, linking to /site', async (_, user) => {
+      mockSession(user);
+      renderShell();
+      // With this many entries the bottom bar keeps four and "Mais": "Site" is in the side menu.
+      expect(await screen.findByRole('link', { name: 'Site' })).toHaveAttribute('href', '/site');
+    });
+
+    it.each([
+      ['a coach', coachUser],
+      [
+        'a guardian',
+        {
+          ...coachUser,
+          id: 'user-guardian',
+          roles: [] as [],
+          derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
+        },
+      ],
+      [
+        'an athlete',
+        {
+          ...coachUser,
+          id: 'user-athlete',
+          roles: [] as [],
+          derived: { athleteIds: ['a'], guardianOfAthleteIds: [] },
+        },
+      ],
+    ])('hides "Site" from %s', async (_, user) => {
+      mockSession(user);
+      renderShell();
+      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Site' })).not.toBeInTheDocument();
     });
   });
 

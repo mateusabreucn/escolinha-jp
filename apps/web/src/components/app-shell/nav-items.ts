@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Dumbbell,
   FileCheck,
+  Globe,
   House,
   Medal,
   Megaphone,
@@ -24,6 +25,7 @@ import { EVENTS_TITLE } from '@/features/events/labels';
 import { MURAL_TITLE } from '@/features/feed/labels';
 import { GROUPS_NAV_LABEL } from '@/features/groups/labels';
 import { INVENTORY_TITLE } from '@/features/inventory/labels';
+import { SITE_TITLE } from '@/features/site/labels';
 import { WEEK_NAV_LABEL } from '@/features/trainings/assignment-labels';
 
 export type NavBadge =
@@ -116,6 +118,12 @@ export const navItems: NavItem[] = [
     icon: Package,
     badge: 'lowStock',
     visible: (actor) => can(actor, 'inventoryItems.list'),
+  },
+  {
+    label: SITE_TITLE,
+    to: '/site',
+    icon: Globe,
+    visible: (actor) => can(actor, 'site.manage'),
   },
   { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
   {
