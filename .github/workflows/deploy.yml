@@ -95,6 +95,9 @@ jobs:
           context: .
           file: deploy/docker/${{ matrix.app }}.Dockerfile
           push: true
+          # VITE_PUBLIC_SITE_URL is a GitHub repository variable:
+          # Settings → Secrets and variables → Actions → Variables → VITE_PUBLIC_SITE_URL.
+          # web.Dockerfile fails the build if it is empty or not an https:// URL.
           build-args: |
             APP_COMMIT=${{ inputs.sha || github.sha }}
             VITE_PUBLIC_SITE_URL=${{ vars.VITE_PUBLIC_SITE_URL }}

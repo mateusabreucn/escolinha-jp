@@ -2,14 +2,27 @@ import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { z } from 'zod';
 
-/** An IPv4 or IPv6 CIDR such as `172.18.0.0/16`. A /0 range would trust every address, so it is rejected. */
+/**
+ * An IPv4 or IPv6 CIDR wide enough to hold the Docker `proxy` bridge network (Caddy, API and
+ * site containers). Rejects /0 (trusts every address), loopback ranges, and narrow prefixes
+ * (/30-/32 in IPv4, /126-/128 in IPv6) that cannot contain the proxy subnet.
+ */
 function isTrustedProxyCidr(value: string): boolean {
   const [address, prefix, ...rest] = value.split('/');
   if (address === undefined || prefix === undefined || rest.length > 0) return false;
   const version = isIP(address);
   if (version === 0 || !/^\d{1,3}$/.test(prefix)) return false;
   const bits = Number(prefix);
-  return bits >= 1 && bits <= (version === 4 ? 32 : 128);
+  if (version === 4) {
+    if (bits < 1 || bits > 29) return false;
+    const firstOctet = Number(address.split('.')[0]);
+    if (firstOctet === 127) return false;
+    return true;
+  }
+  if (bits < 1 || bits > 125) return false;
+  const normalized = address.toLowerCase();
+  if (normalized === '::1' || normalized === '0:0:0:0:0:0:0:1') return false;
+  return true;
 }
 
 /** An http(s) origin such as `https://app.example.org`: no path, query, fragment or credentials. */
@@ -69,7 +82,10 @@ const envSchema = z.object({
   APP_COMMIT: z.string().min(1).default('dev'),
   TRUSTED_PROXY_CIDR: z
     .string()
-    .refine(isTrustedProxyCidr, 'must be a CIDR such as 172.18.0.0/16 (not /0)')
+    .refine(
+      isTrustedProxyCidr,
+      'must be a non-loopback CIDR wide enough for the proxy network, such as 172.18.0.0/16 (not /0 or /30-/32)',
+    )
     .optional(),
   APP_URL: z
     .string()
@@ -140,6 +156,9 @@ const R2_VARIABLES = [
   'R2_PUBLIC_BUCKET',
 ] as const;
 
+const SITE_REVALIDATE_VARIABLES = ['SITE_REVALIDATE_URL', 'SITE_REVALIDATE_SECRET'] as const;
+const MIN_SITE_REVALIDATE_SECRET_LENGTH = 24;
+
 /** Where the `r2` storage driver connects. The two keys are secrets: never log them. */
 export interface R2Config {
   endpoint: string;
@@ -193,7 +212,7 @@ export interface AppConfig {
    * production and off in development (`pnpm dev`) and test.
    */
   schedulerEnabled: boolean;
-  /** M9-D12: on-demand revalidation of the public site. Null when either variable is unset. */
+  /** M9-D12: on-demand revalidation of the public site. Required in staging and production; null in dev/test when unset. */
   siteRevalidate: SiteRevalidateConfig | null;
 }
 
@@ -257,6 +276,20 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       if (env[name] === undefined) {
         problems.push(`${name}: required when APP_ENV is ${appEnv.data}`);
       }
+    }
+    for (const name of SITE_REVALIDATE_VARIABLES) {
+      if (blankAsUnset(env[name]) === undefined) {
+        problems.push(`${name}: required when APP_ENV is ${appEnv.data}`);
+      }
+    }
+    const revalidateSecret = blankAsUnset(env.SITE_REVALIDATE_SECRET);
+    if (
+      typeof revalidateSecret === 'string' &&
+      revalidateSecret.length < MIN_SITE_REVALIDATE_SECRET_LENGTH
+    ) {
+      problems.push(
+        `SITE_REVALIDATE_SECRET: must be at least ${MIN_SITE_REVALIDATE_SECRET_LENGTH} characters when APP_ENV is ${appEnv.data}`,
+      );
     }
   }
   if (deployed && emailDriver.success && emailDriver.data === 'log') {
