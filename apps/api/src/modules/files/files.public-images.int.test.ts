@@ -166,6 +166,69 @@ describe('files.copyToPublic', () => {
     ).rejects.toMatchObject({ statusCode: 404 });
   });
 
+  // DEV-296 review: each half of the guard on its own, so removing either one fails a test.
+  it('answers 404 for a private-kind source marked public and for a site_image marked private', async () => {
+    const staff = await f.caller(['management']);
+    const markedPublic = await privateFile('post_image', await jpegWithGps(), 'a.jpg');
+    await db().update(files).set({ isPublic: true }).where(eq(files.id, markedPublic.stored.id));
+    const sitePrivate = await privateFile('post_image', await jpegWithGps(), 'b.jpg');
+    await db().update(files).set({ kind: 'site_image' }).where(eq(files.id, sitePrivate.stored.id));
+    const [before] = await db()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(files);
+
+    for (const source of [markedPublic.stored.id, sitePrivate.stored.id]) {
+      await expect(
+        db().transaction((tx) =>
+          app.files.copyToPublic(tx, source, { purpose: 'hero', uploadedBy: staff.userId }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 404 });
+    }
+    const [after] = await db()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(files);
+    expect(after!.n).toBe(before!.n);
+  });
+
+  it('reads a source inserted earlier in the same transaction', async () => {
+    const staff = await f.caller(['management']);
+    const copy = await db().transaction(async (tx) => {
+      const stored = await app.files.storeUpload(
+        tx,
+        { file: Readable.from(await jpegWithGps()), filename: 'mesma.jpg' },
+        { kind: 'post_image', uploadedBy: staff.userId },
+      );
+      return app.files.copyToPublic(tx, stored.id, { purpose: 'post', uploadedBy: staff.userId });
+    });
+    const bytes = await readPublic(copy.storageKey);
+    expect(bytes.includes(EXIF_MARKER)).toBe(false);
+  });
+
+  // DEV-296 review: the object of a copy whose transaction failed is removed, and so is its row.
+  it('discardPublicUpload removes the object when the transaction fails after storePublicImage', async () => {
+    const staff = await f.caller(['management']);
+    const bytes = await jpegWithGps();
+    let stored: { id: string; storageKey: string } | undefined;
+    await expect(
+      db().transaction(async (tx) => {
+        stored = await app.files.storePublicImage(tx, {
+          bytes,
+          purpose: 'race',
+          uploadedBy: staff.userId,
+        });
+        throw new Error('a later step failed');
+      }),
+    ).rejects.toThrow('a later step failed');
+    expect(stored).toBeDefined();
+    // The row rolled back with the transaction; the object is still there until discarded.
+    expect(await db().select().from(files).where(eq(files.id, stored!.id))).toEqual([]);
+    await expect(readPublic(stored!.storageKey)).resolves.toBeInstanceOf(Buffer);
+
+    await app.files.discardPublicUpload(stored!);
+
+    await expect(readPublic(stored!.storageKey)).rejects.toThrow();
+  });
+
   it('removes the stored object with discardPublicUpload', async () => {
     const staff = await f.caller(['management']);
     const bytes = await jpegWithGps();

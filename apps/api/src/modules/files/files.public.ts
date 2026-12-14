@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { files } from '../../db/schema/index.js';
 import { notFound } from '../../http/errors.js';
-import { processPublicImage, type SitePurpose } from './files.images.js';
+import { processPublicImage, type PublicImagePurpose } from './files.images.js';
 import { findFileById, insertFile, type FileRow, type FilesExecutor } from './files.repository.js';
 import { siteImageUnreferenced } from './files.references.js';
 import { newStorageKey, type StorageDriver } from './files.storage.js';
@@ -17,7 +17,7 @@ import type { StoredFile } from './files.service.js';
 export interface StorePublicImageOptions {
   /** The user uploading; `null` only for content no user uploaded (the demo seed). */
   uploadedBy: string | null;
-  purpose: SitePurpose;
+  purpose: PublicImagePurpose;
 }
 
 export interface PublicImagesService {
@@ -33,11 +33,12 @@ export interface PublicImagesService {
   ): Promise<StoredFile>;
   /**
    * Copies an existing **private** image (any private file of an image type) into the public
-   * bucket through the same pipeline. The source stays as it is. 404 when `sourceFileId` is
+   * bucket through the same pipeline. The source stays as it is. The source row is read with `tx`,
+   * so a file stored earlier in the same transaction can be copied. 404 when `sourceFileId` is
    * unknown or already public; 400 `file_type_not_allowed` when it is not an image.
    */
   copyToPublic(
-    tx: FilesExecutor,
+    tx: FilesExecutor & Pick<Db, 'select'>,
     sourceFileId: string,
     options: StorePublicImageOptions,
   ): Promise<StoredFile>;
@@ -174,7 +175,7 @@ export function createPublicImagesService({
 
     async copyToPublic(tx, sourceFileId, options) {
       if (!UUID.test(sourceFileId)) throw notFound();
-      const source = await findFileById(db, sourceFileId);
+      const source = await findFileById(tx, sourceFileId);
       if (!source || source.isPublic || source.kind === 'site_image') throw notFound();
       let body: Readable;
       try {

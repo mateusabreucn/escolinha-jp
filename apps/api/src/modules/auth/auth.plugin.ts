@@ -23,6 +23,9 @@ export interface AuthPluginOptions {
   now?: () => Date;
 }
 
+/** Routes under this prefix are public and session-free (`apps/api/src/modules/public`). */
+const PUBLIC_PREFIX = '/api/public/';
+
 /**
  * Reads the session cookie on every request and sets `request.actor` (or leaves it null). It
  * never rejects a request by itself: routes that need a session add `onRequest: requireSession`.
@@ -34,6 +37,9 @@ export const authPlugin = fp<AuthPluginOptions>(
     app.decorateRequest('authSession', null);
 
     app.addHook('onRequest', async (request, reply) => {
+      // The public read API (M9-D11) never reads a session, so it never refreshes one: a
+      // `Set-Cookie` on an answer that shared caches keep would hand one person's session to others.
+      if (request.routeOptions.url?.startsWith(PUBLIC_PREFIX)) return;
       const token = request.cookies[cookieName];
       if (!token) return;
       // Session expiry runs on the real clock; only the coached athletes follow the app clock.

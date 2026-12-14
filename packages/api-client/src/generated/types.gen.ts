@@ -3284,6 +3284,82 @@ export type MarkDisciplineInput = {
     name: string;
 };
 
+/**
+ * Limited Markdown (M8-D5) as a tree; render each node as an element, never as HTML
+ */
+export type MarkdownDocument = {
+    children: Array<{
+        children: Array<MarkdownInline>;
+        type: 'paragraph';
+    } | {
+        items: Array<Array<MarkdownInline>>;
+        type: 'bulletList';
+    } | {
+        items: Array<Array<MarkdownInline>>;
+        start: number;
+        type: 'orderedList';
+    }>;
+    type: 'document';
+};
+
+/**
+ * Limited Markdown (M8-D5) as a tree; render each node as an element, never as HTML
+ */
+export type MarkdownDocumentInput = {
+    children: Array<{
+        children: Array<MarkdownInlineInput>;
+        type: 'paragraph';
+    } | {
+        items: Array<Array<MarkdownInlineInput>>;
+        type: 'bulletList';
+    } | {
+        items: Array<Array<MarkdownInlineInput>>;
+        start: number;
+        type: 'orderedList';
+    }>;
+    type: 'document';
+};
+
+export type MarkdownInline = {
+    text: string;
+    type: 'text';
+} | {
+    type: 'lineBreak';
+} | {
+    children: Array<MarkdownInline>;
+    type: 'bold';
+} | {
+    children: Array<MarkdownInline>;
+    type: 'italic';
+} | {
+    children: Array<MarkdownInline>;
+    /**
+     * http or https only
+     */
+    href: string;
+    type: 'link';
+};
+
+export type MarkdownInlineInput = {
+    text: string;
+    type: 'text';
+} | {
+    type: 'lineBreak';
+} | {
+    children: Array<MarkdownInlineInput>;
+    type: 'bold';
+} | {
+    children: Array<MarkdownInlineInput>;
+    type: 'italic';
+} | {
+    children: Array<MarkdownInlineInput>;
+    /**
+     * http or https only
+     */
+    href: string;
+    type: 'link';
+};
+
 export type ParticipationDisciplines = {
     disciplineIds: Array<string>;
     warnings: Array<'individual_disciplines_over_limit'>;
@@ -3710,6 +3786,258 @@ export type PostUnreadCountResponse = {
 
 export type PostUnreadCountResponseInput = {
     count: number;
+};
+
+export type PublicPost = {
+    body: MarkdownDocument;
+    /**
+     * The day the post was published (YYYY-MM-DD, Rio Verde)
+     */
+    day: string;
+    id: string;
+    images: Array<PublicPostImage>;
+    title: string;
+    type: 'notice' | 'news' | 'achievement';
+};
+
+export type PublicPostImage = {
+    caption: string | null;
+    /**
+     * The public, cacheable image address: `/api/public/media/:id`
+     */
+    url: string;
+};
+
+export type PublicPostImageInput = {
+    caption: string | null;
+    /**
+     * The public, cacheable image address: `/api/public/media/:id`
+     */
+    url: string;
+};
+
+export type PublicPostInput = {
+    body: MarkdownDocumentInput;
+    /**
+     * The day the post was published (YYYY-MM-DD, Rio Verde)
+     */
+    day: string;
+    id: string;
+    images: Array<PublicPostImageInput>;
+    title: string;
+    type: 'notice' | 'news' | 'achievement';
+};
+
+export type PublicPostsPage = {
+    items: Array<PublicPost>;
+    nextCursor: string | null;
+};
+
+export type PublicPostsPageInput = {
+    items: Array<PublicPostInput>;
+    nextCursor: string | null;
+};
+
+export type PublicSite = {
+    /**
+     * The next 4 open events shown on the site
+     */
+    events: Array<{
+        /**
+         * YYYY-MM-DD, Rio Verde
+         */
+        firstDay: string;
+        id: string;
+        /**
+         * YYYY-MM-DD, Rio Verde
+         */
+        lastDay: string;
+        place: string | null;
+        title: string;
+    }>;
+    foundation: {
+        address: string | null;
+        cbatClubAcronym: string | null;
+        cbatClubCode: string | null;
+        email: string | null;
+        name: string | null;
+        phone: string | null;
+    };
+    /**
+     * The 3 newest public posts
+     */
+    news: Array<PublicPost>;
+    partners: Array<{
+        id: string;
+        kind: 'realization' | 'sponsor' | 'partner' | 'supervision' | 'timing' | 'insurance';
+        linkUrl: string | null;
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        logoUrl: string;
+        name: string;
+    }>;
+    races: Array<{
+        city: string;
+        id: string;
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        imageUrl: string;
+        note: string | null;
+        place: string | null;
+        /**
+         * YYYY-MM-DD, Rio Verde
+         */
+        raceDate: string;
+        registrationUrl: string | null;
+        status: 'open' | 'soon' | 'closed';
+        title: string;
+    }>;
+    /**
+     * The switches of the panel; a hidden section comes back empty
+     */
+    sections: {
+        about: boolean;
+        events: boolean;
+        news: boolean;
+        partners: boolean;
+        races: boolean;
+    };
+    settings: {
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        aboutImageUrl: string | null;
+        aboutNumbers: Array<{
+            label: string;
+            value: string;
+        }>;
+        aboutText: MarkdownDocument | null;
+        activeCircuitYear: number;
+        directionsNote: string | null;
+        heroHeadline: string | null;
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        heroImageUrl: string | null;
+        heroSubline: string | null;
+        instagramUrl: string | null;
+        mapUrl: string | null;
+        openingHours: string | null;
+        /**
+         * Digits only
+         */
+        whatsapp: string | null;
+    };
+};
+
+export type PublicSiteInput = {
+    /**
+     * The next 4 open events shown on the site
+     */
+    events: Array<{
+        /**
+         * YYYY-MM-DD, Rio Verde
+         */
+        firstDay: string;
+        id: string;
+        /**
+         * YYYY-MM-DD, Rio Verde
+         */
+        lastDay: string;
+        place: string | null;
+        title: string;
+    }>;
+    foundation: {
+        address: string | null;
+        cbatClubAcronym: string | null;
+        cbatClubCode: string | null;
+        email: string | null;
+        name: string | null;
+        phone: string | null;
+    };
+    /**
+     * The 3 newest public posts
+     */
+    news: Array<PublicPostInput>;
+    partners: Array<{
+        id: string;
+        kind: 'realization' | 'sponsor' | 'partner' | 'supervision' | 'timing' | 'insurance';
+        linkUrl: string | null;
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        logoUrl: string;
+        name: string;
+    }>;
+    races: Array<{
+        city: string;
+        id: string;
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        imageUrl: string;
+        note: string | null;
+        place: string | null;
+        /**
+         * YYYY-MM-DD, Rio Verde
+         */
+        raceDate: string;
+        registrationUrl: string | null;
+        status: 'open' | 'soon' | 'closed';
+        title: string;
+    }>;
+    /**
+     * The switches of the panel; a hidden section comes back empty
+     */
+    sections: {
+        about: boolean;
+        events: boolean;
+        news: boolean;
+        partners: boolean;
+        races: boolean;
+    };
+    settings: {
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        aboutImageUrl: string | null;
+        aboutNumbers: Array<{
+            label: string;
+            value: string;
+        }>;
+        aboutText: MarkdownDocumentInput | null;
+        activeCircuitYear: number;
+        directionsNote: string | null;
+        heroHeadline: string | null;
+        /**
+         * The public, cacheable image address: `/api/public/media/:id`
+         */
+        heroImageUrl: string | null;
+        heroSubline: string | null;
+        instagramUrl: string | null;
+        mapUrl: string | null;
+        openingHours: string | null;
+        /**
+         * Digits only
+         */
+        whatsapp: string | null;
+    };
+};
+
+export type PublicSitemap = {
+    posts: Array<{
+        id: string;
+        updatedAt: string;
+    }>;
+};
+
+export type PublicSitemapInput = {
+    posts: Array<{
+        id: string;
+        updatedAt: string;
+    }>;
 };
 
 export type RecordHighlights = {
@@ -13525,6 +13853,10 @@ export type GetApiPublicMediaByIdErrors = {
      * Default Response
      */
     404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
 };
 
 export type GetApiPublicMediaByIdError = GetApiPublicMediaByIdErrors[keyof GetApiPublicMediaByIdErrors];
@@ -13537,6 +13869,121 @@ export type GetApiPublicMediaByIdResponses = {
 };
 
 export type GetApiPublicMediaByIdResponse = GetApiPublicMediaByIdResponses[keyof GetApiPublicMediaByIdResponses];
+
+export type GetApiPublicPostsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * `nextCursor` of the previous page
+         */
+        cursor?: string;
+    };
+    url: '/api/public/posts';
+};
+
+export type GetApiPublicPostsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type GetApiPublicPostsError = GetApiPublicPostsErrors[keyof GetApiPublicPostsErrors];
+
+export type GetApiPublicPostsResponses = {
+    /**
+     * Default Response
+     */
+    200: PublicPostsPage;
+};
+
+export type GetApiPublicPostsResponse = GetApiPublicPostsResponses[keyof GetApiPublicPostsResponses];
+
+export type GetApiPublicPostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/public/posts/{id}';
+};
+
+export type GetApiPublicPostsByIdErrors = {
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type GetApiPublicPostsByIdError = GetApiPublicPostsByIdErrors[keyof GetApiPublicPostsByIdErrors];
+
+export type GetApiPublicPostsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PublicPost;
+};
+
+export type GetApiPublicPostsByIdResponse = GetApiPublicPostsByIdResponses[keyof GetApiPublicPostsByIdResponses];
+
+export type GetApiPublicSiteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/public/site';
+};
+
+export type GetApiPublicSiteErrors = {
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type GetApiPublicSiteError = GetApiPublicSiteErrors[keyof GetApiPublicSiteErrors];
+
+export type GetApiPublicSiteResponses = {
+    /**
+     * Default Response
+     */
+    200: PublicSite;
+};
+
+export type GetApiPublicSiteResponse = GetApiPublicSiteResponses[keyof GetApiPublicSiteResponses];
+
+export type GetApiPublicSitemapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/public/sitemap';
+};
+
+export type GetApiPublicSitemapErrors = {
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type GetApiPublicSitemapError = GetApiPublicSitemapErrors[keyof GetApiPublicSitemapErrors];
+
+export type GetApiPublicSitemapResponses = {
+    /**
+     * Default Response
+     */
+    200: PublicSitemap;
+};
+
+export type GetApiPublicSitemapResponse = GetApiPublicSitemapResponses[keyof GetApiPublicSitemapResponses];
 
 export type GetApiSettingsAttendanceData = {
     body?: never;

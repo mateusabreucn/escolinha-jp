@@ -76,12 +76,13 @@ const onePostErrors = {
  * service enforces audience through `postReachesSql` + `can()`. Outside the audience answers 404.
  */
 export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db, now }) => {
-  const deps: PostsDeps = { db, now };
+  const deps: PostsDeps = { db, now, files: app.files, log: app.log };
   const imageDeps: PostImagesDeps = {
     db,
     files: app.files,
     imageSlots: new SubmissionSlots(MAX_CONCURRENT_POST_IMAGE_UPLOADS),
     now,
+    log: app.log,
   };
 
   app.addHook('onSend', (_request, reply, payload, done) => {
