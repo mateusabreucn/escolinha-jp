@@ -8,20 +8,100 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   assertNotProduction,
+  assertSafeDemoSeedTarget,
   DEMO_FOUNDATION,
   DEMO_PARTNERS,
   DEMO_SITE_SETTINGS,
   demoRacesForYear,
   DemoSeedProductionError,
+  formatDemoSeedTarget,
   resolveDemoAssetPath,
 } from './seed-demo.js';
 
 describe('seed-demo: guards and manifest', () => {
-  it('refuses to run when APP_ENV is production', () => {
-    expect(() => assertNotProduction('production')).toThrow(DemoSeedProductionError);
+  it('allows only explicit development, test or staging APP_ENV and refuses unset, empty, production or unknown values', () => {
     expect(() => assertNotProduction('development')).not.toThrow();
-    expect(() => assertNotProduction('staging')).not.toThrow();
     expect(() => assertNotProduction('test')).not.toThrow();
+    expect(() => assertNotProduction('staging')).not.toThrow();
+
+    for (const bad of [undefined, '', '   ', 'production', 'prod', 'STAGING', 'preview']) {
+      expect(() => assertNotProduction(bad)).toThrow(DemoSeedProductionError);
+    }
+  });
+
+  it('refuses r2 runs when either files bucket or public bucket contains prod', () => {
+    const baseR2 = {
+      endpoint: 'https://example.r2.cloudflarestorage.com',
+      accessKeyId: 'ak-secret-value',
+      secretAccessKey: 'sk-secret-value',
+      bucket: 'escolinha-staging-files',
+      publicBucket: 'escolinha-staging-public',
+    };
+
+    expect(() =>
+      assertSafeDemoSeedTarget({
+        appEnv: 'staging',
+        storageDriver: 'r2',
+        r2: baseR2,
+      }),
+    ).not.toThrow();
+
+    for (const prodFilesBucket of [
+      'escolinha-prod-files',
+      'escolinha-production-files',
+      'escolinha-PROD-files',
+    ]) {
+      expect(() =>
+        assertSafeDemoSeedTarget({
+          appEnv: 'staging',
+          storageDriver: 'r2',
+          r2: { ...baseR2, bucket: prodFilesBucket },
+        }),
+      ).toThrow(DemoSeedProductionError);
+    }
+
+    for (const prodPublicBucket of [
+      'escolinha-prod-public',
+      'escolinha-production-public',
+      'escolinha-PROD-public',
+    ]) {
+      expect(() =>
+        assertSafeDemoSeedTarget({
+          appEnv: 'staging',
+          storageDriver: 'r2',
+          r2: { ...baseR2, publicBucket: prodPublicBucket },
+        }),
+      ).toThrow(DemoSeedProductionError);
+    }
+  });
+
+  it('formats the target banner with environment and bucket/dir without leaking secrets', () => {
+    const r2Line = formatDemoSeedTarget({
+      appEnv: 'staging',
+      storageDriver: 'r2',
+      localStorageDir: '.data/files',
+      r2: {
+        endpoint: 'https://example.r2.cloudflarestorage.com',
+        accessKeyId: 'ak-super-secret',
+        secretAccessKey: 'sk-super-secret',
+        bucket: 'escolinha-staging-files',
+        publicBucket: 'escolinha-staging-public',
+      },
+    });
+    expect(r2Line).toContain('staging');
+    expect(r2Line).toContain('escolinha-staging-files');
+    expect(r2Line).toContain('escolinha-staging-public');
+    expect(r2Line).not.toContain('ak-super-secret');
+    expect(r2Line).not.toContain('sk-super-secret');
+
+    const localLine = formatDemoSeedTarget({
+      appEnv: 'development',
+      storageDriver: 'local',
+      localStorageDir: '/tmp/escolinha-files',
+      r2: null,
+    });
+    expect(localLine).toContain('development');
+    expect(localLine).toContain('/tmp/escolinha-files');
   });
 
   it('uses real Quem somos text, valid Brazilian Portuguese copy, no lorem ipsum, no em-dash, and respects all site limits', () => {

@@ -39,6 +39,18 @@ services:
     mem_limit: 256m
     cpus: 0.5
 
+  seed-demo:
+    image: ghcr.io/mateusabreucn/escolinha-api:${IMAGE_TAG:?set IMAGE_TAG}
+    profiles: ['seed-demo']
+    # Manual one-off demo seed (M9-D22, DEV-311). Never part of deploy.sh or API start-up.
+    command: ['node', 'dist/db/seed-demo.js']
+    env_file: .env
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [db, internal]
+    mem_limit: 512m
+    cpus: 1.0
+
   api:
     <<: *defaults
     image: ghcr.io/mateusabreucn/escolinha-api:${IMAGE_TAG:?set IMAGE_TAG}
