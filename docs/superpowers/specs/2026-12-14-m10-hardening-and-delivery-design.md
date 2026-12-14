@@ -43,11 +43,12 @@ Two lanes run together: one backend and one frontend issue at a time. Order insi
 **Backend lane**
 
 1. DEV-248: keep invitation e-mails inside the daily sending quota (needed for the data load).
-2. DEV-183: M5 leftovers (copy and delete races, audit of unlinked copies, unused column).
-3. DEV-202: make a lost monthly attendance e-mail visible, two scheduler tests.
-4. DEV-180: one Rio Verde date helper in shared and the API (alone: touches imports).
-5. DEV-201: move justification limits to shared (alone: shared, API and panel).
-6. DEV-178: news badges outside the current week (after decision D2).
+2. DEV-317: audit edits to a training answer (follow-up of decision D1).
+3. DEV-183: M5 leftovers (copy and delete races, audit of unlinked copies, unused column).
+4. DEV-202: make a lost monthly attendance e-mail visible, two scheduler tests.
+5. DEV-180: one Rio Verde date helper in shared and the API (alone: touches imports).
+6. DEV-201: move justification limits to shared (alone: shared, API and panel).
+7. DEV-178: news badges outside the current week (window: last 14 days and next 7).
 
 **Frontend lane**
 
@@ -61,12 +62,11 @@ Two lanes run together: one backend and one frontend issue at a time. Order insi
 8. DEV-117: audit "Autor" filter beyond the first 100 users.
 9. DEV-174: shrink athlete photos before upload.
 
-**Moved to phase B** (visual, would be redone): DEV-148 (filters in the URL and the table layout; the
-URL part can stay if Mateus prefers), DEV-175 (coach mode polish) and DEV-110 (visual polish; its
-role is replaced by phase B).
+**Moved to phase B** (visual, would be redone; Mateus agreed on 2026-12-14): DEV-148 (filters in the
+URL and the table layout) and DEV-175 (coach mode polish). DEV-110 (visual polish) is cancelled:
+phase B replaces it.
 
-**Kept for later phases:** DEV-82 (deploy hardening, phase D), DEV-209 (hands-on checklist, phase E),
-DEV-171 (decision D1, then follow-up issues).
+**Kept for later phases:** DEV-82 (deploy hardening, phase D) and DEV-209 (hands-on checklist, phase E).
 
 ## 5. Phase C: deliverables
 
@@ -96,8 +96,8 @@ DEV-171 (decision D1, then follow-up issues).
 Done only after the client approves in phase E. Each step is run by Mateus with exact commands from
 the Tech Lead (which machine, success output, why).
 
-1. **Production environment.** Decide if production gets its own VPS (the system spec asks to
-   re-evaluate this before real data). Create the `prod` stack, the production hostnames
+1. **Production environment.** Production shares the VPS with staging (D3), so check memory, CPU and disk
+   headroom first. Create the `prod` stack, the production hostnames
    (`escolinhajp.com.br` for the site, `app.escolinhajp.com.br` for the panel), unique network
    aliases (`escolinha-prod-api`, `escolinha-prod-site`), a new `SITE_REVALIDATE_SECRET`.
 2. **Buckets.** Separate production buckets: private files, public site images
@@ -112,14 +112,14 @@ the Tech Lead (which machine, success output, why).
 8. **Training** of the client's staff with the manuals.
 9. **Repository visibility:** reminder on 2027-01-01 to decide on making the repository private.
 
-## 8. Decisions that wait for Mateus
+## 8. Decisions (Mateus, 2026-12-14)
 
-- **D1 (DEV-171).** After a coach comments on a training answer, should the athlete or guardian still be
-  able to change it? Recommendation: do not lock it, keep the earlier values in the audit log and
-  show "alterada depois do comentário" to the coach.
-- **D2 (DEV-178).** The window for the news badges. Recommendation: the last 14 days and the next 7.
-- **D3.** Production VPS: the same server as staging or a separate one (cost against isolation).
-- **D4.** Which of section 4's moved issues (DEV-148, DEV-175) stay in phase A.
+- **D1 (DEV-171).** The answer to a training is not locked after a coach comments, and no "changed
+  after the comment" mark is shown. The edit is only recorded in the audit log (DEV-317).
+- **D2 (DEV-178).** News badges count the last 14 days and the next 7.
+- **D3.** Production runs on the same VPS as staging for now (isolated by containers, networks and
+  limits). Revisit if the load or the risk changes.
+- **D4.** DEV-148 and DEV-175 move to phase B; DEV-110 is cancelled.
 
 ## 9. Out of scope
 
