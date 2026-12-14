@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const databaseUrl =
   process.env.DATABASE_URL ?? 'postgres://escolinha:escolinha@localhost:54329/escolinha';
+const siteRevalidateSecret = process.env.SITE_REVALIDATE_SECRET ?? 'e2e-test-revalidate-secret';
 
 // Runs against the built apps (run `pnpm build` first). Needs Postgres with the schema migrated.
 export default defineConfig({
@@ -41,6 +42,9 @@ export default defineConfig({
         EMAIL_DRIVER: 'log',
         // Uploaded files stay on disk; the local driver is refused in staging and production.
         STORAGE_DRIVER: 'local',
+        // Revalidate the public site on every public content change so edits appear immediately.
+        SITE_REVALIDATE_URL: 'http://127.0.0.1:3100/api/revalidate',
+        SITE_REVALIDATE_SECRET: siteRevalidateSecret,
       },
       reuseExistingServer: !process.env.CI,
     },
@@ -54,6 +58,10 @@ export default defineConfig({
       command: 'pnpm --filter @escolinha/site start',
       cwd: '..',
       url: 'http://localhost:3100',
+      env: {
+        API_INTERNAL_URL: 'http://127.0.0.1:3000',
+        SITE_REVALIDATE_SECRET: siteRevalidateSecret,
+      },
       reuseExistingServer: !process.env.CI,
     },
   ],
