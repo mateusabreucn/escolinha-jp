@@ -323,6 +323,14 @@ describe('HomeView sections and visibility', () => {
     expect(screen.queryByText(/Filiada à CBAt/i)).not.toBeInTheDocument();
   });
 
+  it('sandboxes the map iframe and restricts its referrer policy', () => {
+    render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+
+    const mapFrame = screen.getByTitle(/Mapa com a localização/i);
+    expect(mapFrame).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
+    expect(mapFrame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  });
+
   it('never renders an em-dash or en-dash in any visible text on the home page', () => {
     const { container } = render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
     const visibleText = container.textContent ?? '';

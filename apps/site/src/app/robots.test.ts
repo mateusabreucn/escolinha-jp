@@ -16,11 +16,11 @@ describe('robots.txt', () => {
     }
   });
 
-  it('allows everything except /api and advertises sitemap.xml', () => {
+  it('allows public media while disallowing /api and advertises sitemap.xml', () => {
     const result = robots();
     expect(result.rules).toEqual({
       userAgent: '*',
-      allow: '/',
+      allow: ['/', '/api/public/media/'],
       disallow: '/api',
     });
     expect(result.sitemap).toBe('https://escolinhajp.com.br/sitemap.xml');
