@@ -16606,6 +16606,419 @@
         ],
         "type": "object"
       },
+      "MarkdownDocument": {
+        "additionalProperties": false,
+        "description": "Limited Markdown (M8-D5) as a tree; render each node as an element, never as HTML",
+        "properties": {
+          "children": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "children": {
+                      "items": {
+                        "$ref": "#/components/schemas/MarkdownInline"
+                      },
+                      "type": "array"
+                    },
+                    "type": {
+                      "enum": [
+                        "paragraph"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "children"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "items": {
+                          "$ref": "#/components/schemas/MarkdownInline"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "type": {
+                      "enum": [
+                        "bulletList"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "items"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "items": {
+                          "$ref": "#/components/schemas/MarkdownInline"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "start": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "type": {
+                      "enum": [
+                        "orderedList"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "start",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "document"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "children"
+        ],
+        "type": "object"
+      },
+      "MarkdownDocumentInput": {
+        "description": "Limited Markdown (M8-D5) as a tree; render each node as an element, never as HTML",
+        "properties": {
+          "children": {
+            "items": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "children": {
+                      "items": {
+                        "$ref": "#/components/schemas/MarkdownInlineInput"
+                      },
+                      "type": "array"
+                    },
+                    "type": {
+                      "enum": [
+                        "paragraph"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "children"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "items": {
+                          "$ref": "#/components/schemas/MarkdownInlineInput"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "type": {
+                      "enum": [
+                        "bulletList"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "items"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "items": {
+                          "$ref": "#/components/schemas/MarkdownInlineInput"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "start": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "type": {
+                      "enum": [
+                        "orderedList"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "start",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "document"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "children"
+        ],
+        "type": "object"
+      },
+      "MarkdownInline": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "lineBreak"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/MarkdownInline"
+                },
+                "type": "array"
+              },
+              "type": {
+                "enum": [
+                  "bold"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "children"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/MarkdownInline"
+                },
+                "type": "array"
+              },
+              "type": {
+                "enum": [
+                  "italic"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "children"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/MarkdownInline"
+                },
+                "type": "array"
+              },
+              "href": {
+                "description": "http or https only",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "link"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "href",
+              "children"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MarkdownInlineInput": {
+        "anyOf": [
+          {
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "type": {
+                "enum": [
+                  "lineBreak"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/MarkdownInlineInput"
+                },
+                "type": "array"
+              },
+              "type": {
+                "enum": [
+                  "bold"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "children"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/MarkdownInlineInput"
+                },
+                "type": "array"
+              },
+              "type": {
+                "enum": [
+                  "italic"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "children"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/MarkdownInlineInput"
+                },
+                "type": "array"
+              },
+              "href": {
+                "description": "http or https only",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "link"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "href",
+              "children"
+            ],
+            "type": "object"
+          }
+        ]
+      },
       "ParticipationDisciplines": {
         "additionalProperties": false,
         "properties": {
@@ -18859,6 +19272,873 @@
         },
         "required": [
           "count"
+        ],
+        "type": "object"
+      },
+      "PublicPost": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/MarkdownDocument"
+          },
+          "day": {
+            "description": "The day the post was published (YYYY-MM-DD, Rio Verde)",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPostImage"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "notice",
+              "news",
+              "achievement"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "day",
+          "body",
+          "images"
+        ],
+        "type": "object"
+      },
+      "PublicPostImage": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "nullable": true,
+            "type": "string"
+          },
+          "url": {
+            "description": "The public, cacheable image address: `/api/public/media/:id`",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "caption"
+        ],
+        "type": "object"
+      },
+      "PublicPostImageInput": {
+        "properties": {
+          "caption": {
+            "nullable": true,
+            "type": "string"
+          },
+          "url": {
+            "description": "The public, cacheable image address: `/api/public/media/:id`",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "caption"
+        ],
+        "type": "object"
+      },
+      "PublicPostInput": {
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/MarkdownDocumentInput"
+          },
+          "day": {
+            "description": "The day the post was published (YYYY-MM-DD, Rio Verde)",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPostImageInput"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "notice",
+              "news",
+              "achievement"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "day",
+          "body",
+          "images"
+        ],
+        "type": "object"
+      },
+      "PublicPostsPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPost"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "PublicPostsPageInput": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPostInput"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "PublicSite": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "The next 4 open events shown on the site",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "firstDay": {
+                  "description": "YYYY-MM-DD, Rio Verde",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "lastDay": {
+                  "description": "YYYY-MM-DD, Rio Verde",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "place": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "firstDay",
+                "lastDay",
+                "place"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "foundation": {
+            "additionalProperties": false,
+            "properties": {
+              "address": {
+                "nullable": true,
+                "type": "string"
+              },
+              "cbatClubAcronym": {
+                "nullable": true,
+                "type": "string"
+              },
+              "cbatClubCode": {
+                "nullable": true,
+                "type": "string"
+              },
+              "email": {
+                "nullable": true,
+                "type": "string"
+              },
+              "name": {
+                "nullable": true,
+                "type": "string"
+              },
+              "phone": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "address",
+              "phone",
+              "email",
+              "cbatClubCode",
+              "cbatClubAcronym"
+            ],
+            "type": "object"
+          },
+          "news": {
+            "description": "The 3 newest public posts",
+            "items": {
+              "$ref": "#/components/schemas/PublicPost"
+            },
+            "type": "array"
+          },
+          "partners": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "realization",
+                    "sponsor",
+                    "partner",
+                    "supervision",
+                    "timing",
+                    "insurance"
+                  ],
+                  "type": "string"
+                },
+                "linkUrl": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "logoUrl": {
+                  "description": "The public, cacheable image address: `/api/public/media/:id`",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "logoUrl",
+                "linkUrl"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "races": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "imageUrl": {
+                  "description": "The public, cacheable image address: `/api/public/media/:id`",
+                  "type": "string"
+                },
+                "note": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "place": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "raceDate": {
+                  "description": "YYYY-MM-DD, Rio Verde",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "registrationUrl": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "open",
+                    "soon",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "raceDate",
+                "city",
+                "place",
+                "imageUrl",
+                "registrationUrl",
+                "note",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "additionalProperties": false,
+            "description": "The switches of the panel; a hidden section comes back empty",
+            "properties": {
+              "about": {
+                "type": "boolean"
+              },
+              "events": {
+                "type": "boolean"
+              },
+              "news": {
+                "type": "boolean"
+              },
+              "partners": {
+                "type": "boolean"
+              },
+              "races": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "races",
+              "about",
+              "partners",
+              "news",
+              "events"
+            ],
+            "type": "object"
+          },
+          "settings": {
+            "additionalProperties": false,
+            "properties": {
+              "aboutImageUrl": {
+                "description": "The public, cacheable image address: `/api/public/media/:id`",
+                "nullable": true,
+                "type": "string"
+              },
+              "aboutNumbers": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "aboutText": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MarkdownDocument"
+                  }
+                ],
+                "nullable": true
+              },
+              "activeCircuitYear": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "directionsNote": {
+                "nullable": true,
+                "type": "string"
+              },
+              "heroHeadline": {
+                "nullable": true,
+                "type": "string"
+              },
+              "heroImageUrl": {
+                "description": "The public, cacheable image address: `/api/public/media/:id`",
+                "nullable": true,
+                "type": "string"
+              },
+              "heroSubline": {
+                "nullable": true,
+                "type": "string"
+              },
+              "instagramUrl": {
+                "nullable": true,
+                "type": "string"
+              },
+              "mapUrl": {
+                "nullable": true,
+                "type": "string"
+              },
+              "openingHours": {
+                "nullable": true,
+                "type": "string"
+              },
+              "whatsapp": {
+                "description": "Digits only",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "activeCircuitYear",
+              "heroHeadline",
+              "heroSubline",
+              "heroImageUrl",
+              "aboutText",
+              "aboutImageUrl",
+              "aboutNumbers",
+              "instagramUrl",
+              "whatsapp",
+              "openingHours",
+              "directionsNote",
+              "mapUrl"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "settings",
+          "foundation",
+          "sections",
+          "races",
+          "partners",
+          "news",
+          "events"
+        ],
+        "type": "object"
+      },
+      "PublicSiteInput": {
+        "properties": {
+          "events": {
+            "description": "The next 4 open events shown on the site",
+            "items": {
+              "properties": {
+                "firstDay": {
+                  "description": "YYYY-MM-DD, Rio Verde",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "lastDay": {
+                  "description": "YYYY-MM-DD, Rio Verde",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "place": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "firstDay",
+                "lastDay",
+                "place"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "foundation": {
+            "properties": {
+              "address": {
+                "nullable": true,
+                "type": "string"
+              },
+              "cbatClubAcronym": {
+                "nullable": true,
+                "type": "string"
+              },
+              "cbatClubCode": {
+                "nullable": true,
+                "type": "string"
+              },
+              "email": {
+                "nullable": true,
+                "type": "string"
+              },
+              "name": {
+                "nullable": true,
+                "type": "string"
+              },
+              "phone": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "address",
+              "phone",
+              "email",
+              "cbatClubCode",
+              "cbatClubAcronym"
+            ],
+            "type": "object"
+          },
+          "news": {
+            "description": "The 3 newest public posts",
+            "items": {
+              "$ref": "#/components/schemas/PublicPostInput"
+            },
+            "type": "array"
+          },
+          "partners": {
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "realization",
+                    "sponsor",
+                    "partner",
+                    "supervision",
+                    "timing",
+                    "insurance"
+                  ],
+                  "type": "string"
+                },
+                "linkUrl": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "logoUrl": {
+                  "description": "The public, cacheable image address: `/api/public/media/:id`",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "logoUrl",
+                "linkUrl"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "races": {
+            "items": {
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "imageUrl": {
+                  "description": "The public, cacheable image address: `/api/public/media/:id`",
+                  "type": "string"
+                },
+                "note": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "place": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "raceDate": {
+                  "description": "YYYY-MM-DD, Rio Verde",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string"
+                },
+                "registrationUrl": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "open",
+                    "soon",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "raceDate",
+                "city",
+                "place",
+                "imageUrl",
+                "registrationUrl",
+                "note",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "description": "The switches of the panel; a hidden section comes back empty",
+            "properties": {
+              "about": {
+                "type": "boolean"
+              },
+              "events": {
+                "type": "boolean"
+              },
+              "news": {
+                "type": "boolean"
+              },
+              "partners": {
+                "type": "boolean"
+              },
+              "races": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "races",
+              "about",
+              "partners",
+              "news",
+              "events"
+            ],
+            "type": "object"
+          },
+          "settings": {
+            "properties": {
+              "aboutImageUrl": {
+                "description": "The public, cacheable image address: `/api/public/media/:id`",
+                "nullable": true,
+                "type": "string"
+              },
+              "aboutNumbers": {
+                "items": {
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "aboutText": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MarkdownDocumentInput"
+                  }
+                ],
+                "nullable": true
+              },
+              "activeCircuitYear": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "directionsNote": {
+                "nullable": true,
+                "type": "string"
+              },
+              "heroHeadline": {
+                "nullable": true,
+                "type": "string"
+              },
+              "heroImageUrl": {
+                "description": "The public, cacheable image address: `/api/public/media/:id`",
+                "nullable": true,
+                "type": "string"
+              },
+              "heroSubline": {
+                "nullable": true,
+                "type": "string"
+              },
+              "instagramUrl": {
+                "nullable": true,
+                "type": "string"
+              },
+              "mapUrl": {
+                "nullable": true,
+                "type": "string"
+              },
+              "openingHours": {
+                "nullable": true,
+                "type": "string"
+              },
+              "whatsapp": {
+                "description": "Digits only",
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "activeCircuitYear",
+              "heroHeadline",
+              "heroSubline",
+              "heroImageUrl",
+              "aboutText",
+              "aboutImageUrl",
+              "aboutNumbers",
+              "instagramUrl",
+              "whatsapp",
+              "openingHours",
+              "directionsNote",
+              "mapUrl"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "settings",
+          "foundation",
+          "sections",
+          "races",
+          "partners",
+          "news",
+          "events"
+        ],
+        "type": "object"
+      },
+      "PublicSitemap": {
+        "additionalProperties": false,
+        "properties": {
+          "posts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "updatedAt"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "posts"
+        ],
+        "type": "object"
+      },
+      "PublicSitemapInput": {
+        "properties": {
+          "posts": {
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "updatedAt"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "posts"
         ],
         "type": "object"
       },
@@ -42479,9 +43759,192 @@
               }
             },
             "description": "Default Response"
+          },
+          "429": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
           }
         },
         "summary": "Stream a public site image (cacheable for a year; 404 for anything that is not a public site image)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts": {
+      "get": {
+        "parameters": [
+          {
+            "description": "`nextCursor` of the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPostsPage"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Public posts, newest first, 12 per page",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/posts/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPost"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "One public post (404 for anything that is not public)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/site": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSite"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Everything the home of the public site shows, in one answer",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/sitemap": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSitemap"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "The public posts and their last change, for the sitemap",
         "tags": [
           "public"
         ]

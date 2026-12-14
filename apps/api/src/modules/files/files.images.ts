@@ -11,9 +11,20 @@ import { isAllowedType, ruleFor, typeNotAllowedMessage } from './files.rules.js'
 /** What an image is for; a logo is cut smaller than a photo. */
 export const SITE_IMAGE_PURPOSES = ['hero', 'about', 'race', 'logo'] as const;
 export type SitePurpose = (typeof SITE_IMAGE_PURPOSES)[number];
+/**
+ * Every purpose of a public image: the panel's upload purposes, plus `post` for the public copy of
+ * a post image (M9-D10), which only the API makes.
+ */
+export type PublicImagePurpose = SitePurpose | 'post';
 
 /** Longest side, in pixels, after the cut (M9-D8). */
-const MAX_SIDE: Record<SitePurpose, number> = { hero: 2000, about: 2000, race: 2000, logo: 800 };
+const MAX_SIDE: Record<PublicImagePurpose, number> = {
+  hero: 2000,
+  about: 2000,
+  race: 2000,
+  logo: 800,
+  post: 2000,
+};
 
 /** The longest side of the smallest image the site accepts. */
 export const MIN_SITE_IMAGE_SIDE = 100;
@@ -74,7 +85,7 @@ function isAnimatedPng(bytes: Buffer): boolean {
  */
 export async function processPublicImage(
   bytes: Buffer,
-  purpose: SitePurpose,
+  purpose: PublicImagePurpose,
 ): Promise<ProcessedImage> {
   const detected = await fileTypeFromBuffer(bytes);
   if (!isAllowedType(ruleFor('site_image'), detected?.mime)) throw notAnImage();

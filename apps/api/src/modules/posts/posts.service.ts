@@ -19,6 +19,8 @@ import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
+import type { FilesApi } from '../files/files.plugin.js';
+import { withPublicCopies, type PublicCopyLog } from './post-images.public.js';
 import { buildPollDetail } from './poll-votes.service.js';
 import {
   countPinnedPosts,
@@ -60,6 +62,9 @@ import type {
 export interface PostsDeps {
   db: Db;
   now: () => Date;
+  /** Makes and removes the public copies of a post's images (M9-D10). */
+  files: FilesApi;
+  log: PublicCopyLog;
 }
 
 const ENTITY = 'post';
@@ -503,200 +508,207 @@ export async function updatePostAs(
   const feedActor = toFeedActor(actor, scope);
   const now = deps.now();
 
-  return deps.db.transaction(async (tx) => {
-    const row = await lockReachablePostById(tx, feedActor, postId);
-    if (!row) throw postNotFound();
+  return withPublicCopies(deps, (copies) =>
+    deps.db.transaction(async (tx) => {
+      const row = await lockReachablePostById(tx, feedActor, postId);
+      if (!row) throw postNotFound();
 
-    const existingTargetRows = await findTargetsForPosts(tx, [row.id]);
-    const existingTargets = existingTargetRows.map(toPostTarget);
-    const postRef: PostRef = {
-      postId: row.id,
-      authorUserId: row.authorUserId,
-      deletedAt: row.deletedAt,
-      targets: existingTargets,
-      scope,
-    };
-    if (!can(actor, 'posts.read', postRef)) throw postNotFound();
+      const existingTargetRows = await findTargetsForPosts(tx, [row.id]);
+      const existingTargets = existingTargetRows.map(toPostTarget);
+      const postRef: PostRef = {
+        postId: row.id,
+        authorUserId: row.authorUserId,
+        deletedAt: row.deletedAt,
+        targets: existingTargets,
+        scope,
+      };
+      if (!can(actor, 'posts.read', postRef)) throw postNotFound();
 
-    if (!isStaff(actor) && !(isCoach(actor) && row.authorUserId === actor.userId)) {
-      throw forbidden();
-    }
+      if (!isStaff(actor) && !(isCoach(actor) && row.authorUserId === actor.userId)) {
+        throw forbidden();
+      }
 
-    if (input.isPublic !== undefined && !can(actor, 'posts.makePublic')) {
-      throw forbidden('public_not_allowed', feedErrorLabels.public_not_allowed);
-    }
-    if (input.pinned !== undefined && !can(actor, 'posts.pin')) {
-      throw forbidden('pin_not_allowed', feedErrorLabels.pin_not_allowed);
-    }
-    if (
-      !can(actor, 'posts.update', {
-        ...postRef,
-        nextTargets: input.targets,
-        pin: input.pinned,
-        isPublic: input.isPublic,
-      })
-    ) {
-      throw forbidden('target_not_allowed', feedErrorLabels.target_not_allowed);
-    }
+      if (input.isPublic !== undefined && !can(actor, 'posts.makePublic')) {
+        throw forbidden('public_not_allowed', feedErrorLabels.public_not_allowed);
+      }
+      if (input.pinned !== undefined && !can(actor, 'posts.pin')) {
+        throw forbidden('pin_not_allowed', feedErrorLabels.pin_not_allowed);
+      }
+      if (
+        !can(actor, 'posts.update', {
+          ...postRef,
+          nextTargets: input.targets,
+          pin: input.pinned,
+          isPublic: input.isPublic,
+        })
+      ) {
+        throw forbidden('target_not_allowed', feedErrorLabels.target_not_allowed);
+      }
 
-    // DEV-261 review: `postUpdateSchema` accepts poll fields on non-poll posts; refuse them cleanly.
-    if (
-      row.type !== 'poll' &&
-      (input.pollOptions !== undefined ||
-        input.pollMultiple !== undefined ||
-        input.pollClosesAt !== undefined)
-    ) {
-      throw new HttpError(
-        400,
-        'validation_failed',
-        'Apenas enquetes aceitam opções, múltipla escolha ou data de encerramento.',
+      // DEV-261 review: `postUpdateSchema` accepts poll fields on non-poll posts; refuse them cleanly.
+      if (
+        row.type !== 'poll' &&
+        (input.pollOptions !== undefined ||
+          input.pollMultiple !== undefined ||
+          input.pollClosesAt !== undefined)
+      ) {
+        throw new HttpError(
+          400,
+          'validation_failed',
+          'Apenas enquetes aceitam opções, múltipla escolha ou data de encerramento.',
+        );
+      }
+
+      let existingPollOptionLabels: string[] | undefined;
+      if (row.type === 'poll') {
+        const [existingOptions, voteCount] = await Promise.all([
+          findPollOptionsForPost(tx, row.id),
+          countPollVotesForPost(tx, row.id),
+        ]);
+        existingPollOptionLabels = existingOptions.map((o) => o.label);
+
+        if (
+          (input.pollOptions !== undefined || input.pollMultiple !== undefined) &&
+          voteCount > 0
+        ) {
+          throw new HttpError(409, 'poll_options_locked', feedErrorLabels.poll_options_locked);
+        }
+      }
+
+      const nextBody =
+        input.body !== undefined
+          ? input.body === null || input.body.trim().length === 0
+            ? null
+            : input.body
+          : row.body;
+      const nextTargets = input.targets ?? existingTargets;
+      const nextIsPublic = input.isPublic ?? row.isPublic;
+      const nextPollOptions =
+        row.type === 'poll' ? (input.pollOptions ?? existingPollOptionLabels) : undefined;
+      const hasNewPollClosesAt = input.pollClosesAt !== undefined;
+
+      const problem = postProblem(
+        {
+          type: row.type,
+          body: nextBody,
+          targets: nextTargets,
+          isPublic: nextIsPublic,
+          pollOptions: nextPollOptions,
+          newPollClosesAt: hasNewPollClosesAt ? input.pollClosesAt : undefined,
+        },
+        now,
       );
-    }
-
-    let existingPollOptionLabels: string[] | undefined;
-    if (row.type === 'poll') {
-      const [existingOptions, voteCount] = await Promise.all([
-        findPollOptionsForPost(tx, row.id),
-        countPollVotesForPost(tx, row.id),
-      ]);
-      existingPollOptionLabels = existingOptions.map((o) => o.label);
-
-      if ((input.pollOptions !== undefined || input.pollMultiple !== undefined) && voteCount > 0) {
-        throw new HttpError(409, 'poll_options_locked', feedErrorLabels.poll_options_locked);
+      if (problem !== null) {
+        throw new HttpError(400, problem, feedErrorLabels[problem]);
       }
-    }
 
-    const nextBody =
-      input.body !== undefined
-        ? input.body === null || input.body.trim().length === 0
-          ? null
-          : input.body
-        : row.body;
-    const nextTargets = input.targets ?? existingTargets;
-    const nextIsPublic = input.isPublic ?? row.isPublic;
-    const nextPollOptions =
-      row.type === 'poll' ? (input.pollOptions ?? existingPollOptionLabels) : undefined;
-    const hasNewPollClosesAt = input.pollClosesAt !== undefined;
-
-    const problem = postProblem(
-      {
-        type: row.type,
-        body: nextBody,
-        targets: nextTargets,
-        isPublic: nextIsPublic,
-        pollOptions: nextPollOptions,
-        newPollClosesAt: hasNewPollClosesAt ? input.pollClosesAt : undefined,
-      },
-      now,
-    );
-    if (problem !== null) {
-      throw new HttpError(400, problem, feedErrorLabels[problem]);
-    }
-
-    if (input.targets !== undefined) {
-      await validateTargetsExist(tx, input.targets);
-    }
-
-    let nextPinnedAt = row.pinnedAt;
-    let nextPinnedBy = row.pinnedBy;
-    if (input.pinned === true && row.pinnedAt === null) {
-      await lockPinCap(tx);
-      const pinnedCount = await countPinnedPosts(tx);
-      if (pinnedCount >= POST_MAX_PINNED) {
-        throw new HttpError(409, 'too_many_pinned', feedErrorLabels.too_many_pinned);
+      if (input.targets !== undefined) {
+        await validateTargetsExist(tx, input.targets);
       }
-      nextPinnedAt = now;
-      nextPinnedBy = actor.userId;
-    } else if (input.pinned === false && row.pinnedAt !== null) {
-      nextPinnedAt = null;
-      nextPinnedBy = null;
-    }
 
-    const nextTitle = input.title ?? row.title;
-    const nextImportant = input.important ?? row.important;
-    const nextCommentsOpen = input.commentsOpen ?? row.commentsOpen;
-    const nextPollMultiple =
-      row.type === 'poll' ? (input.pollMultiple ?? row.pollMultiple ?? false) : null;
-    const nextPollClosesAt =
-      row.type === 'poll'
-        ? hasNewPollClosesAt
-          ? input.pollClosesAt
-            ? new Date(input.pollClosesAt)
-            : null
-          : row.pollClosesAt
-        : null;
+      let nextPinnedAt = row.pinnedAt;
+      let nextPinnedBy = row.pinnedBy;
+      if (input.pinned === true && row.pinnedAt === null) {
+        await lockPinCap(tx);
+        const pinnedCount = await countPinnedPosts(tx);
+        if (pinnedCount >= POST_MAX_PINNED) {
+          throw new HttpError(409, 'too_many_pinned', feedErrorLabels.too_many_pinned);
+        }
+        nextPinnedAt = now;
+        nextPinnedBy = actor.userId;
+      } else if (input.pinned === false && row.pinnedAt !== null) {
+        nextPinnedAt = null;
+        nextPinnedBy = null;
+      }
 
-    await updatePost(tx, row.id, {
-      title: nextTitle,
-      body: nextBody,
-      important: nextImportant,
-      pinnedAt: nextPinnedAt,
-      pinnedBy: nextPinnedBy,
-      isPublic: nextIsPublic,
-      commentsOpen: nextCommentsOpen,
-      pollMultiple: nextPollMultiple,
-      pollClosesAt: nextPollClosesAt,
-      editedAt: now,
-      updatedAt: now,
-    });
+      const nextTitle = input.title ?? row.title;
+      const nextImportant = input.important ?? row.important;
+      const nextCommentsOpen = input.commentsOpen ?? row.commentsOpen;
+      const nextPollMultiple =
+        row.type === 'poll' ? (input.pollMultiple ?? row.pollMultiple ?? false) : null;
+      const nextPollClosesAt =
+        row.type === 'poll'
+          ? hasNewPollClosesAt
+            ? input.pollClosesAt
+              ? new Date(input.pollClosesAt)
+              : null
+            : row.pollClosesAt
+          : null;
 
-    if (input.targets !== undefined) {
-      await replacePostTargets(tx, row.id, input.targets);
-    }
-    if (row.type === 'poll' && input.pollOptions !== undefined) {
-      await replacePollOptions(tx, row.id, input.pollOptions);
-    }
-
-    await recordAudit(tx, {
-      actor,
-      action: 'post.update',
-      entity: ENTITY,
-      entityId: row.id,
-      before: {
-        title: row.title,
-        body: row.body,
-        important: row.important,
-        pinned: row.pinnedAt !== null,
-        isPublic: row.isPublic,
-        commentsOpen: row.commentsOpen,
-        targetCount: existingTargets.length,
-        pollMultiple: row.pollMultiple,
-        pollClosesAt: row.pollClosesAt ? row.pollClosesAt.toISOString() : null,
-      },
-      after: {
+      await updatePost(tx, row.id, {
         title: nextTitle,
         body: nextBody,
         important: nextImportant,
-        pinned: nextPinnedAt !== null,
+        pinnedAt: nextPinnedAt,
+        pinnedBy: nextPinnedBy,
         isPublic: nextIsPublic,
         commentsOpen: nextCommentsOpen,
-        targetCount: nextTargets.length,
         pollMultiple: nextPollMultiple,
-        pollClosesAt: nextPollClosesAt ? nextPollClosesAt.toISOString() : null,
-      },
-      // M8-D15: never store the post body in audit_logs.
-      sensitiveFields: ['body'],
-      keyFields: ['title'],
-      ip: meta.ip,
-    });
-    await recordPostFlagAudits(
-      tx,
-      actor,
-      row.id,
-      nextTitle,
-      { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen, isPublic: row.isPublic },
-      { pinned: nextPinnedAt !== null, commentsOpen: nextCommentsOpen, isPublic: nextIsPublic },
-      meta.ip,
-    );
+        pollClosesAt: nextPollClosesAt,
+        editedAt: now,
+        updatedAt: now,
+      });
 
-    const updated = await findReachablePostById(tx, feedActor, row.id);
-    if (!updated) throw postNotFound();
-    const updatedRef: PostRef = {
-      ...postRef,
-      targets: nextTargets,
-    };
-    return buildPostDetail(tx, actor, updated, updatedRef, now);
-  });
+      if (input.targets !== undefined) {
+        await replacePostTargets(tx, row.id, input.targets);
+      }
+      if (row.type === 'poll' && input.pollOptions !== undefined) {
+        await replacePollOptions(tx, row.id, input.pollOptions);
+      }
+      // M9-D10: copies appear when the post becomes public and go when it stops being public.
+      await copies.sync(tx, row.id, nextIsPublic, actor.userId);
+
+      await recordAudit(tx, {
+        actor,
+        action: 'post.update',
+        entity: ENTITY,
+        entityId: row.id,
+        before: {
+          title: row.title,
+          body: row.body,
+          important: row.important,
+          pinned: row.pinnedAt !== null,
+          isPublic: row.isPublic,
+          commentsOpen: row.commentsOpen,
+          targetCount: existingTargets.length,
+          pollMultiple: row.pollMultiple,
+          pollClosesAt: row.pollClosesAt ? row.pollClosesAt.toISOString() : null,
+        },
+        after: {
+          title: nextTitle,
+          body: nextBody,
+          important: nextImportant,
+          pinned: nextPinnedAt !== null,
+          isPublic: nextIsPublic,
+          commentsOpen: nextCommentsOpen,
+          targetCount: nextTargets.length,
+          pollMultiple: nextPollMultiple,
+          pollClosesAt: nextPollClosesAt ? nextPollClosesAt.toISOString() : null,
+        },
+        // M8-D15: never store the post body in audit_logs.
+        sensitiveFields: ['body'],
+        keyFields: ['title'],
+        ip: meta.ip,
+      });
+      await recordPostFlagAudits(
+        tx,
+        actor,
+        row.id,
+        nextTitle,
+        { pinned: row.pinnedAt !== null, commentsOpen: row.commentsOpen, isPublic: row.isPublic },
+        { pinned: nextPinnedAt !== null, commentsOpen: nextCommentsOpen, isPublic: nextIsPublic },
+        meta.ip,
+      );
+
+      const updated = await findReachablePostById(tx, feedActor, row.id);
+      if (!updated) throw postNotFound();
+      const updatedRef: PostRef = {
+        ...postRef,
+        targets: nextTargets,
+      };
+      return buildPostDetail(tx, actor, updated, updatedRef, now);
+    }),
+  );
 }
 
 export async function deletePostAs(
@@ -709,38 +721,42 @@ export async function deletePostAs(
   const feedActor = toFeedActor(actor, scope);
   const now = deps.now();
 
-  await deps.db.transaction(async (tx) => {
-    const row = await lockReachablePostById(tx, feedActor, postId);
-    if (!row) throw postNotFound();
+  await withPublicCopies(deps, (copies) =>
+    deps.db.transaction(async (tx) => {
+      const row = await lockReachablePostById(tx, feedActor, postId);
+      if (!row) throw postNotFound();
 
-    const targetRows = await findTargetsForPosts(tx, [row.id]);
-    const postRef: PostRef = {
-      postId: row.id,
-      authorUserId: row.authorUserId,
-      deletedAt: row.deletedAt,
-      targets: targetRows.map(toPostTarget),
-      scope,
-    };
-    if (!can(actor, 'posts.read', postRef)) throw postNotFound();
-    if (!can(actor, 'posts.delete', postRef)) throw forbidden();
+      const targetRows = await findTargetsForPosts(tx, [row.id]);
+      const postRef: PostRef = {
+        postId: row.id,
+        authorUserId: row.authorUserId,
+        deletedAt: row.deletedAt,
+        targets: targetRows.map(toPostTarget),
+        scope,
+      };
+      if (!can(actor, 'posts.read', postRef)) throw postNotFound();
+      if (!can(actor, 'posts.delete', postRef)) throw forbidden();
 
-    await updatePost(tx, row.id, {
-      deletedAt: now,
-      deletedBy: actor.userId,
-      updatedAt: now,
-    });
+      await updatePost(tx, row.id, {
+        deletedAt: now,
+        deletedBy: actor.userId,
+        updatedAt: now,
+      });
+      // M9-D10: a deleted post keeps no public copy.
+      await copies.sync(tx, row.id, false, actor.userId);
 
-    await recordAudit(tx, {
-      actor,
-      action: 'post.delete',
-      entity: ENTITY,
-      entityId: row.id,
-      before: { title: row.title, deletedAt: null },
-      after: { title: row.title, deletedAt: now.toISOString() },
-      keyFields: ['title'],
-      ip: meta.ip,
-    });
-  });
+      await recordAudit(tx, {
+        actor,
+        action: 'post.delete',
+        entity: ENTITY,
+        entityId: row.id,
+        before: { title: row.title, deletedAt: null },
+        after: { title: row.title, deletedAt: now.toISOString() },
+        keyFields: ['title'],
+        ip: meta.ip,
+      });
+    }),
+  );
 }
 
 export async function setPostPin(

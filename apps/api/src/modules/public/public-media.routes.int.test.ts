@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -12,6 +13,7 @@ import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import { files, postImages, posts } from '../../db/schema/index.js';
+import { createPublicStorageDriver } from '../files/files.storage.js';
 
 // GET /public/media/:id (M9-D9): the only way a public image leaves the API. No session, one
 // cacheable answer, and never a private file.
@@ -165,7 +167,30 @@ describe('GET /public/media/:id', () => {
       return row!.id;
     };
     const inPrivateBucket = await insert({ bucket: 'local' });
-    const notPublic = await insert({ bucket: 'local-public', isPublic: false });
+    // DEV-296 review: this row has a real object in the public bucket, so only the `is_public`
+    // check can refuse it.
+    const notPublicKey = `files/${crypto.randomUUID()}`;
+    const bytes = await jpegWithGps();
+    await createPublicStorageDriver({
+      storageDriver: 'local',
+      localStorageDir: storageDir,
+      r2: null,
+    }).put(notPublicKey, Readable.from(bytes), {
+      contentType: 'image/jpeg',
+      sizeBytes: bytes.length,
+    });
+    const notPublic = await insert({
+      bucket: 'local-public',
+      isPublic: false,
+      storageKey: notPublicKey,
+      sizeBytes: bytes.length,
+    });
+    // The same row marked public is served, so the object really is readable.
+    await db().update(files).set({ isPublic: true }).where(eq(files.id, notPublic));
+    expect(
+      (await app.inject({ method: 'GET', url: `/api/public/media/${notPublic}` })).statusCode,
+    ).toBe(200);
+    await db().update(files).set({ isPublic: false }).where(eq(files.id, notPublic));
     for (const id of [inPrivateBucket, notPublic]) {
       const res = await app.inject({ method: 'GET', url: `/api/public/media/${id}` });
       expect(res.statusCode).toBe(404);

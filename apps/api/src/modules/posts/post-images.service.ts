@@ -20,6 +20,7 @@ import {
   findPostImagesForPost,
   insertPostImageAt,
 } from './post-images.repository.js';
+import { withPublicCopies, type PublicCopyLog } from './post-images.public.js';
 import type { PostImageUpload } from './post-images.upload.js';
 import {
   findReachablePostById,
@@ -36,6 +37,7 @@ export interface PostImagesDeps {
   files: FilesApi;
   imageSlots: SubmissionSlots;
   now: () => Date;
+  log: PublicCopyLog;
 }
 
 const ENTITY = 'post';
@@ -59,7 +61,8 @@ function remapFilesUploadError(error: unknown): never {
  * `PUT /posts/:id/images` (M8-D6, §4.1, §5): verifies audience and `postImages.upload` before
  * reading the multipart body, acquires a concurrency slot, then locks the post row, enforces the
  * 6-image cap (409 `too_many_images`), stores the file via `files` (JPEG/PNG/WebP by content, 5 MB;
- * 413/415 on refusal), links the `post_images` row and audits `post.update` (no post body).
+ * 413/415 on refusal), links the `post_images` row, makes its public copy when the post is public
+ * (M9-D10) and audits `post.update` (no post body).
  */
 export async function uploadPostImage(
   deps: PostImagesDeps,
@@ -91,72 +94,76 @@ export async function uploadPostImage(
     // The concurrency slot stays held until storage write + transaction finish so peak memory stays bounded.
     const upload = await readUpload();
 
-    return await deps.db.transaction(async (tx) => {
-      const row = await lockReachablePostById(tx, feedActor, postId);
-      if (!row) throw postNotFound();
-      const targetRows = await findTargetsForPosts(tx, [row.id]);
-      const postRef: PostRef = {
-        postId: row.id,
-        authorUserId: row.authorUserId,
-        deletedAt: row.deletedAt,
-        targets: targetRows.map(toPostTarget),
-        scope,
-      };
-      if (!can(actor, 'posts.read', postRef)) throw postNotFound();
-      if (!can(actor, 'postImages.upload', postRef)) throw forbidden();
+    return await withPublicCopies(deps, (copies) =>
+      deps.db.transaction(async (tx) => {
+        const row = await lockReachablePostById(tx, feedActor, postId);
+        if (!row) throw postNotFound();
+        const targetRows = await findTargetsForPosts(tx, [row.id]);
+        const postRef: PostRef = {
+          postId: row.id,
+          authorUserId: row.authorUserId,
+          deletedAt: row.deletedAt,
+          targets: targetRows.map(toPostTarget),
+          scope,
+        };
+        if (!can(actor, 'posts.read', postRef)) throw postNotFound();
+        if (!can(actor, 'postImages.upload', postRef)) throw forbidden();
 
-      const existing = await findPostImagesForPost(tx, row.id);
-      if (existing.length >= POST_MAX_IMAGES) {
-        throw new HttpError(409, 'too_many_images', feedErrorLabels.too_many_images);
-      }
+        const existing = await findPostImagesForPost(tx, row.id);
+        if (existing.length >= POST_MAX_IMAGES) {
+          throw new HttpError(409, 'too_many_images', feedErrorLabels.too_many_images);
+        }
 
-      try {
-        stored = await deps.files.storeUpload(
-          tx,
-          { file: Readable.from(upload.bytes), filename: upload.filename },
-          { kind: 'post_image', uploadedBy: actor.userId },
-        );
-      } catch (error) {
-        remapFilesUploadError(error);
-      }
+        try {
+          stored = await deps.files.storeUpload(
+            tx,
+            { file: Readable.from(upload.bytes), filename: upload.filename },
+            { kind: 'post_image', uploadedBy: actor.userId },
+          );
+        } catch (error) {
+          remapFilesUploadError(error);
+        }
 
-      const targetPosition =
-        upload.position === undefined
-          ? existing.length
-          : Math.min(upload.position, existing.length);
+        const targetPosition =
+          upload.position === undefined
+            ? existing.length
+            : Math.min(upload.position, existing.length);
 
-      await insertPostImageAt(tx, {
-        postId: row.id,
-        fileId: stored.id,
-        position: targetPosition,
-        caption: upload.caption,
-      });
-
-      const now = deps.now();
-      await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
-
-      await recordAudit(tx, {
-        actor,
-        action: 'post.update',
-        entity: ENTITY,
-        entityId: row.id,
-        before: { title: row.title, imageCount: existing.length },
-        after: {
-          title: row.title,
-          imageCount: existing.length + 1,
-          addedImageFileId: stored.id,
+        await insertPostImageAt(tx, {
+          postId: row.id,
+          fileId: stored.id,
           position: targetPosition,
-        },
-        keyFields: ['title'],
-        ip: meta.ip,
-      });
+          caption: upload.caption,
+        });
+        // M9-D10: an image added to a public post gets its public copy at once.
+        if (row.isPublic) await copies.sync(tx, row.id, true, actor.userId);
 
-      return {
-        fileId: stored.id,
-        position: targetPosition,
-        caption: upload.caption,
-      };
-    });
+        const now = deps.now();
+        await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
+
+        await recordAudit(tx, {
+          actor,
+          action: 'post.update',
+          entity: ENTITY,
+          entityId: row.id,
+          before: { title: row.title, imageCount: existing.length },
+          after: {
+            title: row.title,
+            imageCount: existing.length + 1,
+            addedImageFileId: stored.id,
+            position: targetPosition,
+          },
+          keyFields: ['title'],
+          ip: meta.ip,
+        });
+
+        return {
+          fileId: stored.id,
+          position: targetPosition,
+          caption: upload.caption,
+        };
+      }),
+    );
   } catch (error) {
     if (stored !== undefined) {
       await deps.files.discardUpload(stored).catch(() => undefined);
@@ -181,39 +188,43 @@ export async function removePostImage(
   const scope = await loadActorFeedScope(deps.db, actor);
   const feedActor = toFeedActor(actor, scope);
 
-  await deps.db.transaction(async (tx) => {
-    const row = await lockReachablePostById(tx, feedActor, postId);
-    if (!row) throw postNotFound();
+  await withPublicCopies(deps, (copies) =>
+    deps.db.transaction(async (tx) => {
+      const row = await lockReachablePostById(tx, feedActor, postId);
+      if (!row) throw postNotFound();
 
-    const targetRows = await findTargetsForPosts(tx, [row.id]);
-    const postRef: PostRef = {
-      postId: row.id,
-      authorUserId: row.authorUserId,
-      deletedAt: row.deletedAt,
-      targets: targetRows.map(toPostTarget),
-      scope,
-    };
-    if (!can(actor, 'posts.read', postRef)) throw postNotFound();
-    if (!can(actor, 'postImages.remove', postRef)) throw forbidden();
+      const targetRows = await findTargetsForPosts(tx, [row.id]);
+      const postRef: PostRef = {
+        postId: row.id,
+        authorUserId: row.authorUserId,
+        deletedAt: row.deletedAt,
+        targets: targetRows.map(toPostTarget),
+        scope,
+      };
+      if (!can(actor, 'posts.read', postRef)) throw postNotFound();
+      if (!can(actor, 'postImages.remove', postRef)) throw forbidden();
 
-    const existing = await findPostImagesForPost(tx, row.id);
-    const removed = await deletePostImageAndCompact(tx, row.id, fileId);
-    if (!removed) throw postImageNotFound();
+      const existing = await findPostImagesForPost(tx, row.id);
+      const removed = await deletePostImageAndCompact(tx, row.id, fileId);
+      if (!removed) throw postImageNotFound();
+      // M9-D10: the removed image's public copy goes with it.
+      await copies.remove(tx, removed.publicFileId);
 
-    const now = deps.now();
-    await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
+      const now = deps.now();
+      await updatePost(tx, row.id, { editedAt: now, updatedAt: now });
 
-    await recordAudit(tx, {
-      actor,
-      action: 'post.update',
-      entity: ENTITY,
-      entityId: row.id,
-      before: { title: row.title, imageCount: existing.length, removedImageFileId: fileId },
-      after: { title: row.title, imageCount: existing.length - 1 },
-      keyFields: ['title'],
-      ip: meta.ip,
-    });
-  });
+      await recordAudit(tx, {
+        actor,
+        action: 'post.update',
+        entity: ENTITY,
+        entityId: row.id,
+        before: { title: row.title, imageCount: existing.length, removedImageFileId: fileId },
+        after: { title: row.title, imageCount: existing.length - 1 },
+        keyFields: ['title'],
+        ip: meta.ip,
+      });
+    }),
+  );
 }
 
 /**
