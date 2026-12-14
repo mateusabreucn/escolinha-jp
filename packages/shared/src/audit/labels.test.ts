@@ -299,4 +299,31 @@ describe('audit labels', () => {
     expect(AUDIT_ENTITIES).toContain(entity);
     expect(auditEntityLabel(entity)).toBe(label);
   });
+
+  /** The audited actions M9 adds (spec M9-D13). */
+  const M9_ACTIONS = [
+    ['site.settings.update', 'Textos e fotos do site atualizados'],
+    ['site.race.create', 'Corrida do site criada'],
+    ['site.race.update', 'Corrida do site atualizada'],
+    ['site.race.delete', 'Corrida do site excluída'],
+    ['site.race.copy', 'Corridas do site copiadas para outro ano'],
+    ['site.partner.create', 'Parceiro do site criado'],
+    ['site.partner.update', 'Parceiro do site atualizado'],
+    ['site.partner.delete', 'Parceiro do site excluído'],
+    ['site.partner.move', 'Parceiro do site reordenado'],
+  ] as const;
+
+  it.each(M9_ACTIONS)('labels the M9 action %s as "%s"', (action, label) => {
+    expect(AUDIT_ACTIONS).toContain(action);
+    expect(auditActionLabel(action)).toBe(label);
+  });
+
+  it.each([
+    ['site_settings', 'Textos e fotos do site'],
+    ['site_race', 'Corrida do site'],
+    ['site_partner', 'Parceiro do site'],
+  ])('labels the M9 entity %s as "%s"', (entity, label) => {
+    expect(AUDIT_ENTITIES).toContain(entity);
+    expect(auditEntityLabel(entity)).toBe(label);
+  });
 });
