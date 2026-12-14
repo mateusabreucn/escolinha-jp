@@ -14,6 +14,7 @@ const storageR2 = {
   R2_ACCESS_KEY_ID: 'r2_test_access_key_id',
   R2_SECRET_ACCESS_KEY: 'r2_test_secret_access_key',
   R2_FILES_BUCKET: 'escolinha-staging-files',
+  R2_PUBLIC_BUCKET: 'escolinha-staging-public',
 };
 
 describe('loadConfig', () => {
@@ -260,25 +261,42 @@ describe('loadConfig', () => {
       expect(loadConfig({ ...deployed(appEnv), ...storageR2 }).storageDriver).toBe('r2');
     });
 
-    it('requires every R2 variable with the r2 driver, naming all four at once', () => {
+    it('requires every R2 variable with the r2 driver, naming all five at once', () => {
       const attempt = () => loadConfig({ ...base, STORAGE_DRIVER: 'r2' });
       for (const name of [
         'R2_ENDPOINT',
         'R2_ACCESS_KEY_ID',
         'R2_SECRET_ACCESS_KEY',
         'R2_FILES_BUCKET',
+        'R2_PUBLIC_BUCKET',
       ]) {
         expect(attempt).toThrow(new RegExp(`${name}: required when STORAGE_DRIVER is r2`));
       }
     });
 
-    it('reads the R2 settings', () => {
+    it('reads the R2 settings including the public bucket', () => {
       expect(loadConfig({ ...base, ...storageR2 }).r2).toEqual({
         endpoint: 'https://0123456789abcdef.r2.cloudflarestorage.com',
         accessKeyId: 'r2_test_access_key_id',
         secretAccessKey: 'r2_test_secret_access_key',
         bucket: 'escolinha-staging-files',
+        publicBucket: 'escolinha-staging-public',
       });
+    });
+
+    it.each(['Escolinha_Public', 'a', 'bucket/with/slash'])(
+      'rejects the public bucket name %s',
+      (value) => {
+        expect(() => loadConfig({ ...base, ...storageR2, R2_PUBLIC_BUCKET: value })).toThrow(
+          /R2_PUBLIC_BUCKET/,
+        );
+      },
+    );
+
+    it('rejects R2_PUBLIC_BUCKET when it equals R2_FILES_BUCKET', () => {
+      expect(() =>
+        loadConfig({ ...base, ...storageR2, R2_PUBLIC_BUCKET: storageR2.R2_FILES_BUCKET }),
+      ).toThrow(/R2_PUBLIC_BUCKET/);
     });
 
     it.each([
@@ -436,13 +454,14 @@ describe('loadConfig', () => {
         R2_ACCESS_KEY_ID: 'keyid_secret',
         R2_SECRET_ACCESS_KEY: '',
         R2_FILES_BUCKET: 'Bucket_Secret',
+        R2_PUBLIC_BUCKET: 'Public_Bucket_Secret',
       };
       const text = message(secrets);
       for (const value of Object.values(secrets)) {
         if (value !== 'staging' && value !== '') expect(text).not.toContain(value);
       }
       expect(text).not.toMatch(
-        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret|storage_secret|endpoint_secret|keyid_secret|Bucket_Secret/,
+        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret|storage_secret|endpoint_secret|keyid_secret|Bucket_Secret|Public_Bucket_Secret/,
       );
     });
   });

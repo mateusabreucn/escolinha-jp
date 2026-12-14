@@ -114,6 +114,11 @@ export function createFilesService({
      */
     async storeUpload(tx, file, { kind, uploadedBy }) {
       const rule = ruleFor(kind);
+      if (kind === 'site_image') {
+        // Public images are re-encoded and go to the public bucket (`storePublicImage`).
+        file.file.resume();
+        throw new Error('storeUpload never stores a site_image: use storePublicImage');
+      }
       if (uploadedBy === null && kind !== 'enrollment_document') {
         file.file.resume();
         throw new Error(
@@ -163,7 +168,8 @@ export function createFilesService({
     async openFile(fileId) {
       if (!UUID.test(fileId)) throw notFound();
       const row = await findFileById(db, fileId);
-      if (!row) throw notFound();
+      // Public images live in another bucket and are served by `/public/media/:id` only.
+      if (!row || row.isPublic || row.kind === 'site_image') throw notFound();
       return { row, body: await storage.get(row.storageKey) };
     },
   };

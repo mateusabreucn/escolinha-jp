@@ -44,14 +44,14 @@ function assertKey(key: string): void {
  * A directory on disk, for development and tests only (loadConfig refuses it in staging and
  * production). Writes go to a temporary name and are renamed, so a failed write leaves no object.
  */
-export function createLocalStorageDriver(directory: string): StorageDriver {
+export function createLocalStorageDriver(directory: string, bucket = 'local'): StorageDriver {
   const root = resolve(directory);
   const pathFor = (key: string) => {
     assertKey(key);
     return join(root, key);
   };
   return {
-    bucket: 'local',
+    bucket,
     async put(key, body) {
       const target = pathFor(key);
       await mkdir(dirname(target), { recursive: true });
@@ -148,4 +148,22 @@ export function createStorageDriver(
     );
   }
   return createR2StorageDriver(config.r2);
+}
+
+/** Where the local driver keeps public site images, under the private driver's directory. */
+export const LOCAL_PUBLIC_BUCKET = 'local-public';
+
+/**
+ * The public site bucket (M9-D8): only re-encoded images, in their own bucket (R2) or their own
+ * directory (local), never mixed with private files. Nothing here builds a public URL: the API
+ * streams the object through `GET /public/media/:id`.
+ */
+export function createPublicStorageDriver(
+  config: Pick<AppConfig, 'storageDriver' | 'localStorageDir' | 'r2'>,
+): StorageDriver {
+  if (config.storageDriver === 'local') {
+    return createLocalStorageDriver(join(config.localStorageDir, 'public'), LOCAL_PUBLIC_BUCKET);
+  }
+  if (config.r2 === null) throw new Error('STORAGE_DRIVER is r2 but the R2 settings are missing');
+  return createR2StorageDriver({ ...config.r2, bucket: config.r2.publicBucket });
 }

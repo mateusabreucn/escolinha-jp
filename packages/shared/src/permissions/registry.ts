@@ -40,6 +40,7 @@ export { postsPolicy } from './policies/posts.js';
 export { rolesPolicy } from './policies/roles.js';
 export { sessionsPolicy } from './policies/sessions.js';
 export { settingsPolicy } from './policies/settings.js';
+export { sitePolicy } from './policies/site.js';
 export { stockMovementsPolicy } from './policies/stock-movements.js';
 export { trainingMarksPolicy } from './policies/training-marks.js';
 export { trainingsPolicy } from './policies/trainings.js';

@@ -35,8 +35,11 @@ describe('ruleFor', () => {
     });
   });
 
-  it('has no rule for site images yet', () => {
-    expect(() => ruleFor('site_image')).toThrow(/site_image/);
+  it('allows JPEG, PNG and WEBP up to 5 MB for a site image (M9-D8)', () => {
+    expect(ruleFor('site_image')).toEqual({
+      maxBytes: 5 * MB,
+      allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    });
   });
 
   it('allows PDF, JPEG and PNG up to 10 MB for a justification attachment (M6-D14)', () => {

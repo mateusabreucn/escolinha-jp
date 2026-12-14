@@ -11,7 +11,16 @@ import {
   type StoreUploadOptions,
   type UploadedFile,
 } from './files.service.js';
-import { createStorageDriver, type StorageDriver } from './files.storage.js';
+import {
+  createPublicImagesService,
+  type PublicImagesService,
+  type StorePublicImageOptions,
+} from './files.public.js';
+import {
+  createPublicStorageDriver,
+  createStorageDriver,
+  type StorageDriver,
+} from './files.storage.js';
 
 /** What other modules call, after their own `can()` check (M4-D4). */
 export interface FilesApi {
@@ -32,6 +41,29 @@ export interface FilesApi {
    * links to the caller's route with a plain same-site URL, so the session cookie is sent.
    */
   sendFile(reply: FastifyReply, fileId: string): Promise<FastifyReply>;
+  /**
+   * Re-encodes an image without any metadata and stores it in the **public** bucket (M9-D8), then
+   * inserts its `files` row (kind `site_image`) with `tx`. 400 `file_type_not_allowed` or
+   * `image_too_small` on a refusal. No permission check.
+   */
+  storePublicImage(
+    tx: FilesExecutor,
+    input: { bytes: Buffer } & StorePublicImageOptions,
+  ): Promise<StoredFile>;
+  /**
+   * Copies an existing private image into the public bucket through the same pipeline (used by the
+   * public copy of post images and by "copy races of the year"). The source is untouched. 404 for an
+   * unknown or already public source, 400 `file_type_not_allowed` when it is not an image.
+   */
+  copyToPublic: PublicImagesService['copyToPublic'];
+  /** Removes the public object of an upload whose transaction failed after `storePublicImage`. */
+  discardPublicUpload: PublicImagesService['discardPublicUpload'];
+  /**
+   * Streams a public image: `Cache-Control: public, max-age=31536000, immutable` and `nosniff`.
+   * 404 for anything that is not a public `site_image` in the public bucket. **For the public
+   * media route only**: private files never pass through here.
+   */
+  sendPublicImage(reply: FastifyReply, fileId: string): Promise<FastifyReply>;
 }
 
 declare module 'fastify' {
@@ -54,6 +86,8 @@ export interface FilesPluginOptions {
   config: Pick<AppConfig, 'storageDriver' | 'localStorageDir' | 'r2'>;
   /** Tests may inject a driver; otherwise it comes from the config. */
   storage?: StorageDriver | undefined;
+  /** Tests may inject the public bucket's driver too. */
+  publicStorage?: StorageDriver | undefined;
 }
 
 /**
@@ -62,15 +96,39 @@ export interface FilesPluginOptions {
  * `file_too_large` with its kind's limit.
  */
 export const filesPlugin = fp<FilesPluginOptions>(
-  async (app, { db, config, storage }) => {
+  async (app, { db, config, storage, publicStorage }) => {
     await app.register(multipart, {
       limits: { fileSize: MAX_UPLOAD_BYTES + 1, files: 6, fields: 20, parts: 30 },
     });
-    const service = createFilesService({ db, storage: storage ?? createStorageDriver(config) });
+    const privateStorage = storage ?? createStorageDriver(config);
+    const service = createFilesService({ db, storage: privateStorage });
+    const publicImages = createPublicImagesService({
+      db,
+      privateStorage,
+      publicStorage: publicStorage ?? createPublicStorageDriver(config),
+    });
 
     app.decorate('files', {
       storeUpload: (tx, file, options) => service.storeUpload(tx, file, options),
       discardUpload: (stored) => service.discardUpload(stored),
+      storePublicImage: (tx, input) => publicImages.storePublicImage(tx, input),
+      copyToPublic: (tx, sourceFileId, options) =>
+        publicImages.copyToPublic(tx, sourceFileId, options),
+      discardPublicUpload: (stored) => publicImages.discardPublicUpload(stored),
+      async sendPublicImage(reply, fileId) {
+        const { row, body } = await publicImages.openPublicImage(fileId);
+        return (
+          reply
+            .header('Content-Type', row.mimeType)
+            .header('Content-Length', String(row.sizeBytes))
+            .header('X-Content-Type-Options', 'nosniff')
+            .header('Cache-Control', 'public, max-age=31536000, immutable')
+            // The site may show the image from another origin; helmet's default would block it.
+            .header('Cross-Origin-Resource-Policy', 'cross-origin')
+            .header('Content-Security-Policy', FILE_CSP)
+            .send(body)
+        );
+      },
       async sendFile(reply, fileId) {
         const { row, body } = await service.openFile(fileId);
         return reply

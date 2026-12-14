@@ -104,6 +104,16 @@ const envSchema = z.object({
       )
       .optional(),
   ),
+  R2_PUBLIC_BUCKET: z.preprocess(
+    blankAsUnset,
+    z
+      .string()
+      .regex(
+        BUCKET_NAME,
+        'must be a bucket name: 3 to 63 lower-case letters, digits, dots, hyphens',
+      )
+      .optional(),
+  ),
   SCHEDULER_ENABLED: z.preprocess(blankAsUnset, z.enum(['true', 'false']).optional()),
 });
 
@@ -112,6 +122,7 @@ const R2_VARIABLES = [
   'R2_ACCESS_KEY_ID',
   'R2_SECRET_ACCESS_KEY',
   'R2_FILES_BUCKET',
+  'R2_PUBLIC_BUCKET',
 ] as const;
 
 /** Where the `r2` storage driver connects. The two keys are secrets: never log them. */
@@ -120,6 +131,8 @@ export interface R2Config {
   accessKeyId: string;
   secretAccessKey: string;
   bucket: string;
+  /** The public site's bucket (M9-D8): re-encoded images only. Never the same as `bucket`. */
+  publicBucket: string;
 }
 
 export interface AppConfig {
@@ -174,15 +187,17 @@ export class ConfigError extends Error {
   }
 }
 
-/** The R2 settings when the r2 driver is chosen; loadConfig has already checked all four are set. */
+/** The R2 settings when the r2 driver is chosen; loadConfig has already checked all five are set. */
 function r2Config(values: z.infer<typeof envSchema>): R2Config | null {
-  const { R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_FILES_BUCKET } = values;
+  const { R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_FILES_BUCKET, R2_PUBLIC_BUCKET } =
+    values;
   if (
     values.STORAGE_DRIVER !== 'r2' ||
     R2_ENDPOINT === undefined ||
     R2_ACCESS_KEY_ID === undefined ||
     R2_SECRET_ACCESS_KEY === undefined ||
-    R2_FILES_BUCKET === undefined
+    R2_FILES_BUCKET === undefined ||
+    R2_PUBLIC_BUCKET === undefined
   ) {
     return null;
   }
@@ -192,6 +207,7 @@ function r2Config(values: z.infer<typeof envSchema>): R2Config | null {
     accessKeyId: R2_ACCESS_KEY_ID,
     secretAccessKey: R2_SECRET_ACCESS_KEY,
     bucket: R2_FILES_BUCKET,
+    publicBucket: R2_PUBLIC_BUCKET,
   };
 }
 
@@ -243,6 +259,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         problems.push(`${name}: required when STORAGE_DRIVER is r2`);
       }
     }
+  }
+  if (
+    parsed.success &&
+    parsed.data.R2_PUBLIC_BUCKET !== undefined &&
+    parsed.data.R2_PUBLIC_BUCKET === parsed.data.R2_FILES_BUCKET
+  ) {
+    problems.push('R2_PUBLIC_BUCKET: must not be the same bucket as R2_FILES_BUCKET');
   }
   if (!parsed.success || problems.length > 0) {
     throw new ConfigError(`Invalid environment configuration:\n- ${problems.join('\n- ')}`);

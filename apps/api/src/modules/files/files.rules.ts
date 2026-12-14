@@ -22,6 +22,15 @@ const PHOTO: KindRule = {
   allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
 };
 
+/**
+ * An image for the public site (M9-D8): JPEG, PNG or WEBP by content, never SVG. The API
+ * re-encodes it (`processPublicImage`) before it reaches the public bucket.
+ */
+const SITE_IMAGE: KindRule = {
+  maxBytes: 5 * MB,
+  allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+};
+
 /** A training written as a PDF (M5-D15): PDF only, by content. */
 const TRAINING_PDF: KindRule = {
   maxBytes: 10 * MB,
@@ -50,6 +59,7 @@ const TRAVEL_AUTHORIZATION: KindRule = {
 export const MAX_UPLOAD_BYTES = Math.max(
   DOCUMENT.maxBytes,
   PHOTO.maxBytes,
+  SITE_IMAGE.maxBytes,
   TRAINING_PDF.maxBytes,
   JUSTIFICATION.maxBytes,
   AUTHORIZATION_TEMPLATE.maxBytes,
@@ -66,8 +76,7 @@ export function ruleFor(kind: FileKind): KindRule {
     case 'post_image':
       return PHOTO;
     case 'site_image':
-      // Site images go to the public bucket (M9); their rules are decided there.
-      throw new Error('storeUpload has no rule for site_image uploads yet');
+      return SITE_IMAGE;
     case 'attendance_justification':
       return JUSTIFICATION;
     case 'training_pdf':

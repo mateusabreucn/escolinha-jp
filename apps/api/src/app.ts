@@ -39,6 +39,9 @@ import { postsRoutes } from './modules/posts/posts.routes.js';
 import { resultsRoutes } from './modules/results/results.routes.js';
 import { travelAuthorizationsRoutes } from './modules/travel-authorizations/travel-authorizations.routes.js';
 import { filesPlugin } from './modules/files/files.plugin.js';
+import { siteImagePurgePlugin } from './modules/files/files.purge.js';
+import { publicRoutes } from './modules/public/public.routes.js';
+import { siteRoutes } from './modules/site/site.routes.js';
 import { groupsRoutes } from './modules/groups/groups.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { assignmentsRoutes } from './modules/trainings/assignments.routes.js';
@@ -158,6 +161,13 @@ export async function buildApp({
     now,
     cron: scheduler?.cron,
   });
+  await app.register(siteImagePurgePlugin, {
+    db,
+    config,
+    enabled: config.schedulerEnabled,
+    now,
+    cron: scheduler?.cron,
+  });
 
   await app.register(healthRoutes, {
     prefix: '/api',
@@ -188,5 +198,7 @@ export async function buildApp({
   await app.register(calendarRoutes, { prefix: '/api', db, config, now });
   await app.register(postsRoutes, { prefix: '/api', db, now });
   await app.register(inventoryRoutes, { prefix: '/api', db, now });
+  await app.register(siteRoutes, { prefix: '/api', db });
+  await app.register(publicRoutes, { prefix: '/api' });
   return app;
 }

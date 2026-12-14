@@ -1,0 +1,196 @@
+import { crc32 } from 'node:zlib';
+import sharp from 'sharp';
+import { describe, expect, it } from 'vitest';
+import { HttpError } from '../../http/errors.js';
+import { processPublicImage } from './files.images.js';
+
+// The public image pipeline (M9-D8): type from the bytes, size cap by purpose, one re-encode that
+// drops every piece of metadata. Images are built in code so no binary fixture lives in the repo.
+
+const GPS = { GPSLatitudeRef: 'S', GPSLatitude: '17/1 47/1 0/1' };
+
+async function jpegWithExif(width = 3000, height = 2000, orientation = 1): Promise<Buffer> {
+  return sharp({ create: { width, height, channels: 3, background: '#336699' } })
+    .jpeg()
+    .withExif({
+      IFD0: { Make: 'LeakyCamera', ImageDescription: 'Segredo de familia' },
+      IFD3: GPS,
+    })
+    .withMetadata({ orientation })
+    .toBuffer();
+}
+
+const solid = (width: number, height: number) =>
+  sharp({ create: { width, height, channels: 4, background: '#336699' } });
+
+async function refusal(promise: Promise<unknown>): Promise<HttpError> {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(HttpError);
+  return error as HttpError;
+}
+
+describe('processPublicImage', () => {
+  it('drops EXIF, GPS and camera data from a JPEG and re-encodes it', async () => {
+    const input = await jpegWithExif();
+    expect(input.includes('LeakyCamera')).toBe(true);
+    expect((await sharp(input).metadata()).exif).toBeDefined();
+
+    const out = await processPublicImage(input, 'hero');
+
+    expect(out.mimeType).toBe('image/jpeg');
+    expect(out.bytes.equals(input)).toBe(false);
+    expect(out.bytes.includes('LeakyCamera')).toBe(false);
+    expect(out.bytes.includes('Segredo')).toBe(false);
+    expect(out.bytes.includes('Exif')).toBe(false);
+    const meta = await sharp(out.bytes).metadata();
+    expect(meta.exif).toBeUndefined();
+    expect(meta.icc).toBeUndefined();
+    expect(meta.xmp).toBeUndefined();
+    expect(meta.iptc).toBeUndefined();
+  });
+
+  it('applies the EXIF orientation to the pixels before dropping it', async () => {
+    // Orientation 6 = rotated 90 degrees: a 600x400 file is shown as 400x600.
+    const out = await processPublicImage(await jpegWithExif(600, 400, 6), 'about');
+    expect(out).toMatchObject({ width: 400, height: 600 });
+  });
+
+  it('cuts the longest side to 2000 px, keeping the aspect ratio', async () => {
+    const out = await processPublicImage(await jpegWithExif(3000, 1500), 'race');
+    expect(out).toMatchObject({ width: 2000, height: 1000 });
+    const portrait = await processPublicImage(await jpegWithExif(1500, 3000), 'hero');
+    expect(portrait).toMatchObject({ width: 1000, height: 2000 });
+  });
+
+  it('cuts a logo to 800 px', async () => {
+    const out = await processPublicImage(await solid(1600, 400).png().toBuffer(), 'logo');
+    expect(out).toMatchObject({ mimeType: 'image/png', width: 800, height: 200 });
+  });
+
+  it('never enlarges a small image', async () => {
+    const out = await processPublicImage(await solid(300, 200).png().toBuffer(), 'hero');
+    expect(out).toMatchObject({ width: 300, height: 200 });
+  });
+
+  it('keeps the transparency of a PNG', async () => {
+    const input = await sharp({
+      create: {
+        width: 300,
+        height: 300,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0.2 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const out = await processPublicImage(input, 'logo');
+    expect(out.mimeType).toBe('image/png');
+    expect((await sharp(out.bytes).metadata()).hasAlpha).toBe(true);
+  });
+
+  it('keeps the detected type: WEBP stays WEBP', async () => {
+    const out = await processPublicImage(await solid(400, 300).webp().toBuffer(), 'about');
+    expect(out.mimeType).toBe('image/webp');
+    expect((await sharp(out.bytes).metadata()).format).toBe('webp');
+  });
+
+  it('refuses an SVG, even one named .png', async () => {
+    const svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><script>alert(1)</script></svg>',
+    );
+    const error = await refusal(processPublicImage(svg, 'hero'));
+    expect(error).toMatchObject({ statusCode: 400, code: 'file_type_not_allowed' });
+  });
+
+  it('refuses bytes that are not an image, whatever the client declared', async () => {
+    const html = Buffer.from('<!doctype html><script>alert(1)</script>');
+    expect(await refusal(processPublicImage(html, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\n%%EOF\n');
+    expect(await refusal(processPublicImage(pdf, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+    expect(await refusal(processPublicImage(Buffer.alloc(0), 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+  });
+
+  it('refuses a GIF', async () => {
+    const gif = await solid(300, 300).gif().toBuffer();
+    expect(await refusal(processPublicImage(gif, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+  });
+
+  it('refuses an animated WEBP', async () => {
+    const frame = (background: string) =>
+      sharp({ create: { width: 200, height: 200, channels: 3, background } })
+        .png()
+        .toBuffer();
+    const animated = await sharp([await frame('red'), await frame('blue')], {
+      join: { animated: true },
+    })
+      .webp({ delay: [100, 100], loop: 0 })
+      .toBuffer();
+    expect((await sharp(animated).metadata()).pages).toBe(2);
+    expect(await refusal(processPublicImage(animated, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+  });
+
+  it('refuses an animated PNG (APNG)', async () => {
+    const png = await solid(200, 200).png().toBuffer();
+    const type = Buffer.from('acTL');
+    const data = Buffer.from([0, 0, 0, 2, 0, 0, 0, 0]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([type, data])));
+    const chunk = Buffer.concat([length, type, data, crc]);
+    const ihdrEnd = 8 + 4 + 4 + 13 + 4;
+    const apng = Buffer.concat([png.subarray(0, ihdrEnd), chunk, png.subarray(ihdrEnd)]);
+    expect(await refusal(processPublicImage(apng, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+  });
+
+  it('refuses a corrupt image whose header looks valid', async () => {
+    const good = await jpegWithExif(800, 600);
+    const corrupt = Buffer.concat([good.subarray(0, 400), Buffer.alloc(2000, 0x41)]);
+    expect(await refusal(processPublicImage(corrupt, 'hero'))).toMatchObject({
+      statusCode: 400,
+      code: 'file_type_not_allowed',
+    });
+    const truncated = good.subarray(0, 120);
+    expect(await refusal(processPublicImage(truncated, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+  });
+
+  it('refuses an image that is too small (image_too_small)', async () => {
+    const tiny = await solid(40, 40).png().toBuffer();
+    expect(await refusal(processPublicImage(tiny, 'hero'))).toMatchObject({
+      statusCode: 400,
+      code: 'image_too_small',
+    });
+    const onePixel = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+      'base64',
+    );
+    expect(await refusal(processPublicImage(onePixel, 'logo'))).toMatchObject({
+      code: 'image_too_small',
+    });
+  });
+
+  it('refuses an image with too many pixels (decompression bomb)', async () => {
+    const huge = await solid(9000, 9000).png({ compressionLevel: 9 }).toBuffer();
+    expect(huge.length).toBeLessThan(5 * 1024 * 1024);
+    expect(await refusal(processPublicImage(huge, 'hero'))).toMatchObject({
+      code: 'file_type_not_allowed',
+    });
+  });
+});
