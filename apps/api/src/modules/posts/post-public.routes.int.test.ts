@@ -12,7 +12,7 @@ import { auditLogs, postImages, posts, postTargets } from '../../db/schema/index
 
 // Public flag for posts (M8 spec M8-D7, M8-D15, §4.1, §5, §8 task M8-9):
 // management/admin only, notice/news/achievement aimed solely at everyone,
-// audited as post.publish_public / post.unpublish_public, no public HTTP route in M8.
+// audited as post.publish_public / post.unpublish_public; the public read is M9-D11.
 
 let database: TestDatabase;
 let connection: DbConnection;
@@ -442,7 +442,7 @@ describe('Public flag for posts — edits, unpublish and delete (M8-D7, M8-D15)'
   });
 });
 
-describe('Public flag for posts — audience 404 and no public HTTP route in M8', () => {
+describe('Public flag for posts — audience 404 outside the public read API', () => {
   it('still returns 404 outside the audience for a public row not aimed at everyone, and 401 without session', async () => {
     const staff = await caller(['management']);
     const coach = await caller(['coach']);
@@ -474,7 +474,8 @@ describe('Public flag for posts — audience 404 and no public HTTP route in M8'
       (await call('GET', `/api/posts/${restrictedPublicId}`, outsiderGuardian)).statusCode,
     ).toBe(404);
 
-    // No unauthenticated access to a public post, and no /api/public/posts route in M8.
+    // No unauthenticated access through the panel route. Since M9 (M9-D11) the public read API
+    // serves the everyone-only post and still answers 404 for the row restricted to a group.
     const publicEveryoneRes = await call('POST', '/api/posts', staff, {
       type: 'notice',
       title: 'Público para todos',
@@ -486,6 +487,9 @@ describe('Public flag for posts — audience 404 and no public HTTP route in M8'
     const publicId = publicEveryoneRes.json<{ id: string }>().id;
 
     expect((await call('GET', `/api/posts/${publicId}`, null)).statusCode).toBe(401);
-    expect((await call('GET', '/api/public/posts', null)).statusCode).toBe(404);
+    expect((await call('GET', `/api/public/posts/${publicId}`, null)).statusCode).toBe(200);
+    expect((await call('GET', `/api/public/posts/${restrictedPublicId}`, null)).statusCode).toBe(
+      404,
+    );
   });
 });
