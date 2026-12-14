@@ -12,7 +12,7 @@ Estes Termos de Uso explicam as regras para usar o site e o Hub Institucional da
 
 **2. Quem pode usar o Hub Institucional**
 
-O acesso é só por convite da escola. Cada pessoa recebe a sua conta e os acessos do seu perfil: administração, coordenação, treinador, atleta ou responsável. Responsáveis acompanham os atletas menores de idade vinculados a eles. Quem não foi convidado não deve tentar entrar.
+O acesso é só por convite da escola. Cada pessoa recebe a sua conta e os acessos do seu perfil: administração, coordenação, treinador, atleta ou responsável. Responsáveis acompanham os atletas vinculados a eles e continuam com esse acesso depois que o atleta faz 18 anos, até a coordenação desfazer o vínculo. Quem não foi convidado não deve tentar entrar.
 
 **3. Regras da conta**
 
@@ -33,9 +33,9 @@ Ao usar o Hub Institucional, você se compromete a:
 
 **5. Conteúdo e uso de imagem**
 
-Os textos, as fotos, os logotipos e o nome da Escolinha JP pertencem à escola e aos seus parceiros. Não os use sem autorização, exceto para compartilhar o conteúdo público do site.
+Os textos, os logotipos e o nome da Escolinha JP pertencem à escola e aos seus parceiros. As fotos publicadas pela escola não podem ser copiadas sem autorização, e a imagem de cada atleta continua sendo dele. Você pode compartilhar o conteúdo público do site.
 
-A escola pode registrar e divulgar fotos e vídeos das atividades, e o uso de imagem dos atletas segue o que está no contrato de matrícula assinado pela família. Quem quiser tratar de um caso específico de imagem pode falar com a coordenação pelo e-mail {{email}}.
+A escola pode registrar e divulgar fotos e vídeos das atividades. O uso de imagem do atleta depende de autorização do próprio atleta maior de 18 anos ou do responsável, que pode ser retirada a qualquer momento pelo e-mail {{email}}.
 
 O que você publica no sistema, como comentários e justificativas, continua sendo seu. Você permite que a escola o mostre dentro do sistema para as pessoas que devem vê-lo.
 
@@ -49,7 +49,7 @@ A escola se esforça para manter o site e o Hub Institucional no ar e corretos, 
 
 **8. Mudanças**
 
-Podemos mudar estes Termos. Quando houver mudança importante, avisaremos no site, e a data de atualização, no topo desta página, muda. Continuar usando o site ou o Hub Institucional depois do aviso significa concordar com o texto novo.
+Podemos mudar estes Termos. Quando houver mudança importante, avisaremos no site, e a data de atualização, no topo desta página, muda. Continuar usando o site ou o Hub Institucional depois do aviso significa concordar com o texto novo. Mudanças que dependam do seu consentimento só valem depois que você concordar de novo.
 
 **9. Lei aplicável**
 

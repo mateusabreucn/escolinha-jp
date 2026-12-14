@@ -137,7 +137,7 @@ const FILL: Record<string, (user: UserEvent, flow: Flow) => Promise<void>> = {
   Consentimentos: async (user) => {
     await user.click(
       screen.getByRole('checkbox', {
-        name: /Li e concordo com os Termos de Uso e a Política de Privacidade e aceito receber e-mails da escola\./,
+        name: /Li e concordo com os Termos de Uso e a Política de Privacidade e sei que vou receber e-mails de serviço da escola\./,
       }),
     );
   },
@@ -407,7 +407,7 @@ describe('modalities and consents', () => {
     const checkboxes = screen.getAllByRole('checkbox');
     expect(checkboxes).toHaveLength(1);
     const agreement = screen.getByRole('checkbox', {
-      name: /Li e concordo com os Termos de Uso e a Política de Privacidade e aceito receber e-mails da escola\./,
+      name: /Li e concordo com os Termos de Uso e a Política de Privacidade e sei que vou receber e-mails de serviço da escola\./,
     });
     expect(agreement).not.toBeChecked();
     expect(screen.queryByRole('checkbox', { name: /uso de imagem/ })).not.toBeInTheDocument();
