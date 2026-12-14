@@ -106,3 +106,53 @@ export async function updateCompetitionSettings(
   if (!row) throw new Error('foundation settings update returned nothing');
   return row;
 }
+
+export interface FoundationSettingsRow {
+  name: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+const foundationColumns = {
+  name: foundationSettings.name,
+  address: foundationSettings.address,
+  phone: foundationSettings.phone,
+  email: foundationSettings.email,
+};
+
+/** The public foundation contact columns (never CNPJ); undefined when the row is missing. */
+export async function findFoundationSettings(
+  db: DbExecutor,
+): Promise<FoundationSettingsRow | undefined> {
+  const [row] = await db
+    .select(foundationColumns)
+    .from(foundationSettings)
+    .where(eq(foundationSettings.id, ROW_ID));
+  return row;
+}
+
+/** The foundation contact columns, locked for update; the row is created first when missing. */
+export async function lockFoundationSettings(tx: DbTransaction): Promise<FoundationSettingsRow> {
+  await tx.insert(foundationSettings).values({ id: ROW_ID }).onConflictDoNothing();
+  const [row] = await tx
+    .select(foundationColumns)
+    .from(foundationSettings)
+    .where(eq(foundationSettings.id, ROW_ID))
+    .for('update');
+  if (!row) throw new Error('foundation settings row is missing after its insert');
+  return row;
+}
+
+export async function updateFoundationSettings(
+  tx: DbTransaction,
+  values: Partial<FoundationSettingsRow>,
+): Promise<FoundationSettingsRow> {
+  const [row] = await tx
+    .update(foundationSettings)
+    .set(values)
+    .where(eq(foundationSettings.id, ROW_ID))
+    .returning(foundationColumns);
+  if (!row) throw new Error('foundation settings update returned nothing');
+  return row;
+}

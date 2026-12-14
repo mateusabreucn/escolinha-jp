@@ -2968,6 +2968,20 @@ export type FolderDocumentTypeInput = {
     validityMonths: number | null;
 };
 
+export type FoundationSettings = {
+    address: string | null;
+    email: string | null;
+    name: string | null;
+    phone: string | null;
+};
+
+export type FoundationSettingsInput = {
+    address: string | null;
+    email: string | null;
+    name: string | null;
+    phone: string | null;
+};
+
 export type Group = {
     active: boolean;
     coaches: Array<GroupCoach>;
@@ -14190,6 +14204,73 @@ export type PutApiSettingsCompetitionsTravelTemplateResponses = {
 };
 
 export type PutApiSettingsCompetitionsTravelTemplateResponse = PutApiSettingsCompetitionsTravelTemplateResponses[keyof PutApiSettingsCompetitionsTravelTemplateResponses];
+
+export type GetApiSettingsFoundationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings/foundation';
+};
+
+export type GetApiSettingsFoundationErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiSettingsFoundationError = GetApiSettingsFoundationErrors[keyof GetApiSettingsFoundationErrors];
+
+export type GetApiSettingsFoundationResponses = {
+    /**
+     * Default Response
+     */
+    200: FoundationSettings;
+};
+
+export type GetApiSettingsFoundationResponse = GetApiSettingsFoundationResponses[keyof GetApiSettingsFoundationResponses];
+
+export type PatchApiSettingsFoundationData = {
+    body: {
+        address?: string | null;
+        email?: string | null;
+        name?: string;
+        phone?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/settings/foundation';
+};
+
+export type PatchApiSettingsFoundationErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PatchApiSettingsFoundationError = PatchApiSettingsFoundationErrors[keyof PatchApiSettingsFoundationErrors];
+
+export type PatchApiSettingsFoundationResponses = {
+    /**
+     * Default Response
+     */
+    200: FoundationSettings;
+};
+
+export type PatchApiSettingsFoundationResponse = PatchApiSettingsFoundationResponses[keyof PatchApiSettingsFoundationResponses];
 
 export type PostApiSiteImagesData = {
     body: {
