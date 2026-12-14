@@ -212,6 +212,11 @@ export async function buildApp({
   await app.register(postsRoutes, { prefix: '/api', db, now, siteRevalidator });
   await app.register(inventoryRoutes, { prefix: '/api', db, now });
   await app.register(siteRoutes, { prefix: '/api', db, now, siteRevalidator });
-  await app.register(publicRoutes, { prefix: '/api', db, now });
+  await app.register(publicRoutes, {
+    prefix: '/api',
+    db,
+    now,
+    trustedProxyCidr: config.trustedProxyCidr,
+  });
   return app;
 }

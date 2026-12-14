@@ -15,6 +15,28 @@ function parseSafeHttpUrl(href: string): URL | null {
   }
 }
 
+function inlineText(nodes: readonly MarkdownInline[]): string {
+  let out = '';
+  for (const node of nodes) {
+    if (node.type === 'text') out += node.text;
+    else if (node.type === 'lineBreak') out += '\n';
+    else out += inlineText(node.children);
+  }
+  return out;
+}
+
+function mismatchedHost(children: readonly MarkdownInline[], targetUrl: URL): string | null {
+  const label = inlineText(children).trim();
+  if (!/^(https?:\/\/|www\.)/i.test(label)) return null;
+  const candidate = label.split(/\s/, 1)[0] ?? '';
+  const withScheme = /^www\./i.test(candidate) ? `https://${candidate}` : candidate;
+  try {
+    return new URL(withScheme).host === targetUrl.host ? null : targetUrl.host;
+  } catch {
+    return targetUrl.host;
+  }
+}
+
 function renderInlines(nodes: readonly MarkdownInline[], keyPrefix: string): ReactNode[] {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}-${index}`;
@@ -37,15 +59,17 @@ function renderInlines(nodes: readonly MarkdownInline[], keyPrefix: string): Rea
         if (targetUrl === null) {
           return <Fragment key={key}>{content}</Fragment>;
         }
+        const disclosedHost = mismatchedHost(node.children, targetUrl);
         return (
           <a
             key={key}
             href={node.href}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             className="text-primary underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {content}
+            {disclosedHost !== null ? ` (${disclosedHost})` : null}
           </a>
         );
       }

@@ -756,6 +756,50 @@ describe('rate limit', () => {
     }
     expect((await get(`/api/public/media/${heroFileId}`, address)).statusCode).toBe(429);
   });
+
+  it('skips the rate limit for the internal trusted proxy CIDR while still limiting external visitors behind it', async () => {
+    const proxiedApp = await buildApp({
+      config: testConfig(database.url, {
+        storageDriver: 'local',
+        localStorageDir: storageDir,
+        trustedProxyCidr: '172.18.0.0/16',
+      }),
+      db: connection.db,
+      now: () => NOW,
+    });
+    try {
+      // Direct internal calls from the site container (no X-Forwarded-For) are not throttled.
+      for (let index = 0; index < 305; index++) {
+        const res = await proxiedApp.inject({
+          method: 'GET',
+          url: '/api/public/site',
+          remoteAddress: '172.18.0.10',
+        });
+        expect(res.statusCode, `internal request ${index}`).toBe(200);
+      }
+
+      // External visitor arriving through the trusted proxy is still capped at 300/min.
+      for (let index = 0; index < 300; index++) {
+        const res = await proxiedApp.inject({
+          method: 'GET',
+          url: '/api/public/site',
+          remoteAddress: '172.18.0.2',
+          headers: { 'x-forwarded-for': '203.0.113.5' },
+        });
+        expect(res.statusCode, `external request ${index}`).toBe(200);
+      }
+      const blocked = await proxiedApp.inject({
+        method: 'GET',
+        url: '/api/public/site',
+        remoteAddress: '172.18.0.2',
+        headers: { 'x-forwarded-for': '172.18.0.99, 203.0.113.5' },
+      });
+      expect(blocked.statusCode).toBe(429);
+      expect(errorOf(blocked).code).toBe('rate_limited');
+    } finally {
+      await proxiedApp.close();
+    }
+  });
 });
 
 describe('no write through the public surface', () => {

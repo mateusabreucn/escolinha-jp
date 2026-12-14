@@ -7,8 +7,9 @@ import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
+import { multipartForm } from '../../../test/helpers/files.js';
 import { pngImage } from '../../../test/helpers/images.js';
-import { testConfig } from '../../../test/helpers/test-config.js';
+import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
@@ -357,6 +358,77 @@ describe('site revalidation triggers (M9-D12)', () => {
     expect(publicDeleted.statusCode).toBe(204);
     await waitForCalls(1);
     expect(received).toHaveLength(1);
+  });
+
+  it('revalidates once when an image is added to or removed from a public post, and stays quiet for non-public posts', async () => {
+    const uploadToPost = async (targetPostId: string) => {
+      const form = multipartForm([
+        {
+          name: 'file',
+          filename: 'foto.png',
+          content: await pngImage(600, 400),
+          contentType: 'image/png',
+        },
+        { name: 'caption', value: 'Pódio' },
+      ]);
+      return app.inject({
+        method: 'PUT',
+        url: `/api/posts/${targetPostId}/images`,
+        headers: { ...form.headers, origin: TEST_APP_URL },
+        cookies: { jp_session: staff.cookie },
+        payload: form.payload,
+      });
+    };
+
+    // Public post: adding and removing an image each fire one revalidation.
+    const pub = await call('POST', '/api/posts', staff, {
+      type: 'news',
+      title: 'Post público com imagem',
+      body: 'Corpo do post.',
+      targets: [{ kind: 'everyone' }],
+      isPublic: true,
+    });
+    expect(pub.statusCode).toBe(201);
+    await waitForCalls(1);
+    const publicPostId = pub.json<{ id: string }>().id;
+
+    received = [];
+    const added = await uploadToPost(publicPostId);
+    expect(added.statusCode).toBe(201);
+    await waitForCalls(1);
+    expect(received).toHaveLength(1);
+    const addedFileId = added.json<{ fileId: string }>().fileId;
+
+    received = [];
+    const removed = await call('DELETE', `/api/posts/${publicPostId}/images/${addedFileId}`, staff);
+    expect(removed.statusCode).toBe(204);
+    await waitForCalls(1);
+    expect(received).toHaveLength(1);
+
+    // Non-public post: adding and removing an image stay quiet.
+    received = [];
+    const priv = await call('POST', '/api/posts', staff, {
+      type: 'news',
+      title: 'Post interno com imagem',
+      body: 'Somente mural.',
+      targets: [{ kind: 'everyone' }],
+      isPublic: false,
+    });
+    expect(priv.statusCode).toBe(201);
+    const privatePostId = priv.json<{ id: string }>().id;
+
+    const privAdded = await uploadToPost(privatePostId);
+    expect(privAdded.statusCode).toBe(201);
+    await expectNoCalls();
+    const privFileId = privAdded.json<{ fileId: string }>().fileId;
+
+    const privRemoved = await call(
+      'DELETE',
+      `/api/posts/${privatePostId}/images/${privFileId}`,
+      staff,
+    );
+    expect(privRemoved.statusCode).toBe(204);
+    await expectNoCalls();
   });
 
   it('revalidates when event show_on_website or public event dates change, and stays quiet for hidden events', async () => {

@@ -15,6 +15,7 @@ export interface SiteHeaderProps {
   navItems: readonly SiteNavItem[];
   instagramUrl: string | null;
   logoSrc?: string;
+  homeHref?: string;
 }
 
 export function SiteHeader({
@@ -22,6 +23,7 @@ export function SiteHeader({
   navItems,
   instagramUrl,
   logoSrc = '/brand/shield.svg',
+  homeHref = '#inicio',
 }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const safeInstagram = isSafeExternalUrl(instagramUrl) ? instagramUrl : null;
@@ -37,7 +39,7 @@ export function SiteHeader({
 
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px]">
         <Link
-          href="#inicio"
+          href={homeHref}
           onClick={() => setMenuOpen(false)}
           className="flex min-h-11 shrink-0 items-center gap-3 rounded-md pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >

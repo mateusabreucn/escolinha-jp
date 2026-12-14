@@ -329,6 +329,71 @@ describe('HomeView sections and visibility', () => {
     expect(visibleText.length).toBeGreaterThan(0);
     expect(visibleText).not.toMatch(/[\u2013\u2014]/);
   });
+
+  it('does not render javascript: or http: partner URLs as links (defence in depth)', () => {
+    render(
+      <HomeView
+        now={FIXED_NOW}
+        site={sampleSite({
+          partners: [
+            {
+              id: '00000000-0000-4000-8000-000000000023',
+              kind: 'sponsor',
+              name: 'Parceiro JS',
+              logoUrl: '/api/public/media/00000000-0000-4000-8000-000000000203',
+              linkUrl: 'javascript:alert(1)',
+            },
+            {
+              id: '00000000-0000-4000-8000-000000000024',
+              kind: 'sponsor',
+              name: 'Parceiro HTTP',
+              logoUrl: '/api/public/media/00000000-0000-4000-8000-000000000204',
+              linkUrl: 'http://inseguro.example.com',
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.queryByRole('link', { name: 'Parceiro JS' })).not.toBeInTheDocument();
+    expect(screen.getByAltText('Parceiro JS')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Parceiro HTTP' })).not.toBeInTheDocument();
+    expect(screen.getByAltText('Parceiro HTTP')).toBeInTheDocument();
+  });
+
+  it('adds rel="noopener noreferrer nofollow" to Markdown links in Quem somos', () => {
+    render(
+      <HomeView
+        now={FIXED_NOW}
+        site={sampleSite({
+          settings: {
+            ...sampleSite().settings,
+            aboutText: {
+              type: 'document',
+              children: [
+                {
+                  type: 'paragraph',
+                  children: [
+                    { type: 'text', text: 'Saiba mais na ' },
+                    {
+                      type: 'link',
+                      href: 'https://www.cbat.org.br/',
+                      children: [{ type: 'text', text: 'CBAt' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        })}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: 'CBAt' });
+    expect(link).toHaveAttribute('href', 'https://www.cbat.org.br/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+  });
 });
 
 describe('SiteFallback', () => {
