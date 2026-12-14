@@ -104,7 +104,9 @@ export async function processPublicImage(
     const side = MAX_SIDE[purpose];
     const pipeline = input
       .rotate()
-      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true });
+      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
+      // Convert wide-gamut / non-sRGB profiles to sRGB before dropping the ICC profile.
+      .toColourspace('srgb');
     // No `withMetadata`: sharp then writes none of the input's metadata. The format stays the one
     // detected from the bytes.
     const encoded =

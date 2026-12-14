@@ -22,6 +22,10 @@
 	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 }
 
+# Public site (M9). Intentionally has no Content-Security-Policy header because Next.js inlines
+# hydration/flight scripts. Any future CSP for this host must allow at least:
+#   frame-src https://www.google.com  (embedded location map)
+#   img-src 'self' data:              (same-origin public media and inline data URIs)
 hml.mateusdev.io {
 	import escolinha_staging_headers
 	encode zstd gzip

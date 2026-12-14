@@ -52,6 +52,33 @@ describe('processPublicImage', () => {
     expect(meta.iptc).toBeUndefined();
   });
 
+  it('converts a non-sRGB ICC profile (Display P3) to sRGB before dropping the profile', async () => {
+    const p3 = await sharp({
+      create: { width: 200, height: 200, channels: 3, background: { r: 220, g: 40, b: 60 } },
+    })
+      .withIccProfile('p3')
+      .png()
+      .toBuffer();
+    const inputMeta = await sharp(p3).metadata();
+    expect(inputMeta.icc).toBeDefined();
+    const inputChannels = (await sharp(p3).stats()).channels.map((c) => Math.round(c.mean));
+    // Display P3 encodes the same red with a lower R channel and higher G/B than sRGB.
+    expect(inputChannels[0]).toBeLessThan(210);
+
+    const out = await processPublicImage(p3, 'hero');
+    const outMeta = await sharp(out.bytes).metadata();
+    expect(outMeta.icc).toBeUndefined();
+    expect(outMeta.space).toBe('srgb');
+
+    const outChannels = (await sharp(out.bytes).stats()).channels.map((c) => Math.round(c.mean));
+    expect(outChannels[0]).toBeGreaterThanOrEqual(218);
+    expect(outChannels[0]).toBeLessThanOrEqual(222);
+    expect(outChannels[1]).toBeGreaterThanOrEqual(38);
+    expect(outChannels[1]).toBeLessThanOrEqual(42);
+    expect(outChannels[2]).toBeGreaterThanOrEqual(58);
+    expect(outChannels[2]).toBeLessThanOrEqual(62);
+  });
+
   it('applies the EXIF orientation to the pixels before dropping it', async () => {
     // Orientation 6 = rotated 90 degrees: a 600x400 file is shown as 400x600.
     const out = await processPublicImage(await jpegWithExif(600, 400, 6), 'about');

@@ -542,7 +542,8 @@ export function HomeView({ site, now, logoSrc = '/brand/shield.svg' }: HomeViewP
                     src={buildMapEmbedUrl(foundation.address)}
                     title="Mapa com a localização da Escolinha JP"
                     loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
+                    sandbox="allow-scripts allow-same-origin allow-popups"
+                    referrerPolicy="strict-origin-when-cross-origin"
                     className="h-[320px] w-full rounded-lg border border-border bg-background sm:h-[380px]"
                   />
                 </div>

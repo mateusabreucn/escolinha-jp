@@ -1157,6 +1157,17 @@ describe('a matched person without a login (M4-D22)', () => {
     });
     expect(editedFormData).not.toHaveProperty('agreementAccepted');
 
+    const [updateAudit] = await db()
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.entityId, row!.id));
+    expect(updateAudit).toMatchObject({ action: 'enrollment.update' });
+    // `after` is built from the saved `nextForm` (with legacy consent kept), so only the edited
+    // field appears in the audit diff — no spurious consent or agreementAccepted changes.
+    expect(updateAudit?.changes).toEqual({
+      'athlete.fullName': { before: base.athlete.fullName, after: 'Maria de Souza' },
+    });
+
     const approveResponse = await approve(row!.id, management);
     expect(approveResponse.statusCode).toBe(200);
     const { athleteId } = approveResponse.json<ApprovalBody>();
