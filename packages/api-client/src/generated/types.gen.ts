@@ -3818,6 +3818,224 @@ export type SiteImageInput = {
     url: string;
 };
 
+export type SitePartner = {
+    active: boolean;
+    createdAt: string;
+    id: string;
+    /**
+     * True while the partner is demo content
+     */
+    isSample: boolean;
+    kind: 'realization' | 'sponsor' | 'partner' | 'supervision' | 'timing' | 'insurance';
+    linkUrl: string | null;
+    logoFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    logoUrl: string | null;
+    name: string;
+    /**
+     * 0-based, contiguous inside the kind
+     */
+    position: number;
+    updatedAt: string;
+};
+
+export type SitePartnerInput = {
+    active: boolean;
+    createdAt: string;
+    id: string;
+    /**
+     * True while the partner is demo content
+     */
+    isSample: boolean;
+    kind: 'realization' | 'sponsor' | 'partner' | 'supervision' | 'timing' | 'insurance';
+    linkUrl: string | null;
+    logoFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    logoUrl: string | null;
+    name: string;
+    /**
+     * 0-based, contiguous inside the kind
+     */
+    position: number;
+    updatedAt: string;
+};
+
+export type SitePartnersList = {
+    items: Array<SitePartner>;
+};
+
+export type SitePartnersListInput = {
+    items: Array<SitePartnerInput>;
+};
+
+export type SiteRace = {
+    circuitYear: number;
+    city: string;
+    createdAt: string;
+    id: string;
+    imageFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    imageUrl: string | null;
+    /**
+     * True while the race is demo content
+     */
+    isSample: boolean;
+    note: string | null;
+    place: string | null;
+    /**
+     * YYYY-MM-DD
+     */
+    raceDate: string;
+    registrationUrl: string | null;
+    /**
+     * How the site shows the card: open (Inscreva-se), soon, closed
+     */
+    status: 'open' | 'soon' | 'closed';
+    title: string;
+    updatedAt: string;
+};
+
+export type SiteRaceInput = {
+    circuitYear: number;
+    city: string;
+    createdAt: string;
+    id: string;
+    imageFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    imageUrl: string | null;
+    /**
+     * True while the race is demo content
+     */
+    isSample: boolean;
+    note: string | null;
+    place: string | null;
+    /**
+     * YYYY-MM-DD
+     */
+    raceDate: string;
+    registrationUrl: string | null;
+    /**
+     * How the site shows the card: open (Inscreva-se), soon, closed
+     */
+    status: 'open' | 'soon' | 'closed';
+    title: string;
+    updatedAt: string;
+};
+
+export type SiteRacesCopied = {
+    items: Array<SiteRace>;
+};
+
+export type SiteRacesCopiedInput = {
+    items: Array<SiteRaceInput>;
+};
+
+export type SiteRacesList = {
+    activeYear: number;
+    items: Array<SiteRace>;
+    year: number;
+    /**
+     * Years that have races, and the active year
+     */
+    years: Array<number>;
+};
+
+export type SiteRacesListInput = {
+    activeYear: number;
+    items: Array<SiteRaceInput>;
+    year: number;
+    /**
+     * Years that have races, and the active year
+     */
+    years: Array<number>;
+};
+
+export type SiteSettings = {
+    aboutImageFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    aboutImageUrl: string | null;
+    aboutNumbers: Array<{
+        label: string;
+        value: string;
+    }>;
+    /**
+     * Limited Markdown (M8-D5), up to 2000 characters
+     */
+    aboutText: string | null;
+    activeCircuitYear: number;
+    directionsNote: string | null;
+    heroHeadline: string | null;
+    heroImageFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    heroImageUrl: string | null;
+    heroSubline: string | null;
+    instagramUrl: string | null;
+    mapUrl: string | null;
+    openingHours: string | null;
+    /**
+     * True while the texts or photos are the demo content (panel shows "Exemplo")
+     */
+    sampleContent: boolean;
+    showAbout: boolean;
+    showEvents: boolean;
+    showNews: boolean;
+    showPartners: boolean;
+    showRaces: boolean;
+    updatedAt: string;
+    whatsapp: string | null;
+};
+
+export type SiteSettingsInput = {
+    aboutImageFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    aboutImageUrl: string | null;
+    aboutNumbers: Array<{
+        label: string;
+        value: string;
+    }>;
+    /**
+     * Limited Markdown (M8-D5), up to 2000 characters
+     */
+    aboutText: string | null;
+    activeCircuitYear: number;
+    directionsNote: string | null;
+    heroHeadline: string | null;
+    heroImageFileId: string | null;
+    /**
+     * The public, cacheable address of the image (`/api/public/media/:id`), or null
+     */
+    heroImageUrl: string | null;
+    heroSubline: string | null;
+    instagramUrl: string | null;
+    mapUrl: string | null;
+    openingHours: string | null;
+    /**
+     * True while the texts or photos are the demo content (panel shows "Exemplo")
+     */
+    sampleContent: boolean;
+    showAbout: boolean;
+    showEvents: boolean;
+    showNews: boolean;
+    showPartners: boolean;
+    showRaces: boolean;
+    updatedAt: string;
+    whatsapp: string | null;
+};
+
 export type StockMovement = {
     createdAt: string;
     createdBy: StockMovementActor;
@@ -13575,6 +13793,492 @@ export type PostApiSiteImagesResponses = {
 };
 
 export type PostApiSiteImagesResponse = PostApiSiteImagesResponses[keyof PostApiSiteImagesResponses];
+
+export type GetApiSitePartnersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/site/partners';
+};
+
+export type GetApiSitePartnersErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiSitePartnersError = GetApiSitePartnersErrors[keyof GetApiSitePartnersErrors];
+
+export type GetApiSitePartnersResponses = {
+    /**
+     * Default Response
+     */
+    200: SitePartnersList;
+};
+
+export type GetApiSitePartnersResponse = GetApiSitePartnersResponses[keyof GetApiSitePartnersResponses];
+
+export type PostApiSitePartnersData = {
+    body: {
+        active?: boolean;
+        kind: 'realization' | 'sponsor' | 'partner' | 'supervision' | 'timing' | 'insurance';
+        linkUrl?: string | null;
+        logoFileId?: string | null;
+        name: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/site/partners';
+};
+
+export type PostApiSitePartnersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiSitePartnersError = PostApiSitePartnersErrors[keyof PostApiSitePartnersErrors];
+
+export type PostApiSitePartnersResponses = {
+    /**
+     * Default Response
+     */
+    201: SitePartner;
+};
+
+export type PostApiSitePartnersResponse = PostApiSitePartnersResponses[keyof PostApiSitePartnersResponses];
+
+export type DeleteApiSitePartnersByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/site/partners/{id}';
+};
+
+export type DeleteApiSitePartnersByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiSitePartnersByIdError = DeleteApiSitePartnersByIdErrors[keyof DeleteApiSitePartnersByIdErrors];
+
+export type DeleteApiSitePartnersByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiSitePartnersByIdResponse = DeleteApiSitePartnersByIdResponses[keyof DeleteApiSitePartnersByIdResponses];
+
+export type PatchApiSitePartnersByIdData = {
+    body: {
+        active?: boolean;
+        linkUrl?: string | null;
+        logoFileId?: string | null;
+        name?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/site/partners/{id}';
+};
+
+export type PatchApiSitePartnersByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiSitePartnersByIdError = PatchApiSitePartnersByIdErrors[keyof PatchApiSitePartnersByIdErrors];
+
+export type PatchApiSitePartnersByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: SitePartner;
+};
+
+export type PatchApiSitePartnersByIdResponse = PatchApiSitePartnersByIdResponses[keyof PatchApiSitePartnersByIdResponses];
+
+export type PostApiSitePartnersByIdMoveData = {
+    body: {
+        direction: 'up' | 'down';
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/site/partners/{id}/move';
+};
+
+export type PostApiSitePartnersByIdMoveErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PostApiSitePartnersByIdMoveError = PostApiSitePartnersByIdMoveErrors[keyof PostApiSitePartnersByIdMoveErrors];
+
+export type PostApiSitePartnersByIdMoveResponses = {
+    /**
+     * Default Response
+     */
+    200: SitePartnersList;
+};
+
+export type PostApiSitePartnersByIdMoveResponse = PostApiSitePartnersByIdMoveResponses[keyof PostApiSitePartnersByIdMoveResponses];
+
+export type GetApiSiteRacesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The circuit year; the active year when omitted
+         */
+        year?: number;
+    };
+    url: '/api/site/races';
+};
+
+export type GetApiSiteRacesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiSiteRacesError = GetApiSiteRacesErrors[keyof GetApiSiteRacesErrors];
+
+export type GetApiSiteRacesResponses = {
+    /**
+     * Default Response
+     */
+    200: SiteRacesList;
+};
+
+export type GetApiSiteRacesResponse = GetApiSiteRacesResponses[keyof GetApiSiteRacesResponses];
+
+export type PostApiSiteRacesData = {
+    body: {
+        circuitYear: number;
+        city: string;
+        imageFileId?: string | null;
+        note?: string | null;
+        place?: string | null;
+        raceDate: string;
+        registrationUrl?: string | null;
+        title: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/site/races';
+};
+
+export type PostApiSiteRacesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PostApiSiteRacesError = PostApiSiteRacesErrors[keyof PostApiSiteRacesErrors];
+
+export type PostApiSiteRacesResponses = {
+    /**
+     * Default Response
+     */
+    201: SiteRace;
+};
+
+export type PostApiSiteRacesResponse = PostApiSiteRacesResponses[keyof PostApiSiteRacesResponses];
+
+export type PostApiSiteRacesCopyYearData = {
+    body: {
+        fromYear: number;
+        toYear: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/site/races/copy-year';
+};
+
+export type PostApiSiteRacesCopyYearErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type PostApiSiteRacesCopyYearError = PostApiSiteRacesCopyYearErrors[keyof PostApiSiteRacesCopyYearErrors];
+
+export type PostApiSiteRacesCopyYearResponses = {
+    /**
+     * Default Response
+     */
+    201: SiteRacesCopied;
+};
+
+export type PostApiSiteRacesCopyYearResponse = PostApiSiteRacesCopyYearResponses[keyof PostApiSiteRacesCopyYearResponses];
+
+export type DeleteApiSiteRacesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/site/races/{id}';
+};
+
+export type DeleteApiSiteRacesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteApiSiteRacesByIdError = DeleteApiSiteRacesByIdErrors[keyof DeleteApiSiteRacesByIdErrors];
+
+export type DeleteApiSiteRacesByIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiSiteRacesByIdResponse = DeleteApiSiteRacesByIdResponses[keyof DeleteApiSiteRacesByIdResponses];
+
+export type PatchApiSiteRacesByIdData = {
+    body: {
+        circuitYear?: number;
+        city?: string;
+        imageFileId?: string | null;
+        note?: string | null;
+        place?: string | null;
+        raceDate?: string;
+        registrationUrl?: string | null;
+        title?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/site/races/{id}';
+};
+
+export type PatchApiSiteRacesByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PatchApiSiteRacesByIdError = PatchApiSiteRacesByIdErrors[keyof PatchApiSiteRacesByIdErrors];
+
+export type PatchApiSiteRacesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: SiteRace;
+};
+
+export type PatchApiSiteRacesByIdResponse = PatchApiSiteRacesByIdResponses[keyof PatchApiSiteRacesByIdResponses];
+
+export type GetApiSiteSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/site/settings';
+};
+
+export type GetApiSiteSettingsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiSiteSettingsError = GetApiSiteSettingsErrors[keyof GetApiSiteSettingsErrors];
+
+export type GetApiSiteSettingsResponses = {
+    /**
+     * Default Response
+     */
+    200: SiteSettings;
+};
+
+export type GetApiSiteSettingsResponse = GetApiSiteSettingsResponses[keyof GetApiSiteSettingsResponses];
+
+export type PatchApiSiteSettingsData = {
+    body: {
+        aboutImageFileId?: string | null;
+        aboutNumbers?: Array<{
+            label: string;
+            value: string;
+        }>;
+        aboutText?: string | null;
+        activeCircuitYear?: number;
+        directionsNote?: string | null;
+        heroHeadline?: string | null;
+        heroImageFileId?: string | null;
+        heroSubline?: string | null;
+        instagramUrl?: string | null;
+        mapUrl?: string | null;
+        openingHours?: string | null;
+        showAbout?: boolean;
+        showEvents?: boolean;
+        showNews?: boolean;
+        showPartners?: boolean;
+        showRaces?: boolean;
+        whatsapp?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/site/settings';
+};
+
+export type PatchApiSiteSettingsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PatchApiSiteSettingsError = PatchApiSiteSettingsErrors[keyof PatchApiSiteSettingsErrors];
+
+export type PatchApiSiteSettingsResponses = {
+    /**
+     * Default Response
+     */
+    200: SiteSettings;
+};
+
+export type PatchApiSiteSettingsResponse = PatchApiSiteSettingsResponses[keyof PatchApiSiteSettingsResponses];
 
 export type GetApiTrainingsData = {
     body?: never;
