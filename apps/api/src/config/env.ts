@@ -12,6 +12,28 @@ function isTrustedProxyCidr(value: string): boolean {
   return bits >= 1 && bits <= (version === 4 ? 32 : 128);
 }
 
+/**
+ * In staging and production, TRUSTED_PROXY_CIDR must contain the Docker `proxy` bridge network
+ * (Caddy, API and site containers): reject loopback ranges and narrow prefixes (/30-/32 in IPv4,
+ * /126-/128 in IPv6). Development and test may still use loopback /32 CIDRs (e.g. Playwright E2E).
+ */
+function canContainProxyNetwork(value: string): boolean {
+  const [address, prefix] = value.split('/');
+  if (address === undefined || prefix === undefined) return false;
+  const version = isIP(address);
+  const bits = Number(prefix);
+  if (version === 4) {
+    if (bits > 29) return false;
+    return Number(address.split('.')[0]) !== 127;
+  }
+  if (version === 6) {
+    if (bits > 125) return false;
+    const normalized = address.toLowerCase();
+    return normalized !== '::1' && normalized !== '0:0:0:0:0:0:0:1';
+  }
+  return false;
+}
+
 /** An http(s) origin such as `https://app.example.org`: no path, query, fragment or credentials. */
 function isAppOrigin(value: string): boolean {
   if (!URL.canParse(value)) return false;
@@ -140,6 +162,9 @@ const R2_VARIABLES = [
   'R2_PUBLIC_BUCKET',
 ] as const;
 
+const SITE_REVALIDATE_VARIABLES = ['SITE_REVALIDATE_URL', 'SITE_REVALIDATE_SECRET'] as const;
+const MIN_SITE_REVALIDATE_SECRET_LENGTH = 24;
+
 /** Where the `r2` storage driver connects. The two keys are secrets: never log them. */
 export interface R2Config {
   endpoint: string;
@@ -193,7 +218,7 @@ export interface AppConfig {
    * production and off in development (`pnpm dev`) and test.
    */
   schedulerEnabled: boolean;
-  /** M9-D12: on-demand revalidation of the public site. Null when either variable is unset. */
+  /** M9-D12: on-demand revalidation of the public site. Required in staging and production; null in dev/test when unset. */
   siteRevalidate: SiteRevalidateConfig | null;
 }
 
@@ -257,6 +282,29 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       if (env[name] === undefined) {
         problems.push(`${name}: required when APP_ENV is ${appEnv.data}`);
       }
+    }
+    if (
+      typeof env.TRUSTED_PROXY_CIDR === 'string' &&
+      isTrustedProxyCidr(env.TRUSTED_PROXY_CIDR) &&
+      !canContainProxyNetwork(env.TRUSTED_PROXY_CIDR)
+    ) {
+      problems.push(
+        `TRUSTED_PROXY_CIDR: must be a non-loopback CIDR wide enough for the proxy network when APP_ENV is ${appEnv.data} (not /30-/32 or loopback)`,
+      );
+    }
+    for (const name of SITE_REVALIDATE_VARIABLES) {
+      if (blankAsUnset(env[name]) === undefined) {
+        problems.push(`${name}: required when APP_ENV is ${appEnv.data}`);
+      }
+    }
+    const revalidateSecret = blankAsUnset(env.SITE_REVALIDATE_SECRET);
+    if (
+      typeof revalidateSecret === 'string' &&
+      revalidateSecret.length < MIN_SITE_REVALIDATE_SECRET_LENGTH
+    ) {
+      problems.push(
+        `SITE_REVALIDATE_SECRET: must be at least ${MIN_SITE_REVALIDATE_SECRET_LENGTH} characters when APP_ENV is ${appEnv.data}`,
+      );
     }
   }
   if (deployed && emailDriver.success && emailDriver.data === 'log') {

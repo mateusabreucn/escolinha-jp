@@ -83,17 +83,19 @@ services:
     <<: *defaults
     image: ghcr.io/mateusabreucn/escolinha-site:${IMAGE_TAG:?set IMAGE_TAG}
     environment:
-      API_INTERNAL_URL: http://api:3000
-      SITE_REVALIDATE_SECRET: ${SITE_REVALIDATE_SECRET:-}
+      API_INTERNAL_URL: http://escolinha-staging-api:3000
+      NEXT_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:?set VITE_PUBLIC_SITE_URL}
+      SITE_REVALIDATE_SECRET: ${SITE_REVALIDATE_SECRET:?set SITE_REVALIDATE_SECRET}
     networks:
-      internal:
       proxy:
         aliases: [escolinha-staging-site]
     mem_limit: 384m
     cpus: 0.5
 
 networks:
-  # api <-> site. Only the api can reach the database.
+  # Outbound internet for one-off jobs (seed-demo) and api. Site <-> api traffic uses the unique
+  # aliases on `proxy` (`escolinha-staging-api` / `escolinha-staging-site`) so it stays inside
+  # TRUSTED_PROXY_CIDR and never collides with bare service names on the shared network.
   internal:
     name: escolinha_staging
   # postgres, migrate and api. No outside access (internal: true).

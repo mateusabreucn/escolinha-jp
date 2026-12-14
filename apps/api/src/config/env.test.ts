@@ -16,6 +16,10 @@ const storageR2 = {
   R2_FILES_BUCKET: 'escolinha-staging-files',
   R2_PUBLIC_BUCKET: 'escolinha-staging-public',
 };
+const siteRevalidate = {
+  SITE_REVALIDATE_URL: 'http://escolinha-staging-site:3100/api/revalidate',
+  SITE_REVALIDATE_SECRET: 'a'.repeat(32),
+};
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
@@ -66,6 +70,20 @@ describe('loadConfig', () => {
       expect(config.trustedProxyCidr).toBe('fd00::/64');
     });
 
+    it('accepts a loopback /32 CIDR in development and test (Playwright E2E)', () => {
+      expect(
+        loadConfig({ DATABASE_URL: databaseUrl, TRUSTED_PROXY_CIDR: '127.0.0.1/32' })
+          .trustedProxyCidr,
+      ).toBe('127.0.0.1/32');
+      expect(
+        loadConfig({
+          DATABASE_URL: databaseUrl,
+          APP_ENV: 'test',
+          TRUSTED_PROXY_CIDR: '127.0.0.1/32',
+        }).trustedProxyCidr,
+      ).toBe('127.0.0.1/32');
+    });
+
     it.each([
       '172.18.0.0',
       '172.18.0.0/33',
@@ -80,10 +98,38 @@ describe('loadConfig', () => {
       );
     });
 
+    it.each(['staging', 'production'])(
+      'rejects loopback or narrow CIDRs that cannot contain the proxy network in %s',
+      (appEnv) => {
+        const deployed = {
+          ...emailResend,
+          ...storageR2,
+          ...siteRevalidate,
+          DATABASE_URL: databaseUrl,
+          APP_ENV: appEnv,
+          APP_URL: appUrl,
+        };
+        for (const value of [
+          '172.18.0.2/32',
+          '172.18.0.0/31',
+          '172.18.0.0/30',
+          '127.0.0.0/8',
+          '127.0.0.1/32',
+          '::1/128',
+          'fd00::1/128',
+        ]) {
+          expect(() => loadConfig({ ...deployed, TRUSTED_PROXY_CIDR: value })).toThrow(
+            /TRUSTED_PROXY_CIDR/,
+          );
+        }
+      },
+    );
+
     it.each(['staging', 'production'])('is required in %s', (appEnv) => {
       const missing = {
         ...emailResend,
         ...storageR2,
+        ...siteRevalidate,
         DATABASE_URL: databaseUrl,
         APP_ENV: appEnv,
         APP_URL: appUrl,
@@ -121,6 +167,7 @@ describe('loadConfig', () => {
       const missing = {
         ...emailResend,
         ...storageR2,
+        ...siteRevalidate,
         DATABASE_URL: databaseUrl,
         APP_ENV: appEnv,
         TRUSTED_PROXY_CIDR: cidr,
@@ -135,6 +182,7 @@ describe('loadConfig', () => {
     const deployed = (appEnv: string) => ({
       ...base,
       ...storageR2,
+      ...siteRevalidate,
       APP_ENV: appEnv,
       APP_URL: appUrl,
       TRUSTED_PROXY_CIDR: '172.18.0.0/16',
@@ -229,6 +277,7 @@ describe('loadConfig', () => {
     const deployed = (appEnv: string) => ({
       ...base,
       ...emailResend,
+      ...siteRevalidate,
       APP_ENV: appEnv,
       APP_URL: appUrl,
       TRUSTED_PROXY_CIDR: '172.18.0.0/16',
@@ -340,6 +389,7 @@ describe('loadConfig', () => {
       ...base,
       ...emailResend,
       ...storageR2,
+      ...siteRevalidate,
       APP_ENV: appEnv,
       APP_URL: appUrl,
       TRUSTED_PROXY_CIDR: '172.18.0.0/16',
@@ -426,6 +476,78 @@ describe('loadConfig', () => {
       expect(attempt).toThrow(ConfigError);
       expect(attempt).not.toThrow(/cred_secret|header_secret_value/);
     });
+
+    it.each(['staging', 'production'])(
+      'requires SITE_REVALIDATE_URL and SITE_REVALIDATE_SECRET together in %s',
+      (appEnv) => {
+        const deployed = {
+          DATABASE_URL: databaseUrl,
+          APP_ENV: appEnv,
+          APP_URL: appUrl,
+          TRUSTED_PROXY_CIDR: '172.18.0.0/16',
+          ...emailResend,
+          ...storageR2,
+        };
+        const missingBoth = () => loadConfig(deployed);
+        expect(missingBoth).toThrow(
+          new RegExp(`SITE_REVALIDATE_URL: required when APP_ENV is ${appEnv}`),
+        );
+        expect(missingBoth).toThrow(
+          new RegExp(`SITE_REVALIDATE_SECRET: required when APP_ENV is ${appEnv}`),
+        );
+
+        const blankBoth = () =>
+          loadConfig({ ...deployed, SITE_REVALIDATE_URL: ' ', SITE_REVALIDATE_SECRET: '' });
+        expect(blankBoth).toThrow(
+          new RegExp(`SITE_REVALIDATE_URL: required when APP_ENV is ${appEnv}`),
+        );
+        expect(blankBoth).toThrow(
+          new RegExp(`SITE_REVALIDATE_SECRET: required when APP_ENV is ${appEnv}`),
+        );
+
+        expect(() =>
+          loadConfig({ ...deployed, SITE_REVALIDATE_URL: siteRevalidate.SITE_REVALIDATE_URL }),
+        ).toThrow(new RegExp(`SITE_REVALIDATE_SECRET: required when APP_ENV is ${appEnv}`));
+        expect(() =>
+          loadConfig({
+            ...deployed,
+            SITE_REVALIDATE_SECRET: siteRevalidate.SITE_REVALIDATE_SECRET,
+          }),
+        ).toThrow(new RegExp(`SITE_REVALIDATE_URL: required when APP_ENV is ${appEnv}`));
+
+        expect(loadConfig({ ...deployed, ...siteRevalidate }).siteRevalidate).toEqual({
+          url: siteRevalidate.SITE_REVALIDATE_URL,
+          secret: siteRevalidate.SITE_REVALIDATE_SECRET,
+        });
+      },
+    );
+
+    it.each(['staging', 'production'])(
+      'requires SITE_REVALIDATE_SECRET to be at least 24 characters in %s without leaking its value',
+      (appEnv) => {
+        const deployed = {
+          DATABASE_URL: databaseUrl,
+          APP_ENV: appEnv,
+          APP_URL: appUrl,
+          TRUSTED_PROXY_CIDR: '172.18.0.0/16',
+          ...emailResend,
+          ...storageR2,
+          SITE_REVALIDATE_URL: siteRevalidate.SITE_REVALIDATE_URL,
+        };
+        const shortSecret = 'short_aaaaaaaaaaaaaaaaa';
+        expect(shortSecret).toHaveLength(23);
+        const attempt = () => loadConfig({ ...deployed, SITE_REVALIDATE_SECRET: shortSecret });
+        expect(attempt).toThrow(ConfigError);
+        expect(attempt).toThrow(/SITE_REVALIDATE_SECRET:.*24/);
+        expect(attempt).not.toThrow(/short_aaaaaaaaaaaaaaaaa/);
+
+        const exactSecret = 'exact_aaaaaaaaaaaaaaaaaa';
+        expect(exactSecret).toHaveLength(24);
+        expect(
+          loadConfig({ ...deployed, SITE_REVALIDATE_SECRET: exactSecret }).siteRevalidate?.secret,
+        ).toBe(exactSecret);
+      },
+    );
   });
 
   describe('one error for every problem (DEV-113)', () => {
@@ -447,7 +569,9 @@ describe('loadConfig', () => {
       expect(text).toMatch(/APP_URL: required when APP_ENV is staging/);
       expect(text).toMatch(/EMAIL_DRIVER: must be resend when APP_ENV is staging/);
       expect(text).toMatch(/STORAGE_DRIVER: must be r2 when APP_ENV is staging/);
-      expect(bulletCount(text)).toBe(4);
+      expect(text).toMatch(/SITE_REVALIDATE_URL: required when APP_ENV is staging/);
+      expect(text).toMatch(/SITE_REVALIDATE_SECRET: required when APP_ENV is staging/);
+      expect(bulletCount(text)).toBe(6);
     });
 
     it('reports every missing deployed and resend variable in production', () => {
@@ -456,11 +580,18 @@ describe('loadConfig', () => {
         APP_ENV: 'production',
         EMAIL_DRIVER: 'resend',
       });
-      for (const name of ['TRUSTED_PROXY_CIDR', 'APP_URL', 'RESEND_API_KEY', 'EMAIL_FROM']) {
+      for (const name of [
+        'TRUSTED_PROXY_CIDR',
+        'APP_URL',
+        'RESEND_API_KEY',
+        'EMAIL_FROM',
+        'SITE_REVALIDATE_URL',
+        'SITE_REVALIDATE_SECRET',
+      ]) {
         expect(text).toContain(`${name}: required`);
       }
       expect(text).toMatch(/STORAGE_DRIVER: must be r2 when APP_ENV is production/);
-      expect(bulletCount(text)).toBe(5);
+      expect(bulletCount(text)).toBe(7);
     });
 
     it('reports basic validation problems together with the deployed and email rules', () => {
@@ -472,10 +603,12 @@ describe('loadConfig', () => {
         'APP_URL',
         'EMAIL_DRIVER',
         'STORAGE_DRIVER',
+        'SITE_REVALIDATE_URL',
+        'SITE_REVALIDATE_SECRET',
       ]) {
         expect(text).toContain(name);
       }
-      expect(bulletCount(text)).toBe(6);
+      expect(bulletCount(text)).toBe(8);
     });
 
     it('reports a set-but-invalid variable once, without calling it missing', () => {
@@ -484,6 +617,7 @@ describe('loadConfig', () => {
         APP_ENV: 'staging',
         ...emailResend,
         ...storageR2,
+        ...siteRevalidate,
         TRUSTED_PROXY_CIDR: 'not-a-cidr',
       });
       expect(text.match(/TRUSTED_PROXY_CIDR/g)).toHaveLength(1);
@@ -515,13 +649,15 @@ describe('loadConfig', () => {
         R2_SECRET_ACCESS_KEY: '',
         R2_FILES_BUCKET: 'Bucket_Secret',
         R2_PUBLIC_BUCKET: 'Public_Bucket_Secret',
+        SITE_REVALIDATE_URL: 'ftp://user:reval_url_secret@site:3100/api/revalidate',
+        SITE_REVALIDATE_SECRET: 'too_short_reval_secret',
       };
       const text = message(secrets);
       for (const value of Object.values(secrets)) {
         if (value !== 'staging' && value !== '') expect(text).not.toContain(value);
       }
       expect(text).not.toMatch(
-        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret|storage_secret|endpoint_secret|keyid_secret|Bucket_Secret|Public_Bucket_Secret/,
+        /db_secret_pw|url_secret|smtp_secret|cidr_secret|email_secret|port_secret|storage_secret|endpoint_secret|keyid_secret|Bucket_Secret|Public_Bucket_Secret|reval_url_secret|too_short_reval_secret/,
       );
     });
   });
