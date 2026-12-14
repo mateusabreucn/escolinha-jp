@@ -9,7 +9,8 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@escolinha/api..."
 RUN pnpm --filter "@escolinha/api..." build \
  && pnpm --filter @escolinha/api deploy --legacy --prod --ignore-scripts /out \
- && cp -r apps/api/dist apps/api/drizzle /out/
+ && rm -rf /out/dist /out/drizzle /out/seed-assets \
+ && cp -r apps/api/dist apps/api/drizzle apps/api/seed-assets /out/
 
 FROM node:24-slim AS runtime
 ARG APP_COMMIT=dev

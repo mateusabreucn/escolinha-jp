@@ -73,14 +73,84 @@ describe('seed-demo (M9-D22)', () => {
     };
   }
 
-  it('refuses to run when APP_ENV is production and leaves the database untouched', async () => {
+  it('refuses to run when APP_ENV is production, unset or empty and leaves the database untouched', async () => {
     const before = await snapshot();
+    const logged: string[] = [];
 
-    await expect(runDemoSeed(database.url, seedOptions({ appEnv: 'production' }))).rejects.toThrow(
-      DemoSeedProductionError,
+    const badEnvs: AppConfig['appEnv'][] = [
+      'production',
+      undefined as unknown as AppConfig['appEnv'],
+      '' as unknown as AppConfig['appEnv'],
+    ];
+
+    for (const badEnv of badEnvs) {
+      await expect(
+        runDemoSeed(
+          database.url,
+          seedOptions({ appEnv: badEnv, log: (line) => logged.push(line) }),
+        ),
+      ).rejects.toThrow(DemoSeedProductionError);
+    }
+
+    expect(logged).toEqual([]);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('refuses to run with r2 when a bucket name contains prod and leaves the database untouched', async () => {
+    const before = await snapshot();
+    const logged: string[] = [];
+
+    await expect(
+      runDemoSeed(
+        database.url,
+        seedOptions({
+          appEnv: 'staging',
+          storageDriver: 'r2',
+          r2: {
+            endpoint: 'https://example.r2.cloudflarestorage.com',
+            accessKeyId: 'test-ak',
+            secretAccessKey: 'test-sk',
+            bucket: 'escolinha-prod-files',
+            publicBucket: 'escolinha-staging-public',
+          },
+          log: (line) => logged.push(line),
+        }),
+      ),
+    ).rejects.toThrow(DemoSeedProductionError);
+
+    await expect(
+      runDemoSeed(
+        database.url,
+        seedOptions({
+          appEnv: 'staging',
+          storageDriver: 'r2',
+          r2: {
+            endpoint: 'https://example.r2.cloudflarestorage.com',
+            accessKeyId: 'test-ak',
+            secretAccessKey: 'test-sk',
+            bucket: 'escolinha-staging-files',
+            publicBucket: 'escolinha-prod-public',
+          },
+          log: (line) => logged.push(line),
+        }),
+      ),
+    ).rejects.toThrow(DemoSeedProductionError);
+
+    expect(logged).toEqual([]);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('runs in staging and prints environment and storage target before writing', async () => {
+    const logged: string[] = [];
+    const result = await runDemoSeed(
+      database.url,
+      seedOptions({ appEnv: 'staging', log: (line) => logged.push(line) }),
     );
 
-    expect(await snapshot()).toEqual(before);
+    expect(result.racesInserted).toBe(4);
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toContain('staging');
+    expect(logged[0]).toContain(storageDir);
   });
 
   it('first run fills site_settings, foundation_settings, six partner groups and four races of the next circuit year', async () => {

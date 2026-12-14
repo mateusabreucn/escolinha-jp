@@ -29,17 +29,57 @@ export {
   resolveDemoAssetPath,
 };
 
+const ALLOWED_DEMO_SEED_ENVS = new Set(['development', 'test', 'staging']);
+
 export class DemoSeedProductionError extends Error {
-  constructor() {
-    super('Refusing to run db:seed:demo when APP_ENV=production.');
+  constructor(
+    message = 'Refusing to run db:seed:demo: APP_ENV must be explicitly set to development, test or staging.',
+  ) {
+    super(message);
     this.name = 'DemoSeedProductionError';
   }
 }
 
 export function assertNotProduction(appEnv: string | undefined): void {
-  if (appEnv === 'production') {
-    throw new DemoSeedProductionError();
+  if (appEnv === undefined || !ALLOWED_DEMO_SEED_ENVS.has(appEnv)) {
+    const shown = appEnv === undefined || appEnv.trim() === '' ? '(unset)' : appEnv;
+    throw new DemoSeedProductionError(
+      `Refusing to run db:seed:demo: APP_ENV must be explicitly set to development, test or staging (got ${shown}).`,
+    );
   }
+}
+
+export function assertSafeDemoSeedTarget(options: {
+  appEnv: string | undefined;
+  storageDriver: AppConfig['storageDriver'];
+  r2: AppConfig['r2'];
+}): void {
+  assertNotProduction(options.appEnv);
+
+  if (options.storageDriver === 'r2' && options.r2 !== null) {
+    if (options.r2.bucket.toLowerCase().includes('prod')) {
+      throw new DemoSeedProductionError(
+        `Refusing to run db:seed:demo: R2_FILES_BUCKET "${options.r2.bucket}" contains "prod".`,
+      );
+    }
+    if (options.r2.publicBucket.toLowerCase().includes('prod')) {
+      throw new DemoSeedProductionError(
+        `Refusing to run db:seed:demo: R2_PUBLIC_BUCKET "${options.r2.publicBucket}" contains "prod".`,
+      );
+    }
+  }
+}
+
+export function formatDemoSeedTarget(options: {
+  appEnv: AppConfig['appEnv'];
+  storageDriver: AppConfig['storageDriver'];
+  localStorageDir: AppConfig['localStorageDir'];
+  r2: AppConfig['r2'];
+}): string {
+  if (options.storageDriver === 'r2' && options.r2 !== null) {
+    return `seed:demo: target APP_ENV=${options.appEnv}, storage=r2 (files=${options.r2.bucket}, public=${options.r2.publicBucket})`;
+  }
+  return `seed:demo: target APP_ENV=${options.appEnv}, storage=local (dir=${options.localStorageDir})`;
 }
 
 export interface DemoSeedOptions {
@@ -49,6 +89,8 @@ export interface DemoSeedOptions {
   r2: AppConfig['r2'];
   /** Clock override for deterministic tests; defaults to the current wall clock. */
   now?: () => Date;
+  /** Line logger for pre-write target announcement; defaults to stdout. */
+  log?: (line: string) => void;
 }
 
 export interface DemoSeedResult {
@@ -65,15 +107,24 @@ const isBlank = (value: string | null | undefined): boolean =>
 /**
  * Idempotent demo seed for the public site (M9-D22).
  *
- * Refuses to run when `APP_ENV=production`. Fills only empty fields and empty collections,
- * processes every image through the M9-2 public image pipeline (`files.public.ts`), and marks
- * invented demo content with `sample_content` / `is_sample` while leaving real items unmarked.
+ * Allows only explicit `APP_ENV` in `development`, `test` or `staging`, refuses production-looking
+ * R2 bucket names, and prints the target environment and storage before writing. Fills only empty
+ * fields and empty collections, processes every image through the M9-2 public image pipeline
+ * (`files.public.ts`), and marks invented demo content with `sample_content` / `is_sample` while
+ * leaving real items unmarked.
  */
 export async function runDemoSeed(
   databaseUrl: string,
   options: DemoSeedOptions,
 ): Promise<DemoSeedResult> {
-  assertNotProduction(options.appEnv);
+  assertSafeDemoSeedTarget(options);
+
+  const log =
+    options.log ??
+    ((line: string) => {
+      process.stdout.write(`${line}\n`);
+    });
+  log(formatDemoSeedTarget(options));
 
   const now = options.now ?? (() => new Date());
   const currentYear = localYear(now());
