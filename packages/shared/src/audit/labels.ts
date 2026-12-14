@@ -114,6 +114,16 @@ const ACTION_LABELS: Record<string, string> = {
   'loan.create': 'Empréstimo de uniforme registrado',
   'loan.return': 'Devolução de uniforme registrada',
   'loan.lost': 'Perda de uniforme registrada',
+  // M9 (spec M9-D13)
+  'site.settings.update': 'Textos e fotos do site atualizados',
+  'site.race.create': 'Corrida do site criada',
+  'site.race.update': 'Corrida do site atualizada',
+  'site.race.delete': 'Corrida do site excluída',
+  'site.race.copy': 'Corridas do site copiadas para outro ano',
+  'site.partner.create': 'Parceiro do site criado',
+  'site.partner.update': 'Parceiro do site atualizado',
+  'site.partner.delete': 'Parceiro do site excluído',
+  'site.partner.move': 'Parceiro do site reordenado',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes (`entity` values in apps/api). */
@@ -157,6 +167,10 @@ const ENTITY_LABELS: Record<string, string> = {
   inventory_item: 'Item de estoque',
   inventory_variant: 'Variação de estoque',
   uniform_loan: 'Empréstimo de uniforme',
+  // M9; the `entity` values the site module writes.
+  site_settings: 'Textos e fotos do site',
+  site_race: 'Corrida do site',
+  site_partner: 'Parceiro do site',
 };
 
 export const AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABELS);
