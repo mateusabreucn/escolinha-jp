@@ -27,6 +27,7 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   localStorageDir: '.data/test-files',
   r2: null,
   schedulerEnabled: false,
+  siteRevalidate: null,
 });
 
 describe('GET /api/health', () => {

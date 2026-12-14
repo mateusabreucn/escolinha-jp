@@ -25,6 +25,7 @@ const config = (trustedProxyCidr: string | null): AppConfig => ({
   localStorageDir: '.data/test-files',
   r2: null,
   schedulerEnabled: false,
+  siteRevalidate: null,
 });
 
 describe('client IP behind the proxy', () => {

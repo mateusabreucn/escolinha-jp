@@ -285,6 +285,7 @@ describe('seed-demo (M9-D22)', () => {
       localStorageDir: storageDir,
       r2: null,
       schedulerEnabled: false,
+      siteRevalidate: null,
     };
     const app = await buildApp({
       config,

@@ -56,6 +56,11 @@ services:
   web:
     <<: *defaults
     image: ghcr.io/mateusabreucn/escolinha-web:${IMAGE_TAG:?set IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: deploy/docker/web.Dockerfile
+      args:
+        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-}
     networks:
       proxy:
         aliases: [escolinha-staging-web]
@@ -67,6 +72,7 @@ services:
     image: ghcr.io/mateusabreucn/escolinha-site:${IMAGE_TAG:?set IMAGE_TAG}
     environment:
       API_INTERNAL_URL: http://api:3000
+      SITE_REVALIDATE_SECRET: ${SITE_REVALIDATE_SECRET:-}
     networks:
       internal:
       proxy:

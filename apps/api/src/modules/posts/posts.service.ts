@@ -20,6 +20,7 @@ import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import type { FilesApi } from '../files/files.plugin.js';
+import type { SiteRevalidator } from '../site/revalidate.js';
 import { withPublicCopies, type PublicCopyLog } from './post-images.public.js';
 import { buildPollDetail } from './poll-votes.service.js';
 import {
@@ -65,6 +66,7 @@ export interface PostsDeps {
   /** Makes and removes the public copies of a post's images (M9-D10). */
   files: FilesApi;
   log: PublicCopyLog;
+  siteRevalidator: SiteRevalidator;
 }
 
 const ENTITY = 'post';
@@ -424,7 +426,7 @@ export async function createPost(
 
   const feedActor = toFeedActor(actor, scope);
 
-  return deps.db.transaction(async (tx) => {
+  const detail = await deps.db.transaction(async (tx) => {
     await validateTargetsExist(tx, input.targets);
 
     if (input.pinned) {
@@ -495,6 +497,8 @@ export async function createPost(
     };
     return buildPostDetail(tx, actor, row, postRef, now);
   });
+  if (input.isPublic) deps.siteRevalidator.notify();
+  return detail;
 }
 
 export async function updatePostAs(
@@ -508,7 +512,8 @@ export async function updatePostAs(
   const feedActor = toFeedActor(actor, scope);
   const now = deps.now();
 
-  return withPublicCopies(deps, (copies) =>
+  let shouldRevalidate = false;
+  const detail = await withPublicCopies(deps, (copies) =>
     deps.db.transaction(async (tx) => {
       const row = await lockReachablePostById(tx, feedActor, postId);
       if (!row) throw postNotFound();
@@ -706,9 +711,12 @@ export async function updatePostAs(
         ...postRef,
         targets: nextTargets,
       };
+      shouldRevalidate = row.isPublic || nextIsPublic;
       return buildPostDetail(tx, actor, updated, updatedRef, now);
     }),
   );
+  if (shouldRevalidate) deps.siteRevalidator.notify();
+  return detail;
 }
 
 export async function deletePostAs(
@@ -721,6 +729,7 @@ export async function deletePostAs(
   const feedActor = toFeedActor(actor, scope);
   const now = deps.now();
 
+  let wasPublic = false;
   await withPublicCopies(deps, (copies) =>
     deps.db.transaction(async (tx) => {
       const row = await lockReachablePostById(tx, feedActor, postId);
@@ -744,6 +753,7 @@ export async function deletePostAs(
       });
       // M9-D10: a deleted post keeps no public copy.
       await copies.sync(tx, row.id, false, actor.userId);
+      wasPublic = row.isPublic;
 
       await recordAudit(tx, {
         actor,
@@ -757,6 +767,7 @@ export async function deletePostAs(
       });
     }),
   );
+  if (wasPublic) deps.siteRevalidator.notify();
 }
 
 export async function setPostPin(

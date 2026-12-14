@@ -41,6 +41,7 @@ import {
   uploadSiteImageBodySchema,
 } from './site.schemas.js';
 import { getSiteSettings, updateSiteSettings } from './site.settings.service.js';
+import { NOOP_SITE_REVALIDATOR, type SiteRevalidator } from './revalidate.js';
 import type { SiteDeps } from './site.support.js';
 import type { Db } from '../../db/client.js';
 
@@ -48,6 +49,7 @@ export interface SiteRoutesOptions {
   db: Db;
   /** The clock for a race's status and the default circuit year; tests pass a fixed one. */
   now?: () => Date;
+  siteRevalidator?: SiteRevalidator;
 }
 
 const tags = ['site'];
@@ -64,9 +66,9 @@ const commonErrors = {
  */
 export const siteRoutes: FastifyPluginAsyncZod<SiteRoutesOptions> = (
   app,
-  { db, now = () => new Date() },
+  { db, now = () => new Date(), siteRevalidator = NOOP_SITE_REVALIDATOR },
 ) => {
-  const deps: SiteDeps = { db, files: app.files, now, log: app.log };
+  const deps: SiteDeps = { db, files: app.files, now, log: app.log, siteRevalidator };
   const imageDeps: SiteImagesDeps = {
     db,
     files: app.files,

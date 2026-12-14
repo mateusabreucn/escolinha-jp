@@ -7,6 +7,7 @@ import type { Db } from '../../db/client.js';
 import { errorResponseSchema } from '../../http/errors.js';
 import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import { SubmissionSlots } from '../enrollments/enrollments.upload.js';
+import { NOOP_SITE_REVALIDATOR, type SiteRevalidator } from '../site/revalidate.js';
 import { getUnreadCount, listHighlights, markFeedSeen } from './feed-reads.service.js';
 import { castPollVote, closePollAs, withdrawPollVote } from './poll-votes.service.js';
 import {
@@ -60,6 +61,7 @@ import {
 export interface PostsRoutesOptions {
   db: Db;
   now: () => Date;
+  siteRevalidator?: SiteRevalidator;
 }
 
 const tags = ['posts'];
@@ -75,14 +77,18 @@ const onePostErrors = {
  * Mural posts (M8 spec §5, M8-D1..D4, D8, D12, D15, D24). Every route needs a session; the
  * service enforces audience through `postReachesSql` + `can()`. Outside the audience answers 404.
  */
-export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (app, { db, now }) => {
-  const deps: PostsDeps = { db, now, files: app.files, log: app.log };
+export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (
+  app,
+  { db, now, siteRevalidator = NOOP_SITE_REVALIDATOR },
+) => {
+  const deps: PostsDeps = { db, now, files: app.files, log: app.log, siteRevalidator };
   const imageDeps: PostImagesDeps = {
     db,
     files: app.files,
     imageSlots: new SubmissionSlots(MAX_CONCURRENT_POST_IMAGE_UPLOADS),
     now,
     log: app.log,
+    siteRevalidator,
   };
 
   app.addHook('onSend', (_request, reply, payload, done) => {

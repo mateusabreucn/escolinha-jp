@@ -7,6 +7,7 @@ WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@escolinha/web..."
+ARG VITE_PUBLIC_SITE_URL
 RUN pnpm --filter "@escolinha/web..." build
 
 FROM caddy:2-alpine AS runtime

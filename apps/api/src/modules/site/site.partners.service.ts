@@ -74,7 +74,7 @@ export async function createSitePartner(
   const problem = sitePartnerProblem(input);
   if (problem !== null) throw siteProblemError(problem);
 
-  return deps.db.transaction(async (tx) => {
+  const partner = await deps.db.transaction(async (tx) => {
     await lockPartners(tx);
     await assertPublicImages(deps.files, tx, [input.logoFileId]);
     const created = await insertPartner(tx, {
@@ -96,6 +96,8 @@ export async function createSitePartner(
     });
     return toPartnerDto(created);
   });
+  deps.siteRevalidator.notify();
+  return partner;
 }
 
 /** `PATCH /site/partners/:id`, including `active`. Editing clears `is_sample` (2026-12-11). */
@@ -110,7 +112,7 @@ export async function updateSitePartner(
   const problem = sitePartnerProblem(input);
   if (problem !== null) throw siteProblemError(problem);
 
-  return deps.db.transaction(async (tx) => {
+  const partner = await deps.db.transaction(async (tx) => {
     const current = await findPartner(tx, id);
     if (!current) throw partnerNotFound();
     await assertPublicImages(deps.files, tx, [input.logoFileId]);
@@ -133,6 +135,8 @@ export async function updateSitePartner(
     });
     return toPartnerDto(updated);
   });
+  deps.siteRevalidator.notify();
+  return partner;
 }
 
 /** `DELETE /site/partners/:id`: the later partners of its kind move up, so positions stay contiguous. */
@@ -158,6 +162,7 @@ export async function deleteSitePartner(
       ip: meta.ip,
     });
   });
+  deps.siteRevalidator.notify();
 }
 
 /**
@@ -173,7 +178,8 @@ export async function moveSitePartner(
   meta: RequestMeta,
 ): Promise<SitePartnersListDto> {
   requireSiteManage(actor);
-  return deps.db.transaction(async (tx) => {
+  let moved = false;
+  const list = await deps.db.transaction(async (tx) => {
     await lockPartners(tx);
     const current = await findPartner(tx, id);
     if (!current) throw partnerNotFound();
@@ -194,6 +200,9 @@ export async function moveSitePartner(
       after: { position: neighbour.position },
       ip: meta.ip,
     });
+    moved = true;
     return { items: (await listPartnersOfKind(tx, current.kind)).map(toPartnerDto) };
   });
+  if (moved) deps.siteRevalidator.notify();
+  return list;
 }

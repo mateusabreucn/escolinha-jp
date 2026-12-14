@@ -95,7 +95,7 @@ export async function createSiteRace(
   const problem = siteRaceProblem(input);
   if (problem !== null) throw siteProblemError(problem);
 
-  return deps.db.transaction(async (tx) => {
+  const race = await deps.db.transaction(async (tx) => {
     await assertPublicImages(deps.files, tx, [input.imageFileId]);
     const created = await insertRace(tx, {
       circuitYear: input.circuitYear,
@@ -118,6 +118,8 @@ export async function createSiteRace(
     });
     return toRaceDto(created, deps.now());
   });
+  deps.siteRevalidator.notify();
+  return race;
 }
 
 /**
@@ -135,7 +137,7 @@ export async function updateSiteRace(
   const problem = siteRaceProblem(input);
   if (problem !== null) throw siteProblemError(problem);
 
-  return deps.db.transaction(async (tx) => {
+  const race = await deps.db.transaction(async (tx) => {
     const current = await findRace(tx, id);
     if (!current) throw raceNotFound();
     await assertPublicImages(deps.files, tx, [input.imageFileId]);
@@ -162,6 +164,8 @@ export async function updateSiteRace(
     });
     return toRaceDto(updated, deps.now());
   });
+  deps.siteRevalidator.notify();
+  return race;
 }
 
 /**
@@ -192,6 +196,7 @@ export async function deleteSiteRace(
       ? null
       : await deps.files.removePublicImage(tx, current.imageFileId);
   });
+  deps.siteRevalidator.notify();
   if (removed === null) return;
   try {
     await deps.files.discardPublicUpload(removed);
@@ -217,7 +222,7 @@ export async function copySiteRaceYear(
   const now = deps.now();
   const stored: StoredFile[] = [];
   try {
-    return await deps.db.transaction(async (tx) => {
+    const copied = await deps.db.transaction(async (tx) => {
       await lockSettings(tx, localYear(now));
       const sources = await listRacesOfYear(tx, input.fromYear);
       if (sources.length === 0) {
@@ -274,6 +279,8 @@ export async function copySiteRaceYear(
         .sort((a, b) => a.raceDate.localeCompare(b.raceDate) || a.title.localeCompare(b.title))
         .map((row) => toRaceDto(row, now));
     });
+    deps.siteRevalidator.notify();
+    return copied;
   } catch (error) {
     // The rows rolled back with the transaction: remove the banner objects already written.
     await Promise.all(

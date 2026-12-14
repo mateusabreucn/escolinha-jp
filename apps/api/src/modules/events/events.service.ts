@@ -28,6 +28,7 @@ import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { ReadFile } from '../files/files.multipart.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import { defaultTravelTemplateFileId, templateMissing } from '../settings/settings.service.js';
+import type { SiteRevalidator } from '../site/revalidate.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import {
   attendanceSessionDates,
@@ -70,6 +71,7 @@ export interface EventsDeps {
   files: Pick<FilesApi, 'storeUpload'>;
   /** Caps the templates read into memory at once, like the other uploads. */
   uploadSlots: SubmissionSlots;
+  siteRevalidator: SiteRevalidator;
 }
 
 const ENTITY = 'event';
@@ -482,6 +484,7 @@ export async function createEvent(
     });
     return created;
   });
+  if (row.showOnWebsite) deps.siteRevalidator.notify();
   return fullView(deps.db, actor, row, deps.now());
 }
 
@@ -559,6 +562,7 @@ export async function updateEventAs(
   meta: RequestMeta,
 ): Promise<EventFullView> {
   const now = deps.now();
+  let shouldRevalidate = false;
   const row = await deps.db.transaction(async (tx) => {
     const { row: before } = await managedEvent(tx, actor, id);
     if (before.cancelledAt !== null) throw eventCancelled();
@@ -612,8 +616,19 @@ export async function updateEventAs(
         ip: meta.ip,
       });
     }
+    const showChanged = before.showOnWebsite !== after.showOnWebsite;
+    const publicFieldsChanged =
+      after.showOnWebsite &&
+      (before.startsAt.getTime() !== after.startsAt.getTime() ||
+        before.endsAt.getTime() !== after.endsAt.getTime() ||
+        before.title !== after.title ||
+        before.locationText !== after.locationText ||
+        before.city !== after.city ||
+        before.state !== after.state);
+    shouldRevalidate = showChanged || publicFieldsChanged;
     return after;
   });
+  if (shouldRevalidate) deps.siteRevalidator.notify();
   return fullView(deps.db, actor, row, now);
 }
 
@@ -630,6 +645,7 @@ export async function cancelEvent(
   meta: RequestMeta,
 ): Promise<EventFullView> {
   const now = deps.now();
+  let wasOnWebsite = false;
   const row = await deps.db.transaction(async (tx) => {
     const { row: before } = await managedEvent(tx, actor, id);
     if (before.cancelledAt !== null) throw eventCancelled();
@@ -648,8 +664,10 @@ export async function cancelEvent(
       after: { cancelledAt: iso(after.cancelledAt), cancelReason: after.cancelReason },
       ip: meta.ip,
     });
+    wasOnWebsite = before.showOnWebsite;
     return after;
   });
+  if (wasOnWebsite) deps.siteRevalidator.notify();
   return fullView(deps.db, actor, row, now);
 }
 
@@ -666,6 +684,7 @@ export async function deleteEventAs(
   id: string,
   meta: RequestMeta,
 ): Promise<void> {
+  let wasOnWebsite = false;
   await deps.db.transaction(async (tx) => {
     const { row } = await managedEvent(tx, actor, id);
     if (await hasAttendanceSessions(tx, id)) {
@@ -692,7 +711,9 @@ export async function deleteEventAs(
       before: auditSnapshot(row, categoryIds),
       ip: meta.ip,
     });
+    wasOnWebsite = row.showOnWebsite;
   });
+  if (wasOnWebsite) deps.siteRevalidator.notify();
 }
 
 /**
