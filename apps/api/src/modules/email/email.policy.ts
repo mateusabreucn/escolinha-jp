@@ -11,6 +11,19 @@ export function retryDelayMs(attempt: number): number {
   return baseDelayMs * 2 ** (attempt - 1);
 }
 
+const dayMs = 24 * 60 * 60 * 1000;
+const quotaResetMarginMs = 60_000;
+
+/**
+ * When to try again after the provider's daily quota answer: the next midnight UTC, when the quota
+ * resets (Resend, free plan: 100 a day), plus a minute so a small clock difference never lands
+ * before it. A try that is early only asks again; it never costs an attempt.
+ */
+export function nextQuotaResetAt(now: Date): Date {
+  const nextMidnight = (Math.floor(now.getTime() / dayMs) + 1) * dayMs;
+  return new Date(nextMidnight + quotaResetMarginMs);
+}
+
 export interface SuppressionInput {
   appEnv: AppConfig['appEnv'];
   driver: AppConfig['emailDriver'];

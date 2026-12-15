@@ -6,7 +6,7 @@ import { buildApp } from '../../app.js';
 import type { AppConfig } from '../../config/env.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import { emailOutbox } from '../../db/schema/index.js';
-import type { EmailDriver, EmailMessage } from './email.drivers.js';
+import { EmailQuotaError, type EmailDriver, type EmailMessage } from './email.drivers.js';
 import { queueEmail } from './email.service.js';
 import { processNextEmail, type EmailWorkerConfig } from './email.worker.js';
 
@@ -51,6 +51,21 @@ describe('email outbox', () => {
       send: () => {
         driver.calls += 1;
         return Promise.reject(new Error(message));
+      },
+    };
+    return driver;
+  };
+
+  const quotaDriver = (): EmailDriver & { calls: number } => {
+    const driver = {
+      calls: 0,
+      send: () => {
+        driver.calls += 1;
+        return Promise.reject(
+          new EmailQuotaError(
+            'Resend answered 429: You have reached your daily email sending quota.',
+          ),
+        );
       },
     };
     return driver;
@@ -235,6 +250,107 @@ describe('email outbox', () => {
       expect(
         await processNextEmail(connection.db, { config, driver, now: () => new Date(clock) }),
       ).toBe(false);
+    });
+
+    describe('daily quota answer', () => {
+      it('postpones the row to after the reset without using an attempt', async () => {
+        await queueInvite();
+        const driver = quotaDriver();
+        await processNextEmail(connection.db, {
+          config: resendConfig(),
+          driver,
+          now: at('2026-11-24T15:00:00Z'),
+        });
+        const row = await onlyRow();
+        expect(row.status).toBe('queued');
+        expect(row.attempts).toBe(0);
+        expect(row.error).toContain('daily email sending quota');
+        expect(row.nextAttemptAt).toEqual(new Date('2026-11-25T00:01:00Z'));
+        expect(row.payload).toMatchObject({ token: 'RAWTOKEN' });
+      });
+
+      it('keeps the attempts already used by earlier ordinary failures', async () => {
+        await queueInvite();
+        const config = resendConfig();
+        await processNextEmail(connection.db, {
+          config,
+          driver: failingDriver(),
+          now: at('2026-11-24T15:00:00Z'),
+        });
+        await processNextEmail(connection.db, {
+          config,
+          driver: quotaDriver(),
+          now: at('2026-11-24T15:01:00Z'),
+        });
+        const row = await onlyRow();
+        expect(row).toMatchObject({ status: 'queued', attempts: 1 });
+        expect(row.nextAttemptAt).toEqual(new Date('2026-11-25T00:01:00Z'));
+      });
+
+      it('postpones every due row with one provider call, so the queue stops asking', async () => {
+        await queueInvite('a@example.org');
+        await queueInvite('b@example.org');
+        await queueInvite('c@example.org');
+        const driver = quotaDriver();
+        const config = resendConfig();
+        const first = await processNextEmail(connection.db, {
+          config,
+          driver,
+          now: at('2026-11-24T15:00:00Z'),
+        });
+        const second = await processNextEmail(connection.db, {
+          config,
+          driver,
+          now: at('2026-11-24T15:00:01Z'),
+        });
+        expect(first).toBe(true);
+        expect(second).toBe(false);
+        expect(driver.calls).toBe(1);
+        const rows = await connection.db.select().from(emailOutbox);
+        expect(rows).toHaveLength(3);
+        for (const row of rows) {
+          expect(row).toMatchObject({ status: 'queued', attempts: 0 });
+          expect(row.nextAttemptAt).toEqual(new Date('2026-11-25T00:01:00Z'));
+        }
+      });
+
+      it('never fails the row, however many days the quota stays used up', async () => {
+        await queueInvite();
+        const driver = quotaDriver();
+        const config = resendConfig();
+        let clock = new Date('2026-11-24T15:00:00Z').getTime();
+        for (let day = 1; day <= 8; day += 1) {
+          expect(
+            await processNextEmail(connection.db, { config, driver, now: () => new Date(clock) }),
+          ).toBe(true);
+          clock += 24 * 60 * 60 * 1000;
+        }
+        expect(driver.calls).toBe(8);
+        expect(await onlyRow()).toMatchObject({ status: 'queued', attempts: 0 });
+      });
+
+      it('sends after the reset', async () => {
+        await queueInvite();
+        const config = resendConfig();
+        await processNextEmail(connection.db, {
+          config,
+          driver: quotaDriver(),
+          now: at('2026-11-24T15:00:00Z'),
+        });
+        const driver = recordingDriver();
+        expect(
+          await processNextEmail(connection.db, {
+            config,
+            driver,
+            now: at('2026-11-25T00:00:59Z'),
+          }),
+        ).toBe(false);
+        await processNextEmail(connection.db, { config, driver, now: at('2026-11-25T00:01:00Z') });
+        const row = await onlyRow();
+        expect(driver.sent).toHaveLength(1);
+        expect(row).toMatchObject({ status: 'sent', attempts: 1, error: null });
+        expect(row.payload).toEqual({ recipientName: 'Maria' });
+      });
     });
 
     it('fails at once, without retrying, a row it can never render', async () => {
