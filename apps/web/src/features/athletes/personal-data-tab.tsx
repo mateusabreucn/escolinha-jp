@@ -144,7 +144,10 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
     defaultValues: toFormValues(profile),
   });
   const { dirtyFields } = formState;
-  const save = useMutation(patchApiAthletesByIdMutation());
+  const save = useMutation({
+    ...patchApiAthletesByIdMutation(),
+    onSuccess: () => void invalidate(),
+  });
   const locked = !allowed.personalData;
 
   const submit = handleSubmit((values) => {
@@ -163,7 +166,6 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
         onSuccess: (updated) => {
           reset(toFormValues(updated));
           setNotice('Dados salvos.');
-          void invalidate();
         },
       },
     );

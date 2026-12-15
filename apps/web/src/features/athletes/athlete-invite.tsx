@@ -16,7 +16,10 @@ const INVITE_ERROR = 'Não foi possível enviar o convite. Tente novamente.';
 export function AthleteInvite({ athleteId }: { athleteId: string }) {
   const invalidate = useInvalidateAthletes();
   const [notice, setNotice] = useState<string | null>(null);
-  const invite = useMutation(postApiAthletesByIdInviteMutation());
+  const invite = useMutation({
+    ...postApiAthletesByIdInviteMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   function send() {
     setNotice(null);
@@ -26,7 +29,6 @@ export function AthleteInvite({ athleteId }: { athleteId: string }) {
       {
         onSuccess: (result) => {
           setNotice(`Convite ${result.resent ? 'reenviado' : 'enviado'} para ${result.email}.`);
-          void invalidate();
         },
       },
     );

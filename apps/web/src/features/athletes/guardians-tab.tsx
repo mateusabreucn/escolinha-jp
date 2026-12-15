@@ -45,8 +45,15 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
   const [editing, setEditing] = useState<Guardian | null>(null);
   const [removing, setRemoving] = useState<Guardian | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const edit = useMutation(patchApiAthletesByIdGuardiansByPersonIdMutation());
-  const invite = useMutation(postApiAthletesByIdGuardiansByPersonIdInviteMutation());
+  const refreshed = { onSuccess: () => void invalidate() };
+  const edit = useMutation({
+    ...patchApiAthletesByIdGuardiansByPersonIdMutation(),
+    ...refreshed,
+  });
+  const invite = useMutation({
+    ...postApiAthletesByIdGuardiansByPersonIdInviteMutation(),
+    ...refreshed,
+  });
 
   if (guardians.isPending) return <TabLoading />;
   if (guardians.isError) {
@@ -86,7 +93,6 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           setNotice(
             'isPrimary' in body ? 'Responsável principal atualizado.' : 'Parentesco atualizado.',
           );
-          void invalidate();
         },
       },
     );
@@ -99,7 +105,6 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
       {
         onSuccess: (result) => {
           setNotice(`Convite ${result.resent ? 'reenviado' : 'enviado'} para ${result.email}.`);
-          void invalidate();
         },
       },
     );
@@ -166,7 +171,6 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
                 ? 'Esta pessoa já estava cadastrada: o vínculo foi criado com os dados que já existiam.'
                 : 'Responsável adicionado.',
             );
-            void invalidate();
           }}
         />
       )}
@@ -178,7 +182,6 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           onSaved={() => {
             setEditing(null);
             setNotice('Contato atualizado.');
-            void invalidate();
           }}
         />
       )}
@@ -190,7 +193,6 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           onRemoved={() => {
             setRemoving(null);
             setNotice('Responsável removido.');
-            void invalidate();
           }}
         />
       )}

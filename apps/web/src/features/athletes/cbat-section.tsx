@@ -74,7 +74,10 @@ function CbatForm({ athleteId, cbat }: { athleteId: string; cbat: AthleteCbat })
   const [values, setValues] = useState(stored);
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
-  const save = useMutation(patchApiAthletesByIdCbatMutation());
+  const save = useMutation({
+    ...patchApiAthletesByIdCbatMutation(),
+    onSuccess: () => void invalidate(),
+  });
   const set = (field: keyof Values) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
 
@@ -97,7 +100,6 @@ function CbatForm({ athleteId, cbat }: { athleteId: string; cbat: AthleteCbat })
           setStored(next);
           setValues(next);
           setNotice('Dados da CBAt salvos.');
-          void invalidate();
         },
       },
     );

@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { messageForError } from '@/features/auth/api-error';
 import { maskPhone } from '@/lib/masks';
+import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR } from './labels';
 import { FormField } from './tab-states';
 
@@ -40,7 +41,11 @@ export function EditGuardianContactDialog({
   const [phone, setPhone] = useState(maskPhone(guardian.phone ?? ''));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [unchanged, setUnchanged] = useState(false);
-  const save = useMutation(patchApiAthletesByIdGuardiansByPersonIdMutation());
+  const invalidate = useInvalidateAthletes();
+  const save = useMutation({
+    ...patchApiAthletesByIdGuardiansByPersonIdMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();

@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { messageForError } from '@/features/auth/api-error';
 import { maskCpf, maskPhone } from '@/lib/masks';
+import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR } from './labels';
 import { FormField } from './tab-states';
 
@@ -46,7 +47,11 @@ export function AddGuardianDialog({
   const [email, setEmail] = useState('');
   const [isPrimary, setIsPrimary] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const link = useMutation(postApiAthletesByIdGuardiansMutation());
+  const invalidate = useInvalidateAthletes();
+  const link = useMutation({
+    ...postApiAthletesByIdGuardiansMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();

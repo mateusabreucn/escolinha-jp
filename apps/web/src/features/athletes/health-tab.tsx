@@ -67,7 +67,10 @@ function HealthForm({
   onEdit: () => void;
 }) {
   const invalidate = useInvalidateAthletes();
-  const save = useMutation(putApiAthletesByIdHealthMutation());
+  const save = useMutation({
+    ...putApiAthletesByIdHealthMutation(),
+    onSuccess: () => void invalidate(),
+  });
   const [bloodType, setBloodType] = useState<BloodType | ''>(stored.bloodType ?? '');
   const [allergies, setAllergies] = useState(stored.allergies ?? '');
   const [medicalNotes, setMedicalNotes] = useState(stored.medicalNotes ?? '');
@@ -93,7 +96,6 @@ function HealthForm({
       {
         onSuccess: () => {
           onSaved();
-          void invalidate();
         },
       },
     );
