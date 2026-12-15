@@ -25,7 +25,16 @@ export function ReviewItem({
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const invalidate = useInvalidateDocuments();
-  const approve = useMutation(postApiDocumentsByIdApproveMutation());
+  const approve = useMutation({
+    ...postApiDocumentsByIdApproveMutation(),
+    // Here and not on `mutate`: these run even when the queue was left while approving.
+    onSuccess: () => void invalidate(),
+    onError: (error) => {
+      if (REVIEW_CONFLICT_MESSAGES[readApiError(error)?.code ?? ''] !== undefined) {
+        void invalidate();
+      }
+    },
+  });
   const isImage = document.mimeType.startsWith('image/');
 
   function approveDocument() {
@@ -33,7 +42,6 @@ export function ReviewItem({
     approve.mutate(
       { path: { id: document.id } },
       {
-        onSuccess: () => void invalidate(),
         onError: (error) => {
           const message = REVIEW_CONFLICT_MESSAGES[readApiError(error)?.code ?? ''];
           if (message === undefined) {
@@ -41,7 +49,6 @@ export function ReviewItem({
             return;
           }
           onConflict(message);
-          void invalidate();
         },
       },
     );

@@ -44,14 +44,18 @@ function Actions({
   onReject: () => void;
 }) {
   const invalidate = useInvalidateEnrollments();
-  const start = useMutation(postApiEnrollmentsByIdStartReviewMutation());
+  const start = useMutation({
+    ...postApiEnrollmentsByIdStartReviewMutation(),
+    // Here and not on `mutate`: this runs even when the buttons were replaced by the edit form.
+    onSuccess: () => void invalidate(),
+  });
   const open = enrollment.status === 'pending' || enrollment.status === 'in_review';
   const canUpdate = can(actor, 'enrollments.update');
   const canReview = can(actor, 'enrollments.review');
   if (!open || (!canUpdate && !canReview)) return null;
 
   function startReview() {
-    start.mutate({ path: { id: enrollment.id } }, { onSuccess: () => void invalidate() });
+    start.mutate({ path: { id: enrollment.id } });
   }
 
   return (

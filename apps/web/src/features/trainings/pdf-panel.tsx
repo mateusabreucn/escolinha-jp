@@ -36,7 +36,15 @@ export function PdfPanel({
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const invalidate = useInvalidateTrainings();
-  const upload = useMutation(putApiTrainingsByIdPdfMutation());
+  const upload = useMutation({
+    ...putApiTrainingsByIdPdfMutation(),
+    // Here and not on `mutate`: these run even when the editor left PDF mode while sending.
+    onSuccess: () => void invalidate(),
+    onError: (error) => {
+      // The refusal after the first answer: reload so the lock notice appears.
+      if (readApiError(error)?.code === 'training_has_feedback') void invalidate();
+    },
+  });
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -53,15 +61,8 @@ export function PdfPanel({
     upload.mutate(
       { path: { id: trainingId }, body: { file } },
       {
-        onSuccess: () => {
-          setNotice('PDF enviado.');
-          void invalidate();
-        },
-        onError: (error) => {
-          setProblem(pdfErrorMessage(error));
-          // The refusal after the first answer: reload so the lock notice appears.
-          if (readApiError(error)?.code === 'training_has_feedback') void invalidate();
-        },
+        onSuccess: () => setNotice('PDF enviado.'),
+        onError: (error) => setProblem(pdfErrorMessage(error)),
       },
     );
   }

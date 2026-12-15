@@ -43,8 +43,10 @@ function Sessions({ actor }: { actor: Actor }) {
   const [notice, setNotice] = useState<string | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [{ _id: 'getApiAuthSessions' }] });
-  const revokeOne = useMutation(deleteApiAuthSessionsByIdMutation());
-  const revokeOthers = useMutation(deleteApiAuthSessionsMutation());
+  // On the hook and not on `mutate`: this runs even when the page was left while ending sessions.
+  const refreshed = { onSuccess: () => void refresh() };
+  const revokeOne = useMutation({ ...deleteApiAuthSessionsByIdMutation(), ...refreshed });
+  const revokeOthers = useMutation({ ...deleteApiAuthSessionsMutation(), ...refreshed });
   const busy = revokeOne.isPending || revokeOthers.isPending;
 
   const settings = {
@@ -61,10 +63,7 @@ function Sessions({ actor }: { actor: Actor }) {
       { path: { id } },
       {
         ...settings,
-        onSuccess: () => {
-          setNotice('Sessão encerrada.');
-          void refresh();
-        },
+        onSuccess: () => setNotice('Sessão encerrada.'),
       },
     );
   }
@@ -74,10 +73,7 @@ function Sessions({ actor }: { actor: Actor }) {
       {},
       {
         ...settings,
-        onSuccess: () => {
-          setNotice('Os outros dispositivos foram desconectados.');
-          void refresh();
-        },
+        onSuccess: () => setNotice('Os outros dispositivos foram desconectados.'),
       },
     );
   }

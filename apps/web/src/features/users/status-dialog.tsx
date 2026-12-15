@@ -35,21 +35,16 @@ export function StatusDialog({
   onClose: () => void;
 }) {
   const invalidate = useInvalidateUsers();
-  const deactivate = useMutation(postApiUsersByIdDeactivateMutation());
-  const reactivate = useMutation(postApiUsersByIdReactivateMutation());
+  // On the hook and not on `mutate`: this runs even when the dialog was closed while sending.
+  const refresh = { onSuccess: () => void invalidate() };
+  const deactivate = useMutation({ ...postApiUsersByIdDeactivateMutation(), ...refresh });
+  const reactivate = useMutation({ ...postApiUsersByIdReactivateMutation(), ...refresh });
   const mutation = kind === 'deactivate' ? deactivate : reactivate;
   const copy = COPY[kind];
 
   function confirm() {
-    mutation.mutate(
-      { path: { id: user.id } },
-      {
-        onSuccess: () => {
-          void invalidate();
-          onClose();
-        },
-      },
-    );
+    // Skipped for a closed dialog: closing it again is not needed.
+    mutation.mutate({ path: { id: user.id } }, { onSuccess: () => onClose() });
   }
 
   return (

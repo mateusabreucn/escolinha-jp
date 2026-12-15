@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { guardianUser, managementUser, trackRequests } from '@/features/athletes/test-fixtures';
@@ -296,5 +297,74 @@ describe('Review queue: permission', () => {
     expect(await screen.findByText('Você não tem permissão para ver esta página.')).toBeVisible();
     tracked.stop();
     expect(tracked.urls).not.toContain(QUEUE_PATH);
+  });
+});
+
+describe('Review queue: leaving a control while it saves', () => {
+  /** The queue lists `pending` until the held write is answered, which empties it. */
+  function holdWrite(path: string, status = 200, body: Record<string, unknown> = version()) {
+    let pending = [queueItem()];
+    mockQueue(() => queue(pending));
+    const answer = deferred();
+    server.use(
+      http.post(path, async () => {
+        await answer.promise;
+        pending = [];
+        return HttpResponse.json(body, { status });
+      }),
+    );
+    return answer;
+  }
+
+  async function askForResubmission(user: ReturnType<typeof userEvent.setup>) {
+    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await user.click(screen.getByRole('button', { name: 'Pedir reenvio' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pedir reenvio' });
+    await user.type(within(dialog).getByLabelText('O que precisa ser corrigido'), 'Foto cortada');
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir reenvio' }));
+    await within(dialog).findByRole('button', { name: 'Enviando…' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }
+
+  it('drops the item after "Cancelar" was used while requesting a resubmission', async () => {
+    const answer = holdWrite('*/api/documents/:id/request-resubmission');
+    const user = userEvent.setup();
+    renderRoutes('/documentos');
+    await askForResubmission(user);
+    answer.release();
+
+    expect(await screen.findByText('Nenhum documento aguardando análise.')).toBeVisible();
+  });
+
+  it('drops the item after "Cancelar" was used and the API said it was already reviewed', async () => {
+    const answer = holdWrite(
+      '*/api/documents/:id/request-resubmission',
+      409,
+      errorBody('already_reviewed', 'x'),
+    );
+    const user = userEvent.setup();
+    renderRoutes('/documentos');
+    await askForResubmission(user);
+    answer.release();
+
+    expect(await screen.findByText('Nenhum documento aguardando análise.')).toBeVisible();
+  });
+
+  it('drops the item when the queue was left while approving', async () => {
+    const answer = holdWrite('*/api/documents/:id/approve');
+    const user = userEvent.setup();
+    const { router, queryClient } = renderRoutes('/documentos');
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await user.click(screen.getByRole('button', { name: 'Aprovar' }));
+    await screen.findByRole('button', { name: 'Aprovando…' });
+    await router.navigate('/');
+    await waitFor(() => expect(screen.queryByRole('list')).not.toBeInTheDocument());
+    answer.release();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    await router.navigate('/documentos');
+
+    expect(await screen.findByText('Nenhum documento aguardando análise.')).toBeVisible();
   });
 });

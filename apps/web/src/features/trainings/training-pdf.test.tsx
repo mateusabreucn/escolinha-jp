@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mockSession } from '@/test/api-mocks';
+import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
@@ -28,14 +29,14 @@ function pdfTraining(overrides = {}) {
 }
 
 /** `PUT /api/trainings/:id/pdf` answers with `answer`; the uploaded file names are recorded. */
-function mockUpload(answer: () => Response) {
+function mockUpload(answer: () => Response | Promise<Response>) {
   const names: string[] = [];
   server.use(
     http.put('*/api/trainings/:id/pdf', async ({ request }) => {
       const form = await request.formData();
       const sent = form.get('file');
       if (sent instanceof File) names.push(sent.name);
-      return answer();
+      return await answer();
     }),
   );
   return names;
@@ -257,5 +258,47 @@ describe('PDF upload while the mode is not saved (DEV-182)', () => {
 
     expect(await uploadInput()).toBeInTheDocument();
     expect(screen.queryByText(ASK)).not.toBeInTheDocument();
+  });
+});
+
+describe('PDF mode left while the upload is sent', () => {
+  /** Starts an upload whose answer is held, then switches the editor to the blocks mode. */
+  async function uploadThenLeave(answer: () => Response) {
+    const user = setup();
+    const held = deferred();
+    mockUpload(async () => {
+      await held.promise;
+      return answer();
+    });
+    renderRoutes(PATH);
+    await user.upload(await uploadInput(), file('treino-semana.pdf'));
+    await screen.findByText('Enviando…');
+    await user.click(screen.getByRole('radio', { name: 'Montado no sistema' }));
+    expect(screen.queryByLabelText(/^(Enviar|Trocar) PDF/)).not.toBeInTheDocument();
+    return { user, release: held.release };
+  }
+
+  it('shows the saved PDF when the mode is switched back after the answer', async () => {
+    const box = mockTraining(pdfTraining());
+    const { user, release } = await uploadThenLeave(() => {
+      box.training = pdfTraining({ pdf: { name: 'treino-semana.pdf', sizeBytes: 1200 } });
+      return HttpResponse.json(box.training);
+    });
+    release();
+    await waitFor(() => expect(box.training.pdf).not.toBeNull());
+    await user.click(screen.getByRole('radio', { name: 'PDF' }));
+
+    expect(await screen.findByRole('link', { name: /treino-semana\.pdf/ })).toBeVisible();
+  });
+
+  it('shows the lock notice when the answer said the training already has feedback', async () => {
+    const box = mockTraining(pdfTraining());
+    const { release } = await uploadThenLeave(() => {
+      box.training = pdfTraining({ locked: true });
+      return HttpResponse.json(errorBody('training_has_feedback', 'x'), { status: 409 });
+    });
+    release();
+
+    expect(await screen.findByText(/já tem respostas/)).toBeVisible();
   });
 });

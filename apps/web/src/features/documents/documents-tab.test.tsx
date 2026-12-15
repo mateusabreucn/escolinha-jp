@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
@@ -336,5 +337,41 @@ describe('Documentos tab: upload', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Não foi possível enviar o documento. Tente novamente.');
     expect(alert).not.toHaveTextContent('internal_error');
+  });
+});
+
+describe('Documentos tab: leaving it while the upload is sent', () => {
+  it('shows the new status when the tab is opened again after the answer', async () => {
+    let sent = false;
+    mockFolder(() =>
+      folder([sent ? entry(identity, 'pending', version()) : entry(identity, 'missing', null)]),
+    );
+    const answer = deferred();
+    server.use(
+      http.post(`*${FOLDER_PATH}`, async () => {
+        await answer.promise;
+        sent = true;
+        return HttpResponse.json(version(), { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    const { queryClient } = renderRoutes(PATH);
+    // Cached data stays fresh, so only the refresh after the write can replace it.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+    await openFolder(user);
+    await user.upload(
+      within(row('Documento de identidade do atleta')).getByLabelText(/Enviar arquivo/),
+      pdf(),
+    );
+    await screen.findByText('Enviando…');
+    await user.click(screen.getByRole('tab', { name: 'Dados' }));
+    answer.release();
+    await waitFor(() => expect(sent).toBe(true));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await openFolder(user);
+
+    expect(
+      await within(row('Documento de identidade do atleta')).findByText('Aguardando análise'),
+    ).toBeVisible();
   });
 });
