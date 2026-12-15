@@ -7,7 +7,6 @@ import {
   isStaff,
   type AthleteRef,
 } from './athlete-access.js';
-import type { GroupCoachRole } from '../trainings/labels.js';
 import type { Actor } from './types.js';
 
 // Coach rules (M5 spec §4.1). Every coach-scoped rule asks `isCoach` (M5-D4). Rows name coaches
@@ -24,10 +23,9 @@ export const isList = <T>(value: readonly T[] | null | undefined): value is read
 export const isActorUser = (actor: Actor, userId: unknown): boolean =>
   isNonEmptyString(userId) && userId === actor.userId;
 
-/** One coach of a group: the user behind `group_coaches.coach_id`, and their role there. */
+/** One coach of a group: the user behind `group_coaches.coach_id`. */
 export interface GroupCoachRef {
   userId: string;
-  role: GroupCoachRole;
 }
 
 /** A loaded group with its coaches (`group_coaches` joined to `coaches.user_id`). */

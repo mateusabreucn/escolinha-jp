@@ -82,16 +82,14 @@ async function athlete(
   return { id: row.id, personId: person.id };
 }
 
-async function group(coachIds: { coachId: string; role?: 'lead' | 'assistant' }[]) {
+async function group(coachIds: { coachId: string }[]) {
   const [row] = await db()
     .insert(groups)
     .values({ name: `Grupo ${counter++}` })
     .returning({ id: groups.id });
   if (!row) throw new Error('group insert returned nothing');
-  for (const { coachId, role } of coachIds) {
-    await db()
-      .insert(groupCoaches)
-      .values({ groupId: row.id, coachId, role: role ?? 'lead' });
+  for (const { coachId } of coachIds) {
+    await db().insert(groupCoaches).values({ groupId: row.id, coachId });
   }
   return row.id;
 }
@@ -137,10 +135,7 @@ describe('actor.derived.coachedAthleteIds (M5-D1)', () => {
     const coach = await coachUser();
     const other = await coachUser();
     const led = await group([{ coachId: coach.coachId }]);
-    const assisted = await group([
-      { coachId: other.coachId, role: 'lead' },
-      { coachId: coach.coachId, role: 'assistant' },
-    ]);
+    const assisted = await group([{ coachId: other.coachId }, { coachId: coach.coachId }]);
     const a = await athlete();
     const b = await athlete();
     await member(led, a.id);

@@ -153,7 +153,7 @@ function refOf(record: AssignmentRecord, coaches: readonly GroupCoachEntry[]): A
             groupId: row.groupId,
             coaches: coaches
               .filter((coach) => coach.groupId === row.groupId)
-              .map((coach) => ({ userId: coach.userId, role: coach.role })),
+              .map((coach) => ({ userId: coach.userId })),
           },
         }
       : { kind: 'athlete', athleteId: row.athleteId ?? '' };
@@ -300,7 +300,7 @@ function viewOf(loaded: LoadedAssignment): AssignmentView {
           kind: 'group',
           group: {
             ...record.group,
-            coaches: coaches.map((coach) => ({ userId: coach.userId, role: coach.role })),
+            coaches: coaches.map((coach) => ({ userId: coach.userId })),
           },
         }
       : {
@@ -352,7 +352,7 @@ async function checkTarget(
       kind: 'group',
       group: {
         groupId: group.id,
-        coaches: coaches.map((coach) => ({ userId: coach.userId, role: coach.role })),
+        coaches: coaches.map((coach) => ({ userId: coach.userId })),
       },
     };
     if (!can(actor, 'assignments.create', ref)) throw forbidden();

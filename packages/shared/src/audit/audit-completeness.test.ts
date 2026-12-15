@@ -411,8 +411,7 @@ describe('audit label completeness (derived from the recordAudit calls of apps/a
    * is checked against the real enum, so a new enum value without a label fails.
    */
   const CODED_FIELDS: Record<string, string[]> = {
-    role: ['role', 'group_coach_role'],
-    coachRole: ['group_coach_role'],
+    role: ['role'],
     'user.status': ['user_status'],
     'athlete.status': ['athlete_status'],
     'enrollments.status': ['enrollment_status'],

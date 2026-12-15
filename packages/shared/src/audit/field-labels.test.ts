@@ -22,7 +22,6 @@ describe('audit field and value labels', () => {
 
   it('labels a coded value by field, or by entity when the field is shared', () => {
     expect(auditValueLabel('user', 'role', 'management')).toBe('Gestão');
-    expect(auditValueLabel('group', 'role', 'lead')).toBe('Treinador(a) responsável');
     expect(auditValueLabel('athlete', 'status', 'on_leave')).toBe('Afastado');
     expect(auditValueLabel('enrollments', 'status', 'approved')).toBe('Aprovada');
     expect(auditValueLabel('athlete_document', 'status', 'approved')).toBe('Aprovado');

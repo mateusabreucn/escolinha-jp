@@ -766,13 +766,6 @@
                         "items": {
                           "additionalProperties": false,
                           "properties": {
-                            "role": {
-                              "enum": [
-                                "lead",
-                                "assistant"
-                              ],
-                              "type": "string"
-                            },
                             "userId": {
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -780,8 +773,7 @@
                             }
                           },
                           "required": [
-                            "userId",
-                            "role"
+                            "userId"
                           ],
                           "type": "object"
                         },
@@ -1057,13 +1049,6 @@
                         "items": {
                           "additionalProperties": false,
                           "properties": {
-                            "role": {
-                              "enum": [
-                                "lead",
-                                "assistant"
-                              ],
-                              "type": "string"
-                            },
                             "userId": {
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1071,8 +1056,7 @@
                             }
                           },
                           "required": [
-                            "userId",
-                            "role"
+                            "userId"
                           ],
                           "type": "object"
                         },
@@ -1345,13 +1329,6 @@
                       "coaches": {
                         "items": {
                           "properties": {
-                            "role": {
-                              "enum": [
-                                "lead",
-                                "assistant"
-                              ],
-                              "type": "string"
-                            },
                             "userId": {
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1359,8 +1336,7 @@
                             }
                           },
                           "required": [
-                            "userId",
-                            "role"
+                            "userId"
                           ],
                           "type": "object"
                         },
@@ -1601,13 +1577,6 @@
                       "coaches": {
                         "items": {
                           "properties": {
-                            "role": {
-                              "enum": [
-                                "lead",
-                                "assistant"
-                              ],
-                              "type": "string"
-                            },
                             "userId": {
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1615,8 +1584,7 @@
                             }
                           },
                           "required": [
-                            "userId",
-                            "role"
+                            "userId"
                           ],
                           "type": "object"
                         },
@@ -1924,13 +1892,6 @@
                               "items": {
                                 "additionalProperties": false,
                                 "properties": {
-                                  "role": {
-                                    "enum": [
-                                      "lead",
-                                      "assistant"
-                                    ],
-                                    "type": "string"
-                                  },
                                   "userId": {
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1938,8 +1899,7 @@
                                   }
                                 },
                                 "required": [
-                                  "userId",
-                                  "role"
+                                  "userId"
                                 ],
                                 "type": "object"
                               },
@@ -2189,13 +2149,6 @@
                             "coaches": {
                               "items": {
                                 "properties": {
-                                  "role": {
-                                    "enum": [
-                                      "lead",
-                                      "assistant"
-                                    ],
-                                    "type": "string"
-                                  },
                                   "userId": {
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2203,8 +2156,7 @@
                                   }
                                 },
                                 "required": [
-                                  "userId",
-                                  "role"
+                                  "userId"
                                 ],
                                 "type": "object"
                               },
@@ -15546,13 +15498,6 @@
           "name": {
             "type": "string"
           },
-          "role": {
-            "enum": [
-              "lead",
-              "assistant"
-            ],
-            "type": "string"
-          },
           "userId": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -15563,7 +15508,6 @@
           "coachId",
           "userId",
           "name",
-          "role",
           "active"
         ],
         "type": "object"
@@ -15581,13 +15525,6 @@
           "name": {
             "type": "string"
           },
-          "role": {
-            "enum": [
-              "lead",
-              "assistant"
-            ],
-            "type": "string"
-          },
           "userId": {
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -15598,7 +15535,6 @@
           "coachId",
           "userId",
           "name",
-          "role",
           "active"
         ],
         "type": "object"
@@ -37916,13 +37852,6 @@
                         "coachId": {
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string"
-                        },
-                        "role": {
-                          "enum": [
-                            "lead",
-                            "assistant"
-                          ],
                           "type": "string"
                         }
                       },

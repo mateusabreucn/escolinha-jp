@@ -17,7 +17,6 @@ import {
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 
 export type GroupRow = typeof groups.$inferSelect;
-export type GroupCoachRole = (typeof groupCoaches.$inferSelect)['role'];
 export type AthleteStatus = (typeof athletes.$inferSelect)['status'];
 
 export interface CategoryRow {
@@ -193,7 +192,6 @@ export interface GroupCoachEntry {
   coachId: string;
   userId: string;
   name: string;
-  role: GroupCoachRole;
   /** The user is active and holds the coach role now; false for an ex-coach kept on the group. */
   active: boolean;
 }
@@ -209,7 +207,6 @@ export async function coachesOfGroups(
       coachId: groupCoaches.coachId,
       userId: coaches.userId,
       name: people.fullName,
-      role: groupCoaches.role,
       active: sql<boolean>`(${users.status} = 'active' and ${holdsCoachRole()})`,
     })
     .from(groupCoaches)
@@ -217,28 +214,15 @@ export async function coachesOfGroups(
     .innerJoin(users, eq(users.id, coaches.userId))
     .innerJoin(people, eq(people.id, users.personId))
     .where(inArray(groupCoaches.groupId, [...groupIds]))
-    .orderBy(asc(groupCoaches.role), asc(people.fullName), asc(groupCoaches.coachId));
+    .orderBy(asc(people.fullName), asc(groupCoaches.coachId));
 }
 
 export async function insertGroupCoach(
   tx: DbTransaction,
   groupId: string,
   coachId: string,
-  role: GroupCoachRole,
 ): Promise<void> {
-  await tx.insert(groupCoaches).values({ groupId, coachId, role });
-}
-
-export async function updateGroupCoachRole(
-  tx: DbTransaction,
-  groupId: string,
-  coachId: string,
-  role: GroupCoachRole,
-): Promise<void> {
-  await tx
-    .update(groupCoaches)
-    .set({ role })
-    .where(and(eq(groupCoaches.groupId, groupId), eq(groupCoaches.coachId, coachId)));
+  await tx.insert(groupCoaches).values({ groupId, coachId });
 }
 
 export async function deleteGroupCoach(

@@ -21,7 +21,6 @@ export type AssignmentRow = typeof trainingAssignments.$inferSelect;
 export type AthleteStatus = (typeof athletes.$inferSelect)['status'];
 export type FeedbackRow = typeof trainingFeedbacks.$inferSelect;
 export type ResultRow = typeof trainingItemResults.$inferSelect;
-type GroupCoachRole = (typeof groupCoaches.$inferSelect)['role'];
 
 // Reach (M5-D9)
 
@@ -609,7 +608,6 @@ export async function findExclusion(
 export interface GroupCoachEntry {
   groupId: string;
   userId: string;
-  role: GroupCoachRole;
 }
 
 /** The coaches on each group, by the user behind them (what the policies compare). */
@@ -619,7 +617,7 @@ export async function coachesOfGroups(
 ): Promise<GroupCoachEntry[]> {
   if (groupIds.length === 0) return [];
   return db
-    .select({ groupId: groupCoaches.groupId, userId: coaches.userId, role: groupCoaches.role })
+    .select({ groupId: groupCoaches.groupId, userId: coaches.userId })
     .from(groupCoaches)
     .innerJoin(coaches, eq(coaches.id, groupCoaches.coachId))
     .where(inArray(groupCoaches.groupId, [...groupIds]))

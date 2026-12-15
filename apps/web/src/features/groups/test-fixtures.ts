@@ -65,14 +65,12 @@ export const caioLead: GroupCoach = {
   coachId: 'coach-caio',
   userId: 'user-coach',
   name: 'Caio Treinador',
-  role: 'lead',
   active: true,
 };
 export const bia: GroupCoach = {
   coachId: 'coach-bia',
   userId: 'user-bia',
   name: 'Bia Auxiliar',
-  role: 'assistant',
   active: true,
 };
 /** Lost the coach role: the API still lists them, flagged `active: false`. */
@@ -80,7 +78,6 @@ export const exCoach: GroupCoach = {
   coachId: 'coach-davi',
   userId: 'user-davi',
   name: 'Davi Ex-treinador',
-  role: 'assistant',
   active: false,
 };
 
@@ -120,7 +117,7 @@ export const sub16 = group({
 export const assisted = group({
   id: 'g-assisted',
   name: 'Saltos',
-  coaches: [bia, { ...caioLead, role: 'assistant' }],
+  coaches: [bia, caioLead],
 });
 export const retired = group({
   id: 'g-retired',

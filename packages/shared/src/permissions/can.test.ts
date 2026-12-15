@@ -295,11 +295,9 @@ export function typeChecks(actor: Actor): void {
   // @ts-expect-error the athlete is identified by `athleteId`
   can(actor, 'athleteHealth.update', { id: 'athlete-1' });
   can(actor, 'athletes.pick');
-  can(actor, 'groups.update', { groupId: 'group-1', coaches: [{ userId: 'u', role: 'lead' }] });
+  can(actor, 'groups.update', { groupId: 'group-1', coaches: [{ userId: 'u' }] });
   // @ts-expect-error group rules need the loaded group with its coaches, not just its id
   can(actor, 'groups.update', { groupId: 'group-1' });
-  // @ts-expect-error not a group coach role
-  can(actor, 'groups.deactivate', { groupId: 'g', coaches: [{ userId: 'u', role: 'owner' }] });
   can(actor, 'assignments.create', { kind: 'athlete', athleteId: 'athlete-1' });
   // @ts-expect-error assignment rules need the loaded assignment
   can(actor, 'assignments.update');

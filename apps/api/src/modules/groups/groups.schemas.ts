@@ -1,4 +1,4 @@
-import { ATHLETE_STATUSES, GROUP_COACH_ROLES } from '@escolinha/shared';
+import { ATHLETE_STATUSES } from '@escolinha/shared';
 import { z } from 'zod';
 import { noNul } from '../../http/schemas.js';
 
@@ -6,8 +6,6 @@ export const groupIdParamsSchema = z.object({ id: z.uuid() });
 export const groupMemberParamsSchema = z.object({ id: z.uuid(), athleteId: z.uuid() });
 
 const refSchema = z.object({ id: z.uuid(), name: z.string() });
-
-const groupCoachRoleSchema = z.enum(GROUP_COACH_ROLES);
 
 /** The most athletes one request may add; a roster is a few dozen people. */
 export const MAX_MEMBERS_PER_REQUEST = 100;
@@ -30,7 +28,6 @@ export const groupCoachSchema = z
     /** The coach's user, to match the logged-in user or a training's owner. */
     userId: z.uuid(),
     name: z.string(),
-    role: groupCoachRoleSchema,
     /** False for a coach who lost the role or is inactive: kept on the group until removed. */
     active: z.boolean(),
   })
@@ -91,11 +88,6 @@ export const putGroupCoachesBodySchema = z.object({
     .array(
       z.object({
         coachId: z.uuid(),
-        /**
-         * Optional and with no effect on rights: lead and assistant no longer differ (DEV-181).
-         * Missing keeps a listed coach's stored role; a new coach is stored as assistant.
-         */
-        role: groupCoachRoleSchema.optional(),
       }),
     )
     .max(MAX_COACHES)

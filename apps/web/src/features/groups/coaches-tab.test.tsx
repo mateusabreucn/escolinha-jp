@@ -175,7 +175,7 @@ describe('editing the coaches', () => {
   });
 
   it('lets an assistant edit the list too', async () => {
-    openGroup(coachUser, { ...sub14, coaches: [bia, { ...caioLead, role: 'assistant' }] });
+    openGroup(coachUser, { ...sub14, coaches: [bia, caioLead] });
     await openCoachesTab();
     expect(await screen.findByLabelText('Adicionar treinador(a)')).toBeVisible();
   });

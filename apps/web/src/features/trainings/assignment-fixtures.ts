@@ -55,7 +55,7 @@ export const sub14Target: GroupTarget = {
     name: 'Sub-14 manhã',
     color: '#004fa6',
     active: true,
-    coaches: [{ userId: ownerUser.id, role: 'lead' }],
+    coaches: [{ userId: ownerUser.id }],
   },
 };
 

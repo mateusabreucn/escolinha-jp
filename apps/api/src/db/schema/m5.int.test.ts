@@ -286,7 +286,6 @@ describe('M5 schema', () => {
               where t.typname = ${name} order by e.enumsortorder`,
         )
       ).map((row) => row.enumlabel);
-    expect(await labels('group_coach_role')).toEqual(['lead', 'assistant']);
     expect(await labels('training_mode')).toEqual(['prescribed', 'pdf']);
     expect(await labels('block_kind')).toEqual(['warmup', 'drills', 'main', 'cooldown']);
     expect(await labels('mood')).toEqual(['exhausted', 'ok', 'good', 'great']);
@@ -378,16 +377,9 @@ describe('M5 schema', () => {
     await run(sql`insert into group_coaches (group_id, coach_id) values (${group}, ${coach})`);
     expect(
       await rejection(
-        run(
-          sql`insert into group_coaches (group_id, coach_id, role)
-              values (${group}, ${coach}, 'assistant')`,
-        ),
+        run(sql`insert into group_coaches (group_id, coach_id) values (${group}, ${coach})`),
       ),
     ).toContain('23505');
-    const role = await run(
-      sql`select role from group_coaches where group_id = ${group} and coach_id = ${coach}`,
-    );
-    expect(role[0]).toMatchObject({ role: 'lead' });
     const modality = await id(
       sql`insert into modalities (name) values (${`Modality ${++counter}`}) returning id`,
     );

@@ -18,13 +18,10 @@ const management = toActor(managementUser);
 const admin = toActor(adminUser);
 
 describe('groupRefOf', () => {
-  it('names each coach by user id and role, the way the API builds the ref', () => {
+  it('names each coach by user id, the way the API builds the ref', () => {
     expect(groupRefOf(sub14)).toEqual({
       groupId: 'g-sub14',
-      coaches: [
-        { userId: 'user-coach', role: 'lead' },
-        { userId: 'user-bia', role: 'assistant' },
-      ],
+      coaches: [{ userId: 'user-coach' }, { userId: 'user-bia' }],
     });
   });
 });
@@ -63,7 +60,7 @@ describe('group rules on the ref', () => {
 
   it('still lists an ex-coach in the ref, as the API does', () => {
     const ref = groupRefOf(group({ id: 'g-x', name: 'X', coaches: [exCoach] }));
-    expect(ref.coaches).toEqual([{ userId: 'user-davi', role: 'assistant' }]);
+    expect(ref.coaches).toEqual([{ userId: 'user-davi' }]);
   });
 });
 

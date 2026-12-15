@@ -1,8 +1,5 @@
 /** Enum values mirror `docs/database/schema.dbml` (M5). Labels are the only Portuguese here. */
 
-export const GROUP_COACH_ROLES = ['lead', 'assistant'] as const;
-export type GroupCoachRole = (typeof GROUP_COACH_ROLES)[number];
-
 export const TRAINING_MODES = ['prescribed', 'pdf'] as const;
 export type TrainingMode = (typeof TRAINING_MODES)[number];
 
@@ -11,11 +8,6 @@ export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 export const MOODS = ['exhausted', 'ok', 'good', 'great'] as const;
 export type Mood = (typeof MOODS)[number];
-
-export const groupCoachRoleLabels: Record<GroupCoachRole, string> = {
-  lead: 'Treinador(a) responsável',
-  assistant: 'Auxiliar',
-};
 
 export const trainingModeLabels: Record<TrainingMode, string> = {
   prescribed: 'Montado no sistema',

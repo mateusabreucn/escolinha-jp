@@ -31,7 +31,6 @@ import {
   replaceGroupModalities,
   staysOf,
   suggestAthletes,
-  updateGroupCoachRole,
   updateGroupRow,
   usableCoachIds,
   type CategoryRow,
@@ -123,7 +122,7 @@ interface LoadedGroup {
 function refOf(row: GroupRow, coaches: readonly GroupCoachEntry[]): GroupRef {
   return {
     groupId: row.id,
-    coaches: coaches.map((coach) => ({ userId: coach.userId, role: coach.role })),
+    coaches: coaches.map((coach) => ({ userId: coach.userId })),
   };
 }
 
@@ -185,11 +184,10 @@ async function viewsOf(db: DbExecutor, rows: readonly GroupRow[]): Promise<Group
       .map(({ id, name }) => ({ id, name })),
     coaches: coaches
       .filter((coach) => coach.groupId === row.id)
-      .map(({ coachId, userId, name, role, active }) => ({
+      .map(({ coachId, userId, name, active }) => ({
         coachId,
         userId,
         name,
-        role,
         active,
       })),
     memberCount: counts.get(row.id) ?? 0,
@@ -309,13 +307,13 @@ export async function createGroup(
     // A coach who creates a group becomes its lead (M5-D3).
     const coachId = await coachIdOfUser(tx, actor.userId);
     if (coachId !== null) {
-      await insertGroupCoach(tx, row.id, coachId, 'lead');
+      await insertGroupCoach(tx, row.id, coachId);
       await recordAudit(tx, {
         actor,
         action: 'group.coach_add',
         entity: ENTITY,
         entityId: row.id,
-        after: { coachId, role: 'lead' },
+        after: { coachId },
         keyFields: ['coachId'],
         ip: meta.ip,
       });
@@ -433,8 +431,7 @@ export async function putGroupCoaches(
     if (wanted.some((entry) => !currentByCoach.has(entry.coachId) && !usable.has(entry.coachId))) {
       throw invalidCoach();
     }
-    // Lead and assistant no longer differ (DEV-181): no "at least one lead" rule. The column
-    // stays; a coach listed without a role keeps theirs, and a new one is stored as assistant.
+    // Every coach has the same rights (DEV-181): no "at least one lead" rule, no role to store.
 
     const wantedByCoach = new Map(wanted.map((entry) => [entry.coachId, entry]));
 
@@ -446,38 +443,23 @@ export async function putGroupCoaches(
         action: 'group.coach_remove',
         entity: ENTITY,
         entityId: id,
-        before: { coachId: coach.coachId, role: coach.role },
+        before: { coachId: coach.coachId },
         keyFields: ['coachId'],
         ip: meta.ip,
       });
     }
     for (const entry of wanted) {
-      const existing = currentByCoach.get(entry.coachId);
-      if (!existing) {
-        const role = entry.role ?? 'assistant';
-        await insertGroupCoach(tx, id, entry.coachId, role);
-        await recordAudit(tx, {
-          actor,
-          action: 'group.coach_add',
-          entity: ENTITY,
-          entityId: id,
-          after: { coachId: entry.coachId, role },
-          keyFields: ['coachId'],
-          ip: meta.ip,
-        });
-      } else if (entry.role !== undefined && existing.role !== entry.role) {
-        await updateGroupCoachRole(tx, id, entry.coachId, entry.role);
-        await recordAudit(tx, {
-          actor,
-          action: 'group.update',
-          entity: ENTITY,
-          entityId: id,
-          before: { coachId: entry.coachId, coachRole: existing.role },
-          after: { coachId: entry.coachId, coachRole: entry.role },
-          keyFields: ['coachId'],
-          ip: meta.ip,
-        });
-      }
+      if (currentByCoach.has(entry.coachId)) continue;
+      await insertGroupCoach(tx, id, entry.coachId);
+      await recordAudit(tx, {
+        actor,
+        action: 'group.coach_add',
+        entity: ENTITY,
+        entityId: id,
+        after: { coachId: entry.coachId },
+        keyFields: ['coachId'],
+        ip: meta.ip,
+      });
     }
   });
   return viewOf(deps.db, id);
@@ -503,13 +485,13 @@ export async function assumeGroup(
     if (group.coaches.some((coach) => coach.userId === actor.userId)) return;
     const coachId = await coachIdOfUser(tx, actor.userId);
     if (coachId === null) throw coachProfileMissing();
-    await insertGroupCoach(tx, id, coachId, 'assistant');
+    await insertGroupCoach(tx, id, coachId);
     await recordAudit(tx, {
       actor,
       action: 'group.coach_add',
       entity: ENTITY,
       entityId: id,
-      after: { coachId, role: 'assistant' },
+      after: { coachId },
       keyFields: ['coachId'],
       ip: meta.ip,
     });
