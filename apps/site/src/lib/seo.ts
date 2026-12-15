@@ -4,6 +4,8 @@ import { isSafeExternalUrl } from './format';
 
 const DEFAULT_SITE_URL = 'https://escolinhajp.com.br';
 
+// Read per request, never at build time: every page is `force-dynamic` and the site image is built
+// without NEXT_PUBLIC_SITE_URL (Next.js would inline it), so one image serves staging and production.
 export function getSiteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!configured) return DEFAULT_SITE_URL;

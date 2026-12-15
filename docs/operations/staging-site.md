@@ -16,14 +16,16 @@ Three places are involved. Each step says which one:
 
 M9 adds variables that the build and the staging API refuse to run without:
 
-- `VITE_PUBLIC_SITE_URL` is checked by `web.Dockerfile` before building the panel image. If the
-  GitHub repository variable is missing or does not start with `https://`, the `images` job fails
-  instead of baking `http://localhost:3100` into the panel.
+- The public site URL is **not** part of any image. The panel container serves it at runtime as
+  `/config.json` and the site container reads it as `NEXT_PUBLIC_SITE_URL`, both from
+  `VITE_PUBLIC_SITE_URL` in the environment's `.env`. One image therefore runs in staging and in
+  production (`deploy.yml` never rebuilds an existing tag). See "Public site URL at runtime" below.
 - `SITE_REVALIDATE_URL` and `SITE_REVALIDATE_SECRET` (at least 24 characters) are required together
   when `APP_ENV` is `staging` or `production`. If either is missing, the migrate step refuses to
   start and the old staging stack keeps running untouched.
-- `compose.staging.yml` also refuses to start the `site` container if `SITE_REVALIDATE_SECRET` or
-  `VITE_PUBLIC_SITE_URL` is missing from `/opt/escolinha/staging/.env`.
+- `compose.staging.yml` also refuses to start the `web` and `site` containers if
+  `VITE_PUBLIC_SITE_URL` is missing from `/opt/escolinha/staging/.env`, and the `site` container if
+  `SITE_REVALIDATE_SECRET` is.
 
 Because the build and migrate steps validate these upfront, you configure GitHub, update the VPS
 `.env`, and copy the new `compose.staging.yml` from your laptop (the VPS has no clone of the
@@ -47,21 +49,19 @@ How the two containers talk, so the steps make sense:
   `escolinha-staging-files` and `escolinha-staging-public`.
 - The M9 pull requests you want on staging are merged into `dev`, and CI on `dev` is green.
 
-## 1. Set the GitHub repository variable (browser)
+## 1. Remove the old GitHub repository variable (browser, optional)
+
+Before DEV-319 the panel image was built with the site URL. It is not any more, so the GitHub
+repository variable `VITE_PUBLIC_SITE_URL` is unused.
 
 1. Open the repository on GitHub → **Settings** → **Secrets and variables** → **Actions**.
-2. Click the **Variables** tab (not **Secrets** — this URL is public).
-3. Click **New repository variable**:
-   - **Name:** `VITE_PUBLIC_SITE_URL`
-   - **Value:** `https://hml.mateusdev.io`
-4. Click **Add variable**.
+2. Click the **Variables** tab.
+3. If `VITE_PUBLIC_SITE_URL` is listed, delete it. Nothing else reads it. Leaving it does no harm.
 
-**Success:** `VITE_PUBLIC_SITE_URL` appears under **Repository variables** with the value
-`https://hml.mateusdev.io`.
+**Success:** `VITE_PUBLIC_SITE_URL` no longer appears under **Repository variables**.
 
-**Why:** `.github/workflows/deploy.yml` passes `vars.VITE_PUBLIC_SITE_URL` as a build arg to
-`deploy/docker/web.Dockerfile`, which bakes it into the panel's "Ver o site" link and enrollment
-terms links. If it is empty or uses `http://`, the image build fails immediately.
+**Why:** the value now lives only in the VPS `.env` (step 3), next to the other per-environment
+settings, so the same image can be promoted from staging to production.
 
 ## 2. Check the `proxy` network subnet and generate the secret (VPS)
 
@@ -114,7 +114,7 @@ Save with `Ctrl+O`, `Enter`, then `Ctrl+X`.
 | `R2_PUBLIC_BUCKET`       | Public site images bucket (separate from `R2_FILES_BUCKET`). Required when `STORAGE_DRIVER=r2`.                                                     |
 | `SITE_REVALIDATE_URL`    | Where the API posts cache-invalidation requests. Uses the unique `proxy` alias `escolinha-staging-site`, never bare `site`.                         |
 | `SITE_REVALIDATE_SECRET` | Shared secret between `api` and `site` (at least 24 characters). Never logged or committed.                                                         |
-| `VITE_PUBLIC_SITE_URL`   | Passed to `site` as `NEXT_PUBLIC_SITE_URL` for canonical links, Open Graph, sitemap and JSON-LD. Must change to `https://escolinhajp.com.br` in prod. |
+| `VITE_PUBLIC_SITE_URL`   | Public site URL, read at runtime. The panel serves it as `/config.json` (links to the Terms and Policy) and the `site` gets it as `NEXT_PUBLIC_SITE_URL` (canonical links, Open Graph, sitemap, JSON-LD). Must change to `https://escolinhajp.com.br` in prod. |
 
 Check the file **without printing the secret**:
 
@@ -181,13 +181,13 @@ and `POSTGRES_PASSWORD` off your screen.)
 
 ## 5. Optional local build check (laptop)
 
-Before promoting, you can verify `web.Dockerfile` builds cleanly with the staging URL from the
-repository root:
+Before promoting, you can verify `web.Dockerfile` builds cleanly from the repository root (it needs
+no site URL: that is a runtime setting):
 
 ```bash
 git fetch origin
 git switch --detach origin/dev
-docker build -f deploy/docker/web.Dockerfile --build-arg VITE_PUBLIC_SITE_URL=https://hml.mateusdev.io -t escolinha-web:check .
+docker build -f deploy/docker/web.Dockerfile -t escolinha-web:check .
 echo "exit=$?"
 docker rmi escolinha-web:check
 git switch -
@@ -216,7 +216,6 @@ If the workflow fails before deployment, check the message:
 
 | Message                                                              | Where it failed | What to fix                                                                            |
 | -------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
-| `ERROR: VITE_PUBLIC_SITE_URL must be an https:// URL`                | `images` job    | Set repository variable `VITE_PUBLIC_SITE_URL` in step 1 to `https://hml.mateusdev.io`. |
 | `SITE_REVALIDATE_URL: required when APP_ENV is staging`              | `migrate` step  | Add `SITE_REVALIDATE_URL` in step 3.                                                   |
 | `SITE_REVALIDATE_SECRET: required when APP_ENV is staging`           | `migrate` step  | Add `SITE_REVALIDATE_SECRET` in step 3.                                                |
 | `SITE_REVALIDATE_SECRET: must be at least 24 characters ...`         | `migrate` step  | Replace it with a value from `openssl rand -hex 24` (step 2).                          |
@@ -369,6 +368,56 @@ every `/api/*` request to the Fastify API (`escolinha-staging-api:3000`), while 
 - **Undo the `.env` change:** `sudo cp -p /opt/escolinha/staging/.env.bak-<date> /opt/escolinha/staging/.env`,
   then re-run **deploy** with the previous SHA.
 - **Production cutover (M10):** set `VITE_PUBLIC_SITE_URL=https://escolinhajp.com.br` in the
-  production `.env` and GitHub variable, use unique production `proxy` aliases
+  production `.env` (no image is rebuilt and no GitHub variable is involved), use unique production `proxy` aliases
   (`escolinha-prod-api` and `escolinha-prod-site`), and generate a fresh `SITE_REVALIDATE_SECRET`
   (never reuse the staging secret).
+
+## Public site URL at runtime
+
+One image runs in every environment, so the public site URL is a setting of the running containers,
+never of the build (DEV-319).
+
+| Environment | Where it is set                                            | Value                       |
+| ----------- | ---------------------------------------------------------- | --------------------------- |
+| Dev, tests  | Nowhere: the panel falls back to `http://localhost:3100`   | `http://localhost:3100`     |
+| Staging     | `VITE_PUBLIC_SITE_URL` in `/opt/escolinha/staging/.env`    | `https://hml.mateusdev.io`  |
+| Production  | The same variable in the production `.env` (M10, phase F) | `https://escolinhajp.com.br` |
+
+How it reaches the browser:
+
+- **Panel.** `compose` passes it to the `web` container as `PUBLIC_SITE_URL`. `web.Caddyfile`
+  answers `/config.json` with `{"siteUrl":"<value>"}` (never cached) and the panel reads it before
+  its first render. A missing, malformed or non-`https` value is ignored and the panel falls back to
+  `http://localhost:3100`, never to another scheme such as `javascript:`.
+- **Site.** The container gets it as `NEXT_PUBLIC_SITE_URL`. Every page is rendered on request
+  (`force-dynamic`) and the variable is not set while the image is built, so Next.js reads it when
+  the page is served. Do **not** add it to `site.Dockerfile` as a build argument or environment
+  variable: Next.js would then inline it into the build and the image would be stuck on one domain.
+
+**Check it (laptop):**
+
+```bash
+curl -s https://app-hml.mateusdev.io/config.json
+curl -s -A Googlebot https://hml.mateusdev.io/termos | grep -o '<link rel="canonical"[^>]*>'
+curl -s https://hml.mateusdev.io/sitemap.xml | grep -o '<loc>[^<]*</loc>' | head -n 2
+```
+
+**Success:** the first command prints `{"siteUrl":"https://hml.mateusdev.io"}`. The second prints
+`<link rel="canonical" href="https://hml.mateusdev.io/termos"/>`. The third lists
+`https://hml.mateusdev.io/` URLs. In production the same commands (on the production hosts) show
+`https://escolinhajp.com.br`. After changing the value in `.env`, recreate the containers so they
+read it: `sudo IMAGE_TAG="$(sudo cat /opt/escolinha/staging/.deployed)" docker compose -f /opt/escolinha/staging/compose.yml up -d --force-recreate web site`.
+
+**Check the same image with two values (laptop, needs Docker):**
+
+```bash
+docker build -f deploy/docker/web.Dockerfile -t escolinha-web:check .
+for url in https://hml.mateusdev.io https://escolinhajp.com.br; do
+  docker run -d --rm --name web-check -p 127.0.0.1:8099:8080 -e PUBLIC_SITE_URL="$url" escolinha-web:check >/dev/null
+  sleep 2; curl -s http://127.0.0.1:8099/config.json; echo
+  docker stop web-check >/dev/null
+done
+```
+
+**Success:** it prints `{"siteUrl":"https://hml.mateusdev.io"}` and then
+`{"siteUrl":"https://escolinhajp.com.br"}`: the same image, two answers.

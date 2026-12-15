@@ -12,6 +12,7 @@ import '@fontsource/barlow-condensed/latin-900.css';
 import '@fontsource/barlow-condensed/latin-900-italic.css';
 import './index.css';
 import { installUnauthorizedHandler } from './features/auth/unauthorized-handler';
+import { loadRuntimeConfig } from './features/site/site-url';
 import { routes } from './router';
 
 // The panel and the API share an origin (same host, /api/* proxied), so relative URLs are used.
@@ -26,6 +27,9 @@ installUnauthorizedHandler({ router });
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');
+// The site URL differs per environment and is served at runtime (/config.json), so it is read
+// before the first render. A failed read never blocks the panel: it keeps the local fallback.
+await loadRuntimeConfig();
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
