@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   BLOCK_KINDS,
-  GROUP_COACH_ROLES,
   MOODS,
   TRAINING_MODES,
   blockKindLabels,
-  groupCoachRoleLabels,
   moodLabels,
   trainingModeLabels,
 } from './labels.js';
 
 describe('M5 enums', () => {
   it('mirror the DBML values and order', () => {
-    expect(GROUP_COACH_ROLES).toEqual(['lead', 'assistant']);
     expect(TRAINING_MODES).toEqual(['prescribed', 'pdf']);
     expect(BLOCK_KINDS).toEqual(['warmup', 'drills', 'main', 'cooldown']);
     expect(MOODS).toEqual(['exhausted', 'ok', 'good', 'great']);
@@ -26,7 +23,6 @@ describe('M5 enums', () => {
       cooldown: 'Volta à calma',
     });
     for (const [values, labels] of [
-      [GROUP_COACH_ROLES, groupCoachRoleLabels],
       [TRAINING_MODES, trainingModeLabels],
       [MOODS, moodLabels],
     ] as const) {

@@ -250,7 +250,7 @@ async function group(coachId: string, active = true): Promise<string> {
     .insert(groups)
     .values({ name: `Grupo ${counter++}`, active })
     .returning({ id: groups.id });
-  await db().insert(groupCoaches).values({ groupId: row!.id, coachId, role: 'lead' });
+  await db().insert(groupCoaches).values({ groupId: row!.id, coachId });
   return row!.id;
 }
 

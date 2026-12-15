@@ -133,9 +133,7 @@ export function feedbackFixtures(getDb: () => Db, getApp: () => FastifyInstance,
       .insert(groups)
       .values({ name: `Grupo ${prefix} ${counter++}` })
       .returning({ id: groups.id });
-    await db
-      .insert(groupCoaches)
-      .values({ groupId: row!.id, coachId: coach.coachId!, role: 'lead' });
+    await db.insert(groupCoaches).values({ groupId: row!.id, coachId: coach.coachId! });
     return row!.id;
   }
 

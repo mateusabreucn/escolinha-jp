@@ -19,13 +19,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { athletes } from './athletes.js';
 import { categories, disciplines, locations, modalities, technicalLevels } from './catalogs.js';
-import {
-  blockKindEnum,
-  groupCoachRoleEnum,
-  measurementEnum,
-  moodEnum,
-  trainingModeEnum,
-} from './enums.js';
+import { blockKindEnum, measurementEnum, moodEnum, trainingModeEnum } from './enums.js';
 import { files } from './files.js';
 import { users } from './users.js';
 
@@ -103,7 +97,6 @@ export const groupCoaches = pgTable(
     coachId: uuid('coach_id')
       .notNull()
       .references(() => coaches.id),
-    role: groupCoachRoleEnum('role').notNull().default('lead'),
   },
   (table) => [primaryKey({ columns: [table.groupId, table.coachId] })],
 );

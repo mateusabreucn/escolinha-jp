@@ -158,7 +158,7 @@ async function coachOf(athleteId: string): Promise<Caller> {
     .insert(groups)
     .values({ name: `Grupo ${counter++}` })
     .returning({ id: groups.id });
-  await db().insert(groupCoaches).values({ groupId: group!.id, coachId: row!.id, role: 'lead' });
+  await db().insert(groupCoaches).values({ groupId: group!.id, coachId: row!.id });
   await db().insert(groupMembers).values({ groupId: group!.id, athleteId, joinedAt: '2026-03-01' });
   return trainer;
 }

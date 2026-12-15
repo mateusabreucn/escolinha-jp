@@ -205,11 +205,7 @@ describe('what each person may do on a group', () => {
   });
 
   it('offers "Reativar grupo" on a deactivated group to an assistant too (DEV-181)', async () => {
-    openGroup(
-      coachUser,
-      { ...retired, coaches: [bia, { ...caioLead, role: 'assistant' }] },
-      { today: [ana] },
-    );
+    openGroup(coachUser, { ...retired, coaches: [bia, caioLead] }, { today: [ana] });
     expect(await controls()).toEqual({
       edit: false,
       deactivate: false,

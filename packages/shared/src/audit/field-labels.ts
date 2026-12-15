@@ -25,7 +25,7 @@ import {
   timingMethodLabels,
   trainingMarkReviewActionLabels,
 } from '../marks/labels.js';
-import { groupCoachRoleLabels, moodLabels, trainingModeLabels } from '../trainings/labels.js';
+import { moodLabels, trainingModeLabels } from '../trainings/labels.js';
 
 /**
  * pt-BR names of the fields `recordAudit` writes. A name is shared by every entity that records
@@ -153,7 +153,6 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   recommendedCategoryId: 'Categoria recomendada',
   modalityIds: 'Modalidades',
   coachId: 'Treinador(a)',
-  coachRole: 'Papel no grupo',
   joinedAt: 'Entrou em',
   leftAt: 'Saiu em',
   undone: 'Desfeito',
@@ -383,8 +382,7 @@ const USER_STATUS_LABELS: Record<string, string> = {
  * `audit-completeness.test.ts` checks them against the pgEnum values of `apps/api`.
  */
 const VALUE_LABELS: Record<string, Record<string, string>> = {
-  role: { ...STORED_ROLE_LABELS, ...groupCoachRoleLabels },
-  coachRole: groupCoachRoleLabels,
+  role: STORED_ROLE_LABELS,
   'user.status': USER_STATUS_LABELS,
   'athlete.status': athleteStatusLabels,
   'enrollments.status': enrollmentStatusLabels,

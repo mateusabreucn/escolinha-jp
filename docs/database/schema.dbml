@@ -76,7 +76,7 @@
 // - M5 tables created: `coaches`, `groups`, `group_recommended_modalities`, `group_members`, `group_coaches`,
 //   `trainings`, `training_blocks`, `training_items`, `training_assignments`, `training_assignment_exclusions`,
 //   `training_feedbacks`, `training_item_results`. They leave [PROVISIONAL] (attendance and events still are).
-// - NEW enums `group_coach_role`, `training_mode`, `block_kind`, `mood`; `measurement` is reused. `file_kind` gains `training_pdf` (M5-D15).
+// - NEW enums `training_mode`, `block_kind`, `mood`; `measurement` is reused. `file_kind` gains `training_pdf` (M5-D15).
 // - `training_items.result_measurement` (M5-D7): CHECK set exactly when `records_result`, one of time, distance, height.
 // - NEW `training_feedback_comments` (M5-D12) and the "seen" markers `training_views`, `feedback_comment_reads` (M5-D22).
 // - CHECKs: one target per assignment, `end_time > start_time`, `rpe` 1-10, `left_at > joined_at`, `pain_location` only with pain, comment body <= 2000.
@@ -175,10 +175,6 @@ Enum document_status {
   pending
   approved
   resubmit_requested
-}
-Enum group_coach_role {
-  lead
-  assistant
 }
 Enum training_mode {
   prescribed
@@ -731,7 +727,6 @@ Table group_members {
 Table group_coaches {
   group_id uuid [ref: > groups.id]
   coach_id uuid [ref: > coaches.id]
-  role group_coach_role [not null, default: 'lead']
   indexes {
     (group_id, coach_id) [pk]
   }

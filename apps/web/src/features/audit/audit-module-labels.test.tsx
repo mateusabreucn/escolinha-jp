@@ -64,11 +64,10 @@ const ENTRIES = [
     module: 'M5 groups',
     row: entry('group.coach_add', 'group', [
       changed('coachId', null, '33333333-3333-4333-8333-333333333333'),
-      changed('role', null, 'lead'),
     ]),
     name: /Treinador\(a\) adicionado\(a\) ao grupo/,
-    shown: ['Treinador(a)', 'Papel', 'Treinador(a) responsável'],
-    hidden: ['coachId', 'lead'],
+    shown: ['Treinador(a)'],
+    hidden: ['coachId'],
   },
   {
     module: 'M5 trainings',

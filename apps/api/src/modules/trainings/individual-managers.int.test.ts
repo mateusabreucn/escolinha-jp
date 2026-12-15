@@ -76,7 +76,7 @@ afterAll(async () => {
 // Fixtures
 
 async function addCoach(groupId: string, coach: Caller) {
-  await db().insert(groupCoaches).values({ groupId, coachId: coach.coachId!, role: 'lead' });
+  await db().insert(groupCoaches).values({ groupId, coachId: coach.coachId! });
 }
 
 async function removeCoach(groupId: string, coach: Caller) {

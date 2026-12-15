@@ -7,22 +7,19 @@ const OTHER_USER_ID = 'user-2';
 /** A group the matrix actor leads. */
 export const LEAD_GROUP: GroupRef = {
   groupId: 'group-1',
-  coaches: [{ userId: ACTOR_USER_ID, role: 'lead' }],
+  coaches: [{ userId: ACTOR_USER_ID }],
 };
 
 /** A group where the matrix actor is an assistant under another lead. */
 export const ASSISTANT_GROUP: GroupRef = {
   groupId: 'group-2',
-  coaches: [
-    { userId: OTHER_USER_ID, role: 'lead' },
-    { userId: ACTOR_USER_ID, role: 'assistant' },
-  ],
+  coaches: [{ userId: OTHER_USER_ID }, { userId: ACTOR_USER_ID }],
 };
 
 /** A group the matrix actor does not coach. */
 export const OTHER_GROUP: GroupRef = {
   groupId: 'group-3',
-  coaches: [{ userId: OTHER_USER_ID, role: 'lead' }],
+  coaches: [{ userId: OTHER_USER_ID }],
 };
 
 /** A group with no coach yet (M5-D3). */

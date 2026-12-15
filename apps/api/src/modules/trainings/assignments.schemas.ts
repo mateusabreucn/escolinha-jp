@@ -1,6 +1,5 @@
 import {
   ATHLETE_STATUSES,
-  GROUP_COACH_ROLES,
   isValidIsoWeek,
   MOODS,
   optionalText,
@@ -98,7 +97,7 @@ const targetSchema = z.discriminatedUnion('kind', [
       name: z.string(),
       color: z.string().nullable(),
       active: z.boolean(),
-      coaches: z.array(z.object({ userId: z.uuid(), role: z.enum(GROUP_COACH_ROLES) })),
+      coaches: z.array(z.object({ userId: z.uuid() })),
     }),
   }),
   z.object({

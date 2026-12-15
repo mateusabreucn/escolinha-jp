@@ -153,7 +153,6 @@ export type Assignment = {
         group: {
             active: boolean;
             coaches: Array<{
-                role: 'lead' | 'assistant';
                 userId: string;
             }>;
             color: string | null;
@@ -209,7 +208,6 @@ export type AssignmentDetail = {
         group: {
             active: boolean;
             coaches: Array<{
-                role: 'lead' | 'assistant';
                 userId: string;
             }>;
             color: string | null;
@@ -265,7 +263,6 @@ export type AssignmentDetailInput = {
         group: {
             active: boolean;
             coaches: Array<{
-                role: 'lead' | 'assistant';
                 userId: string;
             }>;
             color: string | null;
@@ -316,7 +313,6 @@ export type AssignmentInput = {
         group: {
             active: boolean;
             coaches: Array<{
-                role: 'lead' | 'assistant';
                 userId: string;
             }>;
             color: string | null;
@@ -379,7 +375,6 @@ export type AssignmentWeek = {
             group: {
                 active: boolean;
                 coaches: Array<{
-                    role: 'lead' | 'assistant';
                     userId: string;
                 }>;
                 color: string | null;
@@ -429,7 +424,6 @@ export type AssignmentWeekInput = {
             group: {
                 active: boolean;
                 coaches: Array<{
-                    role: 'lead' | 'assistant';
                     userId: string;
                 }>;
                 color: string | null;
@@ -3048,7 +3042,6 @@ export type GroupCoach = {
     active: boolean;
     coachId: string;
     name: string;
-    role: 'lead' | 'assistant';
     userId: string;
 };
 
@@ -3056,7 +3049,6 @@ export type GroupCoachInput = {
     active: boolean;
     coachId: string;
     name: string;
-    role: 'lead' | 'assistant';
     userId: string;
 };
 
@@ -11185,7 +11177,6 @@ export type PutApiGroupsByIdCoachesData = {
     body: {
         coaches: Array<{
             coachId: string;
-            role?: 'lead' | 'assistant';
         }>;
     };
     path: {

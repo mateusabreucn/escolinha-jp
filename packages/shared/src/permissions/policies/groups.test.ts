@@ -89,7 +89,7 @@ describe('groups policy', () => {
 
   it('never matches a coach entry with an empty user id', () => {
     const actor: Actor = { ...MATRIX_ACTORS.coach, userId: '' };
-    const group = { groupId: 'group-1', coaches: [{ userId: '', role: 'lead' }] };
+    const group = { groupId: 'group-1', coaches: [{ userId: '' }] };
     expect(check(actor, 'groups.update', group)).toBe(false);
     expect(check(actor, 'groups.deactivate', group)).toBe(false);
     expect(check(actor, 'groups.assume', { groupId: '', coaches: [] })).toBe(false);

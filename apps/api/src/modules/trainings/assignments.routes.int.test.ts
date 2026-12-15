@@ -138,8 +138,8 @@ async function createGroup(options: { active?: boolean; coach?: Caller } = {}): 
   return row!.id;
 }
 
-async function addCoach(groupId: string, coach: Caller, role: 'lead' | 'assistant' = 'lead') {
-  await db().insert(groupCoaches).values({ groupId, coachId: coach.coachId!, role });
+async function addCoach(groupId: string, coach: Caller) {
+  await db().insert(groupCoaches).values({ groupId, coachId: coach.coachId! });
 }
 
 async function addMember(groupId: string, athleteId: string, joinedAt = '2026-11-01') {
