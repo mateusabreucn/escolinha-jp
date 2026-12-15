@@ -34,6 +34,8 @@ import {
   updateAssignment,
   type AssignmentsDeps,
 } from './assignments.service.js';
+import { assignmentNewsSchema, athleteNewsSchema } from './news.schemas.js';
+import { assignmentNews, athleteNews } from './news.service.js';
 import { trainingIdParamsSchema } from './trainings.schemas.js';
 
 export interface AssignmentsRoutesOptions {
@@ -309,6 +311,48 @@ export const assignmentsRoutes: FastifyPluginAsyncZod<AssignmentsRoutesOptions> 
       return reply
         .code(200)
         .send(await athleteWeek(deps, actor, request.params.id, request.query.week));
+    },
+  );
+
+  app.get(
+    '/athletes/:id/news',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: "What is new in one athlete's trainings: the last 14 days and the next 7",
+        params: athleteIdParamsSchema,
+        response: {
+          200: athleteNewsSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await athleteNews(deps, actor, request.params.id));
+    },
+  );
+
+  app.get(
+    '/assignments/news',
+    {
+      onRequest: requireSession,
+      schema: {
+        tags,
+        summary: 'Unread comments under the assignments the caller manages: last 14 days, next 7',
+        response: {
+          200: assignmentNewsSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor } = sessionOf(request);
+      return reply.code(200).send(await assignmentNews(deps, actor));
     },
   );
 
