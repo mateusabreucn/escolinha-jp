@@ -1033,6 +1033,50 @@ describe('DELETE /trainings/:id', () => {
     expect(kept.json<TrainingJson>().blocks).toHaveLength(2);
   });
 
+  // DEV-183: unlinking the copies is a change to them, so each one gets its own audit entry.
+  it('audits the source link of every copy it unlinks, and only theirs', async () => {
+    const owner = await caller(['coach']);
+    const original = await createTraining(owner);
+    const bystander = await createTraining(owner);
+    const copies = [
+      (await call('POST', `/api/trainings/${original.id}/duplicate`, owner)).json<TrainingJson>(),
+      (await call('POST', `/api/trainings/${original.id}/duplicate`, owner)).json<TrainingJson>(),
+    ];
+    const unrelated = (
+      await call('POST', `/api/trainings/${bystander.id}/duplicate`, owner)
+    ).json<TrainingJson>();
+
+    const response = await call('DELETE', `/api/trainings/${original.id}`, owner);
+
+    expect(response.statusCode).toBe(204);
+    for (const copy of copies) {
+      const last = (await auditOf(copy.id)).at(-1);
+      expect(last).toMatchObject({
+        action: 'training.update',
+        actorUserId: owner.userId,
+        changes: { sourceTrainingId: { before: original.id, after: null } },
+      });
+    }
+    // A copy of another training keeps its link and gets no new entry.
+    expect((await auditOf(unrelated.id)).map((entry) => entry.action)).toEqual([
+      'training.duplicate',
+    ]);
+  });
+
+  it('rolls the unlinking back with the delete: no copy entry without the delete', async () => {
+    const owner = await caller(['coach']);
+    const original = await createTraining(owner);
+    const copy = (
+      await call('POST', `/api/trainings/${original.id}/duplicate`, owner)
+    ).json<TrainingJson>();
+    await assign(original.id);
+
+    const response = await call('DELETE', `/api/trainings/${original.id}`, owner);
+
+    expect(response.statusCode).toBe(409);
+    expect((await auditOf(copy.id)).map((entry) => entry.action)).toEqual(['training.duplicate']);
+  });
+
   it('answers 409 training_in_use when it has an assignment, changing nothing', async () => {
     const owner = await caller(['coach']);
     const training = await createTraining(owner);

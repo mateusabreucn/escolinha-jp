@@ -139,7 +139,10 @@ export const assignmentDetailSchema = z
          * date that uses a copy of this training, whether the athlete answered it, and whether
          * the caller may open it (`assignments.read`: false when they neither coach the athlete
          * any more nor created it, and `GET /assignments/:id` answers 404). With several copies,
-         * the first the caller may open. Null when none is left, and for any other reason.
+         * the first the caller may open. Null when none is left, when the copies are fewer than
+         * the athlete's `customized` exclusions that day (the athlete is in two groups that got
+         * the training and one copy was deleted: a restore is accepted, DEV-183), and for any
+         * other reason.
          */
         personalized: z
           .object({ assignmentId: z.uuid(), hasFeedback: z.boolean(), canOpen: z.boolean() })

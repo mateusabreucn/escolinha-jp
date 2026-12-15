@@ -127,6 +127,20 @@ export async function lockTraining(tx: DbTransaction, id: string): Promise<boole
   return row !== undefined;
 }
 
+/**
+ * Share-locks the training row for a write that reads it to copy it or to point an assignment at
+ * it (DEV-183). A content replace or a delete holds the row `FOR UPDATE`, so this waits for it
+ * and then reads what it committed: the whole new content, or no row at all (false).
+ */
+export async function shareLockTraining(tx: DbTransaction, id: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: trainings.id })
+    .from(trainings)
+    .where(eq(trainings.id, id))
+    .for('share');
+  return row !== undefined;
+}
+
 /** Any feedback on any assignment of the training: the content is locked (M5-D6). */
 export async function hasFeedback(db: DbExecutor, trainingId: string): Promise<boolean> {
   const [row] = await db
@@ -255,16 +269,18 @@ export async function replaceContent(
 
 /**
  * Deletes a training with no assignments (M5-D19): its content, then the row. Copies made from it
- * lose their `source_training_id` (no cascades in the schema); the PDF's file row stays, as copies
- * may still point to it.
+ * lose their `source_training_id` (no cascades in the schema); their ids are answered, for the
+ * audit log (DEV-183). The PDF's file row stays, as copies may still point to it.
  */
-export async function deleteTraining(tx: DbTransaction, trainingId: string): Promise<void> {
+export async function deleteTraining(tx: DbTransaction, trainingId: string): Promise<string[]> {
   await deleteContent(tx, trainingId);
-  await tx
+  const unlinked = await tx
     .update(trainings)
     .set({ sourceTrainingId: null })
-    .where(eq(trainings.sourceTrainingId, trainingId));
+    .where(eq(trainings.sourceTrainingId, trainingId))
+    .returning({ id: trainings.id });
   await tx.delete(trainings).where(eq(trainings.id, trainingId));
+  return unlinked.map((copy) => copy.id).sort();
 }
 
 // Record disciplines of items (M7-D20, D21)
