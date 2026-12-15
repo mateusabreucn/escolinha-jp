@@ -52,7 +52,10 @@ function LevelDialog({ profile, onClose }: { profile: AthleteProfile; onClose: (
   const { levels } = useAthleteCatalogs();
   const invalidate = useInvalidateAthletes();
   const [levelId, setLevelId] = useState(profile.technicalLevel?.id ?? '');
-  const save = useMutation(putApiAthletesByIdLevelMutation());
+  const save = useMutation({
+    ...putApiAthletesByIdLevelMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -62,7 +65,6 @@ function LevelDialog({ profile, onClose }: { profile: AthleteProfile; onClose: (
       {
         onSuccess: () => {
           onClose();
-          void invalidate();
         },
       },
     );
@@ -100,7 +102,10 @@ function LevelDialog({ profile, onClose }: { profile: AthleteProfile; onClose: (
 function StatusDialog({ profile, onClose }: { profile: AthleteProfile; onClose: () => void }) {
   const invalidate = useInvalidateAthletes();
   const [status, setStatus] = useState<AthleteStatus>(profile.status);
-  const save = useMutation(putApiAthletesByIdStatusMutation());
+  const save = useMutation({
+    ...putApiAthletesByIdStatusMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -109,7 +114,6 @@ function StatusDialog({ profile, onClose }: { profile: AthleteProfile; onClose: 
       {
         onSuccess: () => {
           onClose();
-          void invalidate();
         },
       },
     );
@@ -154,7 +158,10 @@ function EndModalityDialog({
   onClose: () => void;
 }) {
   const invalidate = useInvalidateAthletes();
-  const end = useMutation(postApiAthletesByIdModalitiesByModalityIdEndMutation());
+  const end = useMutation({
+    ...postApiAthletesByIdModalitiesByModalityIdEndMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   return (
     <Dialog role="alertdialog" title={`Encerrar ${modality.name}?`} onClose={onClose}>
@@ -176,7 +183,6 @@ function EndModalityDialog({
                 {
                   onSuccess: () => {
                     onClose();
-                    void invalidate();
                   },
                 },
               )
@@ -194,7 +200,10 @@ function AddModality({ profile }: { profile: AthleteProfile }) {
   const { modalities } = useAthleteCatalogs();
   const invalidate = useInvalidateAthletes();
   const [modalityId, setModalityId] = useState('');
-  const add = useMutation(postApiAthletesByIdModalitiesMutation());
+  const add = useMutation({
+    ...postApiAthletesByIdModalitiesMutation(),
+    onSuccess: () => void invalidate(),
+  });
   const active = new Set(profile.modalities.map((modality) => modality.id));
   const options = modalityOptionLabels(modalities.data ?? []).filter(
     (option) => !active.has(option.id),
@@ -208,7 +217,6 @@ function AddModality({ profile }: { profile: AthleteProfile }) {
       {
         onSuccess: () => {
           setModalityId('');
-          void invalidate();
         },
       },
     );

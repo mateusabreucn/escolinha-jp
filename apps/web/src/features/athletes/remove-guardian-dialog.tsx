@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { messageForError } from '@/features/auth/api-error';
+import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR } from './labels';
 
 /**
@@ -23,7 +24,11 @@ export function RemoveGuardianDialog({
   onClose: () => void;
   onRemoved: () => void;
 }) {
-  const remove = useMutation(deleteApiAthletesByIdGuardiansByPersonIdMutation());
+  const invalidate = useInvalidateAthletes();
+  const remove = useMutation({
+    ...deleteApiAthletesByIdGuardiansByPersonIdMutation(),
+    onSuccess: () => void invalidate(),
+  });
 
   return (
     <Dialog role="alertdialog" title="Remover responsável?" onClose={onClose}>

@@ -73,7 +73,10 @@ function SocioeconomicForm({
   onEdit: () => void;
 }) {
   const invalidate = useInvalidateAthletes();
-  const save = useMutation(putApiAthletesByIdSocioeconomicMutation());
+  const save = useMutation({
+    ...putApiAthletesByIdSocioeconomicMutation(),
+    onSuccess: () => void invalidate(),
+  });
   const [income, setIncome] = useState(stored.familyIncomeRange ?? '');
   const [household, setHousehold] = useState(
     stored.householdSize === null ? '' : String(stored.householdSize),
@@ -105,7 +108,6 @@ function SocioeconomicForm({
       {
         onSuccess: () => {
           onSaved();
-          void invalidate();
         },
       },
     );
