@@ -1,6 +1,6 @@
 import type { StoredRole } from '@escolinha/shared';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { createTestUser, type TestUser } from '../../../test/helpers/test-users.js';
@@ -380,6 +380,42 @@ describe('GET /api/audit-logs/export', () => {
       `"01/08/2026 12:30:00";"José da Conceição";"Papel concedido";"csv-basic";"${TARGET}";"role: (vazio) → coach";"203.0.113.5"`,
     );
     expect(lines[2]).toBe('');
+  });
+
+  describe('file name day', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // 02:30 UTC is 23:30 the evening before in Rio Verde (UTC-03:00); 03:30 UTC is 00:30 the same day.
+    // The clock is set within a day ahead so the session created above stays valid.
+    function nextUtc(hour: number, minute: number): Date {
+      const instant = new Date();
+      instant.setUTCHours(hour, minute, 0, 0);
+      if (instant.getTime() <= Date.now()) instant.setUTCDate(instant.getUTCDate() + 1);
+      return instant;
+    }
+    const utcDay = (instant: Date) => instant.toISOString().slice(0, 10);
+
+    it.each([
+      [
+        'at 23:30 in Rio Verde the file is named after the Rio Verde day, not the UTC day',
+        2,
+        30,
+        -1,
+      ],
+      ['at 00:30 in Rio Verde the file is named after the same day', 3, 30, 0],
+    ])('%s', async (_name, hour, minute, utcShift) => {
+      const admin = await caller(['admin']);
+      const instant = nextUtc(hour, minute);
+      const expected = new Date(instant.getTime() + utcShift * 86_400_000);
+      vi.useFakeTimers({ toFake: ['Date'], now: instant });
+      const response = await exportCsv(admin);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-disposition']).toBe(
+        `attachment; filename="auditoria-${utcDay(expected)}.csv"`,
+      );
+    });
   });
 
   it('applies the same filters as the list', async () => {

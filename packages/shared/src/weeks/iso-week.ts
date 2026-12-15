@@ -1,12 +1,7 @@
+import { localDay } from '../dates/rio-verde-date.js';
+
 const ISO_WEEK = /^(\d{4})-W(\d{2})$/;
 const DAY_MS = 86_400_000;
-
-const RIO_VERDE_DAY = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
 
 function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -14,10 +9,7 @@ function toIsoDate(date: Date): string {
 
 /** The calendar day in Rio Verde at `now`, as a UTC midnight, so date maths ignores the host zone. */
 function rioVerdeDay(now: Date): Date {
-  const parts = Object.fromEntries(
-    RIO_VERDE_DAY.formatToParts(now).map((part) => [part.type, part.value]),
-  );
-  return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+  return new Date(`${localDay(now)}T00:00:00Z`);
 }
 
 /** Monday of ISO week 1: the week that holds 4 January. */

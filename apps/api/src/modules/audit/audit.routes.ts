@@ -1,4 +1,4 @@
-import { can, type Action } from '@escolinha/shared';
+import { can, localDay, type Action } from '@escolinha/shared';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -21,11 +21,6 @@ function requirePermission(action: Action) {
     const { actor } = sessionOf(request);
     return can(actor, action) ? Promise.resolve() : Promise.reject(forbidden());
   };
-}
-
-/** Today in Brasília, `YYYY-MM-DD`, for the download's file name. */
-function today(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 }
 
 /**
@@ -83,7 +78,10 @@ export const auditRoutes: FastifyPluginAsyncZod<AuditRoutesOptions> = (app, { db
         reply
           .code(200)
           .header('content-type', 'text/csv; charset=utf-8')
-          .header('content-disposition', `attachment; filename="auditoria-${today()}.csv"`)
+          .header(
+            'content-disposition',
+            `attachment; filename="auditoria-${localDay(new Date())}.csv"`,
+          )
           // A stream is sent as is; the string schema above only documents the body.
           .send(csv as unknown as string)
       );
