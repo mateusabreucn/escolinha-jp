@@ -195,13 +195,20 @@ async function breakOutbox() {
 
 function fakeCron() {
   const jobs: (() => Promise<void>)[] = [];
+  /** Whether the job at the same index was stopped. */
+  const stopped: boolean[] = [];
   const cron: CronEngine = {
     schedule(_expression, _timeZone, task) {
-      jobs.push(task);
-      return { stop: () => undefined };
+      const index = jobs.push(task) - 1;
+      stopped.push(false);
+      return {
+        stop: () => {
+          stopped[index] = true;
+        },
+      };
     },
   };
-  return { cron, jobs };
+  return { cron, jobs, stopped };
 }
 
 describe('runMonthlyAttendanceEmail', () => {
@@ -633,6 +640,20 @@ describe('scheduler in the app', () => {
     }
     expect((await runs()).map((row) => row.period)).toEqual([MONTH]);
     expect(await outbox()).toHaveLength(1);
+  });
+
+  it('stops the schedules when the app closes, and a tick after that runs nothing (DEV-202)', async () => {
+    const { cron, jobs, stopped } = fakeCron();
+    const instance = await build({ enabled: true, at: DUE, scheduler: { cron } });
+    await instance.ready();
+    expect(stopped.slice(0, 2)).toEqual([false, false]);
+    await instance.close();
+
+    // The monthly and the hourly schedules are the first two.
+    expect(stopped.slice(0, 2)).toEqual([true, true]);
+    await connection.db.delete(scheduledRuns);
+    await jobs[1]!();
+    expect(await runs()).toHaveLength(0);
   });
 
   it('schedules nothing and sends nothing when disabled', async () => {

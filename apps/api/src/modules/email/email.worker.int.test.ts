@@ -413,6 +413,106 @@ describe('email outbox', () => {
     });
   });
 
+  describe('a lost attendance_monthly email is logged (DEV-202)', () => {
+    const payload = {
+      month: '2026-11',
+      threshold: 60,
+      minDays: 3,
+      totals: {
+        athletes: 1,
+        belowThreshold: 1,
+        present: 1,
+        absent: 3,
+        excused: 0,
+        expectedDays: 4,
+      },
+      athletes: [
+        {
+          fullName: 'Maria Atleta',
+          groups: [{ id: '0d6a2f4e-1111-4a5b-8c9d-000000000014', name: 'Sub-14' }],
+          percentage: 25,
+          present: 1,
+          expectedDays: 4,
+          excused: 0,
+          belowThreshold: true,
+        },
+      ],
+      pendingJustifications: 0,
+    };
+    const lost = { template: 'attendance_monthly', month: '2026-11' };
+    const spyLog = () => ({ error: vi.fn(), warn: vi.fn() });
+    const queueReport = () =>
+      queueEmail(connection.db, {
+        to: 'gestao@example.org',
+        template: 'attendance_monthly',
+        payload,
+      });
+    const everything = (log: ReturnType<typeof spyLog>) =>
+      JSON.stringify([log.error.mock.calls, log.warn.mock.calls]);
+
+    it('logs the template and the month once, on the final failure only', async () => {
+      await queueReport();
+      const log = spyLog();
+      const driver = failingDriver('smtp 550 gestao@example.org Maria Atleta');
+      let clock = new Date('2026-12-06T10:00:00Z').getTime();
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        await processNextEmail(connection.db, {
+          config: resendConfig(),
+          driver,
+          log,
+          now: () => new Date(clock),
+        });
+        expect(log.error).toHaveBeenCalledTimes(attempt < 5 ? 0 : 1);
+        clock += 24 * 60 * 60 * 1000;
+      }
+      expect(log.error).toHaveBeenCalledWith(lost, expect.any(String));
+      expect(log.warn).not.toHaveBeenCalled();
+      expect(everything(log)).not.toMatch(/gestao|Maria|Sub-14|smtp/);
+    });
+
+    it('logs the template and the month when it can never be rendered', async () => {
+      await connection.db.insert(emailOutbox).values({
+        toEmail: 'gestao@example.org',
+        template: 'attendance_monthly',
+        payload: { month: '2026-11', athletes: [{ fullName: 'Maria Atleta' }] },
+      });
+      const log = spyLog();
+      await processNextEmail(connection.db, {
+        config: resendConfig(),
+        driver: recordingDriver(),
+        log,
+      });
+      expect(log.error).toHaveBeenCalledWith(lost, expect.any(String));
+      expect(everything(log)).not.toMatch(/gestao|Maria/);
+    });
+
+    it('logs the template and the month when the recipient is suppressed', async () => {
+      await queueReport();
+      const log = spyLog();
+      await processNextEmail(connection.db, {
+        config: resendConfig({ appEnv: 'staging' }),
+        driver: recordingDriver(),
+        log,
+      });
+      expect(log.warn).toHaveBeenCalledTimes(1);
+      expect(log.warn).toHaveBeenCalledWith(lost, expect.any(String));
+      expect(log.error).not.toHaveBeenCalled();
+      expect(everything(log)).not.toMatch(/gestao|Maria|Sub-14/);
+    });
+
+    it('logs nothing for other templates', async () => {
+      await queueInvite();
+      const log = spyLog();
+      await processNextEmail(connection.db, {
+        config: resendConfig({ appEnv: 'staging' }),
+        driver: recordingDriver(),
+        log,
+      });
+      expect((await onlyRow()).status).toBe('suppressed');
+      expect(everything(log)).toBe('[[],[]]');
+    });
+  });
+
   describe('worker in the app', () => {
     const appConfig = (overrides: Partial<AppConfig> = {}) => testConfig(database.url, overrides);
 
