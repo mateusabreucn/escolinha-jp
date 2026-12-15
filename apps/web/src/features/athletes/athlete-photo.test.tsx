@@ -220,18 +220,53 @@ describe('Athlete photo', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('A foto passa de 5 MB.');
   });
 
-  it('does not send a picture over 5 MB: it says so in pt-BR', async () => {
+  it('uploads a 6 MB original that shrinks to a small file', async () => {
     const user = userEvent.setup();
     const uploads = mockUpload();
+    fakeBrowserImage({ width: 4000, height: 3000, bytes: 300_000 });
     renderRoutes(PATH);
 
     await user.upload(
       await screen.findByLabelText('Alterar foto'),
-      picture('grande.jpg', 'image/jpeg', 5 * 1024 * 1024 + 1),
+      picture('camera.jpg', 'image/jpeg', 6 * 1024 * 1024),
+    );
+
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(uploads[0]?.file?.size).toBe(300_000);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not send a picture that is still over 5 MB after the shrink: it says so in pt-BR', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    fakeBrowserImage({ width: 4000, height: 3000, bytes: 5 * 1024 * 1024 + 1 });
+    renderRoutes(PATH);
+
+    await user.upload(
+      await screen.findByLabelText('Alterar foto'),
+      picture('grande.jpg', 'image/jpeg', 6 * 1024 * 1024),
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'A foto passa de 5 MB. Escolha uma imagem menor.',
+    );
+    expect(uploads).toHaveLength(0);
+    expect(screen.getByLabelText('Alterar foto')).toBeEnabled();
+  });
+
+  it('keeps the unreadable-image error for an original over 5 MB', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    fakeBrowserImage({ width: 1, height: 1, unreadable: true });
+    renderRoutes(PATH);
+
+    await user.upload(
+      await screen.findByLabelText('Alterar foto'),
+      picture('quebrada.jpg', 'image/jpeg', 6 * 1024 * 1024),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível ler a imagem. Escolha outra foto.',
     );
     expect(uploads).toHaveLength(0);
   });
