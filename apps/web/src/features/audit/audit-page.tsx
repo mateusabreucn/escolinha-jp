@@ -1,8 +1,4 @@
-import {
-  getApiAuditLogsInfiniteOptions,
-  getApiUsersOptions,
-  type AuditEntry,
-} from '@escolinha/api-client';
+import { getApiAuditLogsInfiniteOptions, type AuditEntry } from '@escolinha/api-client';
 import {
   AUDIT_ACTIONS,
   AUDIT_ENTITIES,
@@ -12,7 +8,7 @@ import {
   auditValueLabel,
   can,
 } from '@escolinha/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
@@ -22,6 +18,7 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDateTime } from '@/lib/format-date-time';
 import { cn } from '@/lib/utils';
+import { AuthorFilter } from './author-filter';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 
@@ -70,7 +67,6 @@ function FilterForm({
   onChange: (next: Filters) => void;
   invalidRange: boolean;
 }) {
-  const users = useQuery({ ...getApiUsersOptions({ query: { pageSize: 100 } }), retry: false });
   const set = (key: keyof Filters) => (event: { target: { value: string } }) =>
     onChange({ ...filters, [key]: event.target.value });
 
@@ -81,14 +77,11 @@ function FilterForm({
       onSubmit={(event) => event.preventDefault()}
     >
       <Field label="Autor" id="audit-actor">
-        <Select id="audit-actor" value={filters.actor} onChange={set('actor')}>
-          <option value="">Todos</option>
-          {users.data?.users.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.fullName}
-            </option>
-          ))}
-        </Select>
+        <AuthorFilter
+          id="audit-actor"
+          value={filters.actor}
+          onChange={(actor) => onChange({ ...filters, actor })}
+        />
       </Field>
       <Field label="Ação" id="audit-action">
         <Select id="audit-action" value={filters.action} onChange={set('action')}>

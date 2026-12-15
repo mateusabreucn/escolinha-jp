@@ -145,7 +145,8 @@ describe('/auditoria', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('Ação'), 'Papel concedido');
     await userEvent.selectOptions(screen.getByLabelText('Entidade'), 'Usuário');
-    await userEvent.selectOptions(screen.getByLabelText('Autor'), 'Ana Administradora');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Autor' }), 'Ana');
+    await userEvent.click(await screen.findByRole('option', { name: /Ana Administradora/ }));
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
     fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-05-31' } });
 
