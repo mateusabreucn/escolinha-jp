@@ -22,6 +22,7 @@ import {
   sentMarks,
   type AnswerDraft,
 } from './answer-draft';
+import { draftKey, useAnswerDrafts } from './answer-drafts';
 
 const SEND_ERROR = 'Não foi possível enviar a resposta. Tente novamente.';
 const COMPLETED_REQUIRED = 'Escolha se o treino foi feito.';
@@ -178,16 +179,21 @@ export function AnswerForm({
   const formId = useId();
   const inputId = (key: string) => `${formId}-${key}`;
   const savedAt = feedback?.updatedAt ?? '';
-  const [form, setForm] = useState(() => ({
-    draft: draftOf(feedback),
-    basedOn: savedAt,
-    dirty: false,
-  }));
+  const drafts = useAnswerDrafts();
+  const key = draftKey(athleteId, assignmentId);
+  // What was typed before leaving this training comes back with it.
+  const [form, setForm] = useState(
+    () => drafts?.get(key) ?? { draft: draftOf(feedback), basedOn: savedAt, dirty: false },
+  );
   // A newer answer (a refetch, or the other person of the family) replaces an untouched form.
   if (!form.dirty && savedAt > form.basedOn) {
     setForm({ draft: draftOf(feedback), basedOn: savedAt, dirty: false });
   }
   const { draft } = form;
+  useEffect(() => {
+    if (form.dirty) drafts?.set(key, form);
+    else drafts?.delete(key);
+  }, [drafts, key, form]);
   const [missing, setMissing] = useState<string | null>(null);
   const [refused, setRefused] = useState<{ key: string; message: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -196,7 +202,10 @@ export function AnswerForm({
   const submit = useMutation({
     ...putApiAssignmentsByIdFeedbackByAthleteIdMutation(),
     // On the hook and not on `mutate`: this runs even when the screen was left while sending.
-    onSuccess: () => void refresh(),
+    onSuccess: () => {
+      drafts?.delete(key);
+      void refresh();
+    },
     onError: (error) => {
       if (OUTDATED_CODES.includes(readApiError(error)?.code ?? '')) void refresh();
     },

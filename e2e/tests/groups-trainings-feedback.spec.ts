@@ -234,6 +234,14 @@ test.describe('group, training, answer and comment', () => {
     await expect(trainingCard(page).getByText('Novo', { exact: true })).toBeVisible();
     await trainingCard(page).click();
 
+    // Opening the training tells the API it was seen: the tab's count goes away, and so does
+    // "Novo" on its card once the athlete is back at the week.
+    await expect(tab).toHaveAccessibleName('Agenda');
+    await page.getByRole('link', { name: 'Voltar à semana' }).click();
+    await expect(trainingCard(page)).toBeVisible();
+    await expect(trainingCard(page).getByText('Novo', { exact: true })).toHaveCount(0);
+    await trainingCard(page).click();
+
     await page.getByRole('radio', { name: 'Feito', exact: true }).check();
     await mark(page, 1).fill('12"5');
     // Not the first repetition, so a refusal placed on the wrong field shows.

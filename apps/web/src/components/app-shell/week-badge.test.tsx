@@ -20,6 +20,7 @@ import {
   thread,
 } from '@/features/trainings/feedback-fixtures';
 import { mockTraining } from '@/features/trainings/test-fixtures';
+import { regainFocus, renderRoutesAsInProduction } from '@/features/my-area/production-client';
 import { derivedUser, maria, mockAthletes } from '@/features/my-area/test-fixtures';
 import { coachUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
@@ -43,6 +44,59 @@ describe('the badge on "Minha semana"', () => {
     await waitFor(() =>
       expect(
         screen.getAllByRole('link', { name: 'Minha semana 3 comentários novos' }),
+      ).toHaveLength(2),
+    );
+  });
+
+  it('adds the count to "Mais" and to the entry inside it when the entry is behind "Mais"', async () => {
+    // Management has "Minha semana" too, but its bottom bar keeps four other entries.
+    mockSession({ ...coachUser, id: 'user-management', roles: ['management'] });
+    mockWeek(() =>
+      weekPayload([
+        weekAssignment({ unreadComments: 2 }),
+        weekAssignment({ id: OTHER_ASSIGNMENT_ID, unreadComments: 1 }),
+      ]),
+    );
+    const user = userEvent.setup();
+
+    renderRoutes('/minha-conta');
+
+    const more = await screen.findByRole('button', { name: 'Mais 3 comentários novos' });
+    expect(more).toHaveTextContent('3');
+    await user.click(more);
+    const menu = await screen.findByRole('navigation', { name: 'Mais opções' });
+    expect(
+      within(menu).getByRole('link', { name: 'Minha semana 3 comentários novos' }),
+    ).toHaveAttribute('href', '/semana');
+  });
+
+  it('shows no count on "Mais" when everything is read', async () => {
+    mockSession({ ...coachUser, id: 'user-management', roles: ['management'] });
+    const calls = mockWeek(() => weekPayload([weekAssignment()]));
+
+    renderRoutes('/minha-conta');
+
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    expect(await screen.findByRole('button', { name: 'Mais' })).toBeVisible();
+  });
+
+  it('refetches when the app regains focus (DEV-177)', async () => {
+    mockSession(coachUser);
+    const state = { unread: 1 };
+    mockWeek(() => weekPayload([weekAssignment({ unreadComments: state.unread })]));
+    renderRoutesAsInProduction('/minha-conta', { staleTime: 0 });
+    await waitFor(() =>
+      expect(screen.getAllByRole('link', { name: 'Minha semana 1 comentário novo' })).toHaveLength(
+        2,
+      ),
+    );
+
+    state.unread = 4;
+    regainFocus();
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('link', { name: 'Minha semana 4 comentários novos' }),
       ).toHaveLength(2),
     );
   });
