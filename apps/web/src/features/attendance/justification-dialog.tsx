@@ -4,6 +4,8 @@ import {
 } from '@escolinha/api-client';
 import {
   attendanceJustificationBodySchema,
+  JUSTIFICATION_ATTACHMENT_MAX_BYTES,
+  JUSTIFICATION_ATTACHMENT_TYPES,
   justificationPeriodErrors,
   justificationPeriodMonths,
   localDay,
@@ -25,12 +27,10 @@ import {
   ATTACHMENT_HINT,
   ATTACHMENT_LABEL,
   ATTACHMENT_TOO_LARGE,
-  ATTACHMENT_TYPES,
   ATTACHMENT_WRONG_TYPE,
   DATE_REQUIRED,
   FORBIDDEN,
   FROM_REQUIRED,
-  MAX_ATTACHMENT_BYTES,
   REASON_INVALID,
   REASON_REQUIRED,
   REASON_TOO_LONG,
@@ -58,9 +58,12 @@ interface FieldErrors {
 type Attachment = { file: File } | { refusal: string } | null;
 
 function chosen(file: File): Attachment {
-  if (file.size > MAX_ATTACHMENT_BYTES) return { refusal: ATTACHMENT_TOO_LARGE };
+  if (file.size > JUSTIFICATION_ATTACHMENT_MAX_BYTES) return { refusal: ATTACHMENT_TOO_LARGE };
   // A phone may give no type at all: the API reads it from the content anyway.
-  if (file.type !== '' && !ATTACHMENT_TYPES.includes(file.type)) {
+  if (
+    file.type !== '' &&
+    !(JUSTIFICATION_ATTACHMENT_TYPES as readonly string[]).includes(file.type)
+  ) {
     return { refusal: ATTACHMENT_WRONG_TYPE };
   }
   return { file };
@@ -273,7 +276,7 @@ export function JustificationDialog({
         <div className="flex flex-col gap-1">
           <FileUploadButton
             id={fileId}
-            accept={ATTACHMENT_TYPES.join(',')}
+            accept={JUSTIFICATION_ATTACHMENT_TYPES.join(',')}
             describedBy={fileError ? `${fileId}-hint ${fileId}-error` : `${fileId}-hint`}
             invalid={fileError !== undefined}
             disabled={send.isPending}

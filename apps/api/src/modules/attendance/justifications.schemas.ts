@@ -1,5 +1,6 @@
 import {
   JUSTIFICATION_STATUSES,
+  MAX_DECISION_NOTE_LENGTH,
   MAX_JUSTIFICATION_REASON_LENGTH,
   optionalText,
 } from '@escolinha/shared';
@@ -8,9 +9,6 @@ import { z } from 'zod';
 // Requests
 
 export const justificationIdParamsSchema = z.object({ id: z.uuid() });
-
-/** Most characters of a decision note (M6-D14). */
-export const MAX_DECISION_NOTE_LENGTH = 500;
 
 /**
  * `POST /athletes/:id/attendance/justifications` as multipart/form-data. The handler reads the parts

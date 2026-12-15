@@ -1,3 +1,7 @@
+import {
+  JUSTIFICATION_ATTACHMENT_MAX_BYTES,
+  JUSTIFICATION_ATTACHMENT_TYPES,
+} from '@escolinha/shared';
 import type { fileKindEnum } from '../../db/schema/enums.js';
 
 export type FileKind = (typeof fileKindEnum.enumValues)[number];
@@ -37,10 +41,10 @@ const TRAINING_PDF: KindRule = {
   allowedTypes: ['application/pdf'],
 };
 
-/** A justification's attachment, such as a medical certificate (M6-D14): documents' cap, no WEBP. */
+/** A justification's attachment, such as a medical certificate (M6-D14): the limits the panel shows. */
 const JUSTIFICATION: KindRule = {
-  maxBytes: DOCUMENT.maxBytes,
-  allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+  maxBytes: JUSTIFICATION_ATTACHMENT_MAX_BYTES,
+  allowedTypes: JUSTIFICATION_ATTACHMENT_TYPES,
 };
 
 /** The blank travel authorization term, uploaded by management (M7-D11): PDF only. */

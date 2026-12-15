@@ -3,7 +3,11 @@ import {
   postApiAttendanceMonthsByMonthCloseMutation,
   postApiAttendanceMonthsByMonthReopenMutation,
 } from '@escolinha/api-client';
-import { MAX_MONTH_REOPEN_REASON_LENGTH, monthReopenBodySchema } from '@escolinha/shared';
+import {
+  MAX_MONTH_REOPEN_REASON_LENGTH,
+  MONTH_REOPENING_DAYS,
+  monthReopenBodySchema,
+} from '@escolinha/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
@@ -97,7 +101,7 @@ export function ReopenDialog({
           id={`${id}-reason`}
           label="Motivo"
           error={problem ?? undefined}
-          hint="O motivo fica registrado no relatório, com o seu nome. A reabertura dura até 7 dias, ou até você usar “Fechar mês”."
+          hint={`O motivo fica registrado no relatório, com o seu nome. A reabertura dura até ${MONTH_REOPENING_DAYS} dias, ou até você usar “Fechar mês”.`}
         >
           {(describedBy) => (
             <textarea
