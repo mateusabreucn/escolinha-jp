@@ -15,6 +15,13 @@ export const assignmentIdParamsSchema = z.object({ id: z.uuid() });
 export const exclusionParamsSchema = z.object({ id: z.uuid(), athleteId: z.uuid() });
 export const athleteIdParamsSchema = z.object({ id: z.uuid() });
 
+/**
+ * Query of `POST /assignments/:id/seen` (DEV-324): the reached athlete the caller opened it for.
+ * Optional, and a query rather than a body so a call without one keeps working: without it, the
+ * caller marks every reached athlete it acts for or may read.
+ */
+export const markSeenQuerySchema = z.object({ athleteId: z.uuid().optional() });
+
 /** `HH:MM`, 24 hours. */
 const timeOfDay = z
   .string()

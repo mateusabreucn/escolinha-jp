@@ -141,7 +141,7 @@ export const patchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentId = <Th
 });
 
 /**
- * Mark an assignment as seen by the caller
+ * Mark an assignment as seen by the caller, for one athlete it reaches
  */
 export const postApiAssignmentsByIdSeen = <ThrowOnError extends boolean = false>(options: Options<PostApiAssignmentsByIdSeenData, ThrowOnError>): RequestResult<PostApiAssignmentsByIdSeenResponses, PostApiAssignmentsByIdSeenErrors, ThrowOnError> => (options.client ?? client).post<PostApiAssignmentsByIdSeenResponses, PostApiAssignmentsByIdSeenErrors, ThrowOnError>({ url: '/api/assignments/{id}/seen', ...options });
 

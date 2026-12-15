@@ -585,7 +585,7 @@ export async function athleteWeek(
   const ids = reaching.map((row) => row.assignmentId);
   const [loaded, seen, feedbacks, unread] = await Promise.all([
     findAssignments(deps.db, ids).then((records) => loadAll(deps.db, records)),
-    seenAssignmentIds(deps.db, actor.userId, ids),
+    seenAssignmentIds(deps.db, actor.userId, athlete.id, ids),
     feedbacksOf(deps.db, athlete.id, ids),
     unreadByAssignment(deps.db, actor.userId, ids, athlete.id),
   ]);
@@ -832,24 +832,37 @@ export async function customizeForAthlete(
 }
 
 /**
- * `POST /assignments/:id/seen` (M5-D22): the actor opened the assignment. Its managers and
- * anyone acting for an athlete it reaches; 404 to everyone else.
+ * `POST /assignments/:id/seen` (M5-D22, per athlete since DEV-324): the actor opened the
+ * assignment. Its managers and anyone acting for an athlete it reaches; 404 to everyone else.
+ * The marker is kept per athlete: the query names one reached athlete the actor may read (404
+ * otherwise). Without one, a family member marks the athletes it acts for that the
+ * assignment reaches, and a manager marks the reached athletes it may read.
  */
 export async function markAssignmentSeen(
   deps: AssignmentsDeps,
   actor: Actor,
   id: string,
+  athleteId?: string,
 ): Promise<void> {
   const loaded = await loadAssignment(deps.db, id);
   if (!loaded) throw assignmentNotFound();
-  if (!can(actor, 'assignments.read', loaded.ref)) {
-    const reached = await athletesReachedBy(deps.db, id, todayOf(deps));
-    const forFamily = reached.some(
-      (athlete) =>
-        actor.derived.athleteIds.includes(athlete.athleteId) ||
-        actor.derived.guardianOfAthleteIds.includes(athlete.athleteId),
-    );
-    if (!forFamily) throw assignmentNotFound();
+  const reached = await athletesReachedBy(deps.db, id, todayOf(deps));
+  const isFamilyOf = (reachedId: string) =>
+    actor.derived.athleteIds.includes(reachedId) ||
+    actor.derived.guardianOfAthleteIds.includes(reachedId);
+  const family = reached.filter((athlete) => isFamilyOf(athlete.athleteId));
+  if (!can(actor, 'assignments.read', loaded.ref) && family.length === 0) {
+    throw assignmentNotFound();
   }
-  await markSeen(deps.db, actor.userId, id, deps.now());
+  const readable = reached.filter((athlete) =>
+    can(actor, 'athleteWeek.read', { athleteId: athlete.athleteId }),
+  );
+  let targets: string[];
+  if (athleteId !== undefined) {
+    if (!readable.some((athlete) => athlete.athleteId === athleteId)) throw assignmentNotFound();
+    targets = [athleteId];
+  } else {
+    targets = (family.length > 0 ? family : readable).map((athlete) => athlete.athleteId);
+  }
+  await markSeen(deps.db, actor.userId, id, targets, deps.now());
 }

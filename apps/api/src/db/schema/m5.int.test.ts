@@ -663,14 +663,20 @@ describe('M5 schema', () => {
     expect(definitions.some((d) => d.includes('(feedback_id'))).toBe(true);
   });
 
-  it('stores seen markers keyed by (user, assignment) and (user, feedback)', async () => {
+  it('stores seen markers keyed by (user, assignment, athlete) and (user, feedback)', async () => {
     const user = await newUser();
     const assignment = await newAssignmentForGroup();
+    const athlete = await newAthlete();
+    const sibling = await newAthlete();
     const feedback = await newFeedback();
-    const view = () =>
-      run(sql`insert into training_views (user_id, assignment_id) values (${user}, ${assignment})`);
-    await view();
-    expect(await rejection(view())).toContain('23505');
+    const view = (who: string) =>
+      run(
+        sql`insert into training_views (user_id, assignment_id, athlete_id)
+            values (${user}, ${assignment}, ${who})`,
+      );
+    await view(athlete);
+    expect(await rejection(view(athlete))).toContain('23505');
+    await view(sibling); // another athlete of the same user and assignment is its own marker
     const read = () =>
       run(
         sql`insert into feedback_comment_reads (user_id, feedback_id, last_read_at)
@@ -679,7 +685,8 @@ describe('M5 schema', () => {
     await read();
     expect(await rejection(read())).toContain('23505');
     const views = await run(
-      sql`select seen_at from training_views where user_id = ${user} and assignment_id = ${assignment}`,
+      sql`select seen_at from training_views
+          where user_id = ${user} and assignment_id = ${assignment} and athlete_id = ${athlete}`,
     );
     expect(views[0]!.seen_at).toEqual(expect.any(String));
   });

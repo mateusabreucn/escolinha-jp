@@ -329,7 +329,10 @@ export const trainingFeedbackComments = pgTable(
   ],
 );
 
-/** "Seen" marker: the assignment a user has opened (badge on Treinos). */
+/**
+ * "Seen" marker: the assignment a user has opened, for one athlete it reaches (badge on Treinos).
+ * Per athlete, so a guardian of two siblings in one group keeps "Novo" on the other (DEV-324).
+ */
 export const trainingViews = pgTable(
   'training_views',
   {
@@ -339,9 +342,12 @@ export const trainingViews = pgTable(
     assignmentId: uuid('assignment_id')
       .notNull()
       .references(() => trainingAssignments.id),
+    athleteId: uuid('athlete_id')
+      .notNull()
+      .references(() => athletes.id),
     seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [primaryKey({ columns: [table.userId, table.assignmentId] })],
+  (table) => [primaryKey({ columns: [table.userId, table.assignmentId, table.athleteId] })],
 );
 
 /** "Seen" marker: how far a user has read the comment thread of one answer. */

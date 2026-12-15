@@ -6,6 +6,7 @@ import { requireSession, sessionOf } from '../auth/auth.plugin.js';
 import {
   assignmentDetailSchema,
   assignmentIdParamsSchema,
+  markSeenQuerySchema,
   assignmentListSchema,
   assignmentSchema,
   assignmentWeekSchema,
@@ -272,8 +273,9 @@ export const assignmentsRoutes: FastifyPluginAsyncZod<AssignmentsRoutesOptions> 
       onRequest: requireSession,
       schema: {
         tags,
-        summary: 'Mark an assignment as seen by the caller',
+        summary: 'Mark an assignment as seen by the caller, for one athlete it reaches',
         params: assignmentIdParamsSchema,
+        querystring: markSeenQuerySchema,
         response: {
           204: noContent,
           400: errorResponseSchema,
@@ -284,7 +286,7 @@ export const assignmentsRoutes: FastifyPluginAsyncZod<AssignmentsRoutesOptions> 
     },
     async (request, reply) => {
       const { actor } = sessionOf(request);
-      await markAssignmentSeen(deps, actor, request.params.id);
+      await markAssignmentSeen(deps, actor, request.params.id, request.query.athleteId);
       return reply.code(204).send();
     },
   );
