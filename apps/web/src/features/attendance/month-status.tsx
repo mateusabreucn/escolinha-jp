@@ -12,7 +12,7 @@ import {
 } from './month-dialogs';
 import { monthName } from './month-labels';
 import { isDenied } from './denied';
-import { dayAndMonth, MONTH_STATUS_ERROR, REPORT_DENIED, shortMoment } from './report-labels';
+import { dayAndMonth, MONTH_STATUS_ERROR, moment, REPORT_DENIED } from './report-labels';
 import { useInvalidateAttendance } from './use-invalidate-attendance';
 
 function capital(text: string): string {
@@ -24,7 +24,7 @@ function statusLine(view: AttendanceMonth): string | null {
   if (view.status === 'open') return `O mês fecha em ${dayAndMonth(view.closeDate)} às 23:59.`;
   if (view.status === 'closed') return null;
   const active = view.reopenings.find((reopening) => reopening.active);
-  return active ? `O mês fecha de novo em ${shortMoment(active.closesAt)}.` : null;
+  return active ? `O mês fecha de novo em ${moment(active.closesAt)}.` : null;
 }
 
 const statusTitles: Record<AttendanceMonth['status'], string> = {

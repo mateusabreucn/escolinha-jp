@@ -66,13 +66,10 @@ export function dayAndMonth(day: string): string {
   return formatDay(day).slice(0, 5);
 }
 
-/** `2026-12-15T13:00:00Z` as "15/12 às 10:00", Brasília time. */
-export function shortMoment(iso: string): string {
-  const [date = '', time = ''] = formatDateTime(iso).split(' ');
-  return `${date.slice(0, 5)} às ${time}`;
-}
-
-/** `2026-12-15T13:00:00Z` as "15/12/2026 10:00", Brasília time. */
+/**
+ * `2026-12-15T13:00:00Z` as "15/12/2026 10:00", Brasília time. The one format of an instant on the
+ * attendance screens, the end of a reopening included.
+ */
 export const moment = formatDateTime;
 
 type Change = AttendanceMonthChange;

@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
+import { dayCountLabels, EXPECTED_DAYS_LABEL } from './day-count-labels';
 import {
   BELOW_MINIMUM,
   incompleteLabel,
@@ -53,10 +54,10 @@ function Indicators({ row }: { row: AttendanceReportRow }) {
 
 const counts = (row: AttendanceReportRow) =>
   [
-    ['Presenças', row.present],
-    ['Faltas', row.absent],
-    ['Faltas justificadas', row.excused],
-    ['Dias esperados', row.expectedDays],
+    [dayCountLabels.present, row.present],
+    [dayCountLabels.absent, row.absent],
+    [dayCountLabels.excused, row.excused],
+    [EXPECTED_DAYS_LABEL, row.expectedDays],
   ] as const;
 
 /** On a phone: one card per athlete. */
@@ -94,8 +95,8 @@ export function ReportCards({
               className="grid grid-cols-4 gap-2 text-center"
             >
               {counts(row).map(([label, value]) => (
-                <div key={label} className="flex min-w-0 flex-col rounded-md bg-muted px-1 py-2">
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                <div key={label} className="flex min-w-0 flex-col rounded-md bg-muted px-0.5 py-2">
+                  <dt className="text-xs text-muted-foreground wrap-anywhere">{label}</dt>
                   <dd className="font-display text-2xl font-bold">{value}</dd>
                 </div>
               ))}
@@ -110,10 +111,10 @@ export function ReportCards({
 
 const HEADERS = [
   'Atleta',
-  'Presenças',
-  'Faltas',
-  'Faltas justificadas',
-  'Dias esperados',
+  dayCountLabels.present,
+  dayCountLabels.absent,
+  dayCountLabels.excused,
+  EXPECTED_DAYS_LABEL,
   'Frequência',
   'Pendências',
 ];

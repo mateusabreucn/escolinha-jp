@@ -68,9 +68,9 @@ describe('"Minha área" → Frequência: the month', () => {
     expect(await within(tab).findByRole('heading', { name: 'Dezembro de 2026' })).toBeVisible();
     expect(await within(tab).findByText('50%')).toBeVisible();
     const counts = within(tab).getByRole('group', { name: 'Dias no mês' });
-    expect(counts).toHaveTextContent('Presente1');
-    expect(counts).toHaveTextContent('Falta1');
-    expect(counts).toHaveTextContent('Justificado1');
+    expect(counts).toHaveTextContent('Presenças1');
+    expect(counts).toHaveTextContent('Faltas1');
+    expect(counts).toHaveTextContent('Faltas justificadas1');
     expect(asked[0]).toEqual({ athleteId: ATHLETE_ID, month: '2026-12' });
   });
 

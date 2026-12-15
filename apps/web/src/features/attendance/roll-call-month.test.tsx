@@ -1,3 +1,4 @@
+import type { AttendanceMonth } from '@escolinha/api-client';
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -25,6 +26,7 @@ beforeEach(() => onlineManager.setOnline(true));
 
 const CLOSED = 'Mês fechado';
 const CLOSED_MESSAGE = 'O mês 12/2026 está fechado para alterações.';
+const TEN_MINUTES = 10 * 60_000;
 
 function openScreen() {
   const rendered = renderRoutes(ROLL_CALL_PATH);
@@ -100,7 +102,7 @@ describe('the month of the roll call', () => {
     mockMonth(() => reopenedMonth('2026-12-09T13:00:00.000Z'));
     openScreen();
 
-    expect(await screen.findByText('Pode ser alterada até 09/12 às 10:00.')).toBeVisible();
+    expect(await screen.findByText('Pode ser alterada até 09/12/2026 10:00.')).toBeVisible();
     expect(screen.queryByText(CLOSED)).not.toBeInTheDocument();
     expect(await button('Ana Lima', 'Presente')).toBeEnabled();
   });
@@ -119,7 +121,7 @@ describe('the month of the roll call', () => {
     const closesAt = new Date(SERVER_NOW.getTime() + 1_500);
     const reads = mockMonth(() => reopenedMonth(closesAt.toISOString()));
     openScreen();
-    expect(await screen.findByText(/Pode ser alterada até 02\/12 às/)).toBeVisible();
+    expect(await screen.findByText(/Pode ser alterada até 02\/12\/2026 /)).toBeVisible();
 
     vi.setSystemTime(new Date(closesAt.getTime() + 1));
 
@@ -226,6 +228,49 @@ describe('the month of the roll call', () => {
     expect(batches).toHaveLength(0);
   });
 
+  it('stays locked when a later read of a closed month fails', async () => {
+    mockRollCall();
+    let answer: () => AttendanceMonth | Response = () => monthView({ status: 'closed' });
+    const reads = mockMonth(() => answer());
+    const { queryClient } = openScreen();
+    expect(await screen.findByText(CLOSED)).toBeVisible();
+    await waitFor(() => expect(reads.count).toBe(1));
+
+    answer = () => HttpResponse.error();
+    focusApp();
+    await waitFor(() => expect(reads.count).toBe(2));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+    expect(screen.getByText(CLOSED)).toBeVisible();
+    await expectEveryActionDisabled();
+  });
+
+  it('counts the end of a reopening on the server clock when the phone runs behind', async () => {
+    // The opening answer says the server is 10 minutes ahead of this phone.
+    vi.setSystemTime(new Date(SERVER_NOW.getTime() - TEN_MINUTES));
+    mockRollCall();
+    mockMonth(() => reopenedMonth(new Date(SERVER_NOW.getTime() - 60_000).toISOString()));
+    openScreen();
+
+    expect(await screen.findByText(CLOSED)).toBeVisible();
+    await expectEveryActionDisabled();
+  });
+
+  it('wakes up at the end of a reopening on the server clock when the phone runs behind', async () => {
+    vi.setSystemTime(new Date(SERVER_NOW.getTime() - TEN_MINUTES));
+    mockRollCall();
+    const closesAt = new Date(SERVER_NOW.getTime() + 1_500);
+    const reads = mockMonth(() => reopenedMonth(closesAt.toISOString()));
+    openScreen();
+    expect(await screen.findByText(/Pode ser alterada até 02\/12\/2026 /)).toBeVisible();
+
+    // The server's clock reaches the end of the reopening; the phone's is still 10 minutes behind.
+    vi.setSystemTime(new Date(closesAt.getTime() - TEN_MINUTES));
+
+    expect(await screen.findByText(CLOSED, {}, { timeout: 3_000 })).toBeVisible();
+    await waitFor(() => expect(reads.count).toBeGreaterThan(1));
+  });
+
   it('blocks a removal dialog that is already open', async () => {
     mockRollCall();
     let status: 'open' | 'closed' = 'open';
@@ -282,6 +327,40 @@ describe('the month of the roll call', () => {
 
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Remover' })).toBeDisabled(),
+    );
+  });
+
+  it('reads the month again when an add is refused because it closed', async () => {
+    mockRollCall();
+    let status: 'open' | 'closed' = 'open';
+    const reads = mockMonth(() => monthView({ status }));
+    server.use(
+      http.get('*/api/athletes/picker', () =>
+        HttpResponse.json({
+          athletes: [
+            { id: 'athlete-eva', fullName: 'Eva Melo', category: null, technicalLevel: null },
+          ],
+          total: 1,
+        }),
+      ),
+      http.post('*/api/attendance/sessions/:id/athletes', () => {
+        status = 'closed';
+        return apiError(409, 'attendance_month_closed', CLOSED_MESSAGE);
+      }),
+    );
+    const { user } = openScreen();
+    await row('Ana Lima');
+    await waitFor(() => expect(reads.count).toBe(1));
+    await user.click(screen.getByRole('button', { name: 'Incluir atleta' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('searchbox'), 'Eva');
+    await user.click(await within(dialog).findByRole('radio', { name: /Eva Melo/ }));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Incluir' }));
+
+    await waitFor(() => expect(reads.count).toBe(2));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Incluir' })).toBeDisabled(),
     );
   });
 });

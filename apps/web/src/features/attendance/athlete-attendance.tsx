@@ -6,7 +6,6 @@ import {
 import {
   ATTENDANCE_STATUSES,
   attendanceStatusLabel,
-  attendanceStatusLabels,
   eventTypeLabels,
   type AttendanceStatus,
 } from '@escolinha/shared';
@@ -17,6 +16,7 @@ import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
 import { dayHeading, timeRange } from '@/features/trainings/assignment-labels';
+import { dayCountLabels } from './day-count-labels';
 import { isDenied } from './denied';
 import { JustificationDialog } from './justification-dialog';
 import { SEND_JUSTIFICATION, SENT_ACCEPTED, SENT_PENDING } from './justification-labels';
@@ -63,7 +63,7 @@ function Summary({ summary }: { summary: AthleteAttendanceMonth['summary'] }) {
       <dl role="group" aria-label="Dias no mês" className="grid grid-cols-3 gap-2 text-center">
         {ATTENDANCE_STATUSES.map((status) => (
           <div key={status} className="flex min-w-0 flex-col rounded-md bg-muted px-1 py-2">
-            <dt className="text-xs text-muted-foreground">{attendanceStatusLabels[status]}</dt>
+            <dt className="text-xs text-muted-foreground">{dayCountLabels[status]}</dt>
             <dd className="font-display text-2xl font-bold">{summary[status]}</dd>
           </div>
         ))}

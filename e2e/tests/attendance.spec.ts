@@ -305,9 +305,9 @@ test.describe('roll call offline, justification accepted and the report', () => 
     await expect(caio.getByText('Justificado', { exact: true })).toBeVisible();
     await expect(caio).not.toContainText('Justificativa pendente');
     const counts = page.getByRole('group', { name: 'Contagem' });
-    await expect(counts).toContainText('Justificados1');
+    await expect(counts).toContainText('Faltas justificadas1');
     await expect(counts).toContainText('Faltas0');
-    await expect(counts).toContainText('Presentes2');
+    await expect(counts).toContainText('Presenças2');
     await page.context().close();
   });
 

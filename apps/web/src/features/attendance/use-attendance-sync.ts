@@ -1,11 +1,15 @@
 import { getApiAuthMeQueryKey } from '@escolinha/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { forgetPastRollCalls } from './forget-past-roll-calls';
 import { invalidateRollCallCounts } from './invalidate-roll-call-counts';
 import { getSyncState, onMarksAnswered, onSyncStateChange, requestSync, setSyncUser } from './sync';
 
 /** While marks wait, the queue is tried again this often (M6-D6). */
 export const SYNC_INTERVAL_MS = 30_000;
+
+/** The start cleanup waits this long, so the first screen reads the database first. */
+const START_CLEANUP_DELAY_MS = 500;
 
 /**
  * Sends the offline roll call queue of the signed-in user (M6-D6): when the app opens, on the
@@ -18,6 +22,13 @@ export const SYNC_INTERVAL_MS = 30_000;
  */
 export function useAttendanceSync(userId: string | null) {
   const queryClient = useQueryClient();
+
+  // When the app starts, whoever is (or is not) signed in: past roll calls with nothing to send go.
+  // A moment after the first screen, so the cleanup never competes with that screen's reads.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void forgetPastRollCalls(), START_CLEANUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (userId === null) return;

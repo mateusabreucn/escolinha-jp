@@ -288,6 +288,34 @@ export function forgetSignedOutUser(userId: string): Promise<void> {
   });
 }
 
+/**
+ * The roll calls dated before `today` (`YYYY-MM-DD`) that have no mark left to send, queued or
+ * refused, of their own user (M6-D6: those stay until sent or discarded). A past roll call has no
+ * use once nothing is left to send, and it holds the names of minors. `keep` names the ones in use
+ * on screen. Returns how many were deleted. An entry whose date cannot be read stays.
+ */
+export function forgetRollCallsBefore(
+  today: string,
+  keep: (userId: string, sessionId: string) => boolean,
+): Promise<number> {
+  return transaction([ROLL_CALLS, MARKS], 'readwrite', async (tx) => {
+    const marks = (await requestResult(tx.objectStore(MARKS).getAll())) as QueuedMark[];
+    const withMarks = new Set(marks.map((mark) => `${mark.userId}:${mark.sessionId}`));
+    const store = tx.objectStore(ROLL_CALLS);
+    const all = (await requestResult(store.getAll())) as StoredRollCall[];
+    let deleted = 0;
+    for (const rollCall of all) {
+      const date: unknown = rollCall.header?.date;
+      if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= today) continue;
+      if (withMarks.has(`${rollCall.userId}:${rollCall.sessionId}`)) continue;
+      if (keep(rollCall.userId, rollCall.sessionId)) continue;
+      await requestResult(store.delete([rollCall.userId, rollCall.sessionId]));
+      deleted += 1;
+    }
+    return deleted;
+  });
+}
+
 /** Forgets the stored copy of a roll call the API no longer opens for this user. */
 export function forgetRollCall(userId: string, target: RollCallTarget): Promise<void> {
   return transaction([ROLL_CALLS], 'readwrite', async (tx) => {
