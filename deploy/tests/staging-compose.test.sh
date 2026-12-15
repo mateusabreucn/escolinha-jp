@@ -59,6 +59,7 @@ check_not_grep "deploy.yml passes no site URL build argument" \
   '^[[:space:]]+(VITE_|NEXT_)?PUBLIC_SITE_URL=' "$deploy_workflow"
 check_not_grep "compose passes no site URL build argument to web" \
   'args:' "$compose_file"
+# shellcheck disable=SC2016  # the pattern matches a literal {$PUBLIC_SITE_URL}
 check_grep "web.Caddyfile serves /config.json from PUBLIC_SITE_URL" \
   'respond .*siteUrl.*\{\$PUBLIC_SITE_URL\}' "$caddyfile"
 check_grep "web.Caddyfile never caches /config.json" \
