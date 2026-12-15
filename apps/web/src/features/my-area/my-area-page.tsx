@@ -4,6 +4,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router';
 import { AthleteProfile, type ExtraTab } from '@/features/athletes/athlete-profile';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { AgendaNews, AgendaTab } from './agenda-tab';
+import { AnswerDrafts } from './answer-drafts';
 import { AGENDA_TAB_LABEL } from './training-labels';
 import { UNIFORMS_TAB_ID, UNIFORMS_TAB_LABEL, UniformsTab } from './uniforms-tab';
 import { myAreaPath, rememberAthleteId, useActingContext } from './use-acting-context';
@@ -81,7 +82,9 @@ export function MyAreaPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       {athleteId !== undefined && (
-        <AthleteProfile key={athleteId} athleteId={athleteId} extraTabs={extraTabs} />
+        <AnswerDrafts>
+          <AthleteProfile key={athleteId} athleteId={athleteId} extraTabs={extraTabs} />
+        </AnswerDrafts>
       )}
     </div>
   );

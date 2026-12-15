@@ -6,6 +6,8 @@ export function useAthleteWeek(athleteId: string, week: string, refetchOnMount?:
   return useQuery({
     ...getApiAthletesByIdWeekOptions({ path: { id: athleteId }, query: { week } }),
     retry: false,
+    // The panel is left open on a phone: coming back to it asks again.
+    refetchOnWindowFocus: true,
     ...(refetchOnMount && { refetchOnMount }),
   });
 }
