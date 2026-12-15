@@ -5,10 +5,12 @@ import { coachUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { readMarks } from './offline-db';
 import { queueTaps, storeOpenedRollCall } from './offline-queue';
-import { syncQueue } from './sync';
+import { onMarksAnswered, syncQueue } from './sync';
 import {
+  ASSIGNMENT_ID,
   NEVER_ANSWERS,
   SESSION_ID,
+  apiError,
   applyAll,
   record,
   session,
@@ -127,5 +129,23 @@ describe('syncQueue', () => {
     expect(await syncQueue(coachUser.id)).toBe('other_user');
     expect(calls).toBe(0);
     expect(await readMarks(coachUser.id)).toHaveLength(2);
+  });
+
+  it('tells the counts to read again when a whole batch is refused', async () => {
+    mockSession(coachUser);
+    server.use(
+      http.put('*/api/attendance/sessions/:id/records', () =>
+        apiError(409, 'attendance_month_closed', 'O mês 12/2026 está fechado para alterações.'),
+      ),
+    );
+    await queueOneTapEach(1);
+    const answered: unknown[] = [];
+    const stop = onMarksAnswered((target) => answered.push(target));
+
+    expect(await syncQueue(coachUser.id)).toBe('done');
+    stop();
+
+    expect((await readMarks(coachUser.id)).map((mark) => mark.state)).toEqual(['failed']);
+    expect(answered).toEqual([{ kind: 'training', assignmentId: ASSIGNMENT_ID }]);
   });
 });

@@ -83,9 +83,19 @@ describe('the month header', () => {
 
     const region = await status();
     expect(await within(region).findByText('Mês reaberto')).toBeVisible();
-    expect(region).toHaveTextContent('fecha de novo em 15/12 às 10:00');
+    expect(within(region).getByText('O mês fecha de novo em 15/12/2026 10:00.')).toBeVisible();
     expect(within(region).getByRole('button', { name: 'Fechar mês' })).toBeVisible();
     expect(within(region).queryByRole('button', { name: 'Reabrir mês' })).not.toBeInTheDocument();
+  });
+
+  it('writes the end of a reopening in one format wherever the screen says it', async () => {
+    mockMonth(() => reopened());
+    renderRoutes(NOVEMBER);
+
+    const region = await status();
+    await within(region).findByText('Mês reaberto');
+    const ends = [...(region.textContent ?? '').matchAll(/fecha de novo em ([^.]*)\./g)];
+    expect(ends.map((end) => end[1])).toEqual(['15/12/2026 10:00', '15/12/2026 10:00']);
   });
 
   it.each([

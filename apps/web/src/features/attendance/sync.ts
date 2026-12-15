@@ -3,6 +3,7 @@ import { MAX_ATTENDANCE_MARKS_PER_BATCH } from '@escolinha/shared';
 import { messageForError } from '@/features/auth/api-error';
 import { withTimeout } from '@/lib/request-timeout';
 import { clockOffsetFrom } from './clock';
+import { forgetPastRollCalls } from './forget-past-roll-calls';
 import { readMarks, type QueuedMark } from './offline-db';
 import { applyBatchResult, failBatch, notifyQueueChanged, storeClockOffset } from './offline-queue';
 import { targetOf, type RollCallTarget } from './source';
@@ -192,6 +193,9 @@ export function syncQueue(userId: string): Promise<SyncOutcome> {
       setState({ syncing: false, lastOutcome: outcome });
       notifyQueueChanged();
     }
+    // What the answers just cleared leaves no use for a past roll call (never throws). It comes
+    // after the round is over, so a call made meanwhile starts a round of its own.
+    await forgetPastRollCalls();
     return outcome;
   })();
   return running;

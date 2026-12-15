@@ -14,6 +14,8 @@ import {
   weekOfDay,
 } from '@/features/trainings/assignment-labels';
 import { AddAthleteDialog, RemoveAthleteDialog } from './athlete-dialogs';
+import { dayCountLabels, UNMARKED_COUNT_LABEL } from './day-count-labels';
+import { keepOnScreen } from './forget-past-roll-calls';
 import {
   NEVER_OPENED_OFFLINE,
   MONTH_CLOSED,
@@ -32,7 +34,7 @@ import type { AttendanceMark, QueuedMark, StoredRecord, StoredRollCall } from '.
 import { discardMark, queueTaps } from './offline-queue';
 import { isEventRefusal, isGone, openAndStore, readEventRollCall } from './open-roll-call';
 import { rollCallQueryKey } from './query-keys';
-import { shortMoment } from './report-labels';
+import { moment } from './report-labels';
 import { RollCallRow, type RowView } from './roll-call-row';
 import { isOfTarget, targetKey, type EventSource, type RollCallTarget } from './source';
 import { requestSync } from './sync';
@@ -73,16 +75,16 @@ function Counters({ views }: { views: RowView[] }) {
   };
   for (const view of views) tally[countedAs(view) ?? 'none'] += 1;
   const items: [string, number][] = [
-    ['Presentes', tally.present],
-    ['Faltas', tally.absent],
-    ['Justificados', tally.excused],
-    ['Sem marcação', tally.none],
+    [dayCountLabels.present, tally.present],
+    [dayCountLabels.absent, tally.absent],
+    [dayCountLabels.excused, tally.excused],
+    [UNMARKED_COUNT_LABEL, tally.none],
   ];
   return (
     <dl role="group" aria-label="Contagem" className="grid grid-cols-4 gap-2 text-center">
       {items.map(([term, value]) => (
-        <div key={term} className="flex flex-col rounded-md bg-muted px-1 py-2">
-          <dt className="text-xs text-muted-foreground">{term}</dt>
+        <div key={term} className="flex min-w-0 flex-col rounded-md bg-muted px-0.5 py-2">
+          <dt className="text-xs text-muted-foreground wrap-anywhere">{term}</dt>
           <dd className="font-display text-2xl font-bold">{value}</dd>
         </div>
       ))}
@@ -226,6 +228,8 @@ function RollCallScreen({
   useEffect(() => {
     if (failed.length > 0) onRefusedMarks?.();
   }, [failed.length]);
+  // A sync that ends under this screen never takes its roll call off the phone.
+  useEffect(() => keepOnScreen(userId, rollCall.sessionId), [userId, rollCall.sessionId]);
   const dialogProps = {
     session: { ...session, target },
     monthClosed: month.closed,
@@ -278,7 +282,7 @@ function RollCallScreen({
         ) : (
           <p className="text-sm text-muted-foreground">
             Pode ser alterada até{' '}
-            {month.reopenedUntil ? shortMoment(month.reopenedUntil) : lastChangeDay(header.date)}.
+            {month.reopenedUntil ? moment(month.reopenedUntil) : lastChangeDay(header.date)}.
           </p>
         )}
       </div>

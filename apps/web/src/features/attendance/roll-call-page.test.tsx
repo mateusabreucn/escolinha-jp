@@ -78,8 +78,8 @@ describe('opening the roll call', () => {
     expect(within(davi).getByText('Treino personalizado')).toBeVisible();
 
     const counters = screen.getByRole('group', { name: 'Contagem' });
-    expect(counters).toHaveTextContent(/Presentes\s*0/);
-    expect(counters).toHaveTextContent(/Justificados\s*2/);
+    expect(counters).toHaveTextContent(/Presenças\s*0/);
+    expect(counters).toHaveTextContent(/Faltas justificadas\s*2/);
     expect(counters).toHaveTextContent(/Sem marcação\s*2/);
     expect(saveState()).toHaveTextContent('Salvo');
   });
@@ -145,7 +145,7 @@ describe('marking', () => {
     hold.release();
     await waitFor(() => expect(saveState()).toHaveTextContent(/^Salvo$/));
     expect(within(ana).queryByText('pendente')).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Contagem' })).toHaveTextContent(/Presentes\s*1/);
+    expect(screen.getByRole('group', { name: 'Contagem' })).toHaveTextContent(/Presenças\s*1/);
   });
 
   it('marks only the unmarked athletes with "Marcar todos presentes"', async () => {
@@ -533,7 +533,7 @@ describe('an older open answer never rolls back what the sync confirmed', () => 
     expect(await screen.findByText(REOPENED_TITLE)).toBeVisible();
     await expectPressed('Ana Lima', 'Presente');
     expect(saveState()).toHaveTextContent(/^Salvo$/);
-    expect(screen.getByRole('group', { name: 'Contagem' })).toHaveTextContent(/Presentes\s*1/);
+    expect(screen.getByRole('group', { name: 'Contagem' })).toHaveTextContent(/Presenças\s*1/);
   });
 
   it('keeps an athlete added while an older open answer was in flight', async () => {
