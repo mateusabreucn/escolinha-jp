@@ -755,7 +755,9 @@ describe('DELETE /assignments/:id', () => {
     const excluded = await createAthlete();
     await addMember(groupId, excluded);
     await db().insert(trainingAssignmentExclusions).values({ assignmentId, athleteId: excluded });
-    await db().insert(trainingViews).values({ userId: member.userId, assignmentId });
+    await db()
+      .insert(trainingViews)
+      .values({ userId: member.userId, assignmentId, athleteId: member.athleteId });
 
     const response = await call('DELETE', `/api/assignments/${assignmentId}`, coach);
 

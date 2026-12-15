@@ -5535,7 +5535,9 @@ export type PostApiAssignmentsByIdSeenData = {
     path: {
         id: string;
     };
-    query?: never;
+    query?: {
+        athleteId?: string;
+    };
     url: '/api/assignments/{id}/seen';
 };
 

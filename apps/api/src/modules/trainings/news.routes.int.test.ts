@@ -7,6 +7,7 @@ import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import {
+  athleteGuardians,
   feedbackCommentReads,
   trainingFeedbackComments,
   trainingFeedbacks,
@@ -135,8 +136,12 @@ async function commentOn(
     });
 }
 
-const open = (assignmentId: string, who: Caller) =>
-  call('POST', `/api/assignments/${assignmentId}/seen`, who);
+const open = (assignmentId: string, who: Caller, athleteId?: string) =>
+  call(
+    'POST',
+    `/api/assignments/${assignmentId}/seen${athleteId === undefined ? '' : `?athleteId=${athleteId}`}`,
+    who,
+  );
 
 const readThread = (assignmentId: string, athleteId: string, who: Caller) =>
   call('GET', `/api/assignments/${assignmentId}/feedback/${athleteId}/comments`, who);
@@ -147,7 +152,11 @@ async function markers() {
     db()
       .select()
       .from(trainingViews)
-      .orderBy(asc(trainingViews.userId), asc(trainingViews.assignmentId)),
+      .orderBy(
+        asc(trainingViews.userId),
+        asc(trainingViews.assignmentId),
+        asc(trainingViews.athleteId),
+      ),
     db()
       .select()
       .from(feedbackCommentReads)
@@ -493,5 +502,94 @@ describe('GET /api/assignments/news: the staff badge', () => {
       firstNewsDate: null,
       firstNewsWeek: null,
     });
+  });
+});
+
+describe('the seen marker is kept per athlete reached', () => {
+  /** A guardian of two siblings who are in the same group, with one assignment of it. */
+  async function siblings() {
+    const context = await setup();
+    const sibling = await createAthlete();
+    await addMember(context.groupId, sibling);
+    const guardian = await caller();
+    for (const athleteId of [context.member.athleteId, sibling]) {
+      await db()
+        .insert(athleteGuardians)
+        .values({ athleteId, guardianPersonId: guardian.personId, relationship: 'mother' });
+    }
+    return { ...context, guardian, first: context.member.athleteId, second: sibling };
+  }
+
+  const weekOf = async (athleteId: string, who: Caller) => {
+    const response = await call('GET', `/api/athletes/${athleteId}/week?week=2026-W51`, who);
+    expect(response.statusCode).toBe(200);
+    return response.json<{ assignments: { id: string; seen: boolean }[] }>();
+  };
+
+  it('keeps "Novo" on the sibling when the guardian opens the training for one athlete', async () => {
+    const { guardian, assignmentId, first, second } = await siblings();
+
+    expect((await open(assignmentId, guardian, first)).statusCode).toBe(204);
+
+    expect((await athleteNews(first, guardian)).unopened).toBe(0);
+    expect((await athleteNews(second, guardian)).unopened).toBe(1);
+    expect((await weekOf(first, guardian)).assignments[0]?.seen).toBe(true);
+    expect((await weekOf(second, guardian)).assignments[0]?.seen).toBe(false);
+  });
+
+  it('keeps one row per user, assignment and athlete when opened twice', async () => {
+    const { guardian, assignmentId, first } = await siblings();
+
+    await open(assignmentId, guardian, first);
+    await open(assignmentId, guardian, first);
+
+    const views = (await markers()).views.filter((row) => row.userId === guardian.userId);
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({ userId: guardian.userId, assignmentId, athleteId: first });
+  });
+
+  it('marks every athlete the caller acts for and the assignment reaches when none is named', async () => {
+    const { guardian, assignmentId, first, second } = await siblings();
+
+    expect((await open(assignmentId, guardian)).statusCode).toBe(204);
+
+    expect((await athleteNews(first, guardian)).unopened).toBe(0);
+    expect((await athleteNews(second, guardian)).unopened).toBe(0);
+    const views = (await markers()).views.filter((row) => row.userId === guardian.userId);
+    expect(views.map((row) => row.athleteId).sort()).toEqual([first, second].sort());
+  });
+
+  it('marks an athlete for their own login only, not for the guardian', async () => {
+    const { member, guardian, assignmentId, first } = await siblings();
+
+    await open(assignmentId, member, first);
+
+    expect((await athleteNews(first, member)).unopened).toBe(0);
+    expect((await athleteNews(first, guardian)).unopened).toBe(1);
+  });
+
+  it('marks the athletes the manager can read when a manager opens it without naming one', async () => {
+    const { coach, assignmentId, first, second } = await siblings();
+
+    expect((await open(assignmentId, coach)).statusCode).toBe(204);
+
+    expect((await athleteNews(first, coach)).unopened).toBe(0);
+    expect((await athleteNews(second, coach)).unopened).toBe(0);
+  });
+
+  it('answers 404 for an athlete the assignment does not reach or the caller may not read', async () => {
+    const { guardian, coach, assignmentId } = await siblings();
+    const outsider = await createAthlete();
+    const before = await markers();
+
+    expect((await open(assignmentId, guardian, outsider)).statusCode).toBe(404);
+    expect((await open(assignmentId, coach, outsider)).statusCode).toBe(404);
+    expect((await open(assignmentId, guardian, MISSING_ID)).statusCode).toBe(404);
+    expect(await markers()).toEqual(before);
+  });
+
+  it('answers 400 for an athlete id that is not a UUID', async () => {
+    const { guardian, assignmentId } = await siblings();
+    expect((await open(assignmentId, guardian, 'abc')).statusCode).toBe(400);
   });
 });

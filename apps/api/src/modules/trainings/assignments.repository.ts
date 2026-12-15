@@ -758,20 +758,24 @@ export async function markSeen(
   db: DbExecutor,
   userId: string,
   assignmentId: string,
+  athleteIds: readonly string[],
   at: Date,
 ): Promise<void> {
+  if (athleteIds.length === 0) return;
   await db
     .insert(trainingViews)
-    .values({ userId, assignmentId, seenAt: at })
+    .values(athleteIds.map((athleteId) => ({ userId, assignmentId, athleteId, seenAt: at })))
     .onConflictDoUpdate({
-      target: [trainingViews.userId, trainingViews.assignmentId],
+      target: [trainingViews.userId, trainingViews.assignmentId, trainingViews.athleteId],
       set: { seenAt: at },
     });
 }
 
+/** Among `assignmentIds`, the ones `userId` opened for `athleteId`. */
 export async function seenAssignmentIds(
   db: DbExecutor,
   userId: string,
+  athleteId: string,
   assignmentIds: readonly string[],
 ): Promise<Set<string>> {
   if (assignmentIds.length === 0) return new Set();
@@ -781,6 +785,7 @@ export async function seenAssignmentIds(
     .where(
       and(
         eq(trainingViews.userId, userId),
+        eq(trainingViews.athleteId, athleteId),
         inArray(trainingViews.assignmentId, [...assignmentIds]),
       ),
     );

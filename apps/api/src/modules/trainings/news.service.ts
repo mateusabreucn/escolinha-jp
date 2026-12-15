@@ -52,7 +52,7 @@ export async function athleteNews(
   const ids = reaching.map((row) => row.assignmentId);
   const [loaded, seen, unread] = await Promise.all([
     findAssignments(deps.db, ids).then((records) => loadAll(deps.db, records)),
-    seenAssignmentIds(deps.db, actor.userId, ids),
+    seenAssignmentIds(deps.db, actor.userId, athlete.id, ids),
     unreadByAssignment(deps.db, actor.userId, ids, athlete.id),
   ]);
   let unopened = 0;

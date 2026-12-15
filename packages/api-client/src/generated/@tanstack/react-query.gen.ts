@@ -318,7 +318,7 @@ export const patchApiAssignmentsByIdFeedbackByAthleteIdCommentsByCommentIdMutati
 };
 
 /**
- * Mark an assignment as seen by the caller
+ * Mark an assignment as seen by the caller, for one athlete it reaches
  */
 export const postApiAssignmentsByIdSeenMutation = (options?: Partial<Options<PostApiAssignmentsByIdSeenData>>): UseMutationOptions<PostApiAssignmentsByIdSeenResponse, PostApiAssignmentsByIdSeenError, Options<PostApiAssignmentsByIdSeenData>> => {
     const mutationOptions: UseMutationOptions<PostApiAssignmentsByIdSeenResponse, PostApiAssignmentsByIdSeenError, Options<PostApiAssignmentsByIdSeenData>> = {
