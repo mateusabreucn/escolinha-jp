@@ -200,6 +200,22 @@ describe('the session error screen without network', () => {
     expect(within(links[2]!).getByText('quarta-feira, 25/11/2026')).toBeVisible();
   });
 
+  it('lists exactly two as two links, each with its title, not as a single button', async () => {
+    await remember();
+    await store({ n: 1, startTime: '08:00', title: 'Saltos', targetName: 'Eva Martins' });
+    await store({ n: 2, startTime: '19:00' });
+
+    await openHomeOffline();
+
+    const links = await offeredLinks();
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      [2, 1].map((n) => `/chamada/${assignmentId(n)}`),
+    );
+    expect(screen.getByRole('heading', { name: OFFER })).toBeVisible();
+    expect(within(links[0]!).getByText('Velocidade e saída')).toBeVisible();
+    expect(within(links[1]!).getByText('Saltos')).toBeVisible();
+  });
+
   it('takes "today" from the Rio Verde calendar, not from UTC', async () => {
     await remember();
     await store({ n: 1 });
@@ -301,6 +317,25 @@ describe('nothing is offered', () => {
     await expectNothingOffered();
   });
 
+  it('after a 401 seen only by the session check of a public page', async () => {
+    await openedOnlineThenClosed();
+    mockNoSession();
+    const { router } = renderRoutes('/entrar');
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible();
+    await waitFor(async () => expect(await readCachedUser()).toBeUndefined());
+    expect(router.state.location.pathname).toBe('/entrar');
+    cleanup();
+
+    await openHomeOffline();
+    await expectNothingOffered();
+    cleanup();
+
+    goOffline();
+    renderRoutes(ROLL_CALL_PATH);
+    expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
+    expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument();
+  });
+
   it('after a server error answer', async () => {
     await openedOnlineThenClosed();
     server.use(http.get('*/api/auth/me', () => apiError(500, 'internal_error', 'Erro interno.')));
@@ -321,6 +356,27 @@ describe('nothing is offered', () => {
 
     await expectNothingOffered();
   });
+});
+
+describe('the roll call route when the first check gets an error answer', () => {
+  it.each([
+    ['a server error', () => apiError(500, 'internal_error', 'Erro interno.')],
+    ['a gateway error page', () => new HttpResponse('<h1>Bad gateway</h1>', { status: 502 })],
+  ])(
+    'shows the session error, not the stored roll call, after %s and a loss of signal',
+    async (_name, answer) => {
+      await openedOnlineThenClosed();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      server.use(http.get('*/api/auth/me', answer));
+
+      renderRoutes(ROLL_CALL_PATH);
+
+      expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
+      await settleDatabase();
+      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument();
+      expect(await readCachedUser()).toBeDefined();
+    },
+  );
 });
 
 describe('following the offered roll call', () => {

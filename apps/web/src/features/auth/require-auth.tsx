@@ -9,7 +9,6 @@ import {
 } from '@/features/attendance/offline-db';
 import { StoredRollCalls } from '@/features/attendance/stored-roll-calls';
 import { loginPathFor } from '@/lib/safe-redirect';
-import { isNetworkFailure } from './api-error';
 import { OfflineUserProvider } from './offline-user';
 import { useCurrentActor } from './use-current-actor';
 
@@ -47,7 +46,8 @@ function useCachedUser(enabled: boolean): CachedUser | null | undefined {
 
 /**
  * `fetch` gave up with no answer. `isNetworkFailure` also trusts `navigator.onLine`, which may turn
- * false after an error answer arrived; an answer must never offer what the phone holds.
+ * false after an error answer arrived; an answer must never offer what the phone holds, nor open
+ * the roll call kept on it.
  */
 function gotNoAnswer(error: unknown): boolean {
   return error instanceof Error && ['TypeError', 'TimeoutError'].includes(error.name);
@@ -98,7 +98,7 @@ export function RequireAuth({
     void forgetCachedUserUnless(confirmedUserId).catch(() => undefined);
   }, [status, confirmedUserId]);
   useForgetOnUnauthorized();
-  const networkDown = allowOffline && status === 'error' && isNetworkFailure(error);
+  const networkDown = allowOffline && status === 'error' && gotNoAnswer(error);
   // Once fallen back, stay there while `/auth/me` is asked again (a retry with no data is
   // `loading`): unmounting the screen would ask again on mount, and so on.
   const [fellBack, setFellBack] = useState(false);
