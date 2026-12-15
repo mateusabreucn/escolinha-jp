@@ -62,7 +62,9 @@ export const feedbackRoutes: FastifyPluginAsyncZod<FeedbackRoutesOptions> = (app
     async (request, reply) => {
       const { actor } = sessionOf(request);
       const { id, athleteId } = request.params;
-      return reply.code(200).send(await submitFeedback(deps, actor, id, athleteId, request.body));
+      return reply
+        .code(200)
+        .send(await submitFeedback(deps, actor, id, athleteId, request.body, { ip: request.ip }));
     },
   );
 

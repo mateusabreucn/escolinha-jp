@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   can,
   parseMark,
@@ -52,7 +53,8 @@ import { todayOf } from './trainings.service.js';
 // Feedback (M5 spec §5, M5-D7, D12, D13, D14, D22, D23, DEV-172). Pain location, the answer's
 // comment and comment bodies are health-adjacent: no error message or log line here ever carries
 // them (M5-D14). The one exception: a comment edit or delete keeps the previous text in its audit
-// row (DEV-172). For now nothing locks the answer (whether to is DEV-171).
+// row (DEV-172). Nothing locks the answer after a comment; changing an existing answer is recorded
+// in the audit log with the values before and after (DEV-171 decision D1, DEV-317).
 
 export interface FeedbackDeps {
   db: Db;
@@ -172,6 +174,34 @@ async function itemRules(tx: DbTransaction, trainingId: string): Promise<Map<str
   return rules;
 }
 
+/** Fields of an answer whose values never reach the audit log, only their names (M5-D14). */
+const SENSITIVE_ANSWER_FIELDS = ['painLocation', 'comment'] as const;
+
+/**
+ * An answer as the audit log sees it (DEV-317): its own fields and its results, one entry per
+ * repetition ordered by item and repetition, so the same answer always gives the same snapshot.
+ */
+function answerSnapshot(
+  values: Omit<FeedbackValues, 'submittedBy'>,
+  results: readonly { itemId: string; setNumber: number; resultText: string | null }[],
+) {
+  return {
+    completed: values.completed,
+    rpe: values.rpe,
+    mood: values.mood,
+    hasPain: values.hasPain,
+    painLocation: values.painLocation,
+    comment: values.comment,
+    results: results
+      .map((result) => ({
+        itemId: result.itemId,
+        setNumber: result.setNumber,
+        text: result.resultText,
+      }))
+      .sort((a, b) => a.itemId.localeCompare(b.itemId) || a.setNumber - b.setNumber),
+  };
+}
+
 function valuesOf(actor: Actor, body: FeedbackBody): FeedbackValues {
   const hasPain = body.hasPain ?? null;
   return {
@@ -188,7 +218,10 @@ function valuesOf(actor: Actor, body: FeedbackBody): FeedbackValues {
 /**
  * `PUT /assignments/:id/feedback/:athleteId` (M5-D13): the athlete or a linked guardian creates
  * or replaces the answer and its results in one transaction, at any time from the assignment's
- * date on, comments or not (no lock for now, Mateus 2026-12-02; DEV-171 decides).
+ * date on, comments or not (never locked, DEV-171 decision D1). Replacing an answer with
+ * different values writes one `feedback.update` audit row, in the same transaction, with the
+ * values before and after, results included; pain location and comment are recorded by name
+ * only. A first answer and the same answer sent again write no audit row (DEV-317).
  *
  * Locks, in this order: the assignment and the training `FOR SHARE` (an assignment edit, delete,
  * exclusion or customize, and a content replace, lock them `FOR UPDATE` and then look for
@@ -205,6 +238,7 @@ export async function submitFeedback(
   assignmentId: string,
   athleteId: string,
   body: FeedbackBody,
+  meta: CommentWriteMeta,
 ): Promise<z.input<typeof feedbackSchema>> {
   const today = todayOf(deps);
   return deps.db.transaction(async (tx) => {
@@ -226,20 +260,34 @@ export async function submitFeedback(
     const results = resultValues(await itemRules(tx, assignment.trainingId), body.results);
     const values = valuesOf(actor, body);
 
-    const existing = await lockFeedback(tx, assignmentId, athlete.id);
-    let row: FeedbackRow | undefined;
-    if (existing) {
-      row = await updateFeedback(tx, existing.id, values);
-    } else {
-      row = await insertFeedback(tx, { ...values, assignmentId, athleteId: athlete.id });
-      if (!row) {
-        // Another first answer committed meanwhile: wait for it, then replace it.
-        const winner = await lockFeedback(tx, assignmentId, athlete.id);
-        if (!winner) throw new Error('feedback vanished after a conflicting insert');
-        row = await updateFeedback(tx, winner.id, values);
+    let previous = await lockFeedback(tx, assignmentId, athlete.id);
+    if (!previous) {
+      const created = await insertFeedback(tx, { ...values, assignmentId, athleteId: athlete.id });
+      if (created) {
+        const stored = await replaceResults(tx, created.id, results);
+        return feedbackView(created, stored);
       }
+      // Another first answer committed meanwhile: wait for it, then replace it.
+      previous = await lockFeedback(tx, assignmentId, athlete.id);
+      if (!previous) throw new Error('feedback vanished after a conflicting insert');
     }
+
+    const before = answerSnapshot(previous, await resultsOf(tx, [previous.id]));
+    const row = await updateFeedback(tx, previous.id, values);
     const stored = await replaceResults(tx, row.id, results);
+    const after = answerSnapshot(values, results);
+    if (!isDeepStrictEqual(before, after)) {
+      await recordAudit(tx, {
+        actor,
+        action: 'feedback.update',
+        entity: 'feedback',
+        entityId: row.id,
+        before,
+        after,
+        ip: meta.ip,
+        sensitiveFields: SENSITIVE_ANSWER_FIELDS,
+      });
+    }
     return feedbackView(row, stored);
   });
 }
