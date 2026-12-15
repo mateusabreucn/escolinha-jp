@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { safeInternalPath } from '@/lib/safe-redirect';
+import { forgetCachedUserUnless } from '@/features/attendance/offline-db';
 import { messageForError } from './api-error';
 import { AuthPage, FormError } from './auth-page';
 
@@ -21,6 +22,8 @@ const SHOWN_CODES = ['invalid_credentials', 'rate_limited'];
  * Asks the API, never the query cache, whether a session already exists: the cache is cleared by
  * `PublicLayout` and may hold the previous user right after "Sair" or an expired session, so
  * trusting it would send the user back to `/` in a loop. Any failure (401, network) shows the form.
+ * A 401 also ends the user remembered on this phone: no protected screen is mounted here to do it,
+ * and nothing may open offline after a 401 (M6-D6).
  */
 function useExistingSession() {
   const [state, setState] = useState<{ checking: boolean; user: CurrentUser | null }>({
@@ -30,7 +33,10 @@ function useExistingSession() {
   useEffect(() => {
     let cancelled = false;
     void getApiAuthMe()
-      .then(({ data }) => data ?? null)
+      .then(({ data, response }) => {
+        if (response?.status === 401) void forgetCachedUserUnless(null).catch(() => undefined);
+        return data ?? null;
+      })
       .catch(() => null)
       .then((user) => {
         if (!cancelled) setState({ checking: false, user });
