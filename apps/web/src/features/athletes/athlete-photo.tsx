@@ -6,7 +6,7 @@ import { ImageUnreadableError, resizeImage } from '@/lib/image-resize';
 import { cn } from '@/lib/utils';
 import { ATHLETE_ERROR_CODES } from './labels';
 
-/** The API refuses a photo over 5 MB (M4-D5); the panel says so before the upload starts. */
+/** The API refuses a photo over 5 MB (M4-D5); the panel checks the shrunk file and says so before the upload starts. */
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const TOO_LARGE = 'A foto passa de 5 MB. Escolha uma imagem menor.';
 const UNREADABLE = 'Não foi possível ler a imagem. Escolha outra foto.';
@@ -119,12 +119,8 @@ export function AthletePhoto({
     setNotice(null);
     setProblem(null);
     if (!file) return;
-    if (file.size > MAX_PHOTO_BYTES) {
-      setProblem(TOO_LARGE);
-      return;
-    }
     // Scaled on the phone first: the list shows up to 25 photos in 48 px circles. A picture the
-    // browser cannot read is not uploaded.
+    // browser cannot read is not uploaded. The size limit applies to the shrunk file.
     setPreparing(true);
     let photo: File;
     try {
@@ -134,6 +130,10 @@ export function AthletePhoto({
       return;
     } finally {
       setPreparing(false);
+    }
+    if (photo.size > MAX_PHOTO_BYTES) {
+      setProblem(TOO_LARGE);
+      return;
     }
     upload.mutate(
       { path: { id: athleteId }, body: { photo } },
