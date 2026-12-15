@@ -1,4 +1,5 @@
 import {
+  MONTH_REOPENING_DAYS,
   can,
   monthBounds,
   monthCloseAt,
@@ -37,8 +38,6 @@ type ChangeView = z.input<typeof attendanceMonthChangeSchema>;
 /** Audit entity of reopen and close (labels in `packages/shared/src/audit/labels.ts`). */
 const ENTITY = 'attendance_month';
 
-/** How long a reopening lasts unless "Fechar mês" ends it first (M6-D12). */
-export const REOPENING_DAYS = 7;
 const DAY_MS = 86_400_000;
 
 const monthStillOpen = () =>
@@ -160,7 +159,7 @@ export async function readMonth(deps: MonthsDeps, actor: Actor, month: string): 
  * `attendance_month_already_reopened`). A reopening that expired without "Fechar mês" still has
  * `closed_at` null and would block the partial unique index: it is closed in the same transaction
  * at its own `closes_at`, with `closed_by` null (nobody closed it; it ended on its own). Locking it
- * for update waits for writes still holding its share lock. Lasts `REOPENING_DAYS`.
+ * for update waits for writes still holding its share lock. Lasts `MONTH_REOPENING_DAYS`.
  */
 export async function reopenMonth(
   deps: MonthsDeps,
@@ -179,7 +178,7 @@ export async function reopenMonth(
     if (unclosed) {
       await markReopeningClosed(tx, unclosed.id, { closedAt: unclosed.closesAt, closedBy: null });
     }
-    const closesAt = new Date(now.getTime() + REOPENING_DAYS * DAY_MS);
+    const closesAt = new Date(now.getTime() + MONTH_REOPENING_DAYS * DAY_MS);
     const created = await insertReopening(tx, {
       month: firstDay,
       reason,

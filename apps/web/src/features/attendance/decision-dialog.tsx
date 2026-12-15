@@ -2,6 +2,7 @@ import {
   postApiAttendanceJustificationsByIdDecisionMutation,
   type AttendanceJustification,
 } from '@escolinha/api-client';
+import { MAX_DECISION_NOTE_LENGTH } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
@@ -11,7 +12,6 @@ import { DialogActions, FormError } from '@/features/groups/ui-parts';
 import {
   DECISION_ERROR,
   FORBIDDEN,
-  MAX_DECISION_NOTE_LENGTH,
   NOTE_TOO_LONG,
   OLD_NOTE_DROPPED,
   periodLabel,

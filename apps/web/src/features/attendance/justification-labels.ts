@@ -1,5 +1,7 @@
 import { client } from '@escolinha/api-client';
 import {
+  JUSTIFICATION_ATTACHMENT_MAX_BYTES,
+  MAX_DECISION_NOTE_LENGTH,
   MAX_JUSTIFICATION_DAYS_AHEAD,
   MAX_JUSTIFICATION_PERIOD_DAYS,
   MAX_JUSTIFICATION_REASON_LENGTH,
@@ -55,17 +57,13 @@ export const periodErrorMessages: Record<
   too_far_ahead: `A data final pode ser no máximo ${MAX_JUSTIFICATION_DAYS_AHEAD} dias depois de hoje.`,
 };
 
-/** The attachment (M6-D14): the same size cap as athlete documents; the API reads the content. */
-export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+/** The attachment (M6-D14): the limits are the API's, from `@escolinha/shared`; the API reads the content. */
+const MAX_ATTACHMENT_MB = JUSTIFICATION_ATTACHMENT_MAX_BYTES / (1024 * 1024);
 export const ATTACHMENT_LABEL = 'Anexar arquivo (opcional)';
-export const ATTACHMENT_HINT =
-  'PDF ou foto (JPEG ou PNG), até 10 MB. No celular, você pode tirar a foto na hora.';
-export const ATTACHMENT_TOO_LARGE = 'O arquivo passa de 10 MB. Escolha um arquivo menor.';
+export const ATTACHMENT_HINT = `PDF ou foto (JPEG ou PNG), até ${MAX_ATTACHMENT_MB} MB. No celular, você pode tirar a foto na hora.`;
+export const ATTACHMENT_TOO_LARGE = `O arquivo passa de ${MAX_ATTACHMENT_MB} MB. Escolha um arquivo menor.`;
 export const ATTACHMENT_WRONG_TYPE = 'Escolha um arquivo PDF, JPEG ou PNG.';
 
-/** Most characters of a decision note (M6-D14); the API refuses a longer one. */
-export const MAX_DECISION_NOTE_LENGTH = 500;
 export const NOTE_TOO_LONG = `A observação pode ter até ${MAX_DECISION_NOTE_LENGTH} caracteres.`;
 
 /** "02/12/2026", or "09/11/2026 a 13/11/2026". */
