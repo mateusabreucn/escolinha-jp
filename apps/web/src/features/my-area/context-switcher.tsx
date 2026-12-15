@@ -1,5 +1,4 @@
-import { getApiAthletesByIdWeekOptions, type ActingFor } from '@escolinha/api-client';
-import { currentIsoWeek } from '@escolinha/shared';
+import { getApiAthletesByIdNewsOptions, type ActingFor } from '@escolinha/api-client';
 import { useQueries } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useMatch, useNavigate, useSearchParams } from 'react-router';
@@ -11,27 +10,25 @@ import {
   rememberAthleteId,
   useActingContext,
 } from './use-acting-context';
-import { newsCount } from './use-athlete-week';
 import { eventNewsCount, useEventNotices } from './use-event-notices';
 
 /**
  * The news of every area the user can open, in the order given, counted as on the "Agenda" tab:
- * one week per athlete plus the event notices. Zero while loading or when it cannot be read.
+ * the news route per athlete plus the event notices. Zero while loading or when it cannot be read.
  */
 function useNewsPerArea(entries: readonly ActingFor[]): number[] {
-  const week = currentIsoWeek(new Date());
-  const weeks = useQueries({
+  const news = useQueries({
     queries: entries.map(({ athleteId }) => ({
-      ...getApiAthletesByIdWeekOptions({ path: { id: athleteId }, query: { week } }),
+      ...getApiAthletesByIdNewsOptions({ path: { id: athleteId } }),
       retry: false,
       // The panel is left open on a phone: coming back to it asks again.
       refetchOnWindowFocus: true,
     })),
   });
   const notices = useEventNotices({ enabled: entries.length > 0 });
-  return weeks.map(
+  return news.map(
     (query, index) =>
-      newsCount(query.data) + eventNewsCount(notices.data, entries[index]?.athleteId ?? ''),
+      (query.data?.total ?? 0) + eventNewsCount(notices.data, entries[index]?.athleteId ?? ''),
   );
 }
 

@@ -23,6 +23,7 @@ import { mockTraining } from '@/features/trainings/test-fixtures';
 import { regainFocus, renderRoutesAsInProduction } from '@/features/my-area/production-client';
 import { derivedUser, maria, mockAthletes } from '@/features/my-area/test-fixtures';
 import { coachUser, mockSession } from '@/test/api-mocks';
+import { assignmentNews, mockAssignmentsNews } from '@/test/news-mocks';
 import { renderRoutes } from '@/test/render-routes';
 
 useFixedWeek();
@@ -67,16 +68,16 @@ describe('the badge on "Minha semana"', () => {
     const menu = await screen.findByRole('navigation', { name: 'Mais opções' });
     expect(
       within(menu).getByRole('link', { name: 'Minha semana 3 comentários novos' }),
-    ).toHaveAttribute('href', '/semana');
+    ).toHaveAttribute('href', '/semana?week=2026-W49');
   });
 
   it('shows no count on "Mais" when everything is read', async () => {
     mockSession({ ...coachUser, id: 'user-management', roles: ['management'] });
-    const calls = mockWeek(() => weekPayload([weekAssignment()]));
+    const asked = mockAssignmentsNews(() => assignmentNews());
 
     renderRoutes('/minha-conta');
 
-    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    await waitFor(() => expect(asked.count).toBeGreaterThan(0));
     expect(await screen.findByRole('button', { name: 'Mais' })).toBeVisible();
   });
 
@@ -103,11 +104,11 @@ describe('the badge on "Minha semana"', () => {
 
   it('shows no badge when everything is read', async () => {
     mockSession(coachUser);
-    const calls = mockWeek(() => weekPayload([weekAssignment()]));
+    const asked = mockAssignmentsNews(() => assignmentNews());
 
     renderRoutes('/minha-conta');
 
-    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    await waitFor(() => expect(asked.count).toBeGreaterThan(0));
     expect(await screen.findAllByRole('link', { name: 'Minha semana' })).toHaveLength(2);
   });
 

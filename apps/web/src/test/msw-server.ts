@@ -18,6 +18,28 @@ export const server = setupServer(
   http.get('*/api/athletes/:id/week', ({ request, params }) =>
     HttpResponse.json({ athleteId: params.id, ...emptyWeek(request) }),
   ),
+  http.get('*/api/athletes/:id/news', ({ params }) =>
+    HttpResponse.json({
+      athleteId: params.id,
+      from: '2026-11-18',
+      to: '2026-12-09',
+      unopened: 0,
+      unreadComments: 0,
+      total: 0,
+      firstNewsDate: null,
+      firstNewsWeek: null,
+    }),
+  ),
+  http.get('*/api/assignments/news', () =>
+    HttpResponse.json({
+      from: '2026-11-18',
+      to: '2026-12-09',
+      unreadComments: 0,
+      total: 0,
+      firstNewsDate: null,
+      firstNewsWeek: null,
+    }),
+  ),
   http.get('*/api/me/event-notices', () =>
     HttpResponse.json({ athletes: [], authorizationsToReview: null }),
   ),

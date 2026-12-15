@@ -9,6 +9,7 @@ import type {
 import { isoWeekRange } from '@escolinha/shared';
 import { http, HttpResponse } from 'msw';
 import { recordOf, type Recorded } from '@/features/groups/test-fixtures';
+import { athleteNews } from '@/test/news-mocks';
 import { server } from '@/test/msw-server';
 import { ASSIGNMENT_ID, TRACK, WEEK } from './assignment-fixtures';
 import { block, item, training } from './test-fixtures';
@@ -128,6 +129,21 @@ export function mockAthleteWeek(
       calls.push(await recordOf(request));
       const week = new URL(request.url).searchParams.get('week') ?? WEEK;
       return HttpResponse.json(respond(String(params.id), week));
+    }),
+    // The badge counts the same trainings, from the news route; a test that mocks it wins.
+    http.get('*/api/athletes/:id/news', ({ params }) => {
+      const { assignments } = respond(String(params.id), WEEK);
+      const unopened = assignments.filter((item) => !item.seen).length;
+      const unreadComments = assignments.reduce((sum, item) => sum + item.unreadComments, 0);
+      const total = unopened + unreadComments;
+      return HttpResponse.json(
+        athleteNews(String(params.id), {
+          unopened,
+          unreadComments,
+          total,
+          firstNewsWeek: total > 0 ? WEEK : null,
+        }),
+      );
     }),
   );
   return calls;
