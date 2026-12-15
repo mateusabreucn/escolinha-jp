@@ -18,10 +18,17 @@ export type EmailWorkerConfig = Pick<
   'appEnv' | 'appUrl' | 'emailDriver' | 'emailAllowlist'
 >;
 
+export interface LostEmailLogger {
+  warn(data: object, message: string): void;
+  error(data: object, message: string): void;
+}
+
 export interface ProcessDeps {
   config: EmailWorkerConfig;
   driver: EmailDriver;
   now?: () => Date;
+  /** Where a lost `attendance_monthly` email is reported (DEV-202). */
+  log?: LostEmailLogger;
 }
 
 const pollIntervalMs = 5_000;
@@ -43,12 +50,33 @@ function donePayload(template: string, payload: unknown, driver: EmailWorkerConf
 }
 
 /**
+ * An `attendance_monthly` email that failed for good or was suppressed is never sent again and its
+ * report is cut to the month (M6-D21). Log it so someone can send the month again, with the
+ * template and the month only: no address, no name, no payload.
+ */
+function logLostMonthly(
+  log: LostEmailLogger | undefined,
+  level: 'warn' | 'error',
+  template: string,
+  payload: unknown,
+): void {
+  if (template !== 'attendance_monthly') return;
+  const month = (payload as { month?: unknown } | null)?.month;
+  log?.[level](
+    { template, month: typeof month === 'string' ? month : undefined },
+    level === 'error'
+      ? 'monthly attendance email failed for good'
+      : 'monthly attendance email suppressed',
+  );
+}
+
+/**
  * Takes the oldest due row (`FOR UPDATE SKIP LOCKED`, so parallel workers never share one), sends
  * it and records the outcome in the same transaction. Returns false when nothing was due.
  */
 export async function processNextEmail(
   db: Db,
-  { config, driver, now = () => new Date() }: ProcessDeps,
+  { config, driver, now = () => new Date(), log }: ProcessDeps,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const moment = now();
@@ -80,6 +108,7 @@ export async function processNextEmail(
       })
     ) {
       await update({ status: 'suppressed', payload: finalPayload, nextAttemptAt: null });
+      logLostMonthly(log, 'warn', row.template, row.payload);
       return true;
     }
 
@@ -95,6 +124,7 @@ export async function processNextEmail(
         payload: finalPayload,
         nextAttemptAt: null,
       });
+      logLostMonthly(log, 'error', row.template, row.payload);
       return true;
     }
 
@@ -131,6 +161,7 @@ export async function processNextEmail(
           payload: finalPayload,
           nextAttemptAt: null,
         });
+        logLostMonthly(log, 'error', row.template, row.payload);
       } else {
         await update({
           attempts,
@@ -152,9 +183,7 @@ export async function processNextEmail(
   });
 }
 
-export interface EmailWorkerLogger {
-  error(data: object, message: string): void;
-}
+export type EmailWorkerLogger = LostEmailLogger;
 
 export interface EmailWorkerOptions extends ProcessDeps {
   db: Db;
@@ -180,7 +209,7 @@ export function startEmailWorker({
 
   const drain = async (): Promise<void> => {
     try {
-      while (!stopped && (await processNextEmail(db, deps))) {
+      while (!stopped && (await processNextEmail(db, { ...deps, log }))) {
         // Keep going until nothing is due.
       }
     } catch (error) {

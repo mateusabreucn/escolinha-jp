@@ -191,6 +191,28 @@ describe('renderEmail attendance_monthly (M6-D21)', () => {
     );
   });
 
+  it('lists the groups by name, whatever the order of the athletes, with "sem grupo" last (DEV-202)', () => {
+    const adulto = { id: '0d6a2f4e-1111-4a5b-8c9d-000000000018', name: 'Adulto' };
+    const unsorted = {
+      ...payload,
+      athletes: [
+        row('Carla Dias', [], [null, 0, 0, 0]),
+        row('Ana Souza', [sub16], [25, 1, 5, 1]),
+        row('Bruno Lima', [sub14], [100, 1, 1, 0]),
+        row('Dani Reis', [adulto], [100, 1, 1, 0]),
+      ],
+    };
+    const { text, html } = renderEmail('attendance_monthly', unsorted, appUrl);
+
+    const titles = (found: string, marks: string[]) => marks.map((mark) => found.indexOf(mark));
+    const inOrder = (positions: number[]) => {
+      expect(positions).not.toContain(-1);
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    };
+    inOrder(titles(text, ['\nAdulto\n', '\nSub-14\n', '\nSub-16\n', '\nSem grupo\n']));
+    inOrder(titles(html, ['Adulto</h3>', 'Sub-14</h3>', 'Sub-16</h3>', 'Sem grupo</h3>']));
+  });
+
   it('says "sem grupo" for an athlete below the threshold with no group', () => {
     const { text } = renderEmail(
       'attendance_monthly',
