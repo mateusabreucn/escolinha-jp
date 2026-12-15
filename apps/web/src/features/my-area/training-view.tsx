@@ -16,7 +16,7 @@ import { groupName } from './training-labels';
 export type WeekTraining = AthleteWeek['assignments'][number];
 
 /** Tells the API the training was opened (M5-D22). A failure only leaves it marked as new. */
-function useMarkSeen(assignment: WeekTraining) {
+function useMarkSeen(assignment: WeekTraining, athleteId: string) {
   const refresh = useRefreshNews();
   const { mutate } = useMutation({
     ...postApiAssignmentsByIdSeenMutation(),
@@ -27,8 +27,8 @@ function useMarkSeen(assignment: WeekTraining) {
   useEffect(() => {
     if (seen || asked.current) return;
     asked.current = true;
-    mutate({ path: { id } });
-  }, [id, seen, mutate]);
+    mutate({ path: { id }, query: { athleteId } });
+  }, [id, seen, athleteId, mutate]);
 }
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
@@ -92,7 +92,7 @@ export function TrainingView({
   athleteId: string;
   assignment: WeekTraining;
 }) {
-  useMarkSeen(assignment);
+  useMarkSeen(assignment, athleteId);
   const { training } = assignment;
   return (
     <article className="flex flex-col gap-6">

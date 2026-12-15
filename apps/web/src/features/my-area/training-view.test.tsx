@@ -25,6 +25,7 @@ import {
 import { block, item } from '@/features/trainings/test-fixtures';
 import { server } from '@/test/msw-server';
 import { mockSession } from '@/test/api-mocks';
+import { athleteNews, mockAthleteNews } from '@/test/news-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { http, HttpResponse } from 'msw';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
@@ -592,6 +593,51 @@ describe('while the answer is being sent', () => {
 
 // Keeps the shared write helper in the picture: a seen marker that fails never blocks the screen.
 describe('the seen marker', () => {
+  it('names the athlete whose area is open (DEV-326)', async () => {
+    mockSession(derivedUser([maria]));
+    mockAthleteWeek((id, week) => athleteWeek(id, [athleteWeekItem({ seen: false })], week));
+    const calls = mockSeen();
+    renderRoutes(PATH);
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.url.pathname).toBe(`/api/assignments/${ASSIGNMENT_ID}/seen`);
+    expect(calls[0]?.url.searchParams.get('athleteId')).toBe(MARIA_ID);
+  });
+
+  it('asks nothing when the training is already seen (DEV-326)', async () => {
+    const calls = mockSeen();
+    openTraining({ seen: true });
+
+    expect(await screen.findByRole('radio', { name: 'Feito' })).toBeVisible();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('keeps the badge of the other athlete after opening one training (DEV-326)', async () => {
+    mockSession(derivedUser([maria, pedro]));
+    const unseen = { [MARIA_ID]: true, [PEDRO_ID]: true };
+    mockAthleteWeek((id, week) =>
+      athleteWeek(id, [athleteWeekItem({ seen: !unseen[id as keyof typeof unseen] })], week),
+    );
+    mockAthleteNews((id) =>
+      athleteNews(id, { total: unseen[id as keyof typeof unseen] ? 1 : 0, unopened: 1 }),
+    );
+    mockSeen();
+    server.use(
+      http.post('*/api/assignments/:id/seen', ({ request }) => {
+        const athleteId = new URL(request.url).searchParams.get('athleteId');
+        if (athleteId === MARIA_ID || athleteId === PEDRO_ID) unseen[athleteId] = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderRoutes(PATH);
+
+    await waitFor(() => expect(unseen[MARIA_ID]).toBe(false));
+    expect(unseen[PEDRO_ID]).toBe(true);
+    expect(
+      await screen.findByRole('option', { name: 'Área de Pedro (1 novidade)' }),
+    ).toBeInTheDocument();
+  });
+
   it('does not break the training when it fails', async () => {
     mockWrite('post', `/assignments/${ASSIGNMENT_ID}/seen`, {
       status: 500,
