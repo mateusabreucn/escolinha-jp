@@ -31,7 +31,14 @@ export default defineConfig({
           },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api\//], runtimeCaching: [] },
+      workbox: {
+        // Offline, the panel needs its brand images and Barlow fonts too. The fonts ship as
+        // woff2 and woff; every browser that runs the PWA reads woff2, so woff is left out.
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // `/api` is never cached: no runtime caching, and no app-shell fallback for it.
+        navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [],
+      },
     }),
   ],
   resolve: {
