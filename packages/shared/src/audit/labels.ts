@@ -51,6 +51,8 @@ const ACTION_LABELS: Record<string, string> = {
   'assignment.delete': 'Treino agendado excluído',
   'assignment.exclude': 'Atleta excluído do treino agendado',
   'assignment.restore': 'Atleta restaurado no treino agendado',
+  // Edit of an existing training answer (DEV-317); the first answer is not audited.
+  'feedback.update': 'Resposta de treino alterada',
   // Comment edit and delete (DEV-172): the only audit rows that keep comment text.
   'feedback_comment.update': 'Comentário de treino editado',
   'feedback_comment.delete': 'Comentário de treino excluído',
@@ -144,7 +146,8 @@ const ENTITY_LABELS: Record<string, string> = {
   group: 'Grupo',
   training: 'Treino',
   assignment: 'Treino agendado',
-  // M5 (DEV-172)
+  // M5 (DEV-172, DEV-317)
+  feedback: 'Resposta de treino',
   feedback_comment: 'Comentário de treino',
   // M6 (DEV-188); the `entity` values the attendance and settings modules must write.
   attendance_session: 'Chamada',

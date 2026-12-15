@@ -79,7 +79,14 @@ describe('audit labels', () => {
     'assignment.restore',
     'feedback_comment.update',
     'feedback_comment.delete',
+    'feedback.update',
   ];
+
+  it('labels the edit of a training answer (DEV-317)', () => {
+    expect(auditActionLabel('feedback.update')).toBe('Resposta de treino alterada');
+    expect(AUDIT_ENTITIES).toContain('feedback');
+    expect(auditEntityLabel('feedback')).toBe('Resposta de treino');
+  });
 
   it('labels the comment edit and delete (DEV-172)', () => {
     expect(auditActionLabel('feedback_comment.update')).toBe('Comentário de treino editado');
@@ -164,7 +171,7 @@ describe('audit labels', () => {
   });
 
   /** The audit entities M5 writes (the `entity` values under apps/api/src/modules/{groups,trainings}), copied here so a new one cannot be forgotten. */
-  const M5_ENTITIES = ['group', 'training', 'assignment', 'feedback_comment'];
+  const M5_ENTITIES = ['group', 'training', 'assignment', 'feedback', 'feedback_comment'];
 
   it.each(M5_ENTITIES)('has a pt-BR label for the M5 entity %s', (entity) => {
     expect(AUDIT_ENTITIES).toContain(entity);
