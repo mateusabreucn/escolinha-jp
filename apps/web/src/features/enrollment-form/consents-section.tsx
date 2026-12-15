@@ -11,8 +11,10 @@ export function ConsentsSection() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Os dados ficam guardados com segurança e só a equipe autorizada da fundação os vê. Dúvidas
-        sobre os seus dados? Fale com a coordenação da Escolinha JP:
+        Guardamos os seus dados com cuidado. Cada pessoa vê só o que o seu perfil permite: a
+        coordenação, os treinadores do atleta (sem dados socioeconômicos), o próprio atleta e os
+        responsáveis. Veja os detalhes na Política de Privacidade. Dúvidas sobre os seus dados? Fale
+        com a coordenação da Escolinha JP:
       </p>
       <FoundationContact />
       <CheckboxField
@@ -37,7 +39,7 @@ export function ConsentsSection() {
             >
               Política de Privacidade
             </a>{' '}
-            e aceito receber e-mails da escola.
+            e sei que vou receber e-mails de serviço da escola.
           </>
         }
       />
