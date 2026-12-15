@@ -1,13 +1,14 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
+import { loadRuntimeConfig, resetRuntimeConfig } from './site-url';
 import { guardianUser, managementUser, mockSiteApi, trackSiteRequests } from './test-helpers';
 
 describe('/site', () => {
   afterEach(() => {
-    vi.unstubAllEnvs();
+    resetRuntimeConfig();
   });
 
   it.each([
@@ -62,7 +63,9 @@ describe('/site', () => {
   });
 
   it('shows a "Ver o site" link opening the configured public URL in a new tab', async () => {
-    vi.stubEnv('VITE_PUBLIC_SITE_URL', 'https://escolinhajp.com.br');
+    await loadRuntimeConfig(() =>
+      Promise.resolve(new Response(JSON.stringify({ siteUrl: 'https://escolinhajp.com.br' }))),
+    );
     mockSession(managementUser);
     mockSiteApi();
     renderRoutes('/site');

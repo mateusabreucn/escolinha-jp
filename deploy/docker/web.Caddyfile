@@ -8,6 +8,15 @@
 	root * /srv
 	encode zstd gzip
 
+	# Runtime config (one image for every environment). The panel reads it before its first render.
+	# PUBLIC_SITE_URL comes from the container environment; `\{` and `\}` keep the JSON braces away
+	# from Caddy's placeholder syntax. Never cached: it must follow the environment, not a release.
+	handle /config.json {
+		header Content-Type "application/json; charset=utf-8"
+		header Cache-Control "no-store"
+		respond `\{"siteUrl":"{$PUBLIC_SITE_URL}"\}` 200
+	}
+
 	# Hashed assets never change. A missing one is a plain 404, never index.html.
 	handle /assets/* {
 		@exists file

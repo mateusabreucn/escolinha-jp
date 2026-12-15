@@ -71,8 +71,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/docker/web.Dockerfile
-      args:
-        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-}
+    environment:
+      # Served to the panel as /config.json (web.Caddyfile). One image runs in every environment.
+      PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:?set VITE_PUBLIC_SITE_URL}
     networks:
       proxy:
         aliases: [escolinha-staging-web]

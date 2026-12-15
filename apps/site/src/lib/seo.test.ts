@@ -1,6 +1,12 @@
 import type { PublicPost, PublicSite } from '@escolinha/api-client';
-import { describe, expect, it } from 'vitest';
-import { buildArticleJsonLd, buildSportsOrganizationJsonLd, serializeJsonLd } from './seo';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  absoluteUrl,
+  buildArticleJsonLd,
+  buildSportsOrganizationJsonLd,
+  getSiteUrl,
+  serializeJsonLd,
+} from './seo';
 
 const SITE_URL = 'https://escolinhajp.com.br';
 
@@ -84,5 +90,25 @@ describe('SEO JSON-LD builders', () => {
     const serialized = serializeJsonLd(ld);
     expect(serialized).not.toContain('</script>');
     expect(serialized).toContain('\\u003c/script>');
+  });
+});
+
+describe('getSiteUrl (runtime, one image for every environment)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['https://hml.mateusdev.io', 'https://escolinhajp.com.br'])(
+    'follows NEXT_PUBLIC_SITE_URL=%s on every call',
+    (value) => {
+      vi.stubEnv('NEXT_PUBLIC_SITE_URL', value);
+      expect(getSiteUrl()).toBe(value);
+      expect(absoluteUrl('/termos')).toBe(`${value}/termos`);
+    },
+  );
+
+  it('falls back to the production domain when the value is missing or unsafe', () => {
+    for (const value of ['', 'javascript:alert(1)', 'not a url']) {
+      vi.stubEnv('NEXT_PUBLIC_SITE_URL', value);
+      expect(getSiteUrl()).toBe('https://escolinhajp.com.br');
+    }
   });
 });

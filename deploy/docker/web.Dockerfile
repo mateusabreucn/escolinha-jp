@@ -7,10 +7,8 @@ WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@escolinha/web..."
-ARG VITE_PUBLIC_SITE_URL
-RUN test -n "$VITE_PUBLIC_SITE_URL" \
-    && printf '%s\n' "$VITE_PUBLIC_SITE_URL" | grep -Eq '^https://[^[:space:]/]+' \
-    || { echo "ERROR: VITE_PUBLIC_SITE_URL must be an https:// URL (got: '${VITE_PUBLIC_SITE_URL}')" >&2; exit 1; }
+# No build argument for the public site URL: the panel reads it at runtime from /config.json,
+# which web.Caddyfile renders from PUBLIC_SITE_URL, so one image runs in every environment.
 RUN pnpm --filter "@escolinha/web..." build
 
 FROM caddy:2-alpine AS runtime

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Validates the M9 staging compose, env example, web.Dockerfile and deploy.yml safety rules.
+# Validates the M9 staging compose, env example, web.Dockerfile, web.Caddyfile and deploy.yml
+# safety rules (DEV-319: the site URL is a runtime setting, never a build argument).
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -50,13 +51,20 @@ check_grep "staging.env.example sets VITE_PUBLIC_SITE_URL to an https URL" \
 check_grep "staging.env.example notes production cutover for public site URL" \
   'production cutover|escolinhajp\.com\.br' "$env_example"
 
-# 4. web.Dockerfile rejects empty or non-https VITE_PUBLIC_SITE_URL before build.
-check_grep "web.Dockerfile checks VITE_PUBLIC_SITE_URL starts with https://" \
-  'https://' "$web_dockerfile"
-check_grep "deploy.yml passes VITE_PUBLIC_SITE_URL from vars" \
-  'VITE_PUBLIC_SITE_URL=\$\{\{[[:space:]]*vars\.VITE_PUBLIC_SITE_URL[[:space:]]*\}\}' "$deploy_workflow"
-check_grep "deploy.yml comments where to create VITE_PUBLIC_SITE_URL" \
-  'Settings.*Variables.*VITE_PUBLIC_SITE_URL|VITE_PUBLIC_SITE_URL.*Settings.*Variables' "$deploy_workflow"
+# 4. One image for every environment: the panel gets the site URL at runtime, never at build time.
+caddyfile="$repo/deploy/docker/web.Caddyfile"
+check_not_grep "web.Dockerfile has no build argument for the site URL" \
+  '^ARG .*SITE_URL' "$web_dockerfile"
+check_not_grep "deploy.yml passes no site URL build argument" \
+  '^[[:space:]]+(VITE_|NEXT_)?PUBLIC_SITE_URL=' "$deploy_workflow"
+check_not_grep "compose passes no site URL build argument to web" \
+  'args:' "$compose_file"
+check_grep "web.Caddyfile serves /config.json from PUBLIC_SITE_URL" \
+  'respond .*siteUrl.*\{\$PUBLIC_SITE_URL\}' "$caddyfile"
+check_grep "web.Caddyfile never caches /config.json" \
+  'Cache-Control "no-store"' "$caddyfile"
+check_grep "compose gives the web container PUBLIC_SITE_URL from the environment" \
+  '^[[:space:]]+PUBLIC_SITE_URL:[[:space:]]*\$\{VITE_PUBLIC_SITE_URL:\?set VITE_PUBLIC_SITE_URL\}' "$compose_file"
 
 # 5. Real docker compose config resolution (valid + missing-secret + missing-site-url).
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
@@ -80,6 +88,13 @@ EOF
     pass "rendered site has API_INTERNAL_URL=http://escolinha-staging-api:3000"
   else
     fail "rendered site missing API_INTERNAL_URL=http://escolinha-staging-api:3000"
+  fi
+
+  web_block="$(awk '/^  web:$/{flag=1; next} /^  [a-z]/{flag=0} /^networks:$/{flag=0} flag' <<<"$rendered")"
+  if grep -Eq '^[[:space:]]+PUBLIC_SITE_URL: https://hml.mateusdev.io$' <<<"$web_block"; then
+    pass "rendered web has PUBLIC_SITE_URL=https://hml.mateusdev.io"
+  else
+    fail "rendered web missing PUBLIC_SITE_URL=https://hml.mateusdev.io"
   fi
 
   if grep -Fq 'NEXT_PUBLIC_SITE_URL: https://hml.mateusdev.io' <<<"$rendered"; then

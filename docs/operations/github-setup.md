@@ -33,12 +33,8 @@ Settings → Environments → create `staging` and `prod`. In each, add these **
 
 For `prod`, add yourself as a required reviewer so every production deploy needs a click.
 
-Also add a repository variable (Settings → Secrets and variables → Actions → **Variables**) for the
-panel's build-time "Ver o site" link:
-
-| Variable               | Value                                                                      |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `VITE_PUBLIC_SITE_URL` | Public site URL passed to `web.Dockerfile` (e.g. `https://hml.mateusdev.io`) |
+The public site URL is not a GitHub variable: it is set per environment in the VPS `.env`
+(`VITE_PUBLIC_SITE_URL`, see `staging-site.md`), so one image serves staging and production.
 
 Check the host key rather than trusting the scan blindly: on the VPS run
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` and compare the fingerprint with
