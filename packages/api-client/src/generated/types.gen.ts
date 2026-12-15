@@ -338,6 +338,24 @@ export type AssignmentInput = {
     };
 };
 
+export type AssignmentNews = {
+    firstNewsDate: string | null;
+    firstNewsWeek: string | null;
+    from: string;
+    to: string;
+    total: number;
+    unreadComments: number;
+};
+
+export type AssignmentNewsInput = {
+    firstNewsDate: string | null;
+    firstNewsWeek: string | null;
+    from: string;
+    to: string;
+    total: number;
+    unreadComments: number;
+};
+
 export type AssignmentWeek = {
     assignments: Array<{
         answeredCount: number;
@@ -746,6 +764,28 @@ export type AthleteMarksInput = {
         source: 'competition_result' | 'personal_mark' | 'training';
         value: number;
     }>;
+};
+
+export type AthleteNews = {
+    athleteId: string;
+    firstNewsDate: string | null;
+    firstNewsWeek: string | null;
+    from: string;
+    to: string;
+    total: number;
+    unopened: number;
+    unreadComments: number;
+};
+
+export type AthleteNewsInput = {
+    athleteId: string;
+    firstNewsDate: string | null;
+    firstNewsWeek: string | null;
+    from: string;
+    to: string;
+    total: number;
+    unopened: number;
+    unreadComments: number;
 };
 
 export type AthletePicker = {
@@ -4816,6 +4856,35 @@ export type UserSummaryInput = {
     status: 'invited' | 'active' | 'inactive';
 };
 
+export type GetApiAssignmentsNewsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/assignments/news';
+};
+
+export type GetApiAssignmentsNewsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiAssignmentsNewsError = GetApiAssignmentsNewsErrors[keyof GetApiAssignmentsNewsErrors];
+
+export type GetApiAssignmentsNewsResponses = {
+    /**
+     * Default Response
+     */
+    200: AssignmentNews;
+};
+
+export type GetApiAssignmentsNewsResponse = GetApiAssignmentsNewsResponses[keyof GetApiAssignmentsNewsResponses];
+
 export type GetApiAssignmentsWeekData = {
     body?: never;
     path?: never;
@@ -6639,6 +6708,41 @@ export type PostApiAthletesByIdModalitiesByModalityIdEndResponses = {
 };
 
 export type PostApiAthletesByIdModalitiesByModalityIdEndResponse = PostApiAthletesByIdModalitiesByModalityIdEndResponses[keyof PostApiAthletesByIdModalitiesByModalityIdEndResponses];
+
+export type GetApiAthletesByIdNewsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/athletes/{id}/news';
+};
+
+export type GetApiAthletesByIdNewsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiAthletesByIdNewsError = GetApiAthletesByIdNewsErrors[keyof GetApiAthletesByIdNewsErrors];
+
+export type GetApiAthletesByIdNewsResponses = {
+    /**
+     * Default Response
+     */
+    200: AthleteNews;
+};
+
+export type GetApiAthletesByIdNewsResponse = GetApiAthletesByIdNewsResponses[keyof GetApiAthletesByIdNewsResponses];
 
 export type PostApiAthletesByIdPersonalMarksData = {
     body: {

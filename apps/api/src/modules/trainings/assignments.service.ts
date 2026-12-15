@@ -160,7 +160,10 @@ function refOf(record: AssignmentRecord, coaches: readonly GroupCoachEntry[]): A
   return { assignmentId: row.id, createdBy: row.createdBy, target };
 }
 
-async function loadAll(db: DbExecutor, records: AssignmentRecord[]): Promise<LoadedAssignment[]> {
+export async function loadAll(
+  db: DbExecutor,
+  records: AssignmentRecord[],
+): Promise<LoadedAssignment[]> {
   const groupIds = [
     ...new Set(records.flatMap((record) => (record.row.groupId ? [record.row.groupId] : []))),
   ];
