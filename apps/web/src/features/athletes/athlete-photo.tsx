@@ -2,12 +2,14 @@ import { client, putApiAthletesByIdPhotoMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ChangeEvent } from 'react';
 import { messageForError } from '@/features/auth/api-error';
+import { ImageUnreadableError, resizeImage } from '@/lib/image-resize';
 import { cn } from '@/lib/utils';
 import { ATHLETE_ERROR_CODES } from './labels';
 
 /** The API refuses a photo over 5 MB (M4-D5); the panel says so before the upload starts. */
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const TOO_LARGE = 'A foto passa de 5 MB. Escolha uma imagem menor.';
+const UNREADABLE = 'Não foi possível ler a imagem. Escolha outra foto.';
 const PHOTO_ERROR = 'Não foi possível enviar a foto. Tente novamente.';
 
 /** "Maria Souza" becomes "MS"; one name gives one letter. */
@@ -103,12 +105,13 @@ export function AthletePhoto({
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const upload = useMutation(putApiAthletesByIdPhotoMutation());
 
   const base = photoUrl(athleteId);
   const src = version === 0 ? base : `${base}?v=${version}`;
 
-  function choose(event: ChangeEvent<HTMLInputElement>) {
+  async function choose(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     // Cleared so choosing the same file again (after a refusal) still fires `change`.
@@ -120,8 +123,20 @@ export function AthletePhoto({
       setProblem(TOO_LARGE);
       return;
     }
+    // Scaled on the phone first: the list shows up to 25 photos in 48 px circles. A picture the
+    // browser cannot read is not uploaded.
+    setPreparing(true);
+    let photo: File;
+    try {
+      photo = await resizeImage(file);
+    } catch (error) {
+      setProblem(error instanceof ImageUnreadableError ? UNREADABLE : PHOTO_ERROR);
+      return;
+    } finally {
+      setPreparing(false);
+    }
     upload.mutate(
-      { path: { id: athleteId }, body: { photo: file } },
+      { path: { id: athleteId }, body: { photo } },
       {
         onSuccess: () => {
           setMissing(false);
@@ -147,10 +162,10 @@ export function AthletePhoto({
             type="file"
             accept="image/*"
             className="sr-only"
-            disabled={upload.isPending}
-            onChange={choose}
+            disabled={preparing || upload.isPending}
+            onChange={(event) => void choose(event)}
           />
-          {upload.isPending ? 'Enviando…' : 'Alterar foto'}
+          {preparing || upload.isPending ? 'Enviando…' : 'Alterar foto'}
         </label>
       )}
       {problem && (

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { server } from '@/test/msw-server';
@@ -24,7 +24,57 @@ beforeEach(() => {
   mockSession(guardianUser);
   mockCatalogs();
   mockProfile();
+  fakeBrowserImage({ width: 4000, height: 3000 });
 });
+
+afterEach(() => {
+  // Not `vi.unstubAllGlobals()`: that would also undo `useNativeMultipart` for the next test.
+  Reflect.deleteProperty(globalThis, 'createImageBitmap');
+  vi.restoreAllMocks();
+});
+
+/**
+ * jsdom has no image decoder and no canvas, so the browser functions the resize uses are faked:
+ * `createImageBitmap` answers a picture of the given size, and the canvas "encodes" `bytes` bytes
+ * (a type other than JPEG becomes PNG when `webp` is false, as Safari does).
+ */
+function fakeBrowserImage({
+  width,
+  height,
+  bytes = 40_000,
+  webp = true,
+  unreadable = false,
+}: {
+  width: number;
+  height: number;
+  bytes?: number;
+  webp?: boolean;
+  unreadable?: boolean;
+}) {
+  const canvases: { width: number; height: number; type: string }[] = [];
+  const bitmapOptions: unknown[] = [];
+  Object.assign(globalThis, {
+    createImageBitmap: (_file: Blob, options?: unknown) => {
+      bitmapOptions.push(options);
+      return unreadable
+        ? Promise.reject(new DOMException('The source image could not be decoded.'))
+        : Promise.resolve({ width, height, close: () => undefined });
+    },
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => ({ fillRect: () => undefined, drawImage: () => undefined }) as never,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+    this: HTMLCanvasElement,
+    callback: BlobCallback,
+    type?: string,
+  ) {
+    canvases.push({ width: this.width, height: this.height, type: type ?? '' });
+    const answered = type === 'image/webp' && !webp ? 'image/png' : (type ?? 'image/png');
+    callback(new Blob([new Uint8Array(bytes)], { type: answered }));
+  });
+  return { canvases, bitmapOptions };
+}
 
 /** Records the multipart upload; answers `answer`. */
 function mockUpload(answer: () => Response = () => new HttpResponse(null, { status: 204 })) {
@@ -85,10 +135,77 @@ describe('Athlete photo', () => {
     await waitFor(() => expect(uploads).toHaveLength(1));
     expect(uploads[0]?.contentType).toMatch(/^multipart\/form-data/);
     expect(uploads[0]?.field).toEqual(['photo']);
-    expect(uploads[0]?.file?.name).toBe('foto.jpg');
+    expect(uploads[0]?.file?.name).toBe('foto.webp');
     expect(await screen.findByText('Foto atualizada.')).toBeVisible();
     const after = screen.getByRole('img', { name: 'Foto de Maria Souza' }).getAttribute('src');
     expect(after).not.toBe(before);
+  });
+
+  it('uploads the scaled picture, not the original: longest side 1024 px, a small WEBP file', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    const { canvases, bitmapOptions } = fakeBrowserImage({
+      width: 4000,
+      height: 3000,
+      bytes: 40_000,
+    });
+    renderRoutes(PATH);
+
+    await user.upload(
+      await screen.findByLabelText('Alterar foto'),
+      picture('camera.jpg', 'image/jpeg', 4_000_000),
+    );
+
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(canvases[0]).toEqual({ width: 1024, height: 768, type: 'image/webp' });
+    expect(uploads[0]?.file?.type).toBe('image/webp');
+    expect(uploads[0]?.file?.name).toBe('camera.webp');
+    expect(uploads[0]?.file?.size).toBe(40_000);
+    // The camera orientation (EXIF) is applied while decoding, so the stored photo is upright.
+    expect(bitmapOptions[0]).toEqual({ imageOrientation: 'from-image' });
+  });
+
+  it('does not enlarge a small picture', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    const { canvases } = fakeBrowserImage({ width: 600, height: 800 });
+    renderRoutes(PATH);
+
+    await user.upload(await screen.findByLabelText('Alterar foto'), picture());
+
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(canvases[0]).toMatchObject({ width: 600, height: 800 });
+  });
+
+  it('sends JPEG when the browser cannot encode WEBP', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    fakeBrowserImage({ width: 4000, height: 3000, webp: false });
+    renderRoutes(PATH);
+
+    await user.upload(
+      await screen.findByLabelText('Alterar foto'),
+      picture('camera.png', 'image/png'),
+    );
+
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(uploads[0]?.file?.type).toBe('image/jpeg');
+    expect(uploads[0]?.file?.name).toBe('camera.jpg');
+  });
+
+  it('does not upload when the browser cannot read the image: it says so in pt-BR', async () => {
+    const user = userEvent.setup();
+    const uploads = mockUpload();
+    fakeBrowserImage({ width: 1, height: 1, unreadable: true });
+    renderRoutes(PATH);
+
+    await user.upload(await screen.findByLabelText('Alterar foto'), picture('quebrada.jpg'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível ler a imagem. Escolha outra foto.',
+    );
+    expect(uploads).toHaveLength(0);
+    expect(screen.getByLabelText('Alterar foto')).toBeEnabled();
   });
 
   it('shows the file_too_large message from the API', async () => {
