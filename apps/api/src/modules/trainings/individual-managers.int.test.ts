@@ -730,6 +730,71 @@ describe('AssignmentDetail.exclusions[].personalized', () => {
     });
   });
 
+  /** The member is in two groups; both get the training on `DATE` and both personalized it. */
+  async function inTwoGroups() {
+    const base = await personalized();
+    const otherGroup = await createGroup(base.creator);
+    await addMember(otherGroup, base.member.athleteId);
+    const otherAssignment = await insertAssignment(
+      base.training.id,
+      { groupId: otherGroup },
+      { date: DATE, createdBy: base.creator.userId },
+    );
+    const otherCopy = await customize(base.creator, otherAssignment, base.member.athleteId);
+    return { ...base, otherAssignment, otherCopy };
+  }
+
+  // DEV-183: the restore is accepted when the copies are fewer than the customized exclusions, so
+  // the exclusions of that athlete say "no copy" then, whichever group they belong to.
+  it('is null in both groups once one of two copies is deleted, and the restore then passes', async () => {
+    const { creator, member, groupAssignment, otherAssignment, copy, otherCopy } =
+      await inTwoGroups();
+    expect((await exclusionOf(creator, groupAssignment, member))?.personalized).toMatchObject({
+      assignmentId: copy.assignmentId,
+    });
+    await call('DELETE', `/api/assignments/${copy.assignmentId}`, creator);
+
+    expect((await exclusionOf(creator, groupAssignment, member))?.personalized).toBeNull();
+    expect((await exclusionOf(creator, otherAssignment, member))?.personalized).toBeNull();
+
+    expect((await restore(creator, groupAssignment, member.athleteId)).statusCode).toBe(204);
+    // One copy and one exclusion are left: the copy guards the other group again.
+    expect((await exclusionOf(creator, otherAssignment, member))?.personalized).toEqual({
+      assignmentId: otherCopy.assignmentId,
+      hasFeedback: false,
+      canOpen: true,
+    });
+    expect((await restore(creator, otherAssignment, member.athleteId)).statusCode).toBe(409);
+  });
+
+  it('points at the copy in both groups while both copies are scheduled', async () => {
+    const { creator, member, groupAssignment, otherAssignment, copy } = await inTwoGroups();
+
+    for (const id of [groupAssignment, otherAssignment]) {
+      expect((await exclusionOf(creator, id, member))?.personalized).toMatchObject({
+        assignmentId: copy.assignmentId,
+      });
+    }
+  });
+
+  it('points at the earliest created copy when the caller may open several', async () => {
+    const { creator, member, groupAssignment, copy, otherCopy } = await inTwoGroups();
+    // Ids are random and the copies were made one after the other: make the creation order the
+    // opposite of the insertion order, so only `created_at` can pick the right one.
+    await db()
+      .update(trainingAssignments)
+      .set({ createdAt: new Date('2026-12-01T09:00:00Z') })
+      .where(eq(trainingAssignments.id, otherCopy.assignmentId));
+    await db()
+      .update(trainingAssignments)
+      .set({ createdAt: new Date('2026-12-01T10:00:00Z') })
+      .where(eq(trainingAssignments.id, copy.assignmentId));
+
+    expect((await exclusionOf(creator, groupAssignment, member))?.personalized).toMatchObject({
+      assignmentId: otherCopy.assignmentId,
+    });
+  });
+
   it('never reaches the family: the athlete gets 404 on the detail', async () => {
     const { member, groupAssignment } = await personalized();
     expect(await readStatus(member, groupAssignment)).toBe(404);

@@ -20,6 +20,7 @@ import {
   athletesReachedBy,
   attendanceSummaries,
   coachesOfGroups,
+  customizedExclusionCounts,
   customizedExclusions,
   deleteAssignment as deleteAssignmentRows,
   deleteExclusion,
@@ -65,6 +66,7 @@ import { feedbackView } from './feedback.views.js';
 import {
   duplicateIn,
   readableTraining,
+  shareLockedReadableTraining,
   todayOf,
   trainingView,
   type RequestMeta,
@@ -390,7 +392,7 @@ export async function createAssignment(
   meta: RequestMeta,
 ): Promise<AssignmentView> {
   const id = await deps.db.transaction(async (tx) => {
-    await readableTraining(tx, actor, trainingId, todayOf(deps));
+    await shareLockedReadableTraining(tx, actor, trainingId, todayOf(deps));
     const target =
       body.groupId !== undefined ? { groupId: body.groupId } : { athleteId: body.athleteId ?? '' };
     await checkTarget(tx, actor, target);
@@ -442,13 +444,17 @@ export async function getAssignment(
     hasAssignmentFeedback(deps.db, id),
   ]);
   const answered = new Set(answers.map((row) => row.athleteId));
-  const copies = await personalizedCopies(deps.db, {
+  const lookup = {
     athleteIds: exclusions
       .filter((exclusion) => exclusion.reason === CUSTOMIZED)
       .map((exclusion) => exclusion.athleteId),
     date: loaded.record.row.date,
     trainingId: loaded.record.row.trainingId,
-  });
+  };
+  const [copies, owed] = await Promise.all([
+    personalizedCopies(deps.db, lookup),
+    customizedExclusionCounts(deps.db, lookup),
+  ]);
   return {
     ...viewOf(loaded),
     reached: reached.map((athlete) => ({
@@ -460,7 +466,11 @@ export async function getAssignment(
     exclusions: exclusions.map((exclusion) => ({
       ...exclusion,
       // Only `customized` exclusions were looked up, so any other reason finds nothing.
-      personalized: linkedCopy(actor, copies.get(exclusion.athleteId) ?? []),
+      personalized: linkedCopy(
+        actor,
+        copies.get(exclusion.athleteId) ?? [],
+        owed.get(exclusion.athleteId) ?? 0,
+      ),
     })),
     // What the caller may do with it, from the same policy the routes apply (DEV-184): the panel
     // has no coached list, so it cannot work these out itself. An answer still blocks both (409
@@ -474,9 +484,12 @@ export async function getAssignment(
 /**
  * The copy a `customized` exclusion links to (DEV-184): the first one, earliest created, that the
  * caller may open, else the first one with `canOpen: false` (the caller neither coaches the
- * athlete any more nor created it). Null when no copy is left.
+ * athlete any more nor created it). Null when no copy is left, and when the copies are fewer than
+ * the athlete's `customized` exclusions that day (`owed`): the restore would be accepted then
+ * (`personalizedCopiesCoverExclusions`), so the panel must offer it (DEV-183).
  */
-function linkedCopy(actor: Actor, copies: readonly PersonalizedCopy[]) {
+function linkedCopy(actor: Actor, copies: readonly PersonalizedCopy[], owed: number) {
+  if (copies.length < owed) return null;
   const withAccess = copies.map((copy) => ({
     copy,
     canOpen: can(actor, 'assignments.read', {

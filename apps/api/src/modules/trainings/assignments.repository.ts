@@ -504,6 +504,35 @@ export async function personalizedCopiesCoverExclusions(
   return row?.covered === true;
 }
 
+/**
+ * For each athlete, how many `customized` exclusions they have from group assignments of
+ * `trainingId` on `date`: the number the copies are compared with, as in
+ * `personalizedCopiesCoverExclusions` (DEV-183).
+ */
+export async function customizedExclusionCounts(
+  db: DbExecutor,
+  filter: { athleteIds: readonly string[]; date: string; trainingId: string },
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (filter.athleteIds.length === 0) return counts;
+  const rows = await db.execute<{ athlete_id: string; n: number }>(sql`
+    select x.athlete_id, count(*)::int as n
+    from training_assignment_exclusions x
+    join training_assignments ta on ta.id = x.assignment_id
+    where x.athlete_id in (${sql.join(
+      filter.athleteIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )})
+      and x.reason = 'customized'
+      and ta.group_id is not null
+      and ta.date = ${filter.date}::date
+      and ta.training_id = ${filter.trainingId}
+    group by x.athlete_id
+  `);
+  for (const row of rows) counts.set(row.athlete_id, row.n);
+  return counts;
+}
+
 export interface PersonalizedCopy {
   athleteId: string;
   assignmentId: string;

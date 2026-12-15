@@ -31,6 +31,7 @@ import {
   lockTraining,
   replaceContent,
   setItemDiscipline,
+  shareLockTraining,
   updateTraining as updateTrainingRow,
   type ContentInput,
   type ItemRow,
@@ -147,6 +148,21 @@ export async function readableTraining(
     throw trainingNotFound();
   }
   return record;
+}
+
+/**
+ * `readableTraining` after share-locking the row (DEV-183), for a write that copies the training
+ * or points an assignment at it: a content replace or a delete in flight is waited for, and a
+ * training deleted meanwhile is a 404, not a foreign key violation further on.
+ */
+export async function shareLockedReadableTraining(
+  tx: DbTransaction,
+  actor: Actor,
+  id: string,
+  today: string,
+): Promise<TrainingRecord> {
+  if (!(await shareLockTraining(tx, id))) throw trainingNotFound();
+  return readableTraining(tx, actor, id, today);
 }
 
 type WriteAction = 'trainings.update' | 'trainings.delete' | 'trainings.linkDiscipline';
@@ -620,7 +636,8 @@ export async function putTrainingPdf(
 
 /**
  * Copies a training the actor reads into a new one the actor owns (M5-D11), inside `tx`, and
- * audits it as `training.duplicate`: title with " (cópia)", goal, notes, mode, blocks, items and
+ * audits it as `training.duplicate`, under a share lock on the source (DEV-183: a content replace
+ * or a delete in flight is waited for, so the copy never has blocks without their items): title with " (cópia)", goal, notes, mode, blocks, items and
  * the same PDF file; never assignments or feedback. Customize (M5-D10) runs it inside its own
  * transaction. Answers the copy's id.
  */
@@ -631,7 +648,7 @@ export async function duplicateIn(
   meta: RequestMeta,
   today: string,
 ): Promise<string> {
-  const source = await readableTraining(tx, actor, id, today);
+  const source = await shareLockedReadableTraining(tx, actor, id, today);
   if (!can(actor, 'trainings.duplicate', ownerRef(source))) throw coachRoleRequired();
   const coachId = await ownerCoachId(tx, actor);
   const blocks = await contentOf(tx, id);
@@ -683,7 +700,20 @@ export async function deleteTraining(
   await deps.db.transaction(async (tx) => {
     const { row } = await lockedTraining(tx, actor, id, 'trainings.delete', todayOf(deps));
     if (await hasAssignments(tx, id)) throw trainingInUse();
-    await deleteTrainingRows(tx, id);
+    const unlinked = await deleteTrainingRows(tx, id);
+    // Each copy lost its source link: that is a change to the copy, so it has its own entry.
+    for (const copyId of unlinked) {
+      await recordAudit(tx, {
+        actor,
+        action: 'training.update',
+        entity: ENTITY,
+        entityId: copyId,
+        before: { sourceTrainingId: id },
+        after: { sourceTrainingId: null },
+        keyFields: ['sourceTrainingId'],
+        ip: meta.ip,
+      });
+    }
     await recordAudit(tx, {
       actor,
       action: 'training.delete',
