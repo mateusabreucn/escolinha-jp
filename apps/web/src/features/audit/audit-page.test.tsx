@@ -99,7 +99,7 @@ describe('/auditoria', () => {
     expect(within(item).getByText('Antes')).toBeVisible();
     expect(within(item).getByText('Depois')).toBeVisible();
     expect(within(item).getByText('vazio')).toBeVisible();
-    expect(within(item).getByText('coach')).toBeVisible();
+    expect(within(item).getByText('Treinador(a)')).toBeVisible();
   });
 
   it('shows a sensitive field as "(alterado)" with no values, and a system actor as "Sistema"', async () => {
@@ -107,7 +107,7 @@ describe('/auditoria', () => {
     mockAudit([{ entries: [sensitive], nextCursor: null }]);
     renderRoutes('/auditoria');
     const item = await screen.findByRole('listitem', { name: /Pessoa atualizada/ });
-    expect(within(item).getByText('allergies')).toBeVisible();
+    expect(within(item).getByText('Alergias')).toBeVisible();
     expect(within(item).getByText('(alterado)')).toBeVisible();
     expect(within(item).getByText('Maria Silva')).toBeVisible();
     expect(within(item).getByText('Sistema')).toBeVisible();
