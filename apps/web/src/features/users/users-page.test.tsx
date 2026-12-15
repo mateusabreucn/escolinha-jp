@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { roleLabels } from './labels';
+import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -554,6 +555,44 @@ describe('resend invite', () => {
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Este usuário já aceitou o convite.',
+    );
+  });
+});
+
+describe('closing the status dialog while it saves', () => {
+  it('shows the user deactivated after "Cancelar" was used while deactivating', async () => {
+    mockSession(adminUser);
+    let current = caio;
+    server.use(
+      http.get('*/api/users', () =>
+        HttpResponse.json({ users: [ana, current], page: 1, pageSize: 25, total: 2 }),
+      ),
+    );
+    const answer = deferred();
+    const deactivated = { ...caio, status: 'inactive' };
+    server.use(
+      http.post(`*/api/users/${ID.caio}/deactivate`, async () => {
+        await answer.promise;
+        current = deactivated;
+        return HttpResponse.json(deactivated);
+      }),
+    );
+    renderRoutes('/usuarios');
+    const user = userEvent.setup();
+    await user.click(
+      within(await item('Caio Treinador')).getByRole('button', { name: /Desativar/ }),
+    );
+    const dialog = await screen.findByRole('alertdialog', { name: 'Desativar Caio Treinador?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Desativar' }));
+    await within(dialog).findByRole('button', { name: 'Enviando…' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    answer.release();
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('listitem', { name: 'Caio Treinador' })).getByText('Inativo'),
+      ).toBeVisible(),
     );
   });
 });

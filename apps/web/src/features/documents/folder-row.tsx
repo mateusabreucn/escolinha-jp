@@ -54,7 +54,11 @@ export function FolderRow({
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const invalidate = useInvalidateDocuments();
-  const upload = useMutation(postApiAthletesByIdDocumentsMutation());
+  const upload = useMutation({
+    ...postApiAthletesByIdDocumentsMutation(),
+    // Here and not on `mutate`: this runs even when the tab was left while sending.
+    onSuccess: () => void invalidate(),
+  });
   const { documentType, current, previousVersions, status } = entry;
 
   function choose(file: File | undefined) {
@@ -70,7 +74,6 @@ export function FolderRow({
       {
         onSuccess: () => {
           setNotice('Documento enviado. Ele aguarda a análise da fundação.');
-          void invalidate();
         },
         onError: (error) => setProblem(messageForError(error, UPLOAD_ERROR_CODES, UPLOAD_ERROR)),
       },

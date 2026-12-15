@@ -23,7 +23,11 @@ export function RejectDialog({
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState(false);
   const invalidate = useInvalidateEnrollments();
-  const reject = useMutation(postApiEnrollmentsByIdRejectMutation());
+  const reject = useMutation({
+    ...postApiEnrollmentsByIdRejectMutation(),
+    // Here and not on `mutate`: this runs even when the dialog was closed while sending.
+    onSuccess: () => void invalidate(),
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -34,12 +38,7 @@ export function RejectDialog({
     }
     reject.mutate(
       { path: { id: enrollmentId }, body: { reason: trimmed } },
-      {
-        onSuccess: () => {
-          onClose();
-          void invalidate();
-        },
-      },
+      { onSuccess: () => onClose() },
     );
   }
 

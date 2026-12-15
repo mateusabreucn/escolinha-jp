@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -38,7 +39,8 @@ const sessions: SessionFixture[] = [
   },
 ];
 
-function mockSessions(list = sessions) {
+/** `hold` delays the answer of both DELETE routes until it resolves. */
+function mockSessions(list = sessions, hold: Promise<void> = Promise.resolve()) {
   const calls: { method: string; url: URL }[] = [];
   let current = list;
   server.use(
@@ -46,12 +48,14 @@ function mockSessions(list = sessions) {
       calls.push({ method: 'GET', url: new URL(request.url) });
       return HttpResponse.json({ sessions: current });
     }),
-    http.delete('*/api/auth/sessions/:id', ({ request, params }) => {
+    http.delete('*/api/auth/sessions/:id', async ({ request, params }) => {
+      await hold;
       calls.push({ method: 'DELETE', url: new URL(request.url) });
       current = current.filter((s) => s.id !== params.id);
       return new HttpResponse(null, { status: 204 });
     }),
-    http.delete('*/api/auth/sessions', ({ request }) => {
+    http.delete('*/api/auth/sessions', async ({ request }) => {
+      await hold;
       calls.push({ method: 'DELETE', url: new URL(request.url) });
       current = current.filter((s) => s.current);
       return new HttpResponse(null, { status: 204 });
@@ -156,5 +160,35 @@ describe('/minha-conta', () => {
     mockSessions();
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+  });
+});
+
+describe('/minha-conta: leaving the page while a session is ended', () => {
+  it.each([
+    ['one session', /Encerrar/, 'listitem'],
+    ['the other sessions', /Sair de todos os outros dispositivos/, 'page'],
+  ])('does not list again what ended while the page was left (%s)', async (_name, button, from) => {
+    mockSession(adminUser);
+    const answer = deferred();
+    mockSessions(sessions, answer.promise);
+    const user = userEvent.setup();
+    const { router, queryClient } = renderRoutes('/minha-conta');
+    // Cached data stays fresh, so only the refresh after the write can replace it.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
+    const other = await screen.findByRole('listitem', { name: /Dispositivo desconhecido/ });
+    await user.click(
+      within(from === 'listitem' ? other : document.body).getByRole('button', { name: button }),
+    );
+    await router.navigate('/');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Minha conta' })).toBeNull());
+    answer.release();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    await router.navigate('/minha-conta');
+
+    // The cached list shows first, then the refetch replaces it.
+    expect(await screen.findByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: /Dispositivo desconhecido/ })).toBeNull(),
+    );
   });
 });

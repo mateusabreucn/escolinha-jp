@@ -30,7 +30,16 @@ export function ResubmissionDialog({
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
   const invalidate = useInvalidateDocuments();
-  const request = useMutation(postApiDocumentsByIdRequestResubmissionMutation());
+  const request = useMutation({
+    ...postApiDocumentsByIdRequestResubmissionMutation(),
+    // Here and not on `mutate`: these run even when the dialog was closed while sending.
+    onSuccess: () => void invalidate(),
+    onError: (error) => {
+      if (REVIEW_CONFLICT_MESSAGES[readApiError(error)?.code ?? ''] !== undefined) {
+        void invalidate();
+      }
+    },
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,16 +51,12 @@ export function ResubmissionDialog({
     request.mutate(
       { path: { id: documentId }, body: { note: trimmed } },
       {
-        onSuccess: () => {
-          onClose();
-          void invalidate();
-        },
+        onSuccess: () => onClose(),
         onError: (error) => {
           const message = REVIEW_CONFLICT_MESSAGES[readApiError(error)?.code ?? ''];
           if (message === undefined) return;
           onClose();
           onConflict(message);
-          void invalidate();
         },
       },
     );

@@ -90,7 +90,11 @@ export function EnrollmentEditForm({
     resolver,
     mode: 'onSubmit',
   });
-  const save = useMutation(patchApiEnrollmentsByIdMutation());
+  const save = useMutation({
+    ...patchApiEnrollmentsByIdMutation(),
+    // Here and not on `mutate`: this runs even when the form was closed while saving.
+    onSuccess: () => void invalidate(),
+  });
 
   // Active modalities are offered; one the family already chose stays visible even if deactivated.
   const offered = useMemo(() => {
@@ -102,15 +106,7 @@ export function EnrollmentEditForm({
   const isMinor = isMinorToday(birthDate);
 
   const submit = form.handleSubmit((data) => {
-    save.mutate(
-      { path: { id: enrollmentId }, body: data },
-      {
-        onSuccess: () => {
-          onDone();
-          void invalidate();
-        },
-      },
-    );
+    save.mutate({ path: { id: enrollmentId }, body: data }, { onSuccess: () => onDone() });
   });
 
   const sections: Partial<Record<StepId, ReactNode>> = {

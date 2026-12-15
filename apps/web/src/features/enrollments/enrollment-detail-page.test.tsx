@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import {
@@ -29,14 +30,14 @@ beforeEach(() => {
 function mockWrite(
   method: 'post' | 'patch',
   path: string,
-  answer: () => Response = () => HttpResponse.json(detail()),
+  answer: () => Response | Promise<Response> = () => HttpResponse.json(detail()),
 ) {
   const bodies: unknown[] = [];
   server.use(
     http[method](path, async ({ request }) => {
       const text = await request.text();
       bodies.push(text ? (JSON.parse(text) as unknown) : null);
-      return answer();
+      return await answer();
     }),
   );
   return bodies;
@@ -635,5 +636,77 @@ describe('Enrollment detail', () => {
         await within(dialog).findByRole('button', { name: 'Confirmar aprovação' }),
       ).toBeEnabled();
     });
+  });
+});
+
+describe('leaving a control while it saves', () => {
+  /** The enrollment reads as `after` once the write was answered, which `answer` holds back. */
+  function holdWrite(method: 'post' | 'patch', path: string, after: EnrollmentDetail) {
+    let current: EnrollmentDetail = detail();
+    server.use(http.get('*/api/enrollments/:id', () => HttpResponse.json(current)));
+    const answer = deferred();
+    mockWrite(method, path, async () => {
+      await answer.promise;
+      current = after;
+      return HttpResponse.json(after);
+    });
+    return answer;
+  }
+
+  it('shows the enrollment rejected after "Cancelar" was used while rejecting', async () => {
+    const user = userEvent.setup();
+    const answer = holdWrite(
+      'post',
+      '*/api/enrollments/:id/reject',
+      detail({ status: 'rejected', rejectionReason: 'Inscrição repetida.' }),
+    );
+    renderRoutes('/inscricoes/enr-1');
+    await user.click(await screen.findByRole('button', { name: 'Recusar' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.type(within(dialog).getByLabelText('Motivo da recusa'), 'Inscrição repetida.');
+    await user.click(within(dialog).getByRole('button', { name: 'Recusar inscrição' }));
+    await within(dialog).findByRole('button', { name: 'Enviando…' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    answer.release();
+
+    expect(await screen.findByText('Recusada')).toBeInTheDocument();
+  });
+
+  it('shows the new name after "Cancelar" was used while saving the edit', async () => {
+    const user = userEvent.setup();
+    const base = detail();
+    const answer = holdWrite('patch', '*/api/enrollments/:id', {
+      ...base,
+      formData: { ...base.formData, athlete: { ...base.formData.athlete, fullName: 'Maria Nova' } },
+    });
+    renderRoutes('/inscricoes/enr-1');
+    await user.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Nome completo'), { target: { value: 'Maria Nova' } });
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('button', { name: 'Salvando…' });
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByLabelText('Nome completo')).not.toBeInTheDocument();
+    answer.release();
+
+    expect(await screen.findByText('Maria Nova')).toBeInTheDocument();
+  });
+
+  it('shows "Em análise" after "Editar" was used while starting the review', async () => {
+    const user = userEvent.setup();
+    const answer = holdWrite(
+      'post',
+      '*/api/enrollments/:id/start-review',
+      detail({ status: 'in_review' }),
+    );
+    renderRoutes('/inscricoes/enr-1');
+    await user.click(await screen.findByRole('button', { name: 'Iniciar análise' }));
+    await screen.findByRole('button', { name: 'Enviando…' });
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    await screen.findByRole('button', { name: 'Salvar alterações' });
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    answer.release();
+
+    expect(await screen.findByText('Em análise')).toBeInTheDocument();
   });
 });
