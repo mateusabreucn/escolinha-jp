@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-/** Both weeks and the answers of an assignment: where "new" and "answered" show. */
+/** Both weeks, both news counts and the answers of an assignment: where "new" and "answered" show. */
 const NEWS_QUERIES = [
   'getApiAthletesByIdWeek',
+  'getApiAthletesByIdNews',
   'getApiAssignmentsWeek',
+  'getApiAssignmentsNews',
   'getApiAssignmentsByIdFeedback',
 ];
 const THREAD_QUERY = 'getApiAssignmentsByIdFeedbackByAthleteIdComments';
@@ -29,6 +31,7 @@ const isNews = (id: string) => NEWS_QUERIES.includes(id);
 const isThreadOrNews = (id: string) => id === THREAD_QUERY || isNews(id);
 const isTouchedByAnAnswer = (id: string) =>
   id === 'getApiAthletesByIdWeek' ||
+  id === 'getApiAthletesByIdNews' ||
   id.startsWith('getApiAssignments') ||
   id.startsWith('getApiTrainings');
 

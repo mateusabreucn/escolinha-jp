@@ -11,6 +11,7 @@ import { forgetSignedOutUser } from '@/features/attendance/offline-db';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
 import { pendingJustificationsLabel } from '@/features/attendance/report-labels';
 import { useDecidableJustifications } from '@/features/attendance/use-pending-justifications';
+import { useWeekNews } from './use-week-news';
 import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
 import { useQueuedMarks } from '@/features/attendance/use-offline-queue';
 import { readApiError } from '@/features/auth/api-error';
@@ -22,7 +23,6 @@ import { useUnreadPosts } from '@/features/feed/use-unread-posts';
 import { lowStockBadgeLabel } from '@/features/inventory/labels';
 import { useLowStockCount } from '@/features/inventory/use-low-stock-count';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
-import { useUnreadWeekComments } from '@/features/trainings/use-unread-week-comments';
 import { cn } from '@/lib/utils';
 import { visibleNavItems, type NavBadge, type NavItem } from './nav-items';
 
@@ -46,6 +46,8 @@ const bottomBadgeClass = 'absolute left-1/2 top-1 ml-1';
 /** What each kind of badge counts, and how a screen reader says it. */
 interface NavCounts {
   unreadComments: number;
+  /** The week "Minha semana" opens on: the first one with news, none for the current week. */
+  firstNewsWeek: string | null;
   pendingJustifications: number;
   authorizationsToReview: number;
   unreadPosts: number;
@@ -59,6 +61,14 @@ const badgeLabels: Record<NavBadge, (count: number) => string> = {
   unreadPosts: unreadPostsLabel,
   lowStock: lowStockBadgeLabel,
 };
+
+/** Where an entry leads: "Minha semana" with news opens on the week of the first of them. */
+function hrefOf({ to, badge }: NavItem, counts: NavCounts) {
+  const week = counts.firstNewsWeek;
+  return badge === 'unreadComments' && counts.unreadComments > 0 && week !== null
+    ? `${to}?week=${week}`
+    : to;
+}
 
 /** The count of the badges of `kinds`, added up, with every non-zero one named. */
 function CountBadge({
@@ -89,37 +99,40 @@ function NavigationLinks({
   orientation: 'bottom' | 'side';
   counts: NavCounts;
 }) {
-  return items.map(({ label, to, icon: Icon, badge }) => (
-    <NavLink
-      key={to}
-      to={to}
-      className={({ isActive }) =>
-        orientation === 'side'
-          ? cn(
-              linkClass,
-              isActive
-                ? 'bg-accent text-accent-foreground'
-                : 'hover:bg-muted hover:text-foreground',
-            )
-          : cn(
-              bottomItemClass,
-              // Active state on mobile: weight and a yellow bar, never colour alone.
-              isActive &&
-                'font-semibold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
-            )
-      }
-    >
-      <Icon aria-hidden className="size-5" />
-      {label}
-      {badge && (
-        <CountBadge
-          kinds={[badge]}
-          counts={counts}
-          className={orientation === 'side' ? 'ml-auto' : bottomBadgeClass}
-        />
-      )}
-    </NavLink>
-  ));
+  return items.map((item) => {
+    const { label, to, icon: Icon, badge } = item;
+    return (
+      <NavLink
+        key={to}
+        to={hrefOf(item, counts)}
+        className={({ isActive }) =>
+          orientation === 'side'
+            ? cn(
+                linkClass,
+                isActive
+                  ? 'bg-accent text-accent-foreground'
+                  : 'hover:bg-muted hover:text-foreground',
+              )
+            : cn(
+                bottomItemClass,
+                // Active state on mobile: weight and a yellow bar, never colour alone.
+                isActive &&
+                  'font-semibold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
+              )
+        }
+      >
+        <Icon aria-hidden className="size-5" />
+        {label}
+        {badge && (
+          <CountBadge
+            kinds={[badge]}
+            counts={counts}
+            className={orientation === 'side' ? 'ml-auto' : bottomBadgeClass}
+          />
+        )}
+      </NavLink>
+    );
+  });
 }
 
 function MoreMenu({ items, counts }: { items: NavItem[]; counts: NavCounts }) {
@@ -141,25 +154,28 @@ function MoreMenu({ items, counts }: { items: NavItem[]; counts: NavCounts }) {
       {open && (
         <Dialog title="Mais opções" onClose={() => setOpen(false)}>
           <nav aria-label="Mais opções" className="flex flex-col gap-1">
-            {items.map(({ label, to, icon: Icon, badge }) => (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    linkClass,
-                    isActive
-                      ? 'bg-accent text-accent-foreground'
-                      : 'hover:bg-muted hover:text-foreground',
-                  )
-                }
-              >
-                <Icon aria-hidden className="size-5" />
-                {label}
-                {badge && <CountBadge kinds={[badge]} counts={counts} className="ml-auto" />}
-              </NavLink>
-            ))}
+            {items.map((item) => {
+              const { label, to, icon: Icon, badge } = item;
+              return (
+                <NavLink
+                  key={to}
+                  to={hrefOf(item, counts)}
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      linkClass,
+                      isActive
+                        ? 'bg-accent text-accent-foreground'
+                        : 'hover:bg-muted hover:text-foreground',
+                    )
+                  }
+                >
+                  <Icon aria-hidden className="size-5" />
+                  {label}
+                  {badge && <CountBadge kinds={[badge]} counts={counts} className="ml-auto" />}
+                </NavLink>
+              );
+            })}
           </nav>
         </Dialog>
       )}
@@ -199,8 +215,10 @@ function Navigation({
 export function AppShell({ children }: { children: ReactNode }) {
   const { actor, user, offline } = useCurrentActor();
   const items = visibleNavItems(actor);
+  const weekNews = useWeekNews(actor);
   const counts: NavCounts = {
-    unreadComments: useUnreadWeekComments(actor),
+    unreadComments: weekNews.total,
+    firstNewsWeek: weekNews.firstNewsWeek,
     pendingJustifications: useDecidableJustifications(actor),
     authorizationsToReview: useAuthorizationsToReview(actor),
     unreadPosts: useUnreadPosts(actor),

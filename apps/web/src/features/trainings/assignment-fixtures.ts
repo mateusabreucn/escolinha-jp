@@ -10,6 +10,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { recordOf, type Recorded } from '@/features/groups/test-fixtures';
 import { errorBody } from '@/test/api-mocks';
+import { assignmentNews } from '@/test/news-mocks';
 import { server } from '@/test/msw-server';
 import { TRAINING_ID, ownerUser } from './test-fixtures';
 
@@ -149,6 +150,18 @@ export function mockWeek(answer: (url: URL) => AssignmentWeek = () => weekPayloa
     http.get('*/api/assignments/week', async ({ request }) => {
       calls.push(await recordOf(request));
       return HttpResponse.json(answer(new URL(request.url)));
+    }),
+    // The badge on "Minha semana" counts the same comments, from the news route.
+    http.get('*/api/assignments/news', () => {
+      const { assignments } = answer(new URL(`http://localhost/api/assignments/week?week=${WEEK}`));
+      const unreadComments = assignments.reduce((sum, item) => sum + item.unreadComments, 0);
+      return HttpResponse.json(
+        assignmentNews({
+          unreadComments,
+          total: unreadComments,
+          firstNewsWeek: unreadComments > 0 ? WEEK : null,
+        }),
+      );
     }),
   );
   return calls;

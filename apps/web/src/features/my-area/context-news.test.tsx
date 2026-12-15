@@ -10,6 +10,7 @@ import {
 } from '@/features/trainings/feedback-fixtures';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { athleteNews, mockAthleteNews } from '@/test/news-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
 
@@ -43,7 +44,10 @@ function mockNews() {
 describe('news per child in the "Área" switcher (DEV-182)', () => {
   it("shows each area's own count of this week", async () => {
     mockSession(derivedUser([maria, pedro]));
-    const calls = mockNews();
+    mockNews();
+    const asked = mockAthleteNews((id) =>
+      athleteNews(id, id === PEDRO_ID ? { total: 3 } : { total: 1 }),
+    );
     renderRoutes('/minha-conta');
 
     await waitFor(async () =>
@@ -53,9 +57,7 @@ describe('news per child in the "Área" switcher (DEV-182)', () => {
         'Área de Pedro (3 novidades)',
       ]),
     );
-    expect(new Set(calls.map((call) => call.url.searchParams.get('week')))).toEqual(
-      new Set(['2026-W49']),
-    );
+    expect(new Set(asked)).toEqual(new Set([MARIA_ID, PEDRO_ID]));
   });
 
   it('flags the news of the child that is not on screen while the list is closed', async () => {
@@ -87,7 +89,7 @@ describe('news per child in the "Área" switcher (DEV-182)', () => {
 
   it('shows no count and no badge for an area without news', async () => {
     mockSession(derivedUser([maria, pedro]));
-    const calls = mockAthleteWeek((id, week) =>
+    mockAthleteWeek((id, week) =>
       athleteWeek(id, id === MARIA_ID ? [athleteWeekItem({ seen: false })] : [], week),
     );
     renderRoutes(`/minha-area/${MARIA_ID}`);
@@ -95,7 +97,6 @@ describe('news per child in the "Área" switcher (DEV-182)', () => {
     await waitFor(async () =>
       expect(await options()).toEqual(['Minha área (1 novidade)', 'Área de Pedro']),
     );
-    expect(calls.length).toBeGreaterThan(0);
     expect(screen.queryByText(/em outras áreas/)).not.toBeInTheDocument();
   });
 

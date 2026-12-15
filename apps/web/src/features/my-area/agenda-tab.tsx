@@ -11,7 +11,8 @@ import { EventNoticesBlock } from './event-notices';
 import { groupName } from './training-labels';
 import { TrainingView, type WeekTraining } from './training-view';
 import { useAthleteAgenda } from './use-athlete-agenda';
-import { newsCount, useAthleteWeek } from './use-athlete-week';
+import { useAthleteNews } from './use-athlete-news';
+import { useAthleteWeek } from './use-athlete-week';
 import { eventNewsCount, useEventNotices } from './use-event-notices';
 
 const LOAD_ERROR = 'Não foi possível carregar os treinos.';
@@ -54,13 +55,13 @@ function TrainingCard({ week, assignment }: { week: string; assignment: WeekTrai
 }
 
 /**
- * The count on the "Agenda" tab: this week's training news, whatever week is on screen, plus the
- * event actions and new convocations (M7-D12).
+ * The count on the "Agenda" tab: the training news of the 14 days back and 7 ahead, whatever week
+ * is on screen, plus the event actions and new convocations (M7-D12, DEV-178).
  */
 export function AgendaNews({ athleteId }: { athleteId: string }) {
-  const week = useAthleteWeek(athleteId, currentIsoWeek(new Date()));
+  const news = useAthleteNews(athleteId);
   const notices = useEventNotices();
-  const count = newsCount(week.data) + eventNewsCount(notices.data, athleteId);
+  const count = (news.data?.total ?? 0) + eventNewsCount(notices.data, athleteId);
   return <NewsBadge count={count} label={newsLabel(count)} className="ml-1" />;
 }
 
@@ -98,10 +99,16 @@ export function AgendaTab({ athleteId }: { athleteId: string }) {
   const [params, setParams] = useSearchParams();
   const current = currentIsoWeek(new Date());
   const asked = params.get('week');
-  const week = asked !== null && isValidIsoWeek(asked) ? asked : current;
+  const named = asked !== null && isValidIsoWeek(asked);
+  // Without a week in the address the tab opens on the first week with news (DEV-178), or on the
+  // current week when there is none or the news cannot be read.
+  const news = useAthleteNews(athleteId);
+  const waitingForNews = !named && news.isPending;
+  const first = news.data?.firstNewsWeek;
+  const week = named ? asked : first != null && isValidIsoWeek(first) ? first : current;
   const openedId = params.get('treino');
   // Coming back to the tab asks again: a coach may have scheduled or commented meanwhile.
-  const query = useAthleteWeek(athleteId, week, 'always');
+  const query = useAthleteWeek(athleteId, week, 'always', !waitingForNews);
   const agenda = useAthleteAgenda(athleteId, week);
 
   let body: ReactNode;
