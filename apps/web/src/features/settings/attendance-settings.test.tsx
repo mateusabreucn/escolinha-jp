@@ -1,5 +1,5 @@
 import { getApiAttendanceReportQueryKey, type AttendanceSettings } from '@escolinha/api-client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -149,6 +149,27 @@ describe('saving the settings', () => {
     expect(sent).toEqual([{ lowAttendanceMinDays: 5, noticeEmail: '' }]);
     expect(email()).toHaveValue('');
     expect(screen.getByText(WARNING)).toBeVisible();
+  });
+
+  it('sends the email without the spaces around it', async () => {
+    const { sent } = mockSettings();
+    const user = userEvent.setup();
+    renderRoutes(PATH);
+    await threshold();
+    // A `type="email"` input strips the spaces around its value before the form sees it, in jsdom
+    // and in the browsers. The trim guards a value that gets in some other way, so the field
+    // here reports its value as it was handed over.
+    const field = email();
+    Object.defineProperty(field, 'value', {
+      configurable: true,
+      get: () => '  nova@example.org  ',
+    });
+    fireEvent.input(field);
+
+    await user.click(save());
+
+    expect(await screen.findByText('Configurações salvas.')).toBeVisible();
+    expect(sent).toEqual([{ noticeEmail: 'nova@example.org' }]);
   });
 
   it('sends nothing when nothing changed', async () => {

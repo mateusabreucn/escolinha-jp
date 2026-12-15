@@ -25,6 +25,8 @@ beforeEach(() => {
   mockMonth();
 });
 
+const UNKNOWN_GROUP_ID = '0198c7a0-0000-7000-8000-00000000ffff';
+
 const page = () => screen.findByRole('heading', { level: 1, name: 'Frequência' });
 const rows = () => screen.findByRole('list', { name: 'Frequência dos atletas' });
 const row = async (name: string) => within(await rows()).getByRole('listitem', { name });
@@ -98,6 +100,20 @@ describe('/frequencia: month and group', () => {
     await user.selectOptions(filter, 'Todos os grupos');
 
     await waitFor(() => expect(router.state.location.search).toBe('?mes=2026-11'));
+  });
+
+  it('drops a group id in the address that is not among the groups, once they are loaded', async () => {
+    const { asked } = mockReport();
+    renderRoutes(`/frequencia?grupo=${UNKNOWN_GROUP_ID}`);
+    const filter = await screen.findByRole('combobox', { name: 'Grupo' });
+    await within(filter).findByRole('option', { name: 'Saltos' });
+
+    // The report is asked for the whole month again, without the group that does not exist.
+    await waitFor(() => expect(asked.at(-1)).toEqual({ month: '2026-12' }));
+    expect(filter).toHaveValue('');
+    expect(
+      within(filter).queryByRole('option', { name: 'Grupo escolhido' }),
+    ).not.toBeInTheDocument();
   });
 
   it('ignores a group in the address that is not an id', async () => {
@@ -343,6 +359,43 @@ describe('"Exportar CSV"', () => {
     // The BOM is what makes Excel read the accents.
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     expect(bytes).toHaveLength(new TextEncoder().encode(CSV).length);
+  });
+
+  it('saves the file under the name the API suggests, not the usual one', async () => {
+    mockReport();
+    mockCsv(
+      () =>
+        new HttpResponse(new TextEncoder().encode(CSV), {
+          headers: {
+            'content-type': 'text/csv; charset=utf-8',
+            'content-disposition': 'attachment; filename="relatorio-saltos.csv"',
+          },
+        }),
+    );
+    const user = userEvent.setup();
+    renderRoutes('/frequencia');
+
+    await user.click(await exportButton());
+
+    await waitFor(() => expect(clicked).toHaveLength(1));
+    expect(clicked[0]?.download).toBe('relatorio-saltos.csv');
+  });
+
+  it('names the file after the month when the API suggests no name', async () => {
+    mockReport();
+    mockCsv(
+      () =>
+        new HttpResponse(new TextEncoder().encode(CSV), {
+          headers: { 'content-type': 'text/csv; charset=utf-8' },
+        }),
+    );
+    const user = userEvent.setup();
+    renderRoutes('/frequencia?mes=2026-11');
+
+    await user.click(await exportButton());
+
+    await waitFor(() => expect(clicked).toHaveLength(1));
+    expect(clicked[0]?.download).toBe('frequencia-2026-11.csv');
   });
 
   it('asks for the whole month when no group is chosen', async () => {
