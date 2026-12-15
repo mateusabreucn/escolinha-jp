@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLogDriver, createResendDriver, type EmailMessage } from './email.drivers.js';
+import {
+  createLogDriver,
+  createResendDriver,
+  EmailQuotaError,
+  type EmailMessage,
+} from './email.drivers.js';
 
 const message: EmailMessage = {
   id: '5d3f0c0e-1111-4111-8111-000000000001',
@@ -37,6 +42,31 @@ describe('createResendDriver', () => {
     const attempt = createResendDriver({ ...options, fetch: fetchFn }).send(message);
     await expect(attempt).rejects.toThrow(/422.*Invalid `to` field/);
     await expect(attempt).rejects.not.toThrow(/re_key_123/);
+  });
+
+  it('throws a quota error on the daily quota answer, never the key', async () => {
+    const body = JSON.stringify({
+      name: 'daily_quota_exceeded',
+      message: 'You have reached your daily email sending quota.',
+    });
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(new Response(body, { status: 429 }));
+    const attempt = createResendDriver({ ...options, fetch: fetchFn }).send(message);
+    await expect(attempt).rejects.toBeInstanceOf(EmailQuotaError);
+    await expect(attempt).rejects.toThrow(/429.*daily email sending quota/);
+    await expect(attempt).rejects.not.toThrow(/re_key_123/);
+  });
+
+  it.each([
+    ['a rate limit answer', 429, { name: 'rate_limit_exceeded', message: 'Too many requests.' }],
+    ['the monthly quota answer', 429, { name: 'monthly_quota_exceeded', message: 'Monthly.' }],
+    ['a server error', 500, { name: 'application_error', message: 'Boom.' }],
+  ])('keeps %s an ordinary failure, not a quota error', async (_label, status, answer) => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(answer), { status }));
+    const attempt = createResendDriver({ ...options, fetch: fetchFn }).send(message);
+    await expect(attempt).rejects.toThrow(String(status));
+    await expect(attempt).rejects.not.toBeInstanceOf(EmailQuotaError);
   });
 
   it('throws on a network failure without leaking the key', async () => {

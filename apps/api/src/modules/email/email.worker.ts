@@ -1,11 +1,12 @@
-import { and, asc, eq, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import type { AppConfig } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
 import { emailOutbox } from '../../db/schema/index.js';
-import type { EmailDriver } from './email.drivers.js';
+import { EmailQuotaError, type EmailDriver } from './email.drivers.js';
 import {
   isSuppressed,
   maxAttempts,
+  nextQuotaResetAt,
   retryDelayMs,
   stripReport,
   stripToken,
@@ -101,6 +102,27 @@ export async function processNextEmail(
       await driver.send({ id: row.id, to: row.toEmail, template: row.template, ...rendered });
     } catch (error) {
       const message = describeError(error);
+      if (error instanceof EmailQuotaError) {
+        // The day's quota is used up: no try is spent. This row and every other row due now wait for
+        // the reset, so the queue stops asking the provider (and stays under its request limit).
+        const resetAt = nextQuotaResetAt(moment);
+        await update({ error: message, nextAttemptAt: resetAt });
+        const dueIds = tx
+          .select({ id: emailOutbox.id })
+          .from(emailOutbox)
+          .where(
+            and(
+              eq(emailOutbox.status, 'queued'),
+              or(isNull(emailOutbox.nextAttemptAt), lte(emailOutbox.nextAttemptAt, moment)),
+            ),
+          )
+          .for('update', { skipLocked: true });
+        await tx
+          .update(emailOutbox)
+          .set({ nextAttemptAt: resetAt })
+          .where(inArray(emailOutbox.id, dueIds));
+        return true;
+      }
       if (attempts >= maxAttempts) {
         await update({
           status: 'failed',
