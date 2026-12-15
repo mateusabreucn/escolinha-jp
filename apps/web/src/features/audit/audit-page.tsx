@@ -8,6 +8,8 @@ import {
   AUDIT_ENTITIES,
   auditActionLabel,
   auditEntityLabel,
+  auditFieldLabel,
+  auditValueLabel,
   can,
 } from '@escolinha/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -22,90 +24,6 @@ import { formatDateTime } from '@/lib/format-date-time';
 import { cn } from '@/lib/utils';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
-
-/**
- * pt-BR names for audited fields; anything else shows as stored. A name is shared by every entity
- * that records the field (`title` is also a training's), so each label has to be right for all.
- */
-const FIELD_LABELS: Record<string, string> = {
-  fullName: 'Nome',
-  email: 'E-mail de login',
-  role: 'Papel',
-  status: 'Situação',
-  // M5 comment edit (DEV-172): the text of a training comment.
-  body: 'Texto',
-  // M7 events.
-  title: 'Título',
-  type: 'Tipo',
-  access: 'Acesso',
-  startsAt: 'Início',
-  endsAt: 'Término',
-  location: 'Local',
-  city: 'Cidade',
-  state: 'UF',
-  level: 'Nível',
-  organizerName: 'Organizador',
-  description: 'Descrição',
-  infoUrl: 'Link de informações',
-  resultsUrl: 'Link de resultados',
-  showOnWebsite: 'Mostrar no site',
-  countsForAttendance: 'Conta na frequência',
-  requiresTravelAuthorization: 'Exige autorização de viagem',
-  authorizationTemplateFileId: 'Modelo de autorização de viagem',
-  cancelledAt: 'Cancelado em',
-  cancelReason: 'Motivo do cancelamento',
-  categoryIds: 'Categorias',
-  // M7 competition settings.
-  cbatClubCode: 'Código do clube na CBAt',
-  cbatClubAcronym: 'Sigla do clube na CBAt',
-  travelAuthorizationTemplateFileId: 'Modelo padrão de autorização de viagem',
-  // M7 athlete CBAt data.
-  cbatNumber: 'Nº de registro CBAt',
-  cbatInscriptionValidUntil: 'Inscrição CBAt válida até',
-  susCardNumber: 'Cartão SUS',
-  // M7 participations, convocations and travel authorizations.
-  rsvp: 'Resposta de presença',
-  origin: 'Origem',
-  eventId: 'Evento',
-  athleteId: 'Atleta',
-  participationId: 'Participação',
-  groupIds: 'Grupos',
-  athleteIds: 'Atletas',
-  addedCount: 'Atletas adicionados',
-  skippedCount: 'Atletas ignorados',
-  version: 'Versão',
-  reviewNote: 'Observação da análise',
-  fileId: 'Arquivo',
-  // M7 competition results.
-  disciplineId: 'Prova',
-  categoryId: 'Categoria',
-  phase: 'Fase',
-  heatNumber: 'Bateria',
-  lane: 'Raia',
-  bib: 'Número de peito',
-  position: 'Colocação',
-  mark: 'Marca',
-  markValue: 'Valor da marca',
-  timing: 'Cronometragem',
-  wind: 'Vento',
-  dqRule: 'Regra da desclassificação',
-  qualification: 'Classificação',
-  points: 'Pontos',
-  attempts: 'Tentativas',
-  notes: 'Observações',
-  enteredAs: 'Lançado por',
-  // M7 personal marks, training mark reviews and the item discipline link.
-  date: 'Data',
-  context: 'Contexto',
-  competitionName: 'Nome da competição',
-  itemId: 'Item do treino',
-  setNumber: 'Série',
-  action: 'Ação',
-  originalValue: 'Valor original',
-  correctedMark: 'Marca corrigida',
-  correctedValue: 'Valor corrigido',
-  reason: 'Motivo',
-};
 
 interface Filters {
   actor: string;
@@ -221,10 +139,13 @@ function FilterForm({
   );
 }
 
-function Value({ value }: { value: unknown }) {
+function Value({ entity, field, value }: { entity: string; field: string; value: unknown }) {
   if (value === null || value === undefined) {
     return <span className="italic text-muted-foreground">vazio</span>;
   }
+  const label = auditValueLabel(entity, field, value);
+  if (label !== undefined) return <span>{label}</span>;
+  if (typeof value === 'boolean') return <span>{value ? 'Sim' : 'Não'}</span>;
   // Long words and links break at any character, and line breaks of a comment are kept.
   return (
     <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -233,8 +154,8 @@ function Value({ value }: { value: unknown }) {
   );
 }
 
-function ChangeRow({ change }: { change: AuditEntry['changes'][number] }) {
-  const label = FIELD_LABELS[change.field] ?? change.field;
+function ChangeRow({ entity, change }: { entity: string; change: AuditEntry['changes'][number] }) {
+  const label = auditFieldLabel(change.field, entity);
   return (
     <div className="rounded-md bg-muted/50 p-2 text-sm">
       <p className="font-medium break-words">{label}</p>
@@ -244,11 +165,11 @@ function ChangeRow({ change }: { change: AuditEntry['changes'][number] }) {
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt className="text-muted-foreground">Antes</dt>
           <dd className="min-w-0">
-            <Value value={change.before} />
+            <Value entity={entity} field={change.field} value={change.before} />
           </dd>
           <dt className="text-muted-foreground">Depois</dt>
           <dd className="min-w-0">
-            <Value value={change.after} />
+            <Value entity={entity} field={change.field} value={change.after} />
           </dd>
         </dl>
       )}
@@ -279,7 +200,7 @@ function EntryItem({ entry }: { entry: AuditEntry }) {
         {entry.changes.length > 0 && (
           <div className="flex flex-col gap-2">
             {entry.changes.map((change) => (
-              <ChangeRow key={change.field} change={change} />
+              <ChangeRow key={change.field} entity={entry.entity} change={change} />
             ))}
           </div>
         )}
