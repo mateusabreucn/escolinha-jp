@@ -1,4 +1,4 @@
-import { can, type Actor, type Sex } from '@escolinha/shared';
+import { can, localYear, type Actor, type Sex } from '@escolinha/shared';
 import { asc, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
@@ -115,15 +115,6 @@ export class ConfirmationRequired extends HttpError {
     const { error } = errorBody(this.code, this.message);
     return { error: { ...error, affectedAthletes: this.affectedAthletes } };
   }
-}
-
-/** The year whose birth years define the age (CBAt): the current one, in Brazil's time. */
-export function referenceYear(now: Date = new Date()): number {
-  const year = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-  }).format(now);
-  return Number(year);
 }
 
 /** Permission actions checked by a catalog; defaults to `catalogs.read` / `catalogs.manage`. */
@@ -327,7 +318,12 @@ const categoriesDef: CatalogDef<typeof categories, CreateCategory, UpdateCategor
         throw invalidRange();
       }
       if (current.active && input.confirm !== true) {
-        const affected = await countAthletesChangingCategory(tx, referenceYear(), current, range);
+        const affected = await countAthletesChangingCategory(
+          tx,
+          localYear(new Date()),
+          current,
+          range,
+        );
         if (affected > 0) throw new ConfirmationRequired(affected);
       }
     }
@@ -340,7 +336,7 @@ const categoriesDef: CatalogDef<typeof categories, CreateCategory, UpdateCategor
   /** Deactivating takes the category away from the athletes in it: ask first (like a range edit). */
   async beforeDeactivate(tx, row, confirm) {
     if (confirm) return;
-    const affected = await countAthletesInRange(tx, referenceYear(), row);
+    const affected = await countAthletesInRange(tx, localYear(new Date()), row);
     if (affected > 0) throw new ConfirmationRequired(affected);
   },
   async beforeReactivate(tx, row) {
