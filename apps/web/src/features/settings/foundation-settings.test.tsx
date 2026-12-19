@@ -142,7 +142,7 @@ describe('Configurações → "Dados da fundação": loading, empty and error st
 });
 
 describe('Configurações → "Dados da fundação": editing, masks, validation and saving', () => {
-  it('masks the phone as typed and updates length counters', async () => {
+  it('masks the phone as typed and shows no length counter or limit message', async () => {
     mockFoundationApi({ name: null, address: null, phone: null, email: null });
     const user = userEvent.setup();
     renderRoutes(PATH);
@@ -153,10 +153,12 @@ describe('Configurações → "Dados da fundação": editing, masks, validation 
     await user.type(emailField(), 'contato@jp.org');
 
     expect(phoneField()).toHaveValue('(64) 99999-0000');
-    expect(screen.getByText('12 / 120')).toBeVisible();
-    expect(screen.getByText('12 / 300')).toBeVisible();
-    expect(screen.getByText('15 / 30')).toBeVisible();
-    expect(screen.getByText('14 / 120')).toBeVisible();
+    expect(screen.queryByText(/^\d+ \/ \d+$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Use no máximo/)).not.toBeInTheDocument();
+    expect(await nameField()).toHaveAttribute('maxLength', '120');
+    expect(addressField()).toHaveAttribute('maxLength', '300');
+    expect(phoneField()).toHaveAttribute('maxLength', '30');
+    expect(emailField()).toHaveAttribute('maxLength', '120');
   });
 
   it('validates required name, phone and email in pt-BR next to each field before calling the API', async () => {
