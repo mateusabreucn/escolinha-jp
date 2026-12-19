@@ -126,6 +126,8 @@ const ACTION_LABELS: Record<string, string> = {
   'site.partner.update': 'Parceiro do site atualizado',
   'site.partner.delete': 'Parceiro do site excluído',
   'site.partner.move': 'Parceiro do site reordenado',
+  // DEV-338
+  'user.password_change': 'Senha alterada',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes (`entity` values in apps/api). */

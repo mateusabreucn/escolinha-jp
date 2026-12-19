@@ -31,6 +31,7 @@ export { inventoryItemsPolicy } from './policies/inventory-items.js';
 export { inventoryPolicy } from './policies/inventory.js';
 export { inventoryVariantsPolicy } from './policies/inventory-variants.js';
 export { loansPolicy } from './policies/loans.js';
+export { passwordsPolicy } from './policies/passwords.js';
 export { personalMarksPolicy } from './policies/personal-marks.js';
 export { pollVotesPolicy } from './policies/poll-votes.js';
 export { postCommentsPolicy } from './policies/post-comments.js';

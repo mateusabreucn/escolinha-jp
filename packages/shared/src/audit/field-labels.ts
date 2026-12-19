@@ -120,6 +120,7 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   createdAt: 'Criado em',
   updatedAt: 'Atualizado em',
   deletedAt: 'Excluído em',
+  passwordExpiresAt: 'Validade da senha',
   note: 'Observação',
   comment: 'Comentário',
   kind: 'Tipo',
