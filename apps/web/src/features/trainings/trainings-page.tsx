@@ -185,6 +185,7 @@ function Library({ canCreate }: { canCreate: boolean }) {
             maxLength={120}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            onClear={() => setSearch('')}
           />
         </div>
       </form>

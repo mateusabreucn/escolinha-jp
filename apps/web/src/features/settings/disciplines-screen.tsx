@@ -10,6 +10,7 @@ import {
 } from '@escolinha/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { messageForError } from '@/features/auth/api-error';
 import type { Section } from './catalog-list';
@@ -214,12 +215,7 @@ function DisciplineForm({
         </Field>
       )}
       <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-base">
-        <input
-          type="checkbox"
-          className="size-5 accent-primary"
-          checked={windMeasured}
-          onChange={(event) => setWindMeasured(event.target.checked)}
-        />
+        <Checkbox checked={windMeasured} onCheckedChange={setWindMeasured} />
         Mede o vento
       </label>
       {item?.code && <p className="text-sm text-muted-foreground">Código: {item.code}</p>}

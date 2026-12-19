@@ -248,6 +248,7 @@ export function LendDialog({
                 placeholder="Digite o nome do atleta"
                 value={athleteSearch}
                 onChange={(e) => setAthleteSearch(e.target.value)}
+                onClear={() => setAthleteSearch('')}
               />
             </div>
 

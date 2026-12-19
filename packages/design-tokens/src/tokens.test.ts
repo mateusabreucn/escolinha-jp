@@ -49,12 +49,12 @@ describe('theme.css', () => {
 });
 
 const PANEL_VARIABLES = [
-  '--text-xs',
-  '--text-sm',
-  '--text-base',
-  '--text-lg',
-  '--text-xl',
-  '--text-2xl',
+  '--panel-text-xs',
+  '--panel-text-sm',
+  '--panel-text-base',
+  '--panel-text-lg',
+  '--panel-text-xl',
+  '--panel-text-2xl',
   '--control-height',
   '--control-height-sm',
   '--focus-ring-width',
@@ -71,9 +71,9 @@ describe('panel tokens', () => {
   it('sets the type scale to 12, 14, 16, 18, 22 and 28 px', () => {
     const px = (name: string) =>
       Number(new RegExp(`${name}:\\s*([\\d.]+)rem`).exec(rootBlock)?.[1]) * 16;
-    expect(['xs', 'sm', 'base', 'lg', 'xl', '2xl'].map((step) => px(`--text-${step}`))).toEqual([
-      12, 14, 16, 18, 22, 28,
-    ]);
+    expect(
+      ['xs', 'sm', 'base', 'lg', 'xl', '2xl'].map((step) => px(`--panel-text-${step}`)),
+    ).toEqual([12, 14, 16, 18, 22, 28]);
   });
 
   it('sets control heights to 36 px, and 32 px for row actions', () => {
@@ -89,5 +89,19 @@ describe('panel tokens', () => {
       expect(css).toContain(`var(${name})`);
     }
     expect(read('theme.css')).not.toContain('--text-');
+  });
+
+  it("maps Tailwind's --text-* scale from the raw --panel-text-* values", () => {
+    const css = read('panel.css');
+    for (const step of ['xs', 'sm', 'base', 'lg', 'xl', '2xl']) {
+      expect(css).toMatch(new RegExp(`--text-${step}:\\s*var\\(--panel-text-${step}\\)`));
+    }
+  });
+
+  it('has no mapping in panel.css that reads a variable of its own name', () => {
+    const selfReferences = [...read('panel.css').matchAll(/(--[\w-]+):\s*var\(\1\)/g)].map(
+      (match) => match[1],
+    );
+    expect(selfReferences).toEqual([]);
   });
 });

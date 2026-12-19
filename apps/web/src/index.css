@@ -35,14 +35,22 @@
   input,
   select,
   textarea {
-    font-size: var(--text-base);
+    font-size: var(--panel-text-base);
   }
   @media (min-width: 48rem) {
     input,
     select,
     textarea {
-      font-size: var(--text-sm);
+      font-size: var(--panel-text-sm);
     }
+  }
+
+  /* The browser's own clear icon of search fields is replaced by the `Input` clear button. */
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
   }
 
   /* One focus ring, from the tokens; a class such as `focus-visible:outline-accent` recolours it. */

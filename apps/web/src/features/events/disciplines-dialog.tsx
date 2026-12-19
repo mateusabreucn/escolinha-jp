@@ -7,6 +7,7 @@ import { participationWarningLabels, SEXES } from '@escolinha/shared';
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -83,15 +84,11 @@ export function DisciplinesDialog({
         <legend className="text-sm font-semibold">{title}</legend>
         {options.map((option) => (
           <label key={option.id} className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5 shrink-0 accent-primary"
+            <Checkbox
               checked={chosen.includes(option.id)}
-              onChange={(change) =>
+              onCheckedChange={(checked) =>
                 setChosen(
-                  change.target.checked
-                    ? [...chosen, option.id]
-                    : chosen.filter((id) => id !== option.id),
+                  checked ? [...chosen, option.id] : chosen.filter((id) => id !== option.id),
                 )
               }
             />
@@ -147,6 +144,7 @@ export function DisciplinesDialog({
             autoComplete="off"
             value={search}
             onChange={(change) => setSearch(change.target.value)}
+            onClear={() => setSearch('')}
           />
         </div>
         {found.length === 0 && (

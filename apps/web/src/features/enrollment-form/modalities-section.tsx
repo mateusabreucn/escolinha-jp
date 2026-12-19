@@ -1,5 +1,6 @@
 import type { EnrollmentOptions } from '@escolinha/api-client';
 import { Controller, useFormContext } from 'react-hook-form';
+import { Checkbox } from '@/components/ui/checkbox';
 import { TextField, useFieldError } from './fields';
 import type { FormValues } from './form-values';
 
@@ -21,13 +22,7 @@ function ModalityCheckbox({
       htmlFor={`modality-${id}`}
       className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border px-3 text-sm"
     >
-      <input
-        id={`modality-${id}`}
-        type="checkbox"
-        checked={checked}
-        className="size-5 shrink-0 accent-primary"
-        onChange={(event) => onChange(event.target.checked)}
-      />
+      <Checkbox id={`modality-${id}`} checked={checked} onCheckedChange={onChange} />
       <span>{name}</span>
     </label>
   );

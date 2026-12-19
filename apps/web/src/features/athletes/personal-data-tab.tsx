@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Controller, useForm, type Control } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -408,15 +409,13 @@ function ImageConsent({
         name="imageConsent"
         render={({ field }) => (
           <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-base">
-            <input
-              type="checkbox"
+            <Checkbox
               name={field.name}
               ref={field.ref}
               checked={field.value}
               disabled={disabled}
               aria-describedby={allowed.grantImageConsent ? undefined : 'athlete-imageConsent-hint'}
-              className="size-5"
-              onChange={(event) => field.onChange(event.target.checked)}
+              onCheckedChange={field.onChange}
             />
             Autorizo o uso da imagem do atleta
           </label>

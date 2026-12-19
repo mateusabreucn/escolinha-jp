@@ -155,6 +155,23 @@ describe('/usuarios list', () => {
     });
   });
 
+  it('clears the search with the "Limpar" button and lists everyone again', async () => {
+    mockSession(adminUser);
+    const calls = mockUsers();
+    renderRoutes('/usuarios');
+    await item('Ana Administradora');
+
+    const search = screen.getByLabelText('Buscar por nome ou e-mail');
+    await userEvent.type(search, 'rita');
+    await userEvent.click(await screen.findByRole('button', { name: 'Limpar' }));
+
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    await waitFor(() => {
+      expect(calls[calls.length - 1]!.url.searchParams.get('search')).toBeNull();
+    });
+  });
+
   it('pages through the results', async () => {
     mockSession(adminUser);
     const calls = mockUsers([ana, caio], 40);

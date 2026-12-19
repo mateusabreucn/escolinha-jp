@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Controller, get, useFormContext, type FieldPath } from 'react-hook-form';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -216,11 +217,10 @@ export function CheckboxField({ name, label, hint }: CheckboxFieldProps) {
             htmlFor={id}
             className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border p-3 text-sm"
           >
-            <input
+            <Checkbox
               id={id}
               ref={field.ref}
               name={field.name}
-              type="checkbox"
               checked={field.value === true}
               aria-invalid={error !== undefined}
               aria-describedby={
@@ -228,8 +228,8 @@ export function CheckboxField({ name, label, hint }: CheckboxFieldProps) {
                   .filter(Boolean)
                   .join(' ') || undefined
               }
-              className="mt-0.5 size-5 shrink-0 accent-primary"
-              onChange={(event) => field.onChange(event.target.checked)}
+              className="mt-0.5"
+              onCheckedChange={field.onChange}
               onBlur={field.onBlur}
             />
             <span>{label}</span>

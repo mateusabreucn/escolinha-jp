@@ -1,6 +1,7 @@
 import { type ResultMeasurement } from '@escolinha/shared';
 import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -135,15 +136,13 @@ export function ItemSheet({ blockLabel, initial, onSubmit, onClose }: ItemSheetP
           )}
         </FormField>
         <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-          <input
-            type="checkbox"
-            className="size-5 accent-primary"
+          <Checkbox
             checked={draft.recordsResult}
-            onChange={(event) =>
+            onCheckedChange={(checked) =>
               setDraft((current) => ({
                 ...current,
-                recordsResult: event.target.checked,
-                resultMeasurement: event.target.checked ? current.resultMeasurement : '',
+                recordsResult: checked,
+                resultMeasurement: checked ? current.resultMeasurement : '',
               }))
             }
           />

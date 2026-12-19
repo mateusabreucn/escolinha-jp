@@ -23,6 +23,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useBlocker, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -683,30 +684,24 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
 
         <Section title="Opções">
           <label className="flex min-h-11 items-center gap-3 text-base">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={values.important}
               disabled={fieldsLocked}
-              onChange={(event) => {
-                const checked = event.currentTarget.checked;
+              onCheckedChange={(checked) => {
                 setValues((current) => ({ ...current, important: checked }));
               }}
-              className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             <span>{IMPORTANT_LABEL}</span>
           </label>
 
           {allowPin && (
             <label className="flex min-h-11 items-center gap-3 text-base">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={values.pinned}
                 disabled={fieldsLocked}
-                onChange={(event) => {
-                  const checked = event.currentTarget.checked;
+                onCheckedChange={(checked) => {
                   setValues((current) => ({ ...current, pinned: checked }));
                 }}
-                className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
               <span>{PIN_TOP_LABEL}</span>
             </label>
@@ -772,15 +767,12 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
           )}
 
           <label className="flex min-h-11 items-center gap-3 text-base">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={values.commentsOpen}
               disabled={fieldsLocked}
-              onChange={(event) => {
-                const checked = event.currentTarget.checked;
+              onCheckedChange={(checked) => {
                 setValues((current) => ({ ...current, commentsOpen: checked }));
               }}
-              className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             <span>{COMMENTS_OPEN_LABEL}</span>
           </label>

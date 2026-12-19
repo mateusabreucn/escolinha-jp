@@ -47,6 +47,14 @@ export const panelPairs: readonly TokenPair[] = [
   { name: 'nav-idle', text: 'muted-foreground', surface: 'background' },
   { name: 'nav-hover', text: 'foreground', surface: 'muted' },
   { name: 'nav-active', text: 'accent-foreground', surface: 'accent' },
+  // Text fields: typed text, placeholder, the clear button and its hover; the checkbox mark and
+  // its outline (a control boundary, so it is held to the same bar as text).
+  { name: 'input-text', text: 'foreground', surface: 'background' },
+  { name: 'input-placeholder', text: 'muted-foreground', surface: 'background' },
+  { name: 'input-clear', text: 'muted-foreground', surface: 'background' },
+  { name: 'input-clear-hover', text: 'muted-foreground', surface: 'muted' },
+  { name: 'checkbox-mark', text: 'primary-foreground', surface: 'primary' },
+  { name: 'checkbox-outline', text: 'muted-foreground', surface: 'background' },
   // Header actions sit on Azul JP; hovered, on the deep blue.
   { name: 'header-action', text: 'primary-foreground', surface: 'primary' },
   { name: 'header-action-hover', text: 'primary-foreground', surface: 'surface-inverse' },

@@ -7,6 +7,7 @@ import {
 } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -36,13 +37,7 @@ function TargetCheckbox({
 }) {
   return (
     <label className="flex min-h-11 items-center gap-3 text-base">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onToggle(event.currentTarget.checked)}
-        className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      />
+      <Checkbox checked={checked} disabled={disabled} onCheckedChange={onToggle} />
       <span className={cn('min-w-0 [overflow-wrap:anywhere]', disabled && 'text-muted-foreground')}>
         {label}
       </span>
@@ -212,6 +207,7 @@ export function TargetsPicker({
                 disabled={otherDisabled}
                 onChange={(event) => setAthleteFilter(event.currentTarget.value)}
                 placeholder="Filtrar atletas pelo nome"
+                onClear={() => setAthleteFilter('')}
               />
             </div>
           )}

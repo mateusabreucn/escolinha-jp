@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { currentMonth, monthTitle, shiftMonth } from '@/features/attendance/month-labels';
@@ -169,11 +170,9 @@ function EventsList() {
           </Select>
         </div>
         <label className="flex min-h-11 items-center gap-3 text-base">
-          <input
-            type="checkbox"
-            className="size-5 accent-primary"
+          <Checkbox
             checked={competitionsOnly}
-            onChange={(event) => change('competicoes', event.target.checked ? '1' : '')}
+            onCheckedChange={(checked) => change('competicoes', checked ? '1' : '')}
           />
           Só competições
         </label>

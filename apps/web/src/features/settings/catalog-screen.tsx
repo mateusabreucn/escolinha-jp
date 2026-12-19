@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { readApiError } from '@/features/auth/api-error';
 import { CatalogList, type CatalogItem, type Column, type Section } from './catalog-list';
 import { NO_ACCESS } from './labels';
@@ -102,12 +103,7 @@ export function CatalogScreen<T extends CatalogItem>({
           {newLabel}
         </Button>
         <label className="flex min-h-11 items-center gap-3 text-base">
-          <input
-            type="checkbox"
-            className="size-5 accent-primary"
-            checked={showInactive}
-            onChange={(event) => setShowInactive(event.target.checked)}
-          />
+          <Checkbox checked={showInactive} onCheckedChange={setShowInactive} />
           Mostrar inativos
         </label>
       </div>

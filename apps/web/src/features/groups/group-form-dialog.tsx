@@ -6,6 +6,7 @@ import {
 import { GROUP_COLORS } from '@escolinha/design-tokens/group-colors';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -181,13 +182,11 @@ export function GroupFormDialog({
               <legend className="mb-1 text-sm font-medium">Modalidades recomendadas</legend>
               {modalityChoices.map((choice) => (
                 <label key={choice.id} className="flex min-h-11 items-center gap-3 text-base">
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-primary"
+                  <Checkbox
                     checked={modalityIds.includes(choice.id)}
-                    onChange={(event) =>
+                    onCheckedChange={(checked) =>
                       setModalityIds(
-                        event.target.checked
+                        checked
                           ? [...modalityIds, choice.id]
                           : modalityIds.filter((id) => id !== choice.id),
                       )

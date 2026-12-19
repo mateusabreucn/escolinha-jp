@@ -192,6 +192,10 @@ function UsersAdmin({ actor }: { actor: Actor }) {
               setSearch(event.target.value);
               setPage(1);
             }}
+            onClear={() => {
+              setSearch('');
+              setPage(1);
+            }}
           />
         </Field>
         <Field label="Papel" id="users-role">

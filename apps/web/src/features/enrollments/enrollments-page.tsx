@@ -155,6 +155,10 @@ function Queue() {
               setSearch(event.target.value);
               setPage(1);
             }}
+            onClear={() => {
+              setSearch('');
+              setPage(1);
+            }}
           />
         </div>
       </form>
