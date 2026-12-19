@@ -158,12 +158,12 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
       {(canEdit || canToggle) && (
         <div className="flex flex-col gap-2 sm:flex-row">
           {canEdit && (
-            <Button variant="outline" onClick={() => setDialog('edit')}>
+            <Button variant="secondary" onClick={() => setDialog('edit')}>
               Editar grupo
             </Button>
           )}
           {canToggle && group.active && (
-            <Button variant="outline" onClick={() => setDialog('deactivate')}>
+            <Button variant="secondary" onClick={() => setDialog('deactivate')}>
               Desativar grupo
             </Button>
           )}

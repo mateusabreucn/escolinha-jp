@@ -72,7 +72,7 @@ export function CancelEventDialog({
         </div>
         {message && <FormError>{message}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Voltar
           </Button>
           <Button type="submit" disabled={cancel.isPending}>
@@ -112,7 +112,7 @@ export function DeleteEventDialog({
         <p className="text-sm">Este evento será excluído e isso não poderá ser desfeito.</p>
         {remove.isError && <FormError>{eventErrorMessage(remove.error, ACTION_ERROR)}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Voltar
           </Button>
           <Button

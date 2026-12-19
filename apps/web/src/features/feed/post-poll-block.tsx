@@ -253,7 +253,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
           {showVoteControls && hasVoted && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={busy}
               onClick={() => {
                 setErrorMessage(null);
@@ -266,7 +266,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
           {poll.canClose && poll.isOpen && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={busy}
               onClick={() => {
                 setErrorMessage(null);
@@ -306,7 +306,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={closeMutation.isPending}
                 onClick={() => setConfirmClose(false)}
               >

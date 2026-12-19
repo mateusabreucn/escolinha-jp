@@ -57,7 +57,7 @@ export function StatusDialog({
           </FormError>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="button" disabled={mutation.isPending} onClick={confirm}>

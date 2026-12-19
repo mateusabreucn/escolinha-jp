@@ -88,7 +88,7 @@ export function ReviewItem({
           <Button type="button" disabled={approve.isPending} onClick={approveDocument}>
             {approve.isPending ? 'Aprovando…' : 'Aprovar'}
           </Button>
-          <Button type="button" variant="outline" onClick={() => setAsking(true)}>
+          <Button type="button" variant="secondary" onClick={() => setAsking(true)}>
             Pedir reenvio
           </Button>
         </div>

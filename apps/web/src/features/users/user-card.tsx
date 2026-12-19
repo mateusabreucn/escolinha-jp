@@ -51,7 +51,8 @@ export function UserCard({
         <div className="flex flex-wrap gap-2">
           {can(actor, 'users.update') && (
             <Button
-              variant="outline"
+              variant="secondary"
+              size="sm"
               aria-label={`Editar dados de ${name}`}
               onClick={() => onAction('edit', user)}
             >
@@ -60,7 +61,8 @@ export function UserCard({
           )}
           {can(actor, 'users.setRoles') && (
             <Button
-              variant="outline"
+              variant="secondary"
+              size="sm"
               aria-label={`Editar papéis de ${name}`}
               onClick={() => onAction('roles', user)}
             >
@@ -69,7 +71,8 @@ export function UserCard({
           )}
           {user.status === 'invited' && can(actor, 'users.invite') && (
             <Button
-              variant="outline"
+              variant="secondary"
+              size="sm"
               aria-label={`Reenviar convite para ${name}`}
               disabled={resending}
               onClick={() => onAction('resend', user)}
@@ -81,7 +84,8 @@ export function UserCard({
             user.id !== actor.userId &&
             can(actor, 'users.deactivate') && (
               <Button
-                variant="outline"
+                variant="secondary"
+                size="sm"
                 aria-label={`Desativar ${name}`}
                 onClick={() => onAction('deactivate', user)}
               >
@@ -90,7 +94,8 @@ export function UserCard({
             )}
           {user.status === 'inactive' && can(actor, 'users.reactivate') && (
             <Button
-              variant="outline"
+              variant="secondary"
+              size="sm"
               aria-label={`Reativar ${name}`}
               onClick={() => onAction('reactivate', user)}
             >

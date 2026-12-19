@@ -222,7 +222,11 @@ export function LoansTab() {
                           <Button type="button" onClick={() => setReturningLoan(loan)}>
                             Devolver
                           </Button>
-                          <Button type="button" variant="outline" onClick={() => setLostLoan(loan)}>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setLostLoan(loan)}
+                          >
                             Perdido
                           </Button>
                         </div>
@@ -290,7 +294,7 @@ export function LoansTab() {
                               </Button>
                               <Button
                                 type="button"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => setLostLoan(loan)}
                               >
                                 Perdido
@@ -312,7 +316,7 @@ export function LoansTab() {
             <div className="flex justify-center">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={loansQuery.isFetchingNextPage}
                 onClick={() => void loansQuery.fetchNextPage()}
               >

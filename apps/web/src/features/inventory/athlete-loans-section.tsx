@@ -84,7 +84,7 @@ export function AthleteLoansSection({
                       <Button type="button" onClick={() => setReturningLoan(loan)}>
                         Devolver
                       </Button>
-                      <Button type="button" variant="outline" onClick={() => setLostLoan(loan)}>
+                      <Button type="button" variant="secondary" onClick={() => setLostLoan(loan)}>
                         Perdido
                       </Button>
                     </div>

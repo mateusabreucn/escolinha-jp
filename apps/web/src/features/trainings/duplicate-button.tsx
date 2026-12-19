@@ -28,7 +28,7 @@ export function DuplicateButton({
     <div className="flex flex-col items-start gap-2">
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         disabled={duplicate.isPending}
         onClick={() => duplicate.mutate({ path: { id: trainingId } })}
       >

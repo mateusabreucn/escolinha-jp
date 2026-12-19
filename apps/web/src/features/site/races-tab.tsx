@@ -65,7 +65,7 @@ function RaceCard({
         <div className="mt-auto flex flex-wrap gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             aria-label={`Editar ${race.title}`}
             onClick={onEdit}
           >
@@ -74,7 +74,7 @@ function RaceCard({
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             aria-label={`Excluir ${race.title}`}
             onClick={onDelete}
           >
@@ -150,7 +150,7 @@ export function RacesTab() {
         ) : (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={useYear.isPending || switching}
             onClick={() => {
               setSaved(false);
@@ -210,7 +210,7 @@ export function RacesTab() {
       <div className="flex flex-col items-start gap-1">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={switching || data.items.length > 0}
           onClick={() => {
             setSaved(false);

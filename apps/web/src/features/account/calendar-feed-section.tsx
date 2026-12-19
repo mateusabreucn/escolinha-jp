@@ -55,7 +55,7 @@ function ConfirmDialog({
       <div className="flex flex-col gap-4">
         <p className="text-sm">{text}</p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="button" disabled={pending} onClick={onConfirm}>
@@ -172,7 +172,7 @@ export function CalendarFeedSection() {
             </p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="w-full sm:w-auto sm:self-start"
               onClick={() => void copy()}
             >
@@ -189,7 +189,7 @@ export function CalendarFeedSection() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className="w-full sm:w-auto"
             onClick={() => setAsking('renew')}
           >
@@ -197,7 +197,7 @@ export function CalendarFeedSection() {
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className="w-full sm:w-auto"
             onClick={() => setAsking('revoke')}
           >

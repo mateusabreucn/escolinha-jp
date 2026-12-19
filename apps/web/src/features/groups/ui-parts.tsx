@@ -33,7 +33,7 @@ export function RetryNote({ message, onRetry }: { message: string; onRetry: () =
   return (
     <div role="alert" className="flex flex-col items-start gap-3">
       <p>{message}</p>
-      <Button variant="outline" onClick={onRetry}>
+      <Button variant="secondary" onClick={onRetry}>
         Tentar novamente
       </Button>
     </div>
@@ -56,7 +56,7 @@ export function DialogActions({
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <Button type="button" variant="outline" onClick={onCancel}>
+      <Button type="button" variant="secondary" onClick={onCancel}>
         Cancelar
       </Button>
       <Button type="submit" disabled={pending || disabled}>

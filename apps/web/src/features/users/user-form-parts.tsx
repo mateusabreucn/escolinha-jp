@@ -56,7 +56,7 @@ export function DialogActions({
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <Button type="button" variant="outline" onClick={onCancel}>
+      <Button type="button" variant="secondary" onClick={onCancel}>
         Cancelar
       </Button>
       <Button type="submit" disabled={pending}>

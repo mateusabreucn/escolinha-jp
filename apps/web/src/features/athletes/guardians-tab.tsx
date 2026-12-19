@@ -275,19 +275,19 @@ function GuardianItem({
       {canManage && (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {!guardian.isPrimary && (
-            <Button type="button" variant="outline" disabled={busy} onClick={onMakePrimary}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={onMakePrimary}>
               Tornar principal
             </Button>
           )}
           {canInvite && (
-            <Button type="button" variant="outline" disabled={busy} onClick={onInvite}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={onInvite}>
               {guardian.loginStatus === 'invited' ? 'Reenviar convite' : 'Enviar convite'}
             </Button>
           )}
-          <Button type="button" variant="outline" disabled={busy} onClick={onEditContact}>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onEditContact}>
             Editar contato
           </Button>
-          <Button type="button" variant="outline" disabled={busy} onClick={onRemove}>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onRemove}>
             Remover
           </Button>
         </div>

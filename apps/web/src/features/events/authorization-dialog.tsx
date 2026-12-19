@@ -83,7 +83,7 @@ function Review({ latest }: { latest: TravelAuthorizationVersion }) {
             )}
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={() => setAsking(false)}>
+            <Button type="button" variant="secondary" onClick={() => setAsking(false)}>
               Voltar
             </Button>
             <Button type="submit" disabled={review.isPending}>
@@ -93,7 +93,7 @@ function Review({ latest }: { latest: TravelAuthorizationVersion }) {
         </form>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={() => setAsking(true)}>
+          <Button type="button" variant="secondary" onClick={() => setAsking(true)}>
             Pedir novo envio
           </Button>
           {latest.status === 'pending' && (

@@ -31,8 +31,8 @@ export function AssignTraining({
 }: {
   actor: Actor;
   training: Training;
-  /** `outline` where the screen already has its primary action (the editor's "Salvar"). */
-  variant: 'default' | 'outline';
+  /** `secondary` where the screen already has its primary action (the editor's "Salvar"). */
+  variant: 'primary' | 'secondary';
 }) {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Assignment | null>(null);

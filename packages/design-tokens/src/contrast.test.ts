@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast.ts';
+import { buttonVariantPairs, panelPairs } from './panel-pairs.ts';
 
 const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8');
 
@@ -56,5 +57,27 @@ describe('token pairs meet WCAG AA (4.5:1)', () => {
     ['surface-inverse-foreground', 'surface-inverse'],
   ])('%s on %s', (text, surface) => {
     expect(contrastRatio(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('panel pairs (DEV-329) meet WCAG AA (4.5:1)', () => {
+  it.each(panelPairs.map((pair) => [pair.name, pair.text, pair.surface] as const))(
+    '%s: %s on %s',
+    (_name, text, surface) => {
+      expect(contrastRatio(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(Object.entries(buttonVariantPairs))(
+    'the %s button keeps AA on its hover surface',
+    (_variant, pair) => {
+      expect(contrastRatio(token(pair.text), token(pair.hoverSurface))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it('lists the active navigation item as indigo on yellow', () => {
+    expect(panelPairs).toContainEqual(
+      expect.objectContaining({ name: 'nav-active', text: 'accent-foreground', surface: 'accent' }),
+    );
   });
 });

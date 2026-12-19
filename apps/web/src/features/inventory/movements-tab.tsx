@@ -212,7 +212,7 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
             <div className="flex justify-center">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={movementsQuery.isFetchingNextPage}
                 onClick={() => void movementsQuery.fetchNextPage()}
               >

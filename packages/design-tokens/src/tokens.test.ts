@@ -47,3 +47,47 @@ describe('theme.css', () => {
     }
   });
 });
+
+const PANEL_VARIABLES = [
+  '--text-xs',
+  '--text-sm',
+  '--text-base',
+  '--text-lg',
+  '--text-xl',
+  '--text-2xl',
+  '--control-height',
+  '--control-height-sm',
+  '--focus-ring-width',
+  '--focus-ring-offset',
+];
+
+describe('panel tokens', () => {
+  const rootBlock = /:root\s*{([^}]*)}/.exec(read('tokens.css'))?.[1] ?? '';
+
+  it.each(PANEL_VARIABLES)('tokens.css declares %s under :root', (name) => {
+    expect(rootBlock).toMatch(new RegExp(`${name}\\s*:`));
+  });
+
+  it('sets the type scale to 12, 14, 16, 18, 22 and 28 px', () => {
+    const px = (name: string) =>
+      Number(new RegExp(`${name}:\\s*([\\d.]+)rem`).exec(rootBlock)?.[1]) * 16;
+    expect(['xs', 'sm', 'base', 'lg', 'xl', '2xl'].map((step) => px(`--text-${step}`))).toEqual([
+      12, 14, 16, 18, 22, 28,
+    ]);
+  });
+
+  it('sets control heights to 36 px, and 32 px for row actions', () => {
+    const px = (name: string) =>
+      Number(new RegExp(`${name}:\\s*([\\d.]+)rem`).exec(rootBlock)?.[1]) * 16;
+    expect([px('--control-height'), px('--control-height-sm')]).toEqual([36, 32]);
+  });
+
+  it('maps them in panel.css, which only the panel imports', () => {
+    const css = read('panel.css');
+    expect(css).toMatch(/@theme inline/);
+    for (const name of PANEL_VARIABLES.filter((variable) => !variable.startsWith('--focus'))) {
+      expect(css).toContain(`var(${name})`);
+    }
+    expect(read('theme.css')).not.toContain('--text-');
+  });
+});

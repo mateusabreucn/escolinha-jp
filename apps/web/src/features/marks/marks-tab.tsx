@@ -153,7 +153,7 @@ export function MarksTab({ athleteId }: { athleteId: string }) {
             title="Destaques"
             action={
               can(actor, 'athleteMarks.setHighlights', { athleteId }) && (
-                <Button type="button" variant="outline" onClick={() => setOpen('highlights')}>
+                <Button type="button" variant="secondary" onClick={() => setOpen('highlights')}>
                   Escolher destaques
                 </Button>
               )

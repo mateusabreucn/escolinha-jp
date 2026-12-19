@@ -1,26 +1,91 @@
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { LoaderCircle } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
+/**
+ * shadcn/ui `button` (CLI 4.24.1), restyled with the panel tokens. Text is 16 px on phones and
+ * 14 px from `md`; the height is 44 px on phones and 36 px (`sm`: 32 px) from `md`. The colour
+ * pairs of every variant are held to WCAG AA in `@escolinha/design-tokens` (`panel-pairs.ts`).
+ */
 const buttonVariants = cva(
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50',
+  [
+    'relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md',
+    'text-base font-medium transition-colors md:text-sm',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'disabled:cursor-not-allowed disabled:opacity-50',
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  ],
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:opacity-90',
-        outline: 'border border-border bg-background hover:bg-muted',
+        /** Azul JP. One per screen. */
+        primary: 'bg-primary text-primary-foreground hover:bg-surface-inverse',
+        secondary: 'border border-border bg-background text-foreground hover:bg-muted',
+        ghost: 'text-foreground hover:bg-muted',
+        danger: 'bg-danger text-primary-foreground hover:bg-danger hover:brightness-90',
+        /** Replaces underlined text links that act as buttons: no underline, an icon if wanted. */
+        link: 'text-primary hover:bg-muted',
+      },
+      size: {
+        default: 'min-h-11 px-4 md:min-h-control',
+        /** Row actions. */
+        sm: 'min-h-11 px-3 md:min-h-control-sm',
       },
     },
-    defaultVariants: { variant: 'default' },
+    defaultVariants: { variant: 'primary', size: 'default' },
   },
 );
 
 export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** Disables the button and shows a spinner; the label keeps its space, so the width holds. */
+  loading?: boolean;
 }
 
-export function Button({ className, variant, asChild = false, ...props }: ButtonProps) {
-  const Component = asChild ? Slot : 'button';
-  return <Component className={cn(buttonVariants({ variant }), className)} {...props} />;
+export function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  loading = false,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
+  if (asChild) {
+    return (
+      <Slot
+        data-slot="button"
+        className={cn(buttonVariants({ variant, size }), className)}
+        {...props}
+      >
+        {children}
+      </Slot>
+    );
+  }
+  return (
+    <button
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading ? (
+        <>
+          {/* Transparent, not hidden: the name stays for assistive technology and the width holds. */}
+          <span className="inline-flex items-center justify-center gap-2 text-transparent">
+            {children}
+          </span>
+          <LoaderCircle aria-hidden="true" className="absolute size-4 animate-spin" />
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
 }
+
+export { buttonVariants };

@@ -62,7 +62,7 @@ export function CatalogScreen<T extends CatalogItem>({
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>{errorText}</p>
-          <Button variant="outline" onClick={() => state.refetch()}>
+          <Button variant="secondary" onClick={() => state.refetch()}>
             Tentar novamente
           </Button>
         </div>

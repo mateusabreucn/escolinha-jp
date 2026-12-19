@@ -87,7 +87,7 @@ function Success({ protocol, onAnother }: { protocol: string; onAnother: () => v
         Se precisar falar com a fundação antes disso, cite o número do protocolo.
       </p>
       <FoundationContact />
-      <Button type="button" variant="outline" className="w-full sm:w-fit" onClick={onAnother}>
+      <Button type="button" variant="secondary" className="w-full sm:w-fit" onClick={onAnother}>
         Inscrever outro atleta
       </Button>
     </Card>
@@ -330,7 +330,7 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
               {sendError}
             </p>
             {tooLarge && (
-              <Button type="button" variant="outline" onClick={goToDocuments}>
+              <Button type="button" variant="secondary" onClick={goToDocuments}>
                 Ir para Documentos
               </Button>
             )}
@@ -340,7 +340,7 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
           {stepIndex > 0 ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setStepIndex((index) => Math.max(index - 1, 0))}
             >
               Voltar

@@ -77,6 +77,39 @@ Amarelo JP on white is 1.51:1: unreadable. So:
 - Display type is uppercase or sentence case, never both in one heading. Body text stays at 16 px
   minimum, line height 1.5, max 65 characters per line.
 
+## Panel density (apps/web)
+
+The panel is a tool used for hours: calm, compact, content-first. The tokens are in
+`tokens.css` (raw values) and `panel.css` (Tailwind mapping, imported by `apps/web` only; the site
+keeps Tailwind's own scale).
+
+- **Type scale:** xs 12, sm 14, base 16, lg 18, xl 22, 2xl 28 px. Controls and lists use 14 px
+  (`md:text-sm`) from `md` up and 16 px on phones (`text-base`, which also stops iOS zooming on
+  focus). Running text and long reads stay 16 px. Barlow Condensed only for the page title (`h1`),
+  sentence case.
+- **Control height:** `md:min-h-control` 36 px from `md`, `md:min-h-control-sm` 32 px for row
+  actions, and `min-h-11` (44 px) below `md`. Use `min-h-…` so a wrapped label grows the control.
+- **Radius, one rule:** controls and buttons `rounded-md` (8 px); dialogs and panels `rounded-lg`
+  (12 px); list cards `rounded-md`. No other radius.
+- **Surfaces:** white page, `muted` only for hover and subtle bands, a hairline `border` on lists.
+  Shadow only on floating layers (dialog, popover, toast). No gradients, glows or coloured shadows.
+- **Buttons** (`components/ui/button.tsx`, shadcn base): `primary` (Azul JP, one per screen),
+  `secondary` (outline), `ghost`, `danger`, and `link` (no underline, hover on `muted`, an icon if
+  wanted; use it for "Minha conta", "Sair", "Esqueci minha senha" and back links). Sizes `default`
+  and `sm` (row actions). `loading` keeps the label's width. Every enabled control has the pointer
+  cursor, a disabled one `not-allowed`.
+- **Active menu item:** `bg-accent text-accent-foreground` (indigo on yellow, 12:1), semibold, with
+  a 22 px icon instead of 20 px. If that reads weak, fall back to `muted` with a 4 px yellow bar.
+- **Focus:** one ring, 2 px solid `ring` with a 2 px offset (`--focus-ring-*`); on blue surfaces
+  `focus-visible:outline-accent`.
+- **Icons:** `lucide-react`, stroke 1.75 set once in `index.css`.
+- Every text/surface pair of these controls is listed in `packages/design-tokens/src/panel-pairs.ts`
+  and held to AA by `contrast.test.ts`. A new control pair goes in that list.
+- **shadcn/ui** is the component base. Add components with a pinned CLI
+  (`pnpm dlx shadcn@4.24.1 add <name>` in `apps/web`, never `@latest`), then restyle them with these
+  tokens. The CLI rewrites imports (`cn`, Radix): check the result, keep `@/lib/utils` and the
+  `@radix-ui/*` packages already in `package.json`, and do not accept new packages you did not ask for.
+
 ## Logos
 
 The repo keeps only the two logo files the code needs, in `packages/design-tokens/brand/logos/`.
@@ -138,6 +171,6 @@ The PWA manifest (`apps/web/vite.config.ts`) and `apps/web/index.html` use
 
 - [ ] Only token classes; no hex values in app code
 - [ ] No yellow text on light surfaces; yellow backgrounds carry indigo text
-- [ ] New text/background pair added to the contrast test
+- [ ] New text/background pair added to the contrast test (`panel-pairs.ts` for panel controls)
 - [ ] Original emblem untouched; right file for the size and surface, with clear space and `alt`
 - [ ] Assets regenerated with `pnpm brand:assets`, not edited by hand

@@ -79,7 +79,7 @@ function ConfirmActionDialog({
         <p className="text-sm text-muted-foreground">{description}</p>
         {error && <FormError>{error}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
             Cancelar
           </Button>
           <Button type="button" disabled={pending} onClick={() => void confirm()}>
@@ -139,13 +139,13 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
               Emprestar
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => setEditingItem(true)}>
+          <Button type="button" variant="secondary" onClick={() => setEditingItem(true)}>
             Editar item
           </Button>
           {item.active ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setConfirmItemAction('deactivate')}
             >
               Desativar item
@@ -153,13 +153,13 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
           ) : (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setConfirmItemAction('reactivate')}
             >
               Reativar item
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => setConfirmItemAction('delete')}>
+          <Button type="button" variant="secondary" onClick={() => setConfirmItemAction('delete')}>
             Excluir item
           </Button>
         </div>
@@ -205,7 +205,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
                       )}
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Editar variação ${variant.label}`}
                         onClick={() => setVariantDialog({ mode: 'edit', variant })}
                       >
@@ -213,7 +213,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`${variant.active ? 'Desativar' : 'Reativar'} variação ${variant.label}`}
                         onClick={() =>
                           setConfirmVariantAction({
@@ -226,7 +226,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Excluir variação ${variant.label}`}
                         onClick={() => setConfirmVariantAction({ action: 'delete', variant })}
                       >
@@ -283,7 +283,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
                           )}
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="secondary"
                             aria-label={`Editar variação ${variant.label}`}
                             onClick={() => setVariantDialog({ mode: 'edit', variant })}
                           >
@@ -291,7 +291,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
                           </Button>
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="secondary"
                             aria-label={`${variant.active ? 'Desativar' : 'Reativar'} variação ${variant.label}`}
                             onClick={() =>
                               setConfirmVariantAction({
@@ -304,7 +304,7 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
                           </Button>
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="secondary"
                             aria-label={`Excluir variação ${variant.label}`}
                             onClick={() => setConfirmVariantAction({ action: 'delete', variant })}
                           >

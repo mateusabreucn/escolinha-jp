@@ -85,7 +85,7 @@ function Sessions({ actor }: { actor: Actor }) {
     body = (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>Não foi possível carregar suas sessões.</p>
-        <Button variant="outline" onClick={() => void sessions.refetch()}>
+        <Button variant="secondary" onClick={() => void sessions.refetch()}>
           Tentar novamente
         </Button>
       </div>
@@ -129,7 +129,7 @@ function Sessions({ actor }: { actor: Actor }) {
                   </dl>
                   {!session.current && (
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       className="self-start"
                       aria-label={`Encerrar sessão: ${device}, último uso ${lastUse}`}
                       disabled={busy}
@@ -144,7 +144,7 @@ function Sessions({ actor }: { actor: Actor }) {
           })}
         </ul>
         <Button
-          variant="outline"
+          variant="secondary"
           className="w-full sm:w-auto sm:self-start"
           disabled={busy || !hasOthers}
           onClick={endOthers}

@@ -105,7 +105,7 @@ function CancelDialog({
         <p>Ela deixa de ser analisada. Se precisar, você pode enviar outra.</p>
         {cancel.isError && <FormError>{CANCEL_ERROR}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Voltar
           </Button>
           <Button
@@ -181,7 +181,7 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
               {justification.canCancel && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="self-start"
                   aria-label={`Cancelar a justificativa de ${period}`}
                   onClick={() => {
@@ -195,7 +195,7 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
               {justification.canDecide && decision && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="self-start"
                   aria-label={`${CHANGE_DECISION} da justificativa de ${period}`}
                   onClick={() => {

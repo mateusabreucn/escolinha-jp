@@ -206,7 +206,7 @@ export function CbatSection({ athleteId, canEdit }: { athleteId: string; canEdit
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>{LOAD_ERROR}</p>
-        <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+        <Button type="button" variant="secondary" onClick={() => void query.refetch()}>
           Tentar novamente
         </Button>
       </div>

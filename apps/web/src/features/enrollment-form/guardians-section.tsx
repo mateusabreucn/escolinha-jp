@@ -65,7 +65,7 @@ export function GuardiansSection({ isMinor }: { isMinor: boolean }) {
           />
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             aria-label={`Remover responsável ${index + 1}`}
             onClick={() => remove(index)}
           >
@@ -80,7 +80,7 @@ export function GuardiansSection({ isMinor }: { isMinor: boolean }) {
         </p>
       )}
       {fields.length < MAX_ENROLLMENT_GUARDIANS ? (
-        <Button type="button" variant="outline" onClick={() => append(blankGuardian())}>
+        <Button type="button" variant="secondary" onClick={() => append(blankGuardian())}>
           <Plus aria-hidden className="size-4" />
           Adicionar responsável
         </Button>

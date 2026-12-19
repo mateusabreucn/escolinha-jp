@@ -1,0 +1,31 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(join(import.meta.dirname, 'index.css'), 'utf8');
+
+describe('index.css', () => {
+  it('imports the panel-only token mapping', () => {
+    expect(css).toContain('@escolinha/design-tokens/panel.css');
+  });
+
+  it('gives every enabled button a pointer and every disabled control the not-allowed cursor', () => {
+    expect(css).toMatch(/button:not\(:disabled\)[^{]*{[^}]*cursor:\s*pointer/);
+    expect(css).toMatch(/:disabled[^{]*{[^}]*cursor:\s*not-allowed/);
+  });
+
+  it('draws the focus ring from the tokens', () => {
+    expect(css).toMatch(
+      /:focus-visible\s*{[^}]*var\(--focus-ring-width\)[^}]*var\(--focus-ring-offset\)/,
+    );
+  });
+
+  it('sets the control text to 16 px on phones and 14 px from md', () => {
+    expect(css).toMatch(/font-size:\s*var\(--text-base\)/);
+    expect(css).toMatch(/@media[^{]*min-width:\s*48rem[^{]*{[\s\S]*font-size:\s*var\(--text-sm\)/);
+  });
+
+  it('draws every lucide icon with one 1.75 stroke', () => {
+    expect(css).toMatch(/\.lucide\s*{[^}]*stroke-width:\s*1\.75/);
+  });
+});

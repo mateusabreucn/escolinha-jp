@@ -40,7 +40,7 @@ function MonthNavigator({ month, onChange }: { month: string; onChange: (month: 
     return (
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         aria-label={label}
         className="min-w-11"
         disabled={!isListableMonth(target)}

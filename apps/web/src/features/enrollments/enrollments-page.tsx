@@ -52,7 +52,7 @@ function Queue() {
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>Não foi possível carregar as inscrições.</p>
-          <Button type="button" variant="outline" onClick={() => void list.refetch()}>
+          <Button type="button" variant="secondary" onClick={() => void list.refetch()}>
             Tentar novamente
           </Button>
         </div>
@@ -95,7 +95,7 @@ function Queue() {
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
@@ -106,7 +106,7 @@ function Queue() {
             </p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={page >= pages}
               onClick={() => setPage(page + 1)}
             >

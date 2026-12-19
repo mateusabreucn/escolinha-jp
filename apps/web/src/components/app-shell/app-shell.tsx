@@ -26,8 +26,17 @@ import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { cn } from '@/lib/utils';
 import { visibleNavItems, type NavBadge, type NavItem } from './nav-items';
 
+// A `link` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
+const headerActionClass =
+  'text-primary-foreground hover:bg-surface-inverse focus-visible:outline-accent';
+
+// The active entry: full-strength indigo on yellow, semibold, and a slightly larger icon.
+const activeLinkClass = 'bg-accent font-semibold text-accent-foreground';
+
+const navIconClass = (active: boolean) => (active ? 'size-5.5' : 'size-5');
+
 const linkClass = cn(
-  'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground',
+  'flex min-h-11 items-center gap-2 rounded-md px-3 text-base font-medium text-muted-foreground md:min-h-control md:text-sm',
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 );
 
@@ -37,7 +46,7 @@ const BOTTOM_LIMIT = 5;
 // Icon above the label so four or five items fit in 360 px; a two-word label wraps, centred.
 const bottomItemClass = cn(
   linkClass,
-  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-center text-xs',
+  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-center text-xs md:text-xs',
 );
 
 // On the bottom bar the count sits over the icon; in a list it goes to the end of the line.
@@ -107,12 +116,7 @@ function NavigationLinks({
         to={hrefOf(item, counts)}
         className={({ isActive }) =>
           orientation === 'side'
-            ? cn(
-                linkClass,
-                isActive
-                  ? 'bg-accent text-accent-foreground'
-                  : 'hover:bg-muted hover:text-foreground',
-              )
+            ? cn(linkClass, isActive ? activeLinkClass : 'hover:bg-muted hover:text-foreground')
             : cn(
                 bottomItemClass,
                 // Active state on mobile: weight and a yellow bar, never colour alone.
@@ -121,14 +125,18 @@ function NavigationLinks({
               )
         }
       >
-        <Icon aria-hidden className="size-5" />
-        {label}
-        {badge && (
-          <CountBadge
-            kinds={[badge]}
-            counts={counts}
-            className={orientation === 'side' ? 'ml-auto' : bottomBadgeClass}
-          />
+        {({ isActive }) => (
+          <>
+            <Icon aria-hidden className={navIconClass(isActive && orientation === 'side')} />
+            {label}
+            {badge && (
+              <CountBadge
+                kinds={[badge]}
+                counts={counts}
+                className={orientation === 'side' ? 'ml-auto' : bottomBadgeClass}
+              />
+            )}
+          </>
         )}
       </NavLink>
     );
@@ -164,15 +172,17 @@ function MoreMenu({ items, counts }: { items: NavItem[]; counts: NavCounts }) {
                   className={({ isActive }) =>
                     cn(
                       linkClass,
-                      isActive
-                        ? 'bg-accent text-accent-foreground'
-                        : 'hover:bg-muted hover:text-foreground',
+                      isActive ? activeLinkClass : 'hover:bg-muted hover:text-foreground',
                     )
                   }
                 >
-                  <Icon aria-hidden className="size-5" />
-                  {label}
-                  {badge && <CountBadge kinds={[badge]} counts={counts} className="ml-auto" />}
+                  {({ isActive }) => (
+                    <>
+                      <Icon aria-hidden className={navIconClass(isActive)} />
+                      {label}
+                      {badge && <CountBadge kinds={[badge]} counts={counts} className="ml-auto" />}
+                    </>
+                  )}
                 </NavLink>
               );
             })}
@@ -260,28 +270,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         {user && (
           <span className="ml-auto hidden min-w-0 truncate text-sm sm:inline">{user.fullName}</span>
         )}
-        <Link
-          to="/minha-conta"
-          aria-label="Minha conta"
-          className={cn(
-            'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-            user ? '' : 'ml-auto',
-          )}
-        >
-          <CircleUser aria-hidden className="size-5" />
-          <span className="hidden sm:inline">Minha conta</span>
-        </Link>
-        <button
+        <Button asChild variant="link" className={cn(headerActionClass, user ? '' : 'ml-auto')}>
+          <Link to="/minha-conta" aria-label="Minha conta">
+            <CircleUser aria-hidden />
+            <span className="hidden sm:inline">Minha conta</span>
+          </Link>
+        </Button>
+        <Button
           type="button"
+          variant="link"
           onClick={signOut}
           disabled={logout.isPending}
-          className={cn(
-            'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50',
-          )}
+          className={headerActionClass}
         >
-          <LogOut aria-hidden className="size-5" />
+          <LogOut aria-hidden />
           Sair
-        </button>
+        </Button>
       </header>
       <ContextSwitcher />
       <PendingMarksBanner userId={userId} />
@@ -293,7 +297,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <p className="mb-4">{signOutWarning(unsent)}</p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={() => setConfirmSignOut(false)}>
+            <Button type="button" variant="secondary" onClick={() => setConfirmSignOut(false)}>
               Cancelar
             </Button>
             <Button

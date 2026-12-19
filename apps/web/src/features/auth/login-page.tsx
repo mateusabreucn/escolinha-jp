@@ -119,12 +119,9 @@ export function LoginPage() {
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? 'Entrando…' : 'Entrar'}
         </Button>
-        <Link
-          to="/esqueci-a-senha"
-          className="flex min-h-11 items-center justify-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Esqueci minha senha
-        </Link>
+        <Button asChild variant="link">
+          <Link to="/esqueci-a-senha">Esqueci minha senha</Link>
+        </Button>
       </form>
     </AuthPage>
   );

@@ -53,11 +53,17 @@ function Actions<T extends CatalogItem>({
 }: Pick<ListProps<T>, 'onEdit' | 'onToggle'> & { item: T }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" aria-label={`Editar ${item.name}`} onClick={() => onEdit(item)}>
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={`Editar ${item.name}`}
+        onClick={() => onEdit(item)}
+      >
         Editar
       </Button>
       <Button
-        variant="outline"
+        variant="secondary"
+        size="sm"
         aria-label={`${item.active ? 'Desativar' : 'Reativar'} ${item.name}`}
         onClick={() => onToggle(item)}
       >

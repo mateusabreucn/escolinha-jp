@@ -95,7 +95,7 @@ export function DocumentsSection({ documentTypes, attached, onChange }: Document
                     </span>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       aria-label={`Remover arquivo ${item.file.name}`}
                       onClick={() => onChange(attached.filter((other) => other.id !== item.id))}
                     >

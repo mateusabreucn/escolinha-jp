@@ -6,10 +6,11 @@ import {
 import { STORED_ROLES, can, type Actor, type StoredRole } from '@escolinha/shared';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
@@ -40,18 +41,6 @@ function useDebounced<T>(value: T, delayMs: number): T {
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return debounced;
-}
-
-function Select({ className, ...props }: ComponentProps<'select'>) {
-  return (
-    <select
-      className={cn(
-        'min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        className,
-      )}
-      {...props}
-    />
-  );
 }
 
 function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
@@ -126,7 +115,7 @@ function UsersAdmin({ actor }: { actor: Actor }) {
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>Não foi possível carregar os usuários.</p>
-          <Button variant="outline" onClick={() => void list.refetch()}>
+          <Button variant="secondary" onClick={() => void list.refetch()}>
             Tentar novamente
           </Button>
         </div>
@@ -161,13 +150,13 @@ function UsersAdmin({ actor }: { actor: Actor }) {
         </ul>
         {pages > 1 && (
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
-            <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               Anterior
             </Button>
             <p className="text-sm text-muted-foreground">
               Página {page} de {pages}
             </p>
-            <Button variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+            <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
               Próxima
             </Button>
           </nav>

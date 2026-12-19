@@ -36,7 +36,7 @@ export function AthleteInvite({ athleteId }: { athleteId: string }) {
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button type="button" variant="outline" disabled={invite.isPending} onClick={send}>
+      <Button type="button" variant="secondary" disabled={invite.isPending} onClick={send}>
         {invite.isPending ? 'Enviando…' : 'Enviar convite'}
       </Button>
       <p className="text-sm text-muted-foreground">

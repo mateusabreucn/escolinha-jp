@@ -230,7 +230,7 @@ export function ApprovalPreviewDialog({
         <p className="text-sm font-medium text-danger">
           {messageForError(preview.error, PREVIEW_ERROR_CODES, PREVIEW_ERROR)}
         </p>
-        <Button type="button" variant="outline" onClick={() => void preview.refetch()}>
+        <Button type="button" variant="secondary" onClick={() => void preview.refetch()}>
           Tentar novamente
         </Button>
       </div>
@@ -249,7 +249,7 @@ export function ApprovalPreviewDialog({
           </p>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" disabled={approve.isPending} onClick={onClose}>
+          <Button type="button" variant="secondary" disabled={approve.isPending} onClick={onClose}>
             Cancelar
           </Button>
           {preview.data && (

@@ -38,7 +38,7 @@ function DialogActions({
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <Button type="button" variant="outline" onClick={onCancel}>
+      <Button type="button" variant="secondary" onClick={onCancel}>
         Cancelar
       </Button>
       <Button type="submit" disabled={pending}>
@@ -171,7 +171,7 @@ function EndModalityDialog({
         </p>
         {end.isError && <ErrorLine error={end.error} />}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button
@@ -286,7 +286,7 @@ export function SportTab({ profile, canManage }: { profile: AthleteProfile; canM
         )}
         {canManage && (
           <div>
-            <Button type="button" variant="outline" onClick={() => setDialog('level')}>
+            <Button type="button" variant="secondary" onClick={() => setDialog('level')}>
               Alterar nível
             </Button>
           </div>
@@ -308,7 +308,7 @@ export function SportTab({ profile, canManage }: { profile: AthleteProfile; canM
                 {canManage && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     aria-label={`Encerrar ${modality.name}`}
                     onClick={() => setEnding(modality)}
                   >
@@ -332,7 +332,7 @@ export function SportTab({ profile, canManage }: { profile: AthleteProfile; canM
         </div>
         {canManage && (
           <div>
-            <Button type="button" variant="outline" onClick={() => setDialog('status')}>
+            <Button type="button" variant="secondary" onClick={() => setDialog('status')}>
               Alterar situação
             </Button>
           </div>

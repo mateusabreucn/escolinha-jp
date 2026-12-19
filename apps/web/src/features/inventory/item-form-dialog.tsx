@@ -209,7 +209,7 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold">Variações</span>
-            <Button type="button" variant="outline" onClick={addVariant}>
+            <Button type="button" variant="secondary" onClick={addVariant}>
               <Plus aria-hidden="true" className="size-4" />
               Adicionar variação
             </Button>
@@ -239,7 +239,7 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
                   {variants.length > 1 && (
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       aria-label={`Remover variação ${num}`}
                       onClick={() => removeVariant(variant.key)}
                     >

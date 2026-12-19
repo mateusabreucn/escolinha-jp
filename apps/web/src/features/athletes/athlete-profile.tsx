@@ -143,7 +143,7 @@ export function AthleteProfile({
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>Não foi possível carregar o atleta.</p>
-        <Button type="button" variant="outline" onClick={() => void athlete.refetch()}>
+        <Button type="button" variant="secondary" onClick={() => void athlete.refetch()}>
           Tentar novamente
         </Button>
       </div>

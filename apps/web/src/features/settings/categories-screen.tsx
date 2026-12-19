@@ -169,7 +169,7 @@ function CategoryForm({ item, onClose }: { item: CatalogCategory | null; onClose
             </p>
             {error && <FormError>{error}</FormError>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => setConfirmation(null)}>
+              <Button type="button" variant="secondary" onClick={() => setConfirmation(null)}>
                 Voltar
               </Button>
               <Button

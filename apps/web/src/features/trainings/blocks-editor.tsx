@@ -102,7 +102,7 @@ export function BlocksEditor({
                     <div className="flex flex-wrap gap-1">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         className={iconButtonClass}
                         aria-label={`Subir ${item.exercise}`}
                         disabled={index === 0}
@@ -112,7 +112,7 @@ export function BlocksEditor({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         className={iconButtonClass}
                         aria-label={`Descer ${item.exercise}`}
                         disabled={index === block.items.length - 1}
@@ -122,7 +122,7 @@ export function BlocksEditor({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         className={iconButtonClass}
                         aria-label={`Editar ${item.exercise}`}
                         onClick={() => setSheet({ kind: block.kind, item })}
@@ -131,7 +131,7 @@ export function BlocksEditor({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         className={`${iconButtonClass} text-danger`}
                         aria-label={`Remover ${item.exercise}`}
                         onClick={() => remove(block.kind, item.key)}
@@ -145,7 +145,7 @@ export function BlocksEditor({
             )}
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="w-full sm:w-auto sm:self-start"
               aria-label={`Adicionar item em ${label}`}
               onClick={() => setSheet({ kind: block.kind, item: null })}

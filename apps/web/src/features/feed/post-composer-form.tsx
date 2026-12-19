@@ -813,7 +813,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
             </p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="self-start"
               onClick={() => finishAndLeave(createdPostId)}
             >
@@ -825,7 +825,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={busy}
             onClick={() => void navigate('/mural')}
           >
@@ -847,7 +847,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
               perdidos.
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => blocker.reset()}>
+              <Button type="button" variant="secondary" onClick={() => blocker.reset()}>
                 Continuar editando
               </Button>
               <Button

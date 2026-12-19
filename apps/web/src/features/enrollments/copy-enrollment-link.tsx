@@ -31,7 +31,7 @@ export function CopyEnrollmentLink() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button type="button" variant="outline" onClick={() => void copy()}>
+      <Button type="button" variant="secondary" onClick={() => void copy()}>
         <Copy aria-hidden="true" className="size-4" />
         Copiar link de inscrição
       </Button>

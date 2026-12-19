@@ -6,7 +6,9 @@
   "exports": {
     "./tokens.css": "./src/tokens.css",
     "./theme.css": "./src/theme.css",
-    "./group-colors": "./src/group-colors.ts"
+    "./group-colors": "./src/group-colors.ts",
+    "./panel.css": "./src/panel.css",
+    "./panel-pairs": "./src/panel-pairs.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

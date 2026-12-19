@@ -43,7 +43,7 @@ function MemberCard({
         </div>
         {onLeave && member.leftAt === null && (
           <Button
-            variant="outline"
+            variant="secondary"
             className="shrink-0"
             aria-label={`Remover ${member.fullName}`}
             onClick={() => onLeave(member)}
@@ -113,7 +113,7 @@ export function MembersTab({ group, canManage }: { group: Group; canManage: bool
           </Button>
         )}
         <Button
-          variant="outline"
+          variant="secondary"
           aria-pressed={history}
           onClick={() => setHistory((current) => !current)}
         >

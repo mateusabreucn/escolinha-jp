@@ -190,7 +190,7 @@ export function MuralPage() {
           {feed.hasNextPage ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={feed.isFetchingNextPage}
               onClick={() => void feed.fetchNextPage()}
               className="w-full sm:w-auto sm:self-center"

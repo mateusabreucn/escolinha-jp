@@ -41,7 +41,7 @@ function Screen({ training, actor }: { training: Training; actor: Actor }) {
       key={training.id}
       actor={actor}
       training={training}
-      variant={canUpdate ? 'outline' : 'default'}
+      variant={canUpdate ? 'secondary' : 'primary'}
     />
   );
   return (
@@ -90,7 +90,7 @@ export function TrainingPage() {
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>{TRAINING_ERROR}</p>
-          <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+          <Button type="button" variant="secondary" onClick={() => void query.refetch()}>
             Tentar novamente
           </Button>
         </div>

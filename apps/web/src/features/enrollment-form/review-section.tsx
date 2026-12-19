@@ -45,7 +45,7 @@ function Block({
         {step && onEdit && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             aria-label={`Alterar ${title}`}
             onClick={() => onEdit(step)}
           >

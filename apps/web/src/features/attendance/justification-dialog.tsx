@@ -302,7 +302,7 @@ export function JustificationDialog({
           {attachment && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="self-start"
               onClick={() => replaceAttachment(null)}
             >
