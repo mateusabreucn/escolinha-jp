@@ -179,7 +179,7 @@ export async function buildApp({
     version: config.appVersion,
     commit: config.commit,
   });
-  await app.register(authRoutes, { prefix: '/api', db, config });
+  await app.register(authRoutes, { prefix: '/api', db, config, now });
   await app.register(usersRoutes, { prefix: '/api', db });
   await app.register(auditRoutes, { prefix: '/api', db });
   await app.register(catalogsRoutes, { prefix: '/api', db });

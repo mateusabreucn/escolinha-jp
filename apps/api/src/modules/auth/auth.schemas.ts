@@ -46,6 +46,12 @@ export const currentUserWithContextsSchema = currentUserSchema
     actingFor: z.array(actingForSchema),
     coachId: z.uuid().nullable(),
     coachedAthleteCount: z.int().min(0),
+    /**
+     * When the password must be changed (DEV-338); null when no date is stored. Always sent; optional
+     * in the contract only so a user object the panel cached offline before this field existed
+     * still fits the type (the panel's follow-up, DEV-348, reads it).
+     */
+    passwordExpiresAt: z.iso.datetime().nullable().optional(),
   })
   .meta({ id: 'CurrentUserWithContexts' });
 
@@ -91,3 +97,16 @@ export const resetPasswordBodySchema = z.object({
   token: userTokenSchema,
   password: newPasswordBodySchema,
 });
+
+/**
+ * `POST /auth/password/change`. The current password has the login bound; the new one only a
+ * bound here, because the rule runs in the service and answers 400 `weak_password` (as reset).
+ */
+export const changePasswordBodySchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: newPasswordBodySchema,
+});
+
+export const changePasswordResponseSchema = z
+  .object({ passwordExpiresAt: z.iso.datetime() })
+  .meta({ id: 'PasswordChanged' });

@@ -9,6 +9,7 @@ import {
   findCoachId,
   findDerivedLinks,
   findLoginCandidate,
+  findPasswordState,
   findSessionByTokenHash,
   findSessionOwner,
   findStoredRoles,
@@ -178,6 +179,8 @@ export interface CurrentUserWithContexts extends CurrentUser {
   actingFor: ActingFor[];
   coachId: string | null;
   coachedAthleteCount: number;
+  /** ISO 8601; null while no date is stored (DEV-338). */
+  passwordExpiresAt: string | null;
 }
 
 const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' });
@@ -235,6 +238,8 @@ export async function getCurrentUser(
     actingFor: await listActingFor(db, actor),
     coachId: isCoach ? ((await findCoachId(db, actor.userId)) ?? null) : null,
     coachedAthleteCount: isCoach ? (actor.derived.coachedAthleteIds?.length ?? 0) : 0,
+    passwordExpiresAt:
+      (await findPasswordState(db, actor.userId))?.passwordExpiresAt?.toISOString() ?? null,
   };
 }
 
@@ -247,7 +252,9 @@ export interface LoginInput {
   previousSessionId: string | null;
 }
 
-const invalidCredentials = () => unauthorized('invalid_credentials', 'E-mail ou senha incorretos.');
+/** Every refused password check, at login and at a change while logged in: one 401, no hint. */
+export const invalidCredentials = () =>
+  unauthorized('invalid_credentials', 'E-mail ou senha incorretos.');
 
 /**
  * Email + password login (M3-D5, M3-D9). Every failure looks the same: an unknown email, a wrong

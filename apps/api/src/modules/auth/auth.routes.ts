@@ -1,4 +1,5 @@
 import rateLimit from '@fastify/rate-limit';
+import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { AppConfig } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
@@ -6,6 +7,8 @@ import { errorResponseSchema, rateLimited } from '../../http/errors.js';
 import { requireSession, sessionOf } from './auth.plugin.js';
 import {
   acceptInviteBodySchema,
+  changePasswordBodySchema,
+  changePasswordResponseSchema,
   currentUserSchema,
   currentUserWithContextsSchema,
   forgotPasswordBodySchema,
@@ -23,13 +26,20 @@ import {
   revokeOtherOwnSessions,
   revokeOwnSession,
 } from './auth.service.js';
-import { acceptInvite, requestPasswordReset, resetPassword } from './credentials.service.js';
+import {
+  acceptInvite,
+  changePassword,
+  requestPasswordReset,
+  resetPassword,
+} from './credentials.service.js';
 import { LoginFailureCounter } from './login-failures.js';
 import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 
 export interface AuthRoutesOptions {
   db: Db;
   config: Pick<AppConfig, 'appEnv'>;
+  /** The app clock: the date a password changed while logged in is set at (DEV-338). */
+  now?: () => Date;
 }
 
 // M3-D9: login 10/min per IP; 5 failures per 15 min per (email, IP) pair.
@@ -40,8 +50,19 @@ const HOUR_MS = 60 * 60_000;
 const FORGOT_PER_IP = { max: 5, timeWindow: HOUR_MS };
 const INVITE_ACCEPT_PER_IP = { max: 10, timeWindow: HOUR_MS };
 const RESET_PER_IP = { max: 10, timeWindow: HOUR_MS };
+// DEV-338: changing the password while logged in, 10/hour per (user, IP) pair, successes included,
+// so a stolen session can't guess the current password at speed. Counted before the session is
+// required: an anonymous request is counted on its IP alone and then answers 401.
+const CHANGE_PER_USER_AND_IP = {
+  max: 10,
+  timeWindow: HOUR_MS,
+  keyGenerator: (request: FastifyRequest) => `${request.actor?.userId ?? '-'}|${request.ip}`,
+};
 
-export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, { db, config }) => {
+export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
+  app,
+  { db, config, now = () => new Date() },
+) => {
   // In memory: the API runs as one instance. Keyed on request.ip, which DEV-83 makes the real
   // client address behind Caddy. Rejections reach the shared error handler as a 429.
   await app.register(rateLimit, { global: false, errorResponseBuilder: () => rateLimited() });
@@ -239,6 +260,7 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, 
           204: noContentSchema,
           400: errorResponseSchema,
           403: errorResponseSchema,
+          422: errorResponseSchema,
           429: errorResponseSchema,
         },
       },
@@ -251,6 +273,42 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (app, 
       // Every session of the user is gone: drop this browser's cookie if it was one of them.
       if (request.actor?.userId === userId) clearSessionCookie(reply, config.appEnv);
       return reply.code(204).send();
+    },
+  );
+
+  app.post(
+    '/auth/password/change',
+    {
+      onRequest: requireSession,
+      config: { rateLimit: CHANGE_PER_USER_AND_IP },
+      schema: {
+        tags: ['auth'],
+        summary: 'Change own password while logged in',
+        body: changePasswordBodySchema,
+        response: {
+          200: changePasswordResponseSchema,
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+          403: errorResponseSchema,
+          422: errorResponseSchema,
+          429: errorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { actor, sessionId } = sessionOf(request);
+      const { passwordExpiresAt } = await changePassword(
+        db,
+        actor,
+        sessionId,
+        {
+          currentPassword: request.body.currentPassword,
+          newPassword: request.body.newPassword,
+          ip: request.ip,
+        },
+        now(),
+      );
+      return reply.code(200).send({ passwordExpiresAt: passwordExpiresAt.toISOString() });
     },
   );
 };

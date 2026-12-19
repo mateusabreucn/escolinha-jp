@@ -13,6 +13,7 @@ export * from './foundation-settings.js';
 export * from './groups-and-trainings.js';
 export * from './inventory.js';
 export * from './marks.js';
+export * from './password-history.js';
 export * from './people.js';
 export * from './scheduled-runs.js';
 export * from './sequences.js';

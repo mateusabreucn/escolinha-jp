@@ -1,5 +1,5 @@
 import type { StoredRole } from '@escolinha/shared';
-import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import {
   athleteGuardians,
@@ -9,6 +9,7 @@ import {
   groupCoaches,
   groupMembers,
   groups,
+  passwordHistory,
   people,
   trainingAssignments,
   userRoles,
@@ -276,6 +277,8 @@ export interface CredentialsTarget {
   email: string;
   status: 'invited' | 'active' | 'inactive';
   deletedAt: Date | null;
+  /** The current argon2id hash; null while invited. Only compared, never returned or logged. */
+  passwordHash: string | null;
 }
 
 /**
@@ -288,7 +291,13 @@ export async function lockUser(
   userId: string,
 ): Promise<CredentialsTarget | undefined> {
   const [row] = await tx
-    .select({ id: users.id, email: users.email, status: users.status, deletedAt: users.deletedAt })
+    .select({
+      id: users.id,
+      email: users.email,
+      status: users.status,
+      deletedAt: users.deletedAt,
+      passwordHash: users.passwordHash,
+    })
     .from(users)
     .where(eq(users.id, userId))
     .for('update');
@@ -363,7 +372,60 @@ export async function markUserTokenUsed(
 export async function setUserPassword(
   tx: DbTransaction,
   userId: string,
-  values: { passwordHash: string; status: 'active' },
+  values: { passwordHash: string; status: 'active'; passwordExpiresAt: Date },
 ): Promise<void> {
   await tx.update(users).set(values).where(eq(users.id, userId));
+}
+
+export interface PasswordState {
+  /** Only compared with argon2, never returned or logged. */
+  passwordHash: string | null;
+  /** Null while invited, or for a password stored before expiry dates existed. */
+  passwordExpiresAt: Date | null;
+}
+
+export async function findPasswordState(
+  db: DbExecutor,
+  userId: string,
+): Promise<PasswordState | undefined> {
+  const [row] = await db
+    .select({ passwordHash: users.passwordHash, passwordExpiresAt: users.passwordExpiresAt })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row;
+}
+
+/** The user's most recent remembered hashes, newest first, at most `limit`. */
+export async function findRecentPasswordHashes(
+  tx: DbTransaction,
+  userId: string,
+  limit: number,
+): Promise<string[]> {
+  const rows = await tx
+    .select({ passwordHash: passwordHistory.passwordHash })
+    .from(passwordHistory)
+    .where(eq(passwordHistory.userId, userId))
+    .orderBy(desc(passwordHistory.id))
+    .limit(limit);
+  return rows.map((row) => row.passwordHash);
+}
+
+/** Remembers a new hash, then deletes every row of the user beyond the newest `keep`. */
+export async function recordPasswordHash(
+  tx: DbTransaction,
+  userId: string,
+  passwordHash: string,
+  keep: number,
+  at: Date,
+): Promise<void> {
+  await tx.insert(passwordHistory).values({ userId, passwordHash, createdAt: at });
+  const kept = tx
+    .select({ id: passwordHistory.id })
+    .from(passwordHistory)
+    .where(eq(passwordHistory.userId, userId))
+    .orderBy(desc(passwordHistory.id))
+    .limit(keep);
+  await tx
+    .delete(passwordHistory)
+    .where(and(eq(passwordHistory.userId, userId), notInArray(passwordHistory.id, kept)));
 }
