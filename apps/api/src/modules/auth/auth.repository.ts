@@ -25,6 +25,7 @@ export interface LoginCandidate {
   id: string;
   passwordHash: string | null;
   status: 'invited' | 'active' | 'inactive';
+  passwordExpiresAt: Date | null;
 }
 
 export async function findLoginCandidate(
@@ -32,7 +33,12 @@ export async function findLoginCandidate(
   email: string,
 ): Promise<LoginCandidate | undefined> {
   const [row] = await db
-    .select({ id: users.id, passwordHash: users.passwordHash, status: users.status })
+    .select({
+      id: users.id,
+      passwordHash: users.passwordHash,
+      status: users.status,
+      passwordExpiresAt: users.passwordExpiresAt,
+    })
     .from(users)
     .where(and(eq(users.email, email), isNull(users.deletedAt)));
   return row;
@@ -51,6 +57,7 @@ export interface SessionWithUser {
   personId: string;
   userStatus: 'invited' | 'active' | 'inactive';
   userDeletedAt: Date | null;
+  passwordExpiresAt: Date | null;
 }
 
 export async function findSessionByTokenHash(
@@ -67,6 +74,7 @@ export async function findSessionByTokenHash(
       personId: users.personId,
       userStatus: users.status,
       userDeletedAt: users.deletedAt,
+      passwordExpiresAt: users.passwordExpiresAt,
     })
     .from(authSessions)
     .innerJoin(users, eq(users.id, authSessions.userId))

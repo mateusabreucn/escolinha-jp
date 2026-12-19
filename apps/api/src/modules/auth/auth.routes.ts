@@ -38,7 +38,10 @@ import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 export interface AuthRoutesOptions {
   db: Db;
   config: Pick<AppConfig, 'appEnv'>;
-  /** The app clock: the date a password changed while logged in is set at (DEV-338). */
+  /**
+   * The app clock: the date a password changed while logged in is set at (DEV-338), and the
+   * moment the password expiry is checked against (DEV-339).
+   */
   now?: () => Date;
 }
 
@@ -92,13 +95,19 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
       },
     },
     async (request, reply) => {
-      const { session, user } = await login(db, failures, {
-        email: request.body.email,
-        password: request.body.password,
-        ip: request.ip,
-        userAgent: request.headers['user-agent'] ?? null,
-        previousSessionId: request.authSession?.id ?? null,
-      });
+      const { session, user } = await login(
+        db,
+        failures,
+        {
+          email: request.body.email,
+          password: request.body.password,
+          ip: request.ip,
+          userAgent: request.headers['user-agent'] ?? null,
+          previousSessionId: request.authSession?.id ?? null,
+        },
+        new Date(),
+        now(),
+      );
       setSessionCookie(reply, config.appEnv, session.token, session.expiresAt);
       return reply.code(200).send(user);
     },
@@ -132,7 +141,7 @@ export const authRoutes: FastifyPluginAsyncZod<AuthRoutesOptions> = async (
       },
     },
     async (request, reply) => {
-      return reply.code(200).send(await getCurrentUser(db, sessionOf(request).actor));
+      return reply.code(200).send(await getCurrentUser(db, sessionOf(request).actor, now()));
     },
   );
 

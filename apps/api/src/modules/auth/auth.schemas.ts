@@ -21,6 +21,14 @@ export const currentUserSchema = z
       athleteIds: z.array(z.uuid()),
       guardianOfAthleteIds: z.array(z.uuid()),
     }),
+    /**
+     * The password has expired (DEV-339): until it is changed, every route except `GET /auth/me`,
+     * `POST /auth/password/change`, `POST /auth/logout` and the own session routes answers 403
+     * `password_expired`. Always sent, and only after a correct password; optional in the contract
+     * only so a user object the panel cached offline before this field existed still fits the type
+     * (the panel's follow-up, DEV-348, reads it).
+     */
+    passwordExpired: z.boolean().optional(),
   })
   .meta({ id: 'CurrentUser' });
 
