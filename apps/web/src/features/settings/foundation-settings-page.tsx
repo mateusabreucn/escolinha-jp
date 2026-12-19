@@ -31,6 +31,7 @@ const SAVE_ERROR = 'Não foi possível salvar os dados da fundação. Tente nova
 const FORBIDDEN = 'Você não tem permissão para fazer isto.';
 const VALIDATION_FALLBACK = 'Verifique os campos informados.';
 
+// Same caps as updateFoundationSettingsBodySchema in apps/api. Used only as a silent maxLength.
 const LIMITS = {
   name: 120,
   address: 300,
@@ -78,35 +79,21 @@ function isEmptyValues(values: FoundationValues): boolean {
 
 function validateFoundation(values: FoundationValues): FieldProblems {
   const problems: FieldProblems = {};
-  const name = values.name.trim();
-  if (name === '') {
+  if (values.name.trim() === '') {
     problems.name = 'Informe o nome da fundação.';
-  } else if (name.length > LIMITS.name) {
-    problems.name = `Use no máximo ${LIMITS.name} caracteres.`;
-  }
-
-  const address = values.address.trim();
-  if (address.length > LIMITS.address) {
-    problems.address = `Use no máximo ${LIMITS.address} caracteres.`;
   }
 
   const phone = values.phone.trim();
   if (phone !== '') {
     const digits = phone.replace(/\D/g, '');
-    if (phone.length > LIMITS.phone) {
-      problems.phone = `Use no máximo ${LIMITS.phone} caracteres.`;
-    } else if (digits.length !== 10 && digits.length !== 11) {
+    if (digits.length !== 10 && digits.length !== 11) {
       problems.phone = 'Telefone inválido. Use DDD e número.';
     }
   }
 
   const email = values.email.trim();
-  if (email !== '') {
-    if (email.length > LIMITS.email) {
-      problems.email = `Use no máximo ${LIMITS.email} caracteres.`;
-    } else if (!EMAIL_PATTERN.test(email)) {
-      problems.email = 'Informe um e-mail válido.';
-    }
+  if (email !== '' && !EMAIL_PATTERN.test(email)) {
+    problems.email = 'Informe um e-mail válido.';
   }
 
   return problems;
@@ -129,14 +116,6 @@ function mapServerError(error: unknown, changedFields: FieldName[]): FieldProble
     return { form: message };
   }
   return { form: SAVE_ERROR };
-}
-
-function LengthCounter({ value, max }: { value: string; max: number }) {
-  return (
-    <span className="text-xs text-muted-foreground tabular-nums">
-      {value.length} / {max}
-    </span>
-  );
 }
 
 function FieldError({ id, children }: { id: string; children: string }) {
@@ -235,10 +214,7 @@ function FoundationForm({
 
         <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-name`}>Nome</Label>
-              <LengthCounter value={values.name} max={LIMITS.name} />
-            </div>
+            <Label htmlFor={`${id}-name`}>Nome</Label>
             <Input
               id={`${id}-name`}
               required
@@ -253,10 +229,7 @@ function FoundationForm({
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-address`}>Endereço</Label>
-              <LengthCounter value={values.address} max={LIMITS.address} />
-            </div>
+            <Label htmlFor={`${id}-address`}>Endereço</Label>
             <textarea
               id={`${id}-address`}
               rows={3}
@@ -274,10 +247,7 @@ function FoundationForm({
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-phone`}>Telefone</Label>
-              <LengthCounter value={values.phone} max={LIMITS.phone} />
-            </div>
+            <Label htmlFor={`${id}-phone`}>Telefone</Label>
             <Input
               id={`${id}-phone`}
               type="tel"
@@ -294,10 +264,7 @@ function FoundationForm({
           </div>
 
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-email`}>E-mail</Label>
-              <LengthCounter value={values.email} max={LIMITS.email} />
-            </div>
+            <Label htmlFor={`${id}-email`}>E-mail</Label>
             <Input
               id={`${id}-email`}
               type="email"
