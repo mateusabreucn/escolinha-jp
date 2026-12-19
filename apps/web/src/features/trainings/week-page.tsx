@@ -144,7 +144,7 @@ export function WeekPage() {
     body = (
       <div className="flex flex-col items-start gap-2">
         <p>Nenhum treino nesta semana.</p>
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary">
           <Link to="/treinos">Atribuir um treino</Link>
         </Button>
       </div>

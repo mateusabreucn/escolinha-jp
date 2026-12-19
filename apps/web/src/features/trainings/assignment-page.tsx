@@ -83,7 +83,7 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
           </Button>
         )}
         {mayEdit && !hasFeedback && (
-          <Button type="button" variant="outline" onClick={() => setOpen('edit')}>
+          <Button type="button" variant="secondary" onClick={() => setOpen('edit')}>
             <Pencil aria-hidden className="size-4" />
             Editar
           </Button>
@@ -107,7 +107,7 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
       {mayDelete && !hasFeedback && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="self-start text-danger"
           onClick={() => setOpen('delete')}
         >

@@ -95,7 +95,7 @@ export function HistoryTab({ athleteId }: { athleteId: string }) {
     ) : (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>Não foi possível carregar o histórico.</p>
-        <Button type="button" variant="outline" onClick={() => void history.refetch()}>
+        <Button type="button" variant="secondary" onClick={() => void history.refetch()}>
           Tentar novamente
         </Button>
       </div>
@@ -120,7 +120,7 @@ export function HistoryTab({ athleteId }: { athleteId: string }) {
       {history.hasNextPage && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={history.isFetchingNextPage}
           onClick={() => void history.fetchNextPage()}
         >

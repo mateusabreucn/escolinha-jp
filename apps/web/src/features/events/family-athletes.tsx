@@ -35,7 +35,7 @@ function Athlete({
               <Button
                 key={rsvp}
                 type="button"
-                variant={participation.rsvp === rsvp ? 'default' : 'outline'}
+                variant={participation.rsvp === rsvp ? 'primary' : 'secondary'}
                 aria-pressed={participation.rsvp === rsvp}
                 disabled={!athlete.canAnswer || started || answer.isPending}
                 onClick={() => answer.mutate({ path: { id: participation.id }, body: { rsvp } })}

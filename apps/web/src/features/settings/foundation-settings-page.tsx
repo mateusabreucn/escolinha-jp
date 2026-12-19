@@ -368,13 +368,12 @@ export function FoundationSettingsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <Link
-        to="/configuracoes"
-        className="flex min-h-11 items-center gap-2 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Configurações
-      </Link>
+      <Button asChild variant="link" className="self-start">
+        <Link to="/configuracoes">
+          <ArrowLeft aria-hidden="true" />
+          Configurações
+        </Link>
+      </Button>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{TITLE}</h1>
         {allowed && <p className="text-sm text-muted-foreground">{SITE_UPDATE_NOTE}</p>}

@@ -79,7 +79,8 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
             class="min-w-0"
           >
             <div
-              class="rounded-lg border border-border bg-background p-4 shadow-sm flex flex-col gap-2"
+              class="rounded-md border border-border bg-background p-4 flex flex-col gap-2"
+              data-slot="card"
             >
               <div
                 class="flex flex-wrap items-center gap-2"

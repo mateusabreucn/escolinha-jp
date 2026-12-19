@@ -56,14 +56,14 @@ export function EventDetails({ event }: { event: StaffEvent }) {
             </Button>
           )}
           {event.canCancel && (
-            <Button type="button" variant="outline" onClick={() => setDialog('cancel')}>
+            <Button type="button" variant="secondary" onClick={() => setDialog('cancel')}>
               Cancelar evento
             </Button>
           )}
           {event.canDelete && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="text-danger"
               onClick={() => setDialog('delete')}
             >

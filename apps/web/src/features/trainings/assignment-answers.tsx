@@ -46,7 +46,7 @@ function AnswerCard({
       <AnswerDetails feedback={answer.feedback} blocks={blocks} />
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         className="self-start"
         aria-expanded={open}
         aria-controls={open ? threadId : undefined}

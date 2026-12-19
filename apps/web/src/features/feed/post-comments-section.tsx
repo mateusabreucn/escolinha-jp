@@ -106,7 +106,7 @@ function CommentEditForm({
       />
       {errorMessage && <FormError>{errorMessage}</FormError>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+        <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" disabled={pending || text.trim().length === 0}>
@@ -283,7 +283,7 @@ export function PostCommentsSection({
                             {showEdit && (
                               <Button
                                 type="button"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => {
                                   setEditError(null);
                                   setEditingId(comment.id);
@@ -295,7 +295,7 @@ export function PostCommentsSection({
                             {showOwnDelete && (
                               <Button
                                 type="button"
-                                variant="outline"
+                                variant="secondary"
                                 className="border-danger text-danger hover:bg-muted"
                                 onClick={() => {
                                   setDeleteError(null);
@@ -308,7 +308,7 @@ export function PostCommentsSection({
                             {showModerateRemove && (
                               <Button
                                 type="button"
-                                variant="outline"
+                                variant="secondary"
                                 className="border-danger text-danger hover:bg-muted"
                                 onClick={() => {
                                   setDeleteError(null);
@@ -338,7 +338,7 @@ export function PostCommentsSection({
           {commentsQuery.hasNextPage && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={commentsQuery.isFetchingNextPage}
               onClick={() => void commentsQuery.fetchNextPage()}
               className="w-full sm:w-auto sm:self-center"
@@ -401,7 +401,7 @@ export function PostCommentsSection({
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={deleteMutation.isPending}
                 onClick={() => {
                   setConfirmTarget(null);

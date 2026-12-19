@@ -39,7 +39,7 @@ function Answer({ row, open }: { row: ParticipantRow; open: boolean }) {
             <Button
               key={value}
               type="button"
-              variant="outline"
+              variant="secondary"
               aria-pressed={row.rsvp === value}
               disabled={answer.isPending}
               className={cn(
@@ -116,7 +116,7 @@ export function ParticipantCard({
               </Button>
             )}
             {open && (
-              <Button type="button" variant="outline" onClick={() => onOpen('disciplines')}>
+              <Button type="button" variant="secondary" onClick={() => onOpen('disciplines')}>
                 Editar provas
               </Button>
             )}
@@ -124,7 +124,7 @@ export function ParticipantCard({
             {open && !sent && (
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 className="text-danger"
                 onClick={() => onOpen('remove')}
               >

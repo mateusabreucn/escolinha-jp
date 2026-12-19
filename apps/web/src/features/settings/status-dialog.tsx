@@ -73,7 +73,7 @@ export function StatusDialog({
         <p className="text-sm">{text}</p>
         {error && <FormError>{error}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="button" disabled={pending} onClick={() => void send(confirming)}>

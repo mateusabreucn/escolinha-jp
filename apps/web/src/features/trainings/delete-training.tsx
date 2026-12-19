@@ -35,7 +35,7 @@ function DeleteDialog({ training, onClose }: { training: Training; onClose: () =
           </p>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button
@@ -62,7 +62,7 @@ export function DeleteTraining({ training }: { training: Training }) {
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         className="self-start text-danger"
         onClick={() => setOpen(true)}
       >

@@ -187,7 +187,7 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
@@ -198,7 +198,7 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
             </p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={page >= pages}
               onClick={() => setPage(page + 1)}
             >

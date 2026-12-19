@@ -118,7 +118,7 @@ export function PollBuilder({
                     <div className="flex shrink-0 items-center gap-1">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={Boolean(disabled) || index === 0}
                         aria-label={`Mover opção ${num} para cima`}
                         onClick={() => onMoveOption(index, -1)}
@@ -128,7 +128,7 @@ export function PollBuilder({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={Boolean(disabled) || index === options.length - 1}
                         aria-label={`Mover opção ${num} para baixo`}
                         onClick={() => onMoveOption(index, 1)}
@@ -138,7 +138,7 @@ export function PollBuilder({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={Boolean(disabled) || atMin}
                         aria-label={`Remover opção ${num}`}
                         onClick={() => onRemoveOption(option.localId)}
@@ -158,7 +158,7 @@ export function PollBuilder({
           <div className="flex flex-col gap-1">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={Boolean(disabled) || atMax}
               aria-describedby={atMax ? maxHintId : undefined}
               onClick={onAddOption}
@@ -205,7 +205,7 @@ export function PollBuilder({
           {hasClosingValue && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={disabled}
               onClick={onClearClosesAt}
               className="min-h-11"

@@ -29,7 +29,7 @@ export function RemoveParticipantDialog({
         <p className="text-sm">O atleta sai da lista deste evento.</p>
         {remove.isError && <FormError>{eventErrorMessage(remove.error, ACTION_ERROR)}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Voltar
           </Button>
           <Button

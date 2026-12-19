@@ -1,8 +1,7 @@
-import type { ComponentProps, FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 /** The error line of a dialog form: one message, announced when it appears. */
 export function FormError({ children }: { children: ReactNode }) {
@@ -38,17 +37,7 @@ export function Field({
   );
 }
 
-export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return (
-    <select
-      className={cn(
-        'min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export { Select } from '@/components/ui/select';
 
 /** A dialog around one form: the fields, one error line and Cancelar / Salvar. */
 export function FormDialog({
@@ -76,7 +65,7 @@ export function FormDialog({
         {children}
         {message && <FormError>{message}</FormError>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" disabled={pending}>

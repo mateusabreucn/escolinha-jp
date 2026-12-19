@@ -145,7 +145,7 @@ function NotSent({ marks }: { marks: QueuedMark[] }) {
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               aria-label={discardMarkLabel(mark.fullName)}
               onClick={() => void discardMark(mark.id)}
             >
@@ -313,7 +313,7 @@ function RollCallScreen({
         {canChangeList && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={month.closed}
             onClick={() => setDialog({ kind: 'add' })}
           >

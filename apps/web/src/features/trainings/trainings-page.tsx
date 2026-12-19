@@ -93,7 +93,7 @@ function ScopeSwitch({ scope, onChange }: { scope: Scope; onChange: (scope: Scop
         <Button
           key={value}
           type="button"
-          variant={scope === value ? 'default' : 'outline'}
+          variant={scope === value ? 'primary' : 'secondary'}
           aria-pressed={scope === value}
           className="flex-1 sm:flex-none"
           onClick={() => onChange(value)}
@@ -131,7 +131,7 @@ function Library({ canCreate }: { canCreate: boolean }) {
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>{LIBRARY_ERROR}</p>
-          <Button type="button" variant="outline" onClick={() => void list.refetch()}>
+          <Button type="button" variant="secondary" onClick={() => void list.refetch()}>
             Tentar novamente
           </Button>
         </div>
@@ -149,7 +149,7 @@ function Library({ canCreate }: { canCreate: boolean }) {
       ) : scope === 'mine' ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-muted-foreground">Você ainda não tem treinos.</p>
-          <Button type="button" variant="outline" onClick={() => setScope('all')}>
+          <Button type="button" variant="secondary" onClick={() => setScope('all')}>
             Ver todos os treinos
           </Button>
         </div>

@@ -61,7 +61,7 @@ export function ExportCsvButton({ month, groupId }: Filters) {
     <div className="flex flex-col gap-2">
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         className="w-full sm:w-auto"
         disabled={download.isPending}
         onClick={() => download.mutate({ month, groupId })}

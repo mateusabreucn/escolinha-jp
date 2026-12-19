@@ -92,7 +92,7 @@ function EditForm({
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-2">
       <CommentField label="Editar comentário" value={text} sending={pending} onChange={setText} />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" disabled={pending || text.trim() === ''}>
@@ -147,7 +147,7 @@ function CommentItem({
               {comment.canEdit && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   aria-describedby={headerId}
                   onClick={onEdit}
                 >
@@ -157,7 +157,7 @@ function CommentItem({
               {comment.canDelete && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   aria-describedby={headerId}
                   className="text-danger"
                   onClick={onDelete}
@@ -302,7 +302,7 @@ export function CommentThread({
           />
           <Button
             type="submit"
-            variant="outline"
+            variant="secondary"
             className="sm:self-end"
             disabled={post.isPending || draft.trim() === ''}
           >
@@ -323,7 +323,7 @@ export function CommentThread({
             </p>
             {problem !== null && <FormError>{problem}</FormError>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={closeDelete}>
+              <Button type="button" variant="secondary" onClick={closeDelete}>
                 Cancelar
               </Button>
               <Button

@@ -1,0 +1,53 @@
+/**
+ * Every text/surface pair the panel's shared controls use, as token names (`--color-<name>`).
+ * The contrast test holds each one to WCAG AA (4.5:1), and the Button test checks that the
+ * component really uses them, so a variant cannot drift from what was checked.
+ */
+export interface TokenPair {
+  name: string;
+  /** Token of the text (or icon) colour. */
+  text: string;
+  /** Token of the surface behind it. */
+  surface: string;
+}
+
+export interface ButtonPair {
+  text: string;
+  surface: string;
+  /** Surface on hover. */
+  hoverSurface: string;
+  /** True when the variant paints `surface` itself (the others sit on the page). */
+  filled: boolean;
+}
+
+export const buttonVariantPairs = {
+  primary: {
+    text: 'primary-foreground',
+    surface: 'primary',
+    hoverSurface: 'surface-inverse',
+    filled: true,
+  },
+  secondary: { text: 'foreground', surface: 'background', hoverSurface: 'muted', filled: true },
+  ghost: { text: 'foreground', surface: 'background', hoverSurface: 'muted', filled: false },
+  danger: { text: 'primary-foreground', surface: 'danger', hoverSurface: 'danger', filled: true },
+  link: { text: 'primary', surface: 'background', hoverSurface: 'muted', filled: false },
+} as const satisfies Record<string, ButtonPair>;
+
+export const panelPairs: readonly TokenPair[] = [
+  ...Object.entries(buttonVariantPairs).map(([name, pair]) => ({
+    name: `button-${name}`,
+    text: pair.text,
+    surface: pair.surface,
+  })),
+  // The same text on the muted surface (a link or a ghost button inside a subtle band).
+  { name: 'link-on-muted', text: 'primary', surface: 'muted' },
+  { name: 'danger-text', text: 'danger', surface: 'background' },
+  { name: 'danger-text-on-muted', text: 'danger', surface: 'muted' },
+  // Navigation: idle, hovered and active (indigo on yellow; yellow is never text).
+  { name: 'nav-idle', text: 'muted-foreground', surface: 'background' },
+  { name: 'nav-hover', text: 'foreground', surface: 'muted' },
+  { name: 'nav-active', text: 'accent-foreground', surface: 'accent' },
+  // Header actions sit on Azul JP; hovered, on the deep blue.
+  { name: 'header-action', text: 'primary-foreground', surface: 'primary' },
+  { name: 'header-action-hover', text: 'primary-foreground', surface: 'surface-inverse' },
+];

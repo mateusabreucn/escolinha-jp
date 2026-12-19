@@ -24,7 +24,7 @@ export function WeekNavigator({
       <div className="grid grid-cols-[auto_1fr_auto] gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           aria-label="Semana anterior"
           onClick={() => onChange(shiftWeek(week, -1))}
         >
@@ -32,7 +32,7 @@ export function WeekNavigator({
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={week === current}
           onClick={() => onChange(current)}
         >
@@ -40,7 +40,7 @@ export function WeekNavigator({
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           aria-label="Próxima semana"
           onClick={() => onChange(shiftWeek(week, 1))}
         >

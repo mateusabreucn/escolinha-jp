@@ -524,7 +524,7 @@ function ContentForm({
               </span>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={save.isPending || values.aboutNumbers.length >= SITE_LIMITS.aboutNumbers}
                 onClick={addNumber}
               >
@@ -599,7 +599,7 @@ function ContentForm({
 
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Remover número ${rowNum}`}
                         disabled={save.isPending}
                         className="self-start sm:mt-6"

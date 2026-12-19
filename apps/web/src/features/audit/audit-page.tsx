@@ -227,7 +227,7 @@ function AuditReport() {
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>Não foi possível carregar a auditoria.</p>
-          <Button variant="outline" onClick={() => void report.refetch()}>
+          <Button variant="secondary" onClick={() => void report.refetch()}>
             Tentar novamente
           </Button>
         </div>
@@ -250,7 +250,7 @@ function AuditReport() {
         </ul>
         {report.hasNextPage && (
           <Button
-            variant="outline"
+            variant="secondary"
             className="self-center"
             disabled={report.isFetchingNextPage}
             onClick={() => void report.fetchNextPage()}
@@ -269,7 +269,7 @@ function AuditReport() {
         {invalidRange ? (
           <Button
             asChild
-            variant="outline"
+            variant="secondary"
             className="w-full cursor-not-allowed text-muted-foreground hover:bg-background sm:w-auto"
           >
             <a role="link" aria-disabled="true">
@@ -278,7 +278,7 @@ function AuditReport() {
             </a>
           </Button>
         ) : (
-          <Button asChild variant="outline" className="w-full sm:w-auto">
+          <Button asChild variant="secondary" className="w-full sm:w-auto">
             <a href={csvHref} download>
               <Download aria-hidden="true" className="size-4" />
               Baixar CSV

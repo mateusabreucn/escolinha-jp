@@ -318,7 +318,7 @@ export function PostPage() {
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
             <Button
               type="button"
-              variant={post.liked ? 'default' : 'outline'}
+              variant={post.liked ? 'primary' : 'secondary'}
               aria-pressed={post.liked}
               aria-label={
                 post.liked
@@ -345,14 +345,14 @@ export function PostPage() {
           {hasActions && (
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               {post.canEdit && (
-                <Button asChild variant="outline">
+                <Button asChild variant="secondary">
                   <Link to={`/mural/${post.id}/editar`}>Editar</Link>
                 </Button>
               )}
               {post.canPin && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={pinPending}
                   onClick={() => {
                     setActionError(null);
@@ -369,7 +369,7 @@ export function PostPage() {
               {post.canManageComments && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={commentsTogglePending}
                   onClick={() => {
                     setActionError(null);
@@ -386,7 +386,7 @@ export function PostPage() {
               {post.canDelete && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   className="border-danger text-danger hover:bg-muted"
                   onClick={() => {
                     setDeleteError(null);
@@ -426,7 +426,7 @@ export function PostPage() {
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 disabled={deletePostMutation.isPending}
                 onClick={() => {
                   setConfirmDelete(false);

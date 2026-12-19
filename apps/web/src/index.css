@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@escolinha/design-tokens/theme.css';
+@import '@escolinha/design-tokens/panel.css';
 
 @layer base {
   html {
@@ -16,5 +17,42 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+
+  /* Tailwind's reset drops the pointer: every enabled control gets it back, a disabled one says no. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* Form controls: 16 px on phones (no zoom on focus), 14 px from md. */
+  input,
+  select,
+  textarea {
+    font-size: var(--text-base);
+  }
+  @media (min-width: 48rem) {
+    input,
+    select,
+    textarea {
+      font-size: var(--text-sm);
+    }
+  }
+
+  /* One focus ring, from the tokens; a class such as `focus-visible:outline-accent` recolours it. */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* One icon stroke for the whole panel (lucide's default is 2). */
+  .lucide {
+    stroke-width: 1.75;
   }
 }

@@ -67,17 +67,22 @@ function Actions({
           </Button>
         )}
         {canReview && enrollment.status === 'pending' && (
-          <Button type="button" variant="outline" disabled={start.isPending} onClick={startReview}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={start.isPending}
+            onClick={startReview}
+          >
             {start.isPending ? 'Enviando…' : 'Iniciar análise'}
           </Button>
         )}
         {canUpdate && (
-          <Button type="button" variant="outline" onClick={onEdit}>
+          <Button type="button" variant="secondary" onClick={onEdit}>
             Editar
           </Button>
         )}
         {canReview && (
-          <Button type="button" variant="outline" onClick={onReject}>
+          <Button type="button" variant="secondary" onClick={onReject}>
             Recusar
           </Button>
         )}
@@ -116,7 +121,7 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
         </p>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           onClick={() => {
             void enrollment.refetch();
             void modalities.query.refetch();

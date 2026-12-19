@@ -135,7 +135,7 @@ export function PostImageUploader({
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     disabled={disabled || removing}
                     aria-label={`Remover imagem ${idx + 1}`}
                     onClick={() => onRemoveExisting(item.fileId)}
@@ -194,7 +194,7 @@ export function PostImageUploader({
                       <FormError>{img.error}</FormError>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={disabled}
                         onClick={() => onRetryQueued(img.localId)}
                       >
@@ -207,7 +207,7 @@ export function PostImageUploader({
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={disabled || index === 0}
                         aria-label={`Mover imagem ${displayNumber} para cima`}
                         onClick={() => onMoveQueued(index, -1)}
@@ -217,7 +217,7 @@ export function PostImageUploader({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={disabled || index === queuedImages.length - 1}
                         aria-label={`Mover imagem ${displayNumber} para baixo`}
                         onClick={() => onMoveQueued(index, 1)}
@@ -227,7 +227,7 @@ export function PostImageUploader({
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         disabled={disabled}
                         aria-label={`Remover imagem ${displayNumber}`}
                         onClick={() => onRemoveQueued(img.localId)}

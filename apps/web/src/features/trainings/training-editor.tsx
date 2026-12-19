@@ -236,7 +236,7 @@ export function TrainingEditor({
           <Button type="submit" disabled={saving} className="sm:min-w-40">
             {saving ? 'Salvando…' : training ? 'Salvar treino' : 'Criar treino'}
           </Button>
-          <Button asChild variant="outline">
+          <Button asChild variant="secondary">
             <Link to="/treinos">Voltar aos treinos</Link>
           </Button>
         </div>

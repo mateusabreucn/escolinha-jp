@@ -75,7 +75,7 @@ export function HighlightsDialog({
                   <span className="min-w-0 flex-1 break-words">{discipline.name}</span>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     disabled={index === 0}
                     aria-label={`Subir ${discipline.name}`}
                     onClick={() => moveUp(index)}
@@ -84,7 +84,7 @@ export function HighlightsDialog({
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     aria-label={`Remover ${discipline.name}`}
                     onClick={() => setChosen((now) => now.filter((d) => d.id !== discipline.id))}
                   >

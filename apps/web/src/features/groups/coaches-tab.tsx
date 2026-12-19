@@ -64,7 +64,7 @@ function LeaveGroupDialog({
             : 'Você deixará de gerenciar este grupo.'}
         </p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="button" onClick={onConfirm}>
@@ -185,7 +185,7 @@ export function CoachesTab({
                 </p>
                 {canManage && (
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     className="shrink-0"
                     aria-label={`Remover ${entry.name}`}
                     onClick={() => change(draft.filter((other) => other.coachId !== entry.coachId))}
@@ -204,7 +204,7 @@ export function CoachesTab({
           {available.isError ? (
             <div role="alert" className="flex flex-col items-start gap-2">
               <p>Não foi possível carregar a lista de treinadores(as).</p>
-              <Button variant="outline" onClick={() => void available.refetch()}>
+              <Button variant="secondary" onClick={() => void available.refetch()}>
                 Tentar novamente
               </Button>
             </div>
@@ -227,7 +227,7 @@ export function CoachesTab({
                   </Select>
                 </div>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   className="shrink-0"
                   disabled={choice === ''}
                   onClick={include}
@@ -244,7 +244,7 @@ export function CoachesTab({
               {save.isPending ? 'Salvando…' : 'Salvar treinadores'}
             </Button>
             {dirty && (
-              <Button variant="outline" onClick={discard}>
+              <Button variant="secondary" onClick={discard}>
                 Descartar
               </Button>
             )}

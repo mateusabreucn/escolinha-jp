@@ -35,7 +35,7 @@ export function StoredRollCalls() {
   if (!first) return null;
   if (others.length === 0) {
     return (
-      <Button asChild variant="outline">
+      <Button asChild variant="secondary">
         <Link to={first.path}>{OPEN_STORED_ROLL_CALL}</Link>
       </Button>
     );

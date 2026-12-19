@@ -1,0 +1,15 @@
+/*
+ * Tailwind v4 mapping of the panel-only tokens (type scale and control heights). Import it in
+ * apps/web after theme.css. The public site does not import it, so it keeps Tailwind's type scale.
+ */
+@theme inline {
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  /* `min-h-control` (36 px) and `min-h-control-sm` (32 px), from `md` up. */
+  --spacing-control: var(--control-height);
+  --spacing-control-sm: var(--control-height-sm);
+}

@@ -58,7 +58,7 @@ function StatusHeader({
       {view.status === 'closed' && canReopen && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="w-full sm:w-auto sm:self-start"
           onClick={onReopen}
         >
@@ -68,7 +68,7 @@ function StatusHeader({
       {view.status === 'reopened' && canClose && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="w-full sm:w-auto sm:self-start"
           onClick={onClose}
         >

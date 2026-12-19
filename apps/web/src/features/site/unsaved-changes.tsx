@@ -37,7 +37,7 @@ export function UnsavedChangesDialog({ blocker }: { blocker: Blocker }) {
           Você tem alterações não salvas. Se sair agora, elas serão perdidas.
         </p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={() => blocker.reset()}>
+          <Button type="button" variant="secondary" onClick={() => blocker.reset()}>
             Continuar editando
           </Button>
           <Button type="button" onClick={() => blocker.proceed()}>

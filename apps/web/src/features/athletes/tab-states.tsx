@@ -29,7 +29,7 @@ export function TabError({
   return (
     <div role="alert" className="flex flex-col items-start gap-3">
       <p>{message}</p>
-      <Button type="button" variant="outline" onClick={onRetry}>
+      <Button type="button" variant="secondary" onClick={onRetry}>
         Tentar novamente
       </Button>
     </div>

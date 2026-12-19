@@ -16,7 +16,7 @@ export function MonthNavigator({
     <div className="flex items-center justify-between gap-2">
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         aria-label="Mês anterior"
         className="min-w-11"
         onClick={() => onChange(shiftMonth(month, -1))}
@@ -28,7 +28,7 @@ export function MonthNavigator({
       </h2>
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         aria-label="Próximo mês"
         className="min-w-11"
         disabled={month >= current}

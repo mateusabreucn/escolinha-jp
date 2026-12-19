@@ -144,7 +144,7 @@ export function EnrollmentEditForm({
           </p>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onDone}>
+          <Button type="button" variant="secondary" onClick={onDone}>
             Cancelar
           </Button>
           <Button type="submit" disabled={save.isPending}>

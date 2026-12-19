@@ -171,12 +171,17 @@ function AthleteRow({
       {(onExclude || onCustomize) && (
         <div className="flex flex-col gap-2 sm:flex-row">
           {onCustomize && (
-            <Button type="button" variant="outline" aria-describedby={nameId} onClick={onCustomize}>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-describedby={nameId}
+              onClick={onCustomize}
+            >
               Personalizar para este atleta
             </Button>
           )}
           {onExclude && (
-            <Button type="button" variant="outline" aria-describedby={nameId} onClick={onExclude}>
+            <Button type="button" variant="secondary" aria-describedby={nameId} onClick={onExclude}>
               Excluir do treino
             </Button>
           )}
@@ -248,7 +253,7 @@ function ExclusionRow({
         <PersonalizedCopy copy={exclusion.personalized} describedBy={nameId} />
       ) : (
         onRestore && (
-          <Button type="button" variant="outline" disabled={restoring} onClick={onRestore}>
+          <Button type="button" variant="secondary" disabled={restoring} onClick={onRestore}>
             Restaurar
           </Button>
         )

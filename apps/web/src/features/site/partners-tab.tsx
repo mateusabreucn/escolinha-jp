@@ -86,7 +86,7 @@ export function PartnersTab() {
               <h2 className="text-lg font-semibold">{label}</h2>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 aria-label={`Adicionar em ${label}`}
                 onClick={() => {
                   setSaved(false);
@@ -135,7 +135,7 @@ export function PartnersTab() {
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Mover ${partner.name} para cima`}
                         disabled={index === 0 || move.isPending}
                         onClick={() =>
@@ -151,7 +151,7 @@ export function PartnersTab() {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Mover ${partner.name} para baixo`}
                         disabled={index === group.length - 1 || move.isPending}
                         onClick={() =>
@@ -167,7 +167,7 @@ export function PartnersTab() {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Editar ${partner.name}`}
                         onClick={() => {
                           setSaved(false);
@@ -179,7 +179,7 @@ export function PartnersTab() {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`${partner.active ? 'Desativar' : 'Ativar'} ${partner.name}`}
                         disabled={update.isPending}
                         onClick={() =>
@@ -200,7 +200,7 @@ export function PartnersTab() {
                       </Button>
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="secondary"
                         aria-label={`Excluir ${partner.name}`}
                         onClick={() => setDialog({ kind: 'delete', partner })}
                       >

@@ -55,7 +55,7 @@ function QueueItem({
             <Button
               key={decision}
               type="button"
-              variant={decision === 'accepted' ? 'default' : 'outline'}
+              variant={decision === 'accepted' ? 'primary' : 'secondary'}
               aria-label={`${decisionLabels[decision].action} a justificativa de ${athlete.fullName}, ${period}`}
               onClick={() => onDecide(decision)}
             >

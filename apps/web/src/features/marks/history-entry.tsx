@@ -36,10 +36,10 @@ function PersonalActions({ athleteId, row }: { athleteId: string; row: PersonalM
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => setOpen('edit')}>
+        <Button type="button" variant="secondary" onClick={() => setOpen('edit')}>
           Editar
         </Button>
-        <Button type="button" variant="outline" onClick={() => setOpen('remove')}>
+        <Button type="button" variant="secondary" onClick={() => setOpen('remove')}>
           Excluir
         </Button>
       </div>
@@ -57,7 +57,7 @@ function ReviewActions({ row }: { row: TrainingMarkEntry }) {
     onSettled: invalidate,
   });
   const open = (next: TrainingMarkReviewAction) => (
-    <Button type="button" variant="outline" onClick={() => setAction(next)}>
+    <Button type="button" variant="secondary" onClick={() => setAction(next)}>
       {trainingMarkReviewActionLabels[next]}
     </Button>
   );
@@ -69,7 +69,7 @@ function ReviewActions({ row }: { row: TrainingMarkEntry }) {
         {row.reviewState !== 'counted' && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={undo.isPending}
             onClick={() => undo.mutate({ path: reviewPath(row) })}
           >

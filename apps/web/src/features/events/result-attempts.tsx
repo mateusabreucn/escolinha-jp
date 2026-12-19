@@ -114,7 +114,7 @@ export function AttemptFields({
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               className="mt-6 min-w-11 px-0"
               aria-label={`Remover tentativa ${number}`}
               onClick={() => onChange(attempts.filter((_, i) => i !== index))}
@@ -127,7 +127,7 @@ export function AttemptFields({
       {attempts.length < (vertical ? MAX_HEIGHTS : MAX_ATTEMPTS) && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="self-start"
           onClick={() => onChange([...attempts, emptyAttempt])}
         >

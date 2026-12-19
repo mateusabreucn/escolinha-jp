@@ -48,7 +48,7 @@ export function DisciplineField({
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
         <p>Não foi possível carregar as provas.</p>
-        <Button type="button" variant="outline" onClick={() => void catalog.refetch()}>
+        <Button type="button" variant="secondary" onClick={() => void catalog.refetch()}>
           Tentar novamente
         </Button>
       </div>
@@ -105,7 +105,7 @@ export function DisciplineField({
           <p>A prova só é salva depois de confirmar.</p>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={disabled}
             onClick={() => {
               setTouched(true);
@@ -124,7 +124,7 @@ export function DisciplineField({
               <li key={candidate.id} className="max-w-full">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   disabled={disabled}
                   className="h-auto min-h-11 max-w-full whitespace-normal"
                   onClick={() => choose(candidate.id)}

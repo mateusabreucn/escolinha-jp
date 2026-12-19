@@ -462,7 +462,7 @@ export function EventForm({ event }: { event?: EventFullView }) {
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           onClick={() => void navigate(event ? `/eventos/${event.id}` : '/eventos')}
         >
           Cancelar

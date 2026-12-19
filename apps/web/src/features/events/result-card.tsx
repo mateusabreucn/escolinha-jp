@@ -103,10 +103,10 @@ export function ResultCard({
         )}
         {row.canEdit && (
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onEdit}>
+            <Button type="button" variant="secondary" onClick={onEdit}>
               Editar
             </Button>
-            <Button type="button" variant="outline" onClick={onRemove}>
+            <Button type="button" variant="secondary" onClick={onRemove}>
               Excluir
             </Button>
           </div>

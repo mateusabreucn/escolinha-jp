@@ -213,7 +213,7 @@ function List() {
       ) : (
         <div role="alert" className="flex flex-col items-start gap-3">
           <p>Não foi possível carregar os atletas.</p>
-          <Button type="button" variant="outline" onClick={() => void list.refetch()}>
+          <Button type="button" variant="secondary" onClick={() => void list.refetch()}>
             Tentar novamente
           </Button>
         </div>
@@ -236,7 +236,7 @@ function List() {
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
@@ -247,7 +247,7 @@ function List() {
             </p>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={page >= pages}
               onClick={() => setPage(page + 1)}
             >
@@ -339,7 +339,7 @@ function List() {
           <div className="sm:col-span-2 lg:col-span-4">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setSearch('');
                 setFilters(NO_FILTERS);
