@@ -113,6 +113,13 @@
       "when": 1797341676815,
       "tag": "0015_drop_group_coach_role",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797711808382,
+      "tag": "0016_password_history_expiry",
+      "breakpoints": true
     }
   ]
 }

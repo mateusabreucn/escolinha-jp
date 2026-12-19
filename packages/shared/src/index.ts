@@ -1,4 +1,5 @@
 export * from './auth/password-policy.js';
+export * from './auth/password-lifetime.js';
 export { isValidCpf } from './cpf.js';
 export * from './address/states.js';
 export * from './permissions/index.js';

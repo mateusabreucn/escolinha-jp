@@ -1994,6 +1994,7 @@ export type CurrentUserWithContexts = {
     email: string;
     fullName: string;
     id: string;
+    passwordExpiresAt?: string | null;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
 };
@@ -2010,6 +2011,7 @@ export type CurrentUserWithContextsInput = {
     email: string;
     fullName: string;
     id: string;
+    passwordExpiresAt?: string | null;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
 };
@@ -3416,6 +3418,14 @@ export type ParticipationDisciplines = {
 export type ParticipationDisciplinesInput = {
     disciplineIds: Array<string>;
     warnings: Array<'individual_disciplines_over_limit'>;
+};
+
+export type PasswordChanged = {
+    passwordExpiresAt: string;
+};
+
+export type PasswordChangedInput = {
+    passwordExpiresAt: string;
 };
 
 export type PersonalMark = {
@@ -7830,6 +7840,50 @@ export type GetApiAuthMeResponses = {
 
 export type GetApiAuthMeResponse = GetApiAuthMeResponses[keyof GetApiAuthMeResponses];
 
+export type PostApiAuthPasswordChangeData = {
+    body: {
+        currentPassword: string;
+        newPassword: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/auth/password/change';
+};
+
+export type PostApiAuthPasswordChangeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiAuthPasswordChangeError = PostApiAuthPasswordChangeErrors[keyof PostApiAuthPasswordChangeErrors];
+
+export type PostApiAuthPasswordChangeResponses = {
+    /**
+     * Default Response
+     */
+    200: PasswordChanged;
+};
+
+export type PostApiAuthPasswordChangeResponse = PostApiAuthPasswordChangeResponses[keyof PostApiAuthPasswordChangeResponses];
+
 export type PostApiAuthPasswordForgotData = {
     body: {
         email: string;
@@ -7884,6 +7938,10 @@ export type PostApiAuthPasswordResetErrors = {
      * Default Response
      */
     403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
     /**
      * Default Response
      */

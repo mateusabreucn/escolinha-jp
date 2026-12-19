@@ -68,6 +68,7 @@ describe('can', () => {
       'inventoryItems',
       'inventoryVariants',
       'loans',
+      'passwords',
       'personalMarks',
       'pollVotes',
       'postComments',

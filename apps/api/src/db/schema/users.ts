@@ -16,6 +16,11 @@ export const users = pgTable(
     email: varchar('email').notNull().unique(),
     /** argon2id; null while the user is invited. */
     passwordHash: varchar('password_hash'),
+    /**
+     * When the password must be changed: one year after it was set (DEV-338). Null while the user
+     * is invited, so it has no password. Enforced at login by DEV-339.
+     */
+    passwordExpiresAt: timestamp('password_expires_at', { withTimezone: true }),
     status: userStatusEnum('status').notNull().default('invited'),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

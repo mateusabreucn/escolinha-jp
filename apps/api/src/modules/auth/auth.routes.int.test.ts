@@ -310,6 +310,7 @@ describe('GET /api/auth/me and the session hook', () => {
       actingFor: [],
       coachId: null,
       coachedAthleteCount: 0,
+      passwordExpiresAt: null,
     });
   });
 
