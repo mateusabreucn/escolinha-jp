@@ -36,7 +36,7 @@ aprovar, ele ou o Mateus remove a primeira linha ("Texto em revisão jurídica")
 | Servidor (VPS) alugado pelo desenvolvedor e compartilhado com outros projetos dele; arquivos na Cloudflare R2; e-mails pela Resend (EUA) | spec do sistema §2; `apps/api/src/modules/email/email.drivers.ts` |
 | Site sem cookies próprios, sem estatística, sem publicidade; mapa do Google pode gravar cookies; Hub usa um cookie de sessão; links para WhatsApp, Instagram, inscrições em corridas e parceiros | spec M9; `apps/site` |
 | IP usado para limitar abusos | limite de requisições da API (`/api/public/*` e login) |
-| Retenção por prazo indeterminado | decisão do cliente, spec do sistema §1 |
+| Retenção por prazo indeterminado para atletas e responsáveis. Matrícula sem resposta ou recusada é apagada, com os arquivos, 6 meses depois do envio ou da recusa (resposta da advogada em 2026-12-19) | decisão do cliente, spec do sistema §1; DEV-327 |
 | Aceite único dos Termos e da Política na matrícula | `apps/web/src/features/enrollment-form/consents-section.tsx` |
 
 ## 3. O que o sistema ainda não faz (os textos foram escritos sem prometer isso)
@@ -56,8 +56,9 @@ Mateus decide e abre as mudanças no sistema depois da resposta.
    mural nem do site. Os textos dizem apenas que o uso de imagem depende de autorização do atleta
    adulto ou do responsável. Falta decidir como colher e fazer valer essa autorização.
 3. **Exclusão de dados.** Não existe ferramenta de exclusão nem de anonimização. Nenhum código grava
-   a data de exclusão de pessoas ou usuários. Matrículas (inclusive recusadas) ficam para sempre
-   com saúde e dados socioeconômicos e com o IP de envio. O histórico de uso (tabela só de
+   a data de exclusão de pessoas ou usuários. Matrículas aprovadas ficam com saúde e dados socioeconômicos.
+   Matrículas sem resposta ou recusadas passam a ser apagadas, com os arquivos, 6 meses depois do
+   envio ou da recusa (DEV-327), por pedido da advogada. O histórico de uso (tabela só de
    inclusão) guarda valores antigos de cadastro e textos de comentários, e impede a anonimização.
    Os textos dizem que a exclusão é feita pela equipe técnica, caso a caso, e que o histórico não
    é apagado. O advogado deve dizer se isso basta e se o histórico pode guardar esses valores.
@@ -93,7 +94,8 @@ Mateus decide e abre as mudanças no sistema depois da resposta.
    contrato **não** aparece no formulário digital. O advogado precisa dizer se existe um contrato
    em papel, se ele cobre foto e vídeo (site, redes sociais, menores) e como a autorização será
    colhida no sistema (seção 3, item 2).
-4. **Prazo de guarda.** O cliente decidiu guardar por prazo indeterminado. Confirmar se é aceitável,
+4. **Prazo de guarda.** O cliente decidiu guardar por prazo indeterminado os dados de atletas e
+   responsáveis; matrículas sem resposta ou recusadas são apagadas em 6 meses. Confirmar se é aceitável,
    se deve haver prazo por tipo de dado (por exemplo, atleta que saiu da escola) e como o direito
    à exclusão convive com o histórico de uso.
 5. **Transferência internacional.** A Resend (e-mail) fica nos Estados Unidos, e a Cloudflare e o

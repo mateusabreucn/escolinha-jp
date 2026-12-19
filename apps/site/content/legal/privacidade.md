@@ -81,7 +81,7 @@ Nenhum sistema é totalmente imune a falhas. Se houver um incidente de seguranç
 
 **9. Por quanto tempo guardamos os dados**
 
-Guardamos os dados enquanto a pessoa for atleta ou responsável da escola e depois disso por prazo indeterminado, porque o histórico esportivo e os registros da escola precisam ficar disponíveis. Você pode pedir a exclusão dos seus dados, como diz o item 10. A exclusão é feita pela equipe técnica, caso a caso. Não apagamos os dados que a lei manda guardar, os necessários para a defesa da escola e o histórico de uso do sistema. As cópias de segurança são apagadas automaticamente em até 12 meses.
+Guardamos os dados enquanto a pessoa for atleta ou responsável da escola e depois disso por prazo indeterminado, porque o histórico esportivo e os registros da escola precisam ficar disponíveis. Isso vale só para quem foi aceito na escola. Uma matrícula que não recebeu resposta ou que foi recusada não fica guardada: o sistema a apaga de forma definitiva, junto com os documentos enviados nela, 6 meses depois do envio (se não houve resposta) ou 6 meses depois da recusa. Você pode pedir a exclusão dos seus dados, como diz o item 10. A exclusão é feita pela equipe técnica, caso a caso. Não apagamos os dados que a lei manda guardar, os necessários para a defesa da escola e o histórico de uso do sistema. As cópias de segurança são apagadas automaticamente em até 12 meses.
 
 **10. Seus direitos**
 
