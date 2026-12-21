@@ -111,7 +111,8 @@ export function Toaster() {
       visibleToasts={MAX_VISIBLE}
       gap={8}
       offset={24}
-      mobileOffset={16}
+      // On a phone: 16 px at the sides, and 72 px up from the bottom, above the tab bar (about 56 px).
+      mobileOffset={{ left: 16, right: 16, bottom: 72 }}
       hotkey={[]}
       containerAriaLabel="Notificações"
       toastOptions={{ className: 'w-(--width)' }}
