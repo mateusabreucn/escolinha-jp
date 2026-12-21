@@ -4,6 +4,7 @@ import { HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { ATHLETE_ID, guardianUser } from '@/features/athletes/test-fixtures';
 import { coachUser, errorBody } from '@/test/api-mocks';
+import { inToasts } from '@/test/render-routes';
 import { mockMarks, mockMarkWrite, openMarks, trainingEntry } from './test-fixtures';
 
 const REVIEW = '*/api/feedback/:feedbackId/items/:itemId/sets/:setNumber/review';
@@ -97,6 +98,27 @@ describe('Staff review of a training mark', () => {
     await user.click(button(excluded!, 'Desfazer')!);
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.url).toContain('/sets/3/review');
+  });
+
+  it('says in a toast when undoing a review is refused', async () => {
+    const user = userEvent.setup();
+    mockMarks({
+      marks: () => [
+        trainingEntry({
+          canReview: true,
+          setNumber: 3,
+          reviewState: 'excluded',
+          countsForRecords: false,
+        }),
+      ],
+    });
+    mockMarkWrite('delete', REVIEW, () =>
+      HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
+    );
+    await openMarks();
+    const [item] = await rows();
+    await user.click(button(item!, 'Desfazer')!);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Não foi possível');
   });
 
   it('shows an excluded mark to the family without actions', async () => {
