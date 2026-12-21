@@ -120,7 +120,7 @@ async function withEmailConflict<T>(work: () => Promise<T>): Promise<T> {
  * Stores newly granted roles. Every path that grants a role goes through here, so a `coach`
  * grant always gets its `coaches` row in the same transaction (M5-D4, D21).
  */
-async function grantRoles(
+export async function grantRoles(
   tx: DbTransaction,
   userId: string,
   roles: readonly StoredRole[],
