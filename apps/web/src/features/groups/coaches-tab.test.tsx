@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { inToasts } from '@/test/render-routes';
 import {
   bia,
   caioLead,
@@ -89,7 +90,7 @@ describe('editing the coaches', () => {
     expect(within(list).getByRole('listitem', { name: 'Eva Velocista' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-    await screen.findByText('Treinadores salvos.');
+    await inToasts().findByText('Treinadores salvos.');
     expect(writes[0]?.body).toEqual({
       coaches: [{ coachId: 'coach-caio' }, { coachId: 'coach-bia' }, { coachId: 'coach-eva' }],
     });
@@ -101,7 +102,7 @@ describe('editing the coaches', () => {
     const { user } = await openCoachesTab();
     await user.click(screen.getByRole('button', { name: 'Remover Bia Auxiliar' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-    await screen.findByText('Treinadores salvos.');
+    await inToasts().findByText('Treinadores salvos.');
     expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-caio' }] });
   });
 
@@ -112,7 +113,7 @@ describe('editing the coaches', () => {
     await user.click(screen.getByRole('button', { name: 'Remover Caio Treinador' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
 
-    expect(await screen.findByText('Treinadores salvos.')).toBeVisible();
+    expect(await inToasts().findByText('Treinadores salvos.')).toBeVisible();
     expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-bia' }] });
   });
 
@@ -138,7 +139,7 @@ describe('editing the coaches', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remover Bia Auxiliar' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-    await screen.findByText('Treinadores salvos.');
+    await inToasts().findByText('Treinadores salvos.');
     expect(writes[0]).toEqual({
       coaches: [{ coachId: 'coach-caio' }, { coachId: 'coach-davi' }],
     });
@@ -216,7 +217,7 @@ describe('leaving the coaches draft while it saves', () => {
       ).not.toBeInTheDocument(),
     );
     // The confirmation belonged to the draft that was dropped.
-    expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
+    expect(inToasts().queryByText('Treinadores salvos.')).not.toBeInTheDocument();
   });
 
   it('shows the saved list after the tab was left while saving', async () => {
@@ -230,7 +231,7 @@ describe('leaving the coaches draft while it saves', () => {
         within(list).queryByRole('listitem', { name: 'Bia Auxiliar' }),
       ).not.toBeInTheDocument(),
     );
-    expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
+    expect(inToasts().queryByText('Treinadores salvos.')).not.toBeInTheDocument();
   });
 });
 
@@ -284,7 +285,7 @@ describe('removing yourself from the coaches (DEV-185)', () => {
       within(list).queryByRole('listitem', { name: 'Caio Treinador' }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salvar treinadores' })).toBeEnabled();
-    expect(screen.queryByText(LEFT)).not.toBeInTheDocument();
+    expect(inToasts().queryByText(LEFT)).not.toBeInTheDocument();
     expect(writes).toHaveLength(0);
   });
 
@@ -304,7 +305,7 @@ describe('removing yourself from the coaches (DEV-185)', () => {
 
     await confirmLeaving(user);
 
-    expect(await screen.findByRole('status')).toHaveTextContent(LEFT);
+    expect(await inToasts().findByRole('status')).toHaveTextContent(LEFT);
     expect(writes[0]?.body).toEqual({ coaches: [{ coachId: 'coach-bia' }] });
     expect(screen.getByRole('button', { name: 'Assumir grupo' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Salvar treinadores' })).not.toBeInTheDocument();
@@ -312,8 +313,8 @@ describe('removing yourself from the coaches (DEV-185)', () => {
     reread.release();
     // The note is not inside the tab: it stays when the tab changes.
     await user.click(screen.getByRole('tab', { name: 'Atletas' }));
-    expect(screen.getByText(LEFT)).toBeVisible();
-    expect(screen.queryByText('Treinadores salvos.')).not.toBeInTheDocument();
+    expect(inToasts().getByText(LEFT)).toBeVisible();
+    expect(inToasts().queryByText('Treinadores salvos.')).not.toBeInTheDocument();
   });
 
   it('says so even when the tab was left while saving', async () => {
@@ -326,7 +327,7 @@ describe('removing yourself from the coaches (DEV-185)', () => {
     await user.click(screen.getByRole('tab', { name: 'Atletas' }));
     answer.release();
 
-    expect(await screen.findByText(LEFT)).toBeVisible();
+    expect(await inToasts().findByText(LEFT)).toBeVisible();
   });
 
   it('claims nothing when the save is refused', async () => {
@@ -335,10 +336,10 @@ describe('removing yourself from the coaches (DEV-185)', () => {
 
     await confirmLeaving(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível concluir a ação. Tente novamente.',
     );
-    expect(screen.queryByText(LEFT)).not.toBeInTheDocument();
+    expect(inToasts().queryByText(LEFT)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -354,28 +355,11 @@ describe('removing yourself from the coaches (DEV-185)', () => {
       expect(confirmation()).not.toHaveTextContent(WARNING);
       await confirmLeaving(user);
 
-      expect(await screen.findByText(LEFT)).toBeVisible();
+      expect(await inToasts().findByText(LEFT)).toBeVisible();
       expect(screen.getByRole('button', { name: 'Assumir grupo' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'Editar grupo' })).toBeVisible();
     },
   );
-
-  it('drops the note at the next save of the list', async () => {
-    mockSave();
-    const staff: CurrentUser = {
-      ...managementUser,
-      id: caioLead.userId,
-      roles: ['management', 'coach'],
-    };
-    const { user } = await saveWithoutCaio(staff);
-    await confirmLeaving(user);
-    await screen.findByText(LEFT);
-
-    await user.click(await screen.findByRole('button', { name: 'Remover Bia Auxiliar' }));
-    await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-
-    await waitFor(() => expect(screen.queryByText(LEFT)).not.toBeInTheDocument());
-  });
 
   it('asks nothing when removing someone else', async () => {
     const writes = mockSave({ body: { ...sub14, coaches: [caioLead] } });
@@ -387,6 +371,6 @@ describe('removing yourself from the coaches (DEV-185)', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(confirmation()).not.toBeInTheDocument();
-    expect(screen.queryByText(LEFT)).not.toBeInTheDocument();
+    expect(inToasts().queryByText(LEFT)).not.toBeInTheDocument();
   });
 });

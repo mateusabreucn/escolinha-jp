@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw-server';
+import { inToasts } from '@/test/render-routes';
 import { errorBody } from '@/test/api-mocks';
 import {
   ana,
@@ -57,7 +58,7 @@ describe('suggestions tab', () => {
     const button = await screen.findByRole('button', { name: 'Adicionar Ana Lima' });
     suggested = [];
     await user.click(button);
-    expect(await screen.findByText('Ana Lima: adicionado ao grupo.')).toBeVisible();
+    expect(await inToasts().findByText('Ana Lima: adicionado ao grupo.')).toBeVisible();
     expect(writes[0]?.body).toEqual({ athleteIds: ['athlete-ana'] });
     expect(await screen.findByText('Nenhuma sugestão por enquanto.')).toBeVisible();
   });
@@ -71,7 +72,7 @@ describe('suggestions tab', () => {
     });
     const user = await openSuggestions();
     await user.click(await screen.findByRole('button', { name: 'Adicionar Ana Lima' }));
-    expect(await screen.findByText('Ana Lima: já está no grupo.')).toBeVisible();
+    expect(await inToasts().findByText('Ana Lima: já está no grupo.')).toBeVisible();
   });
 
   it('shows the API refusal in Portuguese', async () => {
@@ -85,7 +86,9 @@ describe('suggestions tab', () => {
     const user = await openSuggestions();
     await user.click(await screen.findByRole('button', { name: 'Adicionar Ana Lima' }));
     expect(
-      await screen.findByText('Este grupo está desativado. Reative o grupo para fazer alterações.'),
+      await inToasts().findByText(
+        'Este grupo está desativado. Reative o grupo para fazer alterações.',
+      ),
     ).toBeVisible();
   });
 
