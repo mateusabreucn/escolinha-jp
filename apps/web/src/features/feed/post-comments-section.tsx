@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -77,13 +78,11 @@ function CommentTextarea({
 function CommentEditForm({
   initialBody,
   pending,
-  errorMessage,
   onSave,
   onCancel,
 }: {
   initialBody: string;
   pending: boolean;
-  errorMessage: string | null;
   onSave: (body: string) => void;
   onCancel: () => void;
 }) {
@@ -104,7 +103,6 @@ function CommentEditForm({
         disabled={pending}
         onChange={setText}
       />
-      {errorMessage && <FormError>{errorMessage}</FormError>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
           Cancelar
@@ -132,9 +130,7 @@ export function PostCommentsSection({
 
   const [draft, setDraft] = useState('');
   const [recentComments, setRecentComments] = useState<PostComment[]>([]);
-  const [createError, setCreateError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editError, setEditError] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<{
     comment: PostComment;
     isOwn: boolean;
@@ -164,14 +160,13 @@ export function PostCommentsSection({
     ...postApiPostsByIdCommentsMutation(),
     onSuccess: (created) => {
       setDraft('');
-      setCreateError(null);
       setRecentComments((current) =>
         current.some((item) => item.id === created.id) ? current : [...current, created],
       );
       refreshCommentsAndPost();
     },
     onError: (error) => {
-      setCreateError(feedErrorMessage(error, COMMENT_SEND_ERROR));
+      toast.error(feedErrorMessage(error, COMMENT_SEND_ERROR));
     },
   });
 
@@ -179,14 +174,13 @@ export function PostCommentsSection({
     ...patchApiPostsByIdCommentsByCommentIdMutation(),
     onSuccess: (updated) => {
       setEditingId(null);
-      setEditError(null);
       setRecentComments((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
       refreshCommentsAndPost();
     },
     onError: (error) => {
-      setEditError(feedErrorMessage(error, COMMENT_SAVE_ERROR));
+      toast.error(feedErrorMessage(error, COMMENT_SAVE_ERROR));
     },
   });
 
@@ -209,7 +203,6 @@ export function PostCommentsSection({
     event.preventDefault();
     const trimmed = draft.trim();
     if (!trimmed) return;
-    setCreateError(null);
     createMutation.mutate({
       path: { id: postId },
       body: { body: trimmed },
@@ -260,9 +253,7 @@ export function PostCommentsSection({
                       <CommentEditForm
                         initialBody={comment.body ?? ''}
                         pending={editMutation.isPending}
-                        errorMessage={editError}
                         onSave={(body) => {
-                          setEditError(null);
                           editMutation.mutate({
                             path: { id: postId, commentId: comment.id },
                             body: { body },
@@ -270,7 +261,6 @@ export function PostCommentsSection({
                         }}
                         onCancel={() => {
                           setEditingId(null);
-                          setEditError(null);
                         }}
                       />
                     ) : (
@@ -285,7 +275,6 @@ export function PostCommentsSection({
                                 type="button"
                                 variant="secondary"
                                 onClick={() => {
-                                  setEditError(null);
                                   setEditingId(comment.id);
                                 }}
                               >
@@ -358,11 +347,9 @@ export function PostCommentsSection({
               disabled={createMutation.isPending}
               placeholder="Escreva seu comentário…"
               onChange={(value) => {
-                setCreateError(null);
                 setDraft(value);
               }}
             />
-            {createError && <FormError>{createError}</FormError>}
             <div className="flex justify-end">
               <Button
                 type="submit"
