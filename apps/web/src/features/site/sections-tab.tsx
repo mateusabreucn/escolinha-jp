@@ -7,7 +7,8 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import {
   ALWAYS_VISIBLE_SECTIONS,
@@ -54,8 +55,6 @@ function SectionsForm({ settings }: { settings: SiteSettings }) {
 
   const [baseline, setBaseline] = useState<SectionFlags>(() => flagsOfSettings(settings));
   const [flags, setFlags] = useState<SectionFlags>(baseline);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const save = useMutation(patchApiSiteSettingsMutation());
 
@@ -66,15 +65,11 @@ function SectionsForm({ settings }: { settings: SiteSettings }) {
   const blocker = useUnsavedChangesGuard(isDirty);
 
   function toggle(key: SiteToggleSectionKey, checked: boolean) {
-    setSaved(false);
-    setError(null);
     setFlags((current) => ({ ...current, [key]: checked }));
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setSaved(false);
-    setError(null);
     save.reset();
     save.mutate(
       { body: flags },
@@ -83,12 +78,12 @@ function SectionsForm({ settings }: { settings: SiteSettings }) {
           const synced = flagsOfSettings(updated);
           setBaseline(synced);
           setFlags(synced);
-          setSaved(true);
+          toast.success(SAVED_MESSAGE);
           queryClient.setQueryData(getApiSiteSettingsQueryKey(), updated);
           void invalidate();
         },
         onError: (failure) => {
-          setError(siteErrorMessage(failure, SECTIONS_SAVE_ERROR).message);
+          toast.error(siteErrorMessage(failure, SECTIONS_SAVE_ERROR).message);
         },
       },
     );
@@ -161,9 +156,6 @@ function SectionsForm({ settings }: { settings: SiteSettings }) {
             description={ALWAYS_VISIBLE_SECTIONS.where.description}
           />
         </ul>
-
-        {error && <FormError>{error}</FormError>}
-        {saved && <StatusNote>{SAVED_MESSAGE}</StatusNote>}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button type="submit" disabled={save.isPending} className="w-full sm:w-auto">

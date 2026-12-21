@@ -15,7 +15,8 @@ import { MarkdownView } from '@/components/markdown-view';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
   CONTENT_LOAD_ERROR,
   CONTENT_SAVE_ERROR,
@@ -268,16 +269,13 @@ function ContentForm({
   const [values, setValues] = useState<ContentValues>(baseline);
   const [sampleContent, setSampleContent] = useState(settings.sampleContent);
   const [problems, setProblems] = useState<FieldProblems>({});
-  const [saved, setSaved] = useState(false);
 
   const save = useMutation(patchApiSiteSettingsMutation());
 
   const heroUpload = useSiteImageUpload('hero', (image) => {
-    setSaved(false);
     setValues((current) => ({ ...current, heroImage: image }));
   });
   const aboutUpload = useSiteImageUpload('about', (image) => {
-    setSaved(false);
     setValues((current) => ({ ...current, aboutImage: image }));
   });
 
@@ -288,7 +286,6 @@ function ContentForm({
   const blocker = useUnsavedChangesGuard(isDirty);
 
   function updateField<K extends keyof ContentValues>(key: K, value: ContentValues[K]) {
-    setSaved(false);
     setValues((current) => ({ ...current, [key]: value }));
     if (key in problems) {
       setProblems((current) => ({ ...current, [key]: undefined, form: undefined }));
@@ -297,7 +294,6 @@ function ContentForm({
 
   function addNumber() {
     if (values.aboutNumbers.length >= SITE_LIMITS.aboutNumbers) return;
-    setSaved(false);
     setValues((current) => ({
       ...current,
       aboutNumbers: [...current.aboutNumbers, { localId: nextRowId(), value: '', label: '' }],
@@ -308,7 +304,6 @@ function ContentForm({
   }
 
   function updateNumber(localId: string, field: 'value' | 'label', next: string) {
-    setSaved(false);
     setValues((current) => ({
       ...current,
       aboutNumbers: current.aboutNumbers.map((row) =>
@@ -327,7 +322,6 @@ function ContentForm({
   }
 
   function removeNumber(localId: string) {
-    setSaved(false);
     setValues((current) => ({
       ...current,
       aboutNumbers: current.aboutNumbers.filter((row) => row.localId !== localId),
@@ -336,7 +330,6 @@ function ContentForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setSaved(false);
     const found = validateContent(values);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
@@ -368,7 +361,7 @@ function ContentForm({
           setValues(synced);
           setSampleContent(updated.sampleContent);
           setProblems({});
-          setSaved(true);
+          toast.success(SAVED_MESSAGE);
           queryClient.setQueryData(getApiSiteSettingsQueryKey(), updated);
           void invalidate();
         },
@@ -380,10 +373,10 @@ function ContentForm({
             } else if (values.mapUrl.trim() !== '') {
               setProblems({ mapUrl: mapped.message });
             } else {
-              setProblems({ form: mapped.message });
+              toast.error(mapped.message);
             }
           } else {
-            setProblems({ form: mapped.message });
+            toast.error(mapped.message);
           }
         },
       },
@@ -729,9 +722,6 @@ function ContentForm({
           loading={foundationLoading}
           error={foundationError}
         />
-
-        {problems.form && <FormError>{problems.form}</FormError>}
-        {saved && <StatusNote>{SAVED_MESSAGE}</StatusNote>}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button type="submit" disabled={busy} className="w-full sm:w-auto">

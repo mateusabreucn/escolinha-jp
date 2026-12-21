@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { imageFile, makePartner, managementUser, mockSiteApi } from './test-helpers';
 
 useNativeMultipart();
@@ -91,7 +91,7 @@ describe('/site, aba Parceiros', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
     expect(await within(group('Cronometragem')).findByText('Cronos Tempo')).toBeVisible();
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['POST /site/images']).toEqual([{ purpose: 'logo' }]);
     expect(api.bodies['POST /site/partners']?.[0]).toMatchObject({
       kind: 'timing',
@@ -143,7 +143,7 @@ describe('/site, aba Parceiros', () => {
     await user.type(name, 'Padaria Sol e Lua');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Padaria Sol e Lua')).toBeVisible();
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['PATCH /site/partners/:id']).toEqual([{ name: 'Padaria Sol e Lua' }]);
   });
 

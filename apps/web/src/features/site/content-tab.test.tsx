@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { imageFile, managementUser, mockSiteApi } from './test-helpers';
 
 useNativeMultipart();
@@ -130,7 +130,7 @@ describe('/site, aba Textos e fotos', () => {
     await user.type(headline, 'Novo título real');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     await waitFor(() => {
       expect(screen.queryByText(noticeText)).not.toBeInTheDocument();
     });
@@ -172,7 +172,7 @@ describe('/site, aba Textos e fotos', () => {
     expect(addButton).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
 
     expect(api.bodies['POST /site/images']).toEqual([{ purpose: 'hero' }, { purpose: 'about' }]);
     expect(api.bodies['PATCH /site/settings']?.[0]).toMatchObject({
@@ -251,6 +251,28 @@ describe('/site, aba Textos e fotos', () => {
     // Form state is preserved after failure.
     expect(headline).toHaveValue('Texto preservado');
     expect(instagram).toHaveValue('https://instagram.com/escolinhajp');
+  });
+
+  it('says in a toast that the save failed when no field is to blame', async () => {
+    mockSession(managementUser);
+    mockSiteApi();
+    server.use(
+      http.patch('*/api/site/settings', () =>
+        HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRoutes('/site?aba=textos');
+
+    const headline = await screen.findByLabelText('Título principal');
+    await user.clear(headline);
+    await user.type(headline, 'Texto preservado');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar os textos e as fotos. Tente novamente.',
+    );
+    expect(headline).toHaveValue('Texto preservado');
   });
 
   it('validates non-https links, invalid WhatsApp and incomplete numbers in pt-BR next to each field', async () => {

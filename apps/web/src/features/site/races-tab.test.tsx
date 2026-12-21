@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { imageFile, makeRace, managementUser, mockSiteApi } from './test-helpers';
 import { pick } from '@/test/select';
 
@@ -87,7 +87,7 @@ describe('/site, aba Corridas', () => {
 
     expect(await screen.findByRole('article', { name: '4ª Etapa' })).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['POST /site/images']).toEqual([{ purpose: 'race' }]);
     expect(api.bodies['POST /site/races']?.[0]).toMatchObject({
       circuitYear: 2027,
@@ -168,7 +168,7 @@ describe('/site, aba Corridas', () => {
     await user.type(title, 'Etapa de abertura');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('article', { name: 'Etapa de abertura' })).toBeVisible();
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['PATCH /site/races/:id']).toEqual([{ title: 'Etapa de abertura' }]);
   });
 
@@ -216,7 +216,7 @@ describe('/site, aba Corridas', () => {
     expect(await screen.findByRole('article', { name: 'Etapa 2026' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Usar este ano no site' }));
     expect(await screen.findByText('Este é o ano mostrado no site.')).toBeVisible();
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['PATCH /site/settings']).toEqual([{ activeCircuitYear: 2026 }]);
   });
 
@@ -234,7 +234,7 @@ describe('/site, aba Corridas', () => {
     expect(within(confirm).getByText(/2028/)).toBeVisible();
     await user.click(within(confirm).getByRole('button', { name: 'Copiar corridas' }));
     expect(await screen.findByRole('article', { name: '1ª Etapa' })).toBeVisible();
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['POST /site/races/copy-year']).toEqual([{ fromYear: 2027, toYear: 2028 }]);
   });
 
