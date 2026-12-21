@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { derivedUser, pedro } from '@/features/my-area/test-fixtures';
 import { adminUser, errorBody, mockSession, mockSessionStartedByLogin } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 const REQUIREMENTS = [
   'De 8 a 128 caracteres',
@@ -256,7 +256,7 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
     openLink(`${path}#token=tok123`);
     await fill('Segredo#123');
     await userEvent.click(screen.getByRole('button', { name: button }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível salvar a senha agora. Tente novamente.',
     );
   });
@@ -312,6 +312,10 @@ describe('after setting the password', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Redefinir senha' }));
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/entrar');
-    expect(screen.getByRole('status')).toHaveTextContent('Senha alterada. Entre com a nova senha.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Senha alterada. Entre com a nova senha.',
+    );
+    // Only the toast: no loose line inside the login form.
+    expect(screen.getAllByRole('status', { hidden: false })).toHaveLength(1);
   });
 });

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { GENERIC_USER_ERROR, USER_ERROR_CODES } from './labels';
 import { DialogActions, FormError, RolesFieldset } from './user-form-parts';
@@ -18,7 +19,8 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const create = useMutation({
     ...postApiUsersMutation(),
-    onSuccess: async () => {
+    onSuccess: async (invited) => {
+      toast.success(`Convite enviado para ${invited.fullName}.`);
       await invalidate();
       onClose();
     },

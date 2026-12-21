@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { GENERIC_USER_ERROR, USER_ERROR_CODES } from './labels';
 import { DialogActions, FormError } from './user-form-parts';
@@ -18,7 +19,8 @@ export function EditUserDialog({ user, onClose }: { user: UserSummary; onClose: 
   const [problem, setProblem] = useState<string | null>(null);
   const update = useMutation({
     ...patchApiUsersByIdMutation(),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
+      toast.success(`Dados de ${updated.fullName} atualizados.`);
       await invalidate();
       onClose();
     },

@@ -6,6 +6,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { GENERIC_USER_ERROR, USER_ERROR_CODES } from './labels';
 import { FormError } from './user-form-parts';
@@ -36,9 +37,20 @@ export function StatusDialog({
 }) {
   const invalidate = useInvalidateUsers();
   // On the hook and not on `mutate`: this runs even when the dialog was closed while sending.
-  const refresh = { onSuccess: () => void invalidate() };
-  const deactivate = useMutation({ ...postApiUsersByIdDeactivateMutation(), ...refresh });
-  const reactivate = useMutation({ ...postApiUsersByIdReactivateMutation(), ...refresh });
+  const deactivate = useMutation({
+    ...postApiUsersByIdDeactivateMutation(),
+    onSuccess: () => {
+      toast.success(`${user.fullName} foi desativado.`);
+      void invalidate();
+    },
+  });
+  const reactivate = useMutation({
+    ...postApiUsersByIdReactivateMutation(),
+    onSuccess: () => {
+      toast.success(`${user.fullName} foi reativado.`);
+      void invalidate();
+    },
+  });
   const mutation = kind === 'deactivate' ? deactivate : reactivate;
   const copy = COPY[kind];
 

@@ -258,6 +258,9 @@ describe('invite dialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(list.length).toBeGreaterThan(before));
     expect(opener).toHaveFocus();
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Convite enviado para Rita Convidada.',
+    );
   });
 
   it('shows the API message for email_taken and keeps what was typed', async () => {
@@ -353,7 +356,10 @@ describe('edit name and email', () => {
   it('lets an admin edit the name but keeps the email locked for an active user', async () => {
     mockSession(adminUser);
     mockUsers();
-    const patch = mockWrite('patch', `/${ID.caio}`, { status: 200, body: caio });
+    const patch = mockWrite('patch', `/${ID.caio}`, {
+      status: 200,
+      body: { ...caio, fullName: 'Caio Souza' },
+    });
     renderRoutes('/usuarios');
     await userEvent.click(
       within(await item('Caio Treinador')).getByRole('button', { name: /Editar dados/ }),
@@ -366,6 +372,9 @@ describe('edit name and email', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(patch).toHaveLength(1));
     expect(patch[0]!.body).toEqual({ fullName: 'Caio Souza' });
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Dados de Caio Souza atualizados.',
+    );
   });
 
   it('lets an admin fix the email while the user is still invited', async () => {
@@ -425,6 +434,9 @@ describe('edit roles', () => {
     await waitFor(() => expect(put).toHaveLength(1));
     expect(put[0]!.body).toEqual({ roles: ['management', 'coach'] });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Papéis de Caio Treinador atualizados.',
+    );
   });
 
   it('refuses to save with no role chosen and never calls the API', async () => {
@@ -481,6 +493,9 @@ describe('deactivate and reactivate', () => {
     await waitFor(() => expect(post).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await waitFor(() => expect(list.length).toBeGreaterThan(before));
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Caio Treinador foi desativado.',
+    );
   });
 
   it('does nothing when the confirmation is cancelled', async () => {
@@ -540,6 +555,7 @@ describe('deactivate and reactivate', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Davi Inativo?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Reativar' }));
     await waitFor(() => expect(post).toHaveLength(1));
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Davi Inativo foi reativado.');
   });
 });
 

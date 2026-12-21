@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from './api-error';
 import { AuthPage, FormError } from './auth-page';
 import { firstMissingRequirement, PasswordChecklist } from './password-checklist';
@@ -66,7 +67,7 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
       const apiError = readApiError(caught);
       if (apiError?.code === 'invalid_token') setInvalidLink(apiError.message);
       else if (apiError && SHOWN_CODES.includes(apiError.code)) setError(apiError.message);
-      else setError(GENERIC_ERROR);
+      else toast.error(GENERIC_ERROR);
       setPending(false);
     }
   }

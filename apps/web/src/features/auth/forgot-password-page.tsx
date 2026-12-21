@@ -5,8 +5,9 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from './api-error';
-import { AuthPage, FormError } from './auth-page';
+import { AuthPage } from './auth-page';
 
 const SUCCESS =
   'Se houver uma conta com este e-mail, enviaremos as instruções para redefinir a senha.';
@@ -17,7 +18,14 @@ const linkClass =
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
-  const forgot = useMutation(postApiAuthPasswordForgotMutation());
+  const forgot = useMutation({
+    ...postApiAuthPasswordForgotMutation(),
+    onError: (error) => {
+      // Only a network failure or a 429 reaches the user: the other answers count as sent.
+      if (!isNotRateLimited(error))
+        toast.error(messageForError(error, ['rate_limited'], GENERIC_ERROR));
+    },
+  });
 
   // The answer must not depend on whether the email has an account (M3-D8), so any answer from the
   // API except "too many requests" counts as sent. Only a network failure or a 429 is an error.
@@ -56,9 +64,6 @@ export function ForgotPasswordPage() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </div>
-          {forgot.isError && (
-            <FormError>{messageForError(forgot.error, ['rate_limited'], GENERIC_ERROR)}</FormError>
-          )}
           <Button type="submit" disabled={forgot.isPending}>
             {forgot.isPending ? 'Enviando…' : 'Enviar instruções'}
           </Button>
