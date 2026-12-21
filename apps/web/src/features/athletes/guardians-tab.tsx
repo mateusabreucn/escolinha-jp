@@ -13,6 +13,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { maskPhone } from '@/lib/masks';
 import { AddGuardianDialog } from './add-guardian-dialog';
@@ -44,8 +45,11 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Guardian | null>(null);
   const [removing, setRemoving] = useState<Guardian | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const refreshed = { onSuccess: () => void invalidate() };
+  const refreshed = {
+    onSuccess: () => void invalidate(),
+    onError: (error: unknown) =>
+      toast.error(messageForError(error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)),
+  };
   const edit = useMutation({
     ...patchApiAthletesByIdGuardiansByPersonIdMutation(),
     ...refreshed,
@@ -73,10 +77,8 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
 
   const rows = guardians.data.guardians;
   const busy = edit.isPending || invite.isPending;
-  const failure = edit.isError ? edit.error : invite.isError ? invite.error : null;
 
   function startAction() {
-    setNotice(null);
     edit.reset();
     invite.reset();
   }
@@ -90,7 +92,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
       { path: { id: athleteId, personId: guardian.personId }, body },
       {
         onSuccess: () => {
-          setNotice(
+          toast.success(
             'isPrimary' in body ? 'Responsável principal atualizado.' : 'Parentesco atualizado.',
           );
         },
@@ -104,7 +106,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
       { path: { id: athleteId, personId: guardian.personId } },
       {
         onSuccess: (result) => {
-          setNotice(`Convite ${result.resent ? 'reenviado' : 'enviado'} para ${result.email}.`);
+          toast.success(`Convite ${result.resent ? 'reenviado' : 'enviado'} para ${result.email}.`);
         },
       },
     );
@@ -124,16 +126,6 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
             Adicionar responsável
           </Button>
         </div>
-      )}
-      {failure !== null && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {messageForError(failure, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
       )}
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Nenhum responsável vinculado.</p>
@@ -166,7 +158,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           onClose={() => setAdding(false)}
           onLinked={(result) => {
             setAdding(false);
-            setNotice(
+            toast.success(
               result.match === 'existing'
                 ? 'Esta pessoa já estava cadastrada: o vínculo foi criado com os dados que já existiam.'
                 : 'Responsável adicionado.',
@@ -181,7 +173,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setNotice('Contato atualizado.');
+            toast.success('Contato atualizado.');
           }}
         />
       )}
@@ -192,7 +184,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           onClose={() => setRemoving(null)}
           onRemoved={() => {
             setRemoving(null);
-            setNotice('Responsável removido.');
+            toast.success('Responsável removido.');
           }}
         />
       )}

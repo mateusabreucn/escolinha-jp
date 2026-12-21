@@ -5,6 +5,7 @@ import { messageForError } from '@/features/auth/api-error';
 import { ImageUnreadableError, resizeImage } from '@/lib/image-resize';
 import { cn } from '@/lib/utils';
 import { ATHLETE_ERROR_CODES } from './labels';
+import { toast } from '@/components/ui/sonner';
 
 /** The API refuses a photo over 5 MB (M4-D5); the panel checks the shrunk file and says so before the upload starts. */
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -103,8 +104,6 @@ export function AthletePhoto({
 }) {
   const [missing, setMissing] = useState(false);
   const [version, setVersion] = useState(0);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const upload = useMutation(putApiAthletesByIdPhotoMutation());
 
@@ -116,8 +115,6 @@ export function AthletePhoto({
     const file = input.files?.[0];
     // Cleared so choosing the same file again (after a refusal) still fires `change`.
     input.value = '';
-    setNotice(null);
-    setProblem(null);
     if (!file) return;
     // Scaled on the phone first: the list shows up to 25 photos in 48 px circles. A picture the
     // browser cannot read is not uploaded. The size limit applies to the shrunk file.
@@ -126,13 +123,13 @@ export function AthletePhoto({
     try {
       photo = await resizeImage(file);
     } catch (error) {
-      setProblem(error instanceof ImageUnreadableError ? UNREADABLE : PHOTO_ERROR);
+      toast.error(error instanceof ImageUnreadableError ? UNREADABLE : PHOTO_ERROR);
       return;
     } finally {
       setPreparing(false);
     }
     if (photo.size > MAX_PHOTO_BYTES) {
-      setProblem(TOO_LARGE);
+      toast.error(TOO_LARGE);
       return;
     }
     upload.mutate(
@@ -141,9 +138,9 @@ export function AthletePhoto({
         onSuccess: () => {
           setMissing(false);
           setVersion(Date.now());
-          setNotice('Foto atualizada.');
+          toast.success('Foto atualizada.');
         },
-        onError: (error) => setProblem(messageForError(error, ATHLETE_ERROR_CODES, PHOTO_ERROR)),
+        onError: (error) => toast.error(messageForError(error, ATHLETE_ERROR_CODES, PHOTO_ERROR)),
       },
     );
   }
@@ -167,16 +164,6 @@ export function AthletePhoto({
           />
           {preparing || upload.isPending ? 'Enviando…' : 'Alterar foto'}
         </label>
-      )}
-      {problem && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {problem}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
       )}
     </div>
   );

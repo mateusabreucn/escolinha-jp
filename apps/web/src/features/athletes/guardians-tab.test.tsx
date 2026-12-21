@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   GUARDIAN_PERSON,
@@ -163,7 +163,7 @@ describe('Responsáveis tab: adding', () => {
         screen.queryByRole('dialog', { name: 'Adicionar responsável' }),
       ).not.toBeInTheDocument(),
     );
-    expect(await screen.findByText('Responsável adicionado.')).toBeVisible();
+    expect(await inToasts().findByText('Responsável adicionado.')).toBeVisible();
   });
 
   it('says when an existing person was linked with the data already on file', async () => {
@@ -176,7 +176,7 @@ describe('Responsáveis tab: adding', () => {
     await fillAndSubmit(user);
 
     expect(
-      await screen.findByText(
+      await inToasts().findByText(
         'Esta pessoa já estava cadastrada: o vínculo foi criado com os dados que já existiam.',
       ),
     ).toBeVisible();
@@ -229,7 +229,7 @@ describe('Responsáveis tab: editing', () => {
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({ isPrimary: true });
-    expect(await screen.findByText('Responsável principal atualizado.')).toBeVisible();
+    expect(await inToasts().findByText('Responsável principal atualizado.')).toBeVisible();
   });
 
   it('changes the relationship', async () => {
@@ -263,7 +263,7 @@ describe('Responsáveis tab: editing', () => {
       within(card(list, 'Carlos Souza')).getByRole('button', { name: 'Tornar principal' }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Você não tem permissão para esta ação.',
     );
   });
@@ -311,7 +311,7 @@ describe('Responsáveis tab: editing the contact', () => {
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({ contactEmail: 'novo@example.com' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByText('Contato atualizado.')).toBeVisible();
+    expect(await inToasts().findByText('Contato atualizado.')).toBeVisible();
     expect(await screen.findByText('novo@example.com')).toBeVisible();
   });
 
@@ -460,7 +460,7 @@ describe('Responsáveis tab: removing', () => {
 
     await waitFor(() => expect(calls).toEqual([GUARDIAN_PERSON.father]));
     await waitFor(() => expect(screen.queryByText('Carlos Souza')).not.toBeInTheDocument());
-    expect(await screen.findByText('Responsável removido.')).toBeVisible();
+    expect(await inToasts().findByText('Responsável removido.')).toBeVisible();
   });
 
   it('shows last_guardian in pt-BR and keeps the guardian', async () => {
@@ -527,7 +527,7 @@ describe('Responsáveis tab: invite', () => {
       within(card(list, 'Carlos Souza')).getByRole('button', { name: 'Enviar convite' }),
     );
 
-    expect(await screen.findByText('Convite enviado para carlos@example.com.')).toBeVisible();
+    expect(await inToasts().findByText('Convite enviado para carlos@example.com.')).toBeVisible();
     expect(calls).toEqual([GUARDIAN_PERSON.father]);
   });
 
@@ -545,7 +545,7 @@ describe('Responsáveis tab: invite', () => {
       within(card(list, 'Joana Souza')).getByRole('button', { name: 'Reenviar convite' }),
     );
 
-    expect(await screen.findByText('Convite reenviado para joana@example.com.')).toBeVisible();
+    expect(await inToasts().findByText('Convite reenviado para joana@example.com.')).toBeVisible();
   });
 
   it.each([
@@ -565,6 +565,6 @@ describe('Responsáveis tab: invite', () => {
       within(card(list, 'Carlos Souza')).getByRole('button', { name: 'Enviar convite' }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
   });
 });

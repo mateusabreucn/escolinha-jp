@@ -10,6 +10,7 @@ import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { formatDay } from '@/lib/format-day';
 import { Detail, Details } from './details';
@@ -74,23 +75,23 @@ function CbatForm({ athleteId, cbat }: { athleteId: string; cbat: AthleteCbat })
   const [stored, setStored] = useState(toValues(cbat));
   const [values, setValues] = useState(stored);
   const [errors, setErrors] = useState<Errors>({});
-  const [notice, setNotice] = useState<string | null>(null);
   const save = useMutation({
     ...patchApiAthletesByIdCbatMutation(),
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)),
   });
   const set = (field: keyof Values) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setNotice(null);
     save.reset();
     const { body, errors: found } = buildBody(values, stored);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     if (Object.keys(body).length === 0) {
-      setNotice('Nenhuma alteração para salvar.');
+      toast.info('Nenhuma alteração para salvar.');
       return;
     }
     save.mutate(
@@ -100,7 +101,7 @@ function CbatForm({ athleteId, cbat }: { athleteId: string; cbat: AthleteCbat })
           const next = toValues(updated);
           setStored(next);
           setValues(next);
-          setNotice('Dados da CBAt salvos.');
+          toast.success('Dados da CBAt salvos.');
         },
       },
     );
@@ -148,16 +149,6 @@ function CbatForm({ athleteId, cbat }: { athleteId: string; cbat: AthleteCbat })
             <FieldError id="cbat-sus-error">{errors.sus}</FieldError>
           </div>
         </div>
-        {save.isError && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {messageForError(save.error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="text-sm font-medium">
-            {notice}
-          </p>
-        )}
         <div className="flex flex-col sm:flex-row">
           <Button type="submit" disabled={save.isPending}>
             {save.isPending ? 'Salvando…' : 'Salvar dados da CBAt'}

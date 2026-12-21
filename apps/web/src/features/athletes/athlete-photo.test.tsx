@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   guardianUser,
@@ -136,7 +136,7 @@ describe('Athlete photo', () => {
     expect(uploads[0]?.contentType).toMatch(/^multipart\/form-data/);
     expect(uploads[0]?.field).toEqual(['photo']);
     expect(uploads[0]?.file?.name).toBe('foto.webp');
-    expect(await screen.findByText('Foto atualizada.')).toBeVisible();
+    expect(await inToasts().findByText('Foto atualizada.')).toBeVisible();
     const after = screen.getByRole('img', { name: 'Foto de Maria Souza' }).getAttribute('src');
     expect(after).not.toBe(before);
   });
@@ -201,7 +201,7 @@ describe('Athlete photo', () => {
 
     await user.upload(await screen.findByLabelText('Alterar foto'), picture('quebrada.jpg'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível ler a imagem. Escolha outra foto.',
     );
     expect(uploads).toHaveLength(0);
@@ -217,7 +217,7 @@ describe('Athlete photo', () => {
 
     await user.upload(await screen.findByLabelText('Alterar foto'), picture());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('A foto passa de 5 MB.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('A foto passa de 5 MB.');
   });
 
   it('uploads a 6 MB original that shrinks to a small file', async () => {
@@ -233,7 +233,7 @@ describe('Athlete photo', () => {
 
     await waitFor(() => expect(uploads).toHaveLength(1));
     expect(uploads[0]?.file?.size).toBe(300_000);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(inToasts().queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('does not send a picture that is still over 5 MB after the shrink: it says so in pt-BR', async () => {
@@ -247,7 +247,7 @@ describe('Athlete photo', () => {
       picture('grande.jpg', 'image/jpeg', 6 * 1024 * 1024),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'A foto passa de 5 MB. Escolha uma imagem menor.',
     );
     expect(uploads).toHaveLength(0);
@@ -265,7 +265,7 @@ describe('Athlete photo', () => {
       picture('quebrada.jpg', 'image/jpeg', 6 * 1024 * 1024),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível ler a imagem. Escolha outra foto.',
     );
     expect(uploads).toHaveLength(0);
@@ -287,7 +287,7 @@ describe('Athlete photo', () => {
         picture('a.gif', 'image/gif'),
       );
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
+      expect(await inToasts().findByRole('alert')).toHaveTextContent(
         'Envie uma foto em JPEG, PNG ou WEBP.',
       );
     },
@@ -304,7 +304,7 @@ describe('Athlete photo', () => {
 
     await user.upload(await screen.findByLabelText('Alterar foto'), picture());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Muitos envios agora. Tente em instantes.',
     );
     expect(screen.getByLabelText('Alterar foto')).toBeEnabled();
@@ -317,7 +317,7 @@ describe('Athlete photo', () => {
 
     await user.upload(await screen.findByLabelText('Alterar foto'), picture());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível enviar a foto. Tente novamente.',
     );
   });

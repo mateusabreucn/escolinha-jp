@@ -1,7 +1,7 @@
 import { postApiAthletesByIdInviteMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES } from './labels';
@@ -15,20 +15,18 @@ const INVITE_ERROR = 'Não foi possível enviar o convite. Tente novamente.';
  */
 export function AthleteInvite({ athleteId }: { athleteId: string }) {
   const invalidate = useInvalidateAthletes();
-  const [notice, setNotice] = useState<string | null>(null);
   const invite = useMutation({
     ...postApiAthletesByIdInviteMutation(),
     onSuccess: () => void invalidate(),
+    onError: (error) => toast.error(messageForError(error, ATHLETE_ERROR_CODES, INVITE_ERROR)),
   });
 
   function send() {
-    setNotice(null);
-    invite.reset();
     invite.mutate(
       { path: { id: athleteId } },
       {
         onSuccess: (result) => {
-          setNotice(`Convite ${result.resent ? 'reenviado' : 'enviado'} para ${result.email}.`);
+          toast.success(`Convite ${result.resent ? 'reenviado' : 'enviado'} para ${result.email}.`);
         },
       },
     );
@@ -42,16 +40,6 @@ export function AthleteInvite({ athleteId }: { athleteId: string }) {
       <p className="text-sm text-muted-foreground">
         O convite vai para o e-mail de contato do atleta, para ele criar o próprio acesso.
       </p>
-      {invite.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {messageForError(invite.error, ATHLETE_ERROR_CODES, INVITE_ERROR)}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
-      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   guardianUser,
@@ -114,7 +114,7 @@ describe('Saúde tab', () => {
       emergencyContactName: 'Joana Souza',
       emergencyContactPhone: '64988887777',
     });
-    expect(await within(form).findByRole('status')).toHaveTextContent('Dados de saúde salvos.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Dados de saúde salvos.');
   });
 
   it('does not save without a stored emergency contact, since the API would refuse the whole PUT', async () => {
@@ -155,9 +155,7 @@ describe('Saúde tab', () => {
     await user.type(await within(form).findByLabelText('Alergias'), ' x');
     await user.click(within(form).getByRole('button', { name: 'Salvar saúde' }));
 
-    expect(await within(form).findByRole('alert')).toHaveTextContent(
-      'Alergias: texto longo demais.',
-    );
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Alergias: texto longo demais.');
   });
 
   it('shows an error with a retry when the data cannot load', async () => {

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   LEVEL,
@@ -119,7 +119,7 @@ describe('Dados tab', () => {
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({ phone: '64991112222', birthDate: '2012-06-11' });
-    expect(await screen.findByRole('status')).toHaveTextContent('Dados salvos.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Dados salvos.');
   });
 
   it('does not send anything when nothing changed', async () => {
@@ -129,7 +129,7 @@ describe('Dados tab', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Salvar alterações' }));
 
-    expect(await screen.findByText('Nenhuma alteração para salvar.')).toBeVisible();
+    expect(await inToasts().findByText('Nenhuma alteração para salvar.')).toBeVisible();
     expect(bodies).toHaveLength(0);
   });
 
@@ -254,7 +254,7 @@ describe('Dados tab', () => {
       await user.type(phone, '64991112222');
       await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
       expect(phone).toHaveValue('(64) 99111-2222');
     },
   );
@@ -361,7 +361,7 @@ describe('Esporte tab', () => {
     await pick(user, await screen.findByLabelText('Adicionar modalidade'), 'Corridas');
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'O atleta já pratica esta modalidade.',
     );
   });
