@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { dayName, enabledRange } from '@/test/date-field';
 import { ANA, BRUNO, listRow, mockParticipantList, participationOf } from './participant-fixtures';
 import {
   COMBINED,
@@ -316,11 +317,12 @@ describe('the date of the result', () => {
     fireEvent.change(field(dialog, DATE), { target: { value: day } });
 
   it('starts on the first day of the event, within the days of the event', async () => {
-    const { dialog } = await openNewResult();
-    expect(field(dialog, DATE)).toHaveAttribute('type', 'date');
-    expect(field(dialog, DATE)).toHaveValue('2026-12-07');
-    expect(field(dialog, DATE)).toHaveAttribute('min', '2026-12-07');
-    expect(field(dialog, DATE)).toHaveAttribute('max', '2026-12-09');
+    const { user, dialog } = await openNewResult();
+    expect(field(dialog, DATE)).toHaveValue('07/12/2026');
+    expect(await enabledRange(user, field(dialog, DATE))).toEqual([
+      dayName('2026-12-07'),
+      dayName('2026-12-09'),
+    ]);
   });
 
   it('sends the first day when it was not touched', async () => {
@@ -345,9 +347,11 @@ describe('the date of the result', () => {
   it('is shown for a one-day event, with that day as the only one', async () => {
     const bodies = mockWrite('post', RESULTS_PATH, saved(201));
     const { user, dialog } = await openNewResult([listRow(ANA)], [], startedOneDay);
-    expect(field(dialog, DATE)).toHaveValue('2026-12-07');
-    expect(field(dialog, DATE)).toHaveAttribute('min', '2026-12-07');
-    expect(field(dialog, DATE)).toHaveAttribute('max', '2026-12-07');
+    expect(field(dialog, DATE)).toHaveValue('07/12/2026');
+    expect(await enabledRange(user, field(dialog, DATE))).toEqual([
+      dayName('2026-12-07'),
+      dayName('2026-12-07'),
+    ]);
     await choose(user, dialog, '100 m');
     await save(user, dialog);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -374,7 +378,7 @@ describe('the date of the result', () => {
     await save(user, dialog);
     await waitFor(() => expect(field(dialog, DATE)).toHaveAccessibleDescription(message));
     expect(field(dialog, DATE)).toHaveAttribute('aria-invalid', 'true');
-    expect(field(dialog, DATE)).toHaveValue('2026-12-20');
+    expect(field(dialog, DATE)).toHaveValue('20/12/2026');
     // Shown once, under the field.
     expect(within(dialog).getAllByText(message)).toHaveLength(1);
   });
@@ -382,7 +386,7 @@ describe('the date of the result', () => {
   it('shows the stored day when editing, and sends nothing for it when unchanged', async () => {
     const bodies = mockWrite('patch', RESULT_PATH, saved(200));
     const { user, dialog } = await openEditResult(result({ resultDate: '2026-12-08' }));
-    expect(field(dialog, DATE)).toHaveValue('2026-12-08');
+    expect(field(dialog, DATE)).toHaveValue('08/12/2026');
     await type(user, dialog, 'Colocação', '2');
     await save(user, dialog);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

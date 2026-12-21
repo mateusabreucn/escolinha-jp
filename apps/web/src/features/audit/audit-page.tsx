@@ -11,6 +11,7 @@ import {
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -92,23 +93,19 @@ function FilterForm({
         </Select>
       </Field>
       <Field label="De" id="audit-from">
-        <input
+        <DateField
           id="audit-from"
-          type="date"
           max={filters.to || undefined}
           value={filters.from}
           onChange={set('from')}
-          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />
       </Field>
       <Field label="Até" id="audit-to">
-        <input
+        <DateField
           id="audit-to"
-          type="date"
           min={filters.from || undefined}
           value={filters.to}
           onChange={set('to')}
-          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />
       </Field>
       {invalidRange && (

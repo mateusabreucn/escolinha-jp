@@ -14,6 +14,7 @@ import {
 } from '@escolinha/shared';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -348,9 +349,8 @@ export function LendDialog({
 
         <div className="flex flex-col gap-1">
           <Label htmlFor="loan-lent-on">Data da entrega (opcional)</Label>
-          <Input
+          <DateField
             id="loan-lent-on"
-            type="date"
             max={todayInBrazil()}
             aria-invalid={lentOnError ? 'true' : undefined}
             aria-describedby={lentOnError ? 'loan-lent-on-error' : undefined}

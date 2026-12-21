@@ -5,8 +5,8 @@ import {
 } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Dialog } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { todayInBrazil } from '@/lib/format-day';
 import { groupErrorMessage } from './labels';
@@ -55,9 +55,8 @@ export function LeaveDialog({
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor={dateId}>Data de saída</Label>
-          <Input
+          <DateField
             id={dateId}
-            type="date"
             min={member.joinedAt}
             max={today}
             value={leftAt}

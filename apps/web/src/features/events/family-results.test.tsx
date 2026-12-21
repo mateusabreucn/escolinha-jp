@@ -23,6 +23,7 @@ import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { SPRINT, mockDisciplines, result } from './result-fixtures';
 import { mockCategories, mockWrite } from './test-fixtures';
+import { dayName, enabledRange } from '@/test/date-field';
 import { pick } from '@/test/select';
 
 useFixedWeek();
@@ -117,9 +118,8 @@ describe("the athlete's own results", () => {
     const dialog = await screen.findByRole('dialog', { name: RECORD });
     await within(dialog).findByLabelText('Fase');
     const date = within(dialog).getByLabelText('Data da prova');
-    expect(date).toHaveValue('2026-12-02');
-    expect(date).toHaveAttribute('min', '2026-12-02');
-    expect(date).toHaveAttribute('max', '2026-12-04');
+    expect(date).toHaveValue('02/12/2026');
+    expect(await enabledRange(user, date)).toEqual([dayName('2026-12-02'), dayName('2026-12-04')]);
     fireEvent.change(date, { target: { value: '2026-12-04' } });
     await pick(user, within(dialog).getByLabelText('Prova'), SPRINT.id);
     await pick(user, within(dialog).getByLabelText('Fase'), 'final');

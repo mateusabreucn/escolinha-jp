@@ -6,6 +6,7 @@ import {
 } from '@escolinha/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,9 +127,8 @@ function CbatForm({ athleteId, cbat }: { athleteId: string; cbat: AthleteCbat })
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <Label htmlFor="cbat-valid-until">Inscrição válida até</Label>
-            <Input
+            <DateField
               id="cbat-valid-until"
-              type="date"
               value={values.validUntil}
               onChange={set('validUntil')}
             />

@@ -82,7 +82,7 @@ describe('/eventos/novo', () => {
     await openNew();
     set('Data de início', '2026-12-31');
     set('Hora de início', '23:00');
-    expect(screen.getByLabelText('Data de término')).toHaveValue('2027-01-01');
+    expect(screen.getByLabelText('Data de término')).toHaveValue('01/01/2027');
     expect(screen.getByLabelText('Hora de término')).toHaveValue('01:00');
 
     set('Hora de término', '02:00');
@@ -249,9 +249,9 @@ describe('/eventos/:id/editar', () => {
   it('fills the form with the event in Rio Verde time', async () => {
     await openEdit();
     expect(screen.getByLabelText('Título')).toHaveValue('Copa Goiás');
-    expect(screen.getByLabelText('Data de início')).toHaveValue('2026-12-10');
+    expect(screen.getByLabelText('Data de início')).toHaveValue('10/12/2026');
     expect(screen.getByLabelText('Hora de início')).toHaveValue('08:00');
-    expect(screen.getByLabelText('Data de término')).toHaveValue('2026-12-12');
+    expect(screen.getByLabelText('Data de término')).toHaveValue('12/12/2026');
     expect(screen.getByLabelText('Hora de término')).toHaveValue('18:00');
     expect(screen.getByLabelText('Nível')).toHaveValue('state');
     expect(await screen.findByLabelText('Sub-14')).toBeChecked();

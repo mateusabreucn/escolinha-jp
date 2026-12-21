@@ -5,6 +5,7 @@ import {
 } from '@escolinha/shared';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -217,9 +218,8 @@ export function PollBuilder({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">
             <Label htmlFor={closesDateId}>{POLL_CLOSES_DATE_LABEL}</Label>
-            <Input
+            <DateField
               id={closesDateId}
-              type="date"
               value={closesDate}
               disabled={disabled}
               aria-invalid={closesAtError ? true : undefined}

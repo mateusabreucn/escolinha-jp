@@ -15,9 +15,9 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { FileUploadButton } from '@/components/file-upload-button';
+import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { FormField, TEXTAREA_CLASS } from '@/features/athletes/tab-states';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { formatFileSize } from '@/features/enrollments/labels';
@@ -220,9 +220,8 @@ export function JustificationDialog({
     return (
       <FormField id={inputId} label={label} error={errors[field]}>
         {(describedBy) => (
-          <Input
+          <DateField
             id={inputId}
-            type="date"
             max={latest}
             value={value}
             aria-invalid={errors[field] !== undefined}

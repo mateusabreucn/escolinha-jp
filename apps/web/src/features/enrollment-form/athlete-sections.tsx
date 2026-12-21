@@ -1,5 +1,5 @@
 import { BLOOD_TYPES, SEXES, sexLabels } from '@escolinha/shared';
-import { SelectField, TextField, type Option } from './fields';
+import { DateTextField, SelectField, TextField, type Option } from './fields';
 import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
 import { stateOptions } from '@/lib/states';
 
@@ -24,12 +24,7 @@ export function AthleteSection() {
         mask={maskCpf}
       />
       <TextField name="athlete.rg" label="RG (opcional)" autoComplete="off" />
-      <TextField
-        name="athlete.birthDate"
-        label="Data de nascimento"
-        type="date"
-        autoComplete="bday"
-      />
+      <DateTextField name="athlete.birthDate" label="Data de nascimento" autoComplete="bday" />
       <SelectField name="athlete.sex" label="Sexo" options={sexOptions} />
       <TextField
         name="athlete.phone"

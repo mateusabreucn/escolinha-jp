@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
-import { addDays, todayInRioVerde } from '../support/dates.js';
+import { addDays, shown, todayInRioVerde } from '../support/dates.js';
 import { choose, openFromNav } from '../support/panel.js';
 import {
   apiAs,
@@ -235,11 +235,9 @@ test.describe('competition: from the convocation to the personal record', () => 
     // The discipline the coach set on the participation is the one offered first.
     await expect(dialog.getByLabel('Prova', { exact: true })).toHaveText('100 m');
     await choose(dialog.getByLabel('Fase', { exact: true }), { label: 'Prova única' });
-    // The day of the result starts on the first day of the event and cannot leave its days.
-    const day = dialog.getByLabel('Data da prova', { exact: true });
-    await expect(day).toHaveValue(today);
-    await expect(day).toHaveAttribute('min', today);
-    await expect(day).toHaveAttribute('max', tomorrow);
+    // The day of the result starts on the first day of the event (the calendar greys out the
+    // days around the event: that is covered by the unit tests, on fixed dates).
+    await expect(dialog.getByLabel('Data da prova', { exact: true })).toHaveValue(shown(today));
     await dialog.getByLabel('Marca', { exact: true }).fill('12"34');
     await dialog.getByLabel('Colocação', { exact: true }).fill('1');
     await choose(dialog.getByLabel('Cronometragem', { exact: true }), { label: 'Eletrônica' });

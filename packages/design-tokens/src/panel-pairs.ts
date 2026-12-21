@@ -62,6 +62,15 @@ export const panelPairs: readonly TokenPair[] = [
   { name: 'select-option-hover', text: 'foreground', surface: 'muted' },
   { name: 'select-check', text: 'primary', surface: 'background' },
   { name: 'select-check-on-hover', text: 'primary', surface: 'muted' },
+  // Date field: a day, a day under the pointer, the weekday header, the chosen day (Azul JP), today
+  // (indigo on Amarelo JP), and the calendar icon button, plain and hovered.
+  { name: 'date-day', text: 'foreground', surface: 'background' },
+  { name: 'date-day-hover', text: 'foreground', surface: 'muted' },
+  { name: 'date-weekday', text: 'muted-foreground', surface: 'background' },
+  { name: 'date-selected', text: 'primary-foreground', surface: 'primary' },
+  { name: 'date-today', text: 'accent-foreground', surface: 'accent' },
+  { name: 'date-icon', text: 'muted-foreground', surface: 'background' },
+  { name: 'date-icon-hover', text: 'muted-foreground', surface: 'muted' },
   // Header actions sit on Azul JP; hovered, on the deep blue.
   { name: 'header-action', text: 'primary-foreground', surface: 'primary' },
   { name: 'header-action-hover', text: 'primary-foreground', surface: 'surface-inverse' },

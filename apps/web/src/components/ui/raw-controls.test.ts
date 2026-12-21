@@ -71,4 +71,12 @@ describe('shared form controls', () => {
     );
     expect(names(offenders)).toEqual([]);
   });
+
+  it('renders no browser date input: every date is a DateField (a typed field and a styled calendar)', () => {
+    // Any element: `<input>`, `<Input>`, or a wrapper that forwards `type="date"` to one.
+    const offenders = files.filter((file) =>
+      /\btype=(?:"date"|\{'date'\})/.test(readFileSync(file, 'utf8')),
+    );
+    expect(names(offenders)).toEqual([]);
+  });
 });

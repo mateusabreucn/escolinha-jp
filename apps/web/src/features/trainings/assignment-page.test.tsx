@@ -437,7 +437,7 @@ describe('assigning again', () => {
     await user.click(await screen.findByRole('button', { name: 'Atribuir de novo' }));
     const dialog = await screen.findByRole('dialog', { name: 'Atribuir de novo' });
 
-    expect(within(dialog).getByLabelText('Data')).toHaveValue('2026-12-09');
+    expect(within(dialog).getByLabelText('Data')).toHaveValue('09/12/2026');
     expect(within(dialog).getByLabelText('Início (opcional)')).toHaveValue('19:00');
     expect(within(dialog).getByLabelText('Término (opcional)')).toHaveValue('20:30');
     await waitFor(() =>
@@ -514,7 +514,7 @@ describe('assigning again', () => {
 
     expect(within(dialog).getByRole('radio', { name: 'Um atleta' })).toBeChecked();
     expect(within(dialog).getByText('Selecionado: Ana Lima')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Data')).toHaveValue('2027-01-04');
+    expect(within(dialog).getByLabelText('Data')).toHaveValue('04/01/2027');
     await loaded(
       user,
       within(dialog).getByRole('combobox', { name: 'Local (opcional)' }),
@@ -549,7 +549,7 @@ describe('editing and deleting', () => {
     await user.click(await screen.findByRole('button', { name: 'Editar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Editar treino agendado' });
     await user.clear(within(dialog).getByLabelText('Data'));
-    await user.type(within(dialog).getByLabelText('Data'), '2026-12-05');
+    await user.type(within(dialog).getByLabelText('Data'), '05122026');
     await user.clear(within(dialog).getByLabelText('Início (opcional)'));
     await loaded(
       user,
