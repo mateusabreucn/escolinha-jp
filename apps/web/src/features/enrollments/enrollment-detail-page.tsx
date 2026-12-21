@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { ReviewSection } from '@/features/enrollment-form/review-section';
@@ -48,6 +49,8 @@ function Actions({
     ...postApiEnrollmentsByIdStartReviewMutation(),
     // Here and not on `mutate`: this runs even when the buttons were replaced by the edit form.
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ENROLLMENT_ERROR_CODES, GENERIC_ENROLLMENT_ERROR)),
   });
   const open = enrollment.status === 'pending' || enrollment.status === 'in_review';
   const canUpdate = can(actor, 'enrollments.update');
@@ -87,11 +90,6 @@ function Actions({
           </Button>
         )}
       </div>
-      {start.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {messageForError(start.error, ENROLLMENT_ERROR_CODES, GENERIC_ENROLLMENT_ERROR)}
-        </p>
-      )}
     </div>
   );
 }

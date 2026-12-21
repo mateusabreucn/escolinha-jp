@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   detail,
   managementUser,
@@ -181,7 +181,7 @@ describe('Enrollment detail', () => {
       renderDetail();
       await user.click(await screen.findByRole('button', { name: 'Iniciar análise' }));
       expect(
-        await screen.findByText('Esta inscrição não está mais aguardando análise.'),
+        await inToasts().findByText('Esta inscrição não está mais aguardando análise.'),
       ).toBeInTheDocument();
     });
   });
@@ -246,7 +246,7 @@ describe('Enrollment detail', () => {
       await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
       expect(
-        await screen.findByText('Esta inscrição já foi decidida e não pode mais ser alterada.'),
+        await inToasts().findByText('Esta inscrição já foi decidida e não pode mais ser alterada.'),
       ).toBeInTheDocument();
       expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria X');
     });

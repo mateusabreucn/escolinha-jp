@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { mockModalities, managementUser } from './test-fixtures';
 
 const LINK = `${window.location.origin}/inscricao`;
@@ -32,7 +32,7 @@ describe('Copy the public enrollment link', () => {
 
     await person.click(await screen.findByRole('button', { name: BUTTON }));
 
-    expect(await screen.findByText('Link copiado.')).toHaveAttribute('role', 'status');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Link copiado.');
     expect(await navigator.clipboard.readText()).toBe(LINK);
   });
 
@@ -51,7 +51,7 @@ describe('Copy the public enrollment link', () => {
 
     await person.click(await screen.findByRole('button', { name: BUTTON }));
 
-    expect(await screen.findByText('Link copiado.')).toBeVisible();
+    expect(await inToasts().findByText('Link copiado.')).toBeVisible();
     expect(await navigator.clipboard.readText()).toBe(LINK);
   });
 
@@ -65,6 +65,6 @@ describe('Copy the public enrollment link', () => {
 
     expect(await screen.findByText(/Não foi possível copiar/)).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Link de inscrição' })).toHaveValue(LINK);
-    expect(screen.queryByText('Link copiado.')).not.toBeInTheDocument();
+    expect(inToasts().queryByText('Link copiado.')).not.toBeInTheDocument();
   });
 });
