@@ -2,8 +2,8 @@ import { getApiAttendanceReportCsv } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
-import { FormError } from '@/features/groups/ui-parts';
 import { EXPORT_CSV, EXPORT_DENIED, exportError } from './report-labels';
 import { reportQuery } from './report-query';
 
@@ -54,8 +54,14 @@ function save({ blob, filename }: { blob: Blob; filename: string }) {
 /** "Exportar CSV" (M6-D20): the report of the month and group on screen, for Excel. */
 export function ExportCsvButton({ month, groupId }: Filters) {
   // On the mutation itself: the file is saved even if the screen was left while it came.
-  const download = useMutation({ mutationFn: fetchCsv, onSuccess: save });
-  const failed = download.isError && !download.isPending;
+  const download = useMutation({
+    mutationFn: fetchCsv,
+    onSuccess: save,
+    onError: (error, variables) =>
+      toast.error(
+        readApiError(error)?.code === 'forbidden' ? EXPORT_DENIED : exportError(variables.month),
+      ),
+  });
 
   return (
     <div className="flex flex-col gap-2">
@@ -69,13 +75,6 @@ export function ExportCsvButton({ month, groupId }: Filters) {
         <Download aria-hidden className="size-4" />
         {download.isPending ? 'Exportando…' : EXPORT_CSV}
       </Button>
-      {failed && (
-        <FormError>
-          {readApiError(download.error)?.code === 'forbidden'
-            ? EXPORT_DENIED
-            : exportError(download.variables.month)}
-        </FormError>
-      )}
     </div>
   );
 }

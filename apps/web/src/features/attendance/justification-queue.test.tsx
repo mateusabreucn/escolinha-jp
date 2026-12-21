@@ -8,8 +8,10 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { Toaster } from '@/components/ui/sonner';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { inToasts } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   JUSTIFICATION_ID,
@@ -56,6 +58,7 @@ function renderQueue() {
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   );
   return { queryClient };
@@ -127,7 +130,7 @@ describe('the decider queue', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
 
-    expect(await screen.findByText('Justificativa aceita.')).toBeVisible();
+    expect(await inToasts().findByText('Justificativa aceita.')).toBeVisible();
     await waitFor(() =>
       expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
     );
@@ -145,7 +148,7 @@ describe('the decider queue', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Recusar' }));
 
-    expect(await screen.findByText('Justificativa recusada.')).toBeVisible();
+    expect(await inToasts().findByText('Justificativa recusada.')).toBeVisible();
     expect(sent).toEqual([{ id: DAVI.id, body: { decision: 'refused', note: 'Faltou o aviso.' } }]);
   });
 
@@ -218,7 +221,7 @@ describe('the decider queue', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
 
-    expect(await screen.findByText(message)).toBeVisible();
+    expect(await inToasts().findByText(message)).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(calls.count).toBeGreaterThan(before));
   });
@@ -343,7 +346,7 @@ describe('a decision dialog closed before the API answered', () => {
 
       release();
 
-      expect(await screen.findByText('Justificativa aceita.')).toBeVisible();
+      expect(await inToasts().findByText('Justificativa aceita.')).toBeVisible();
       await gone('Ana Lima');
       expect(queryClient.getQueryState(MONTH_KEY)?.isInvalidated).toBe(true);
       expect(queryClient.getQueryState(ROLL_CALL_KEY)?.isInvalidated).toBe(true);
@@ -363,7 +366,7 @@ describe('a decision dialog closed before the API answered', () => {
 
     release();
 
-    expect(await screen.findByText(message)).toBeVisible();
+    expect(await inToasts().findByText(message)).toBeVisible();
     await gone('Ana Lima');
     expect(calls.count).toBeGreaterThan(before);
   });
@@ -385,7 +388,7 @@ describe('a decision dialog closed before the API answered', () => {
 
     release();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(ANA_NOT_SAVED);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(ANA_NOT_SAVED);
     expect(screen.queryByText('boom')).not.toBeInTheDocument();
     expect(screen.getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
   });
@@ -402,7 +405,7 @@ describe('a decision dialog closed before the API answered', () => {
 
     release();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       notSaved('Davi Rocha (07/12/2026 a 08/12/2026)'),
     );
   });
@@ -418,25 +421,11 @@ describe('a decision dialog closed before the API answered', () => {
 
     release();
 
-    expect(await screen.findByText(ANA_NOT_SAVED)).toBeInTheDocument();
+    expect(await inToasts().findByText(ANA_NOT_SAVED)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBe(other);
     expect(within(other).queryByRole('alert')).not.toBeInTheDocument();
     expect(within(other).getByLabelText('Observação (opcional)')).toHaveValue('Sem comprovante.');
     expect(within(other).getByRole('button', { name: 'Recusar' })).toBeEnabled();
-  });
-
-  it('clears the message when the next decision is started', async () => {
-    const { pending } = mockPending();
-    const { asked, release } = mockSlowDecision(pending, serverError);
-    const user = userEvent.setup();
-    renderQueue();
-    await acceptAndLeave(user, asked);
-    release();
-    expect(await screen.findByText(ANA_NOT_SAVED)).toBeVisible();
-
-    await open(user, 'Davi Rocha', 'Aceitar');
-
-    expect(screen.queryByText(ANA_NOT_SAVED)).not.toBeInTheDocument();
   });
 
   it('leaves the dialog of another item alone, with what was typed in it', async () => {

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { guardianUser, managementUser } from '@/features/athletes/test-fixtures';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { justification, mockQueue, useFixedToday } from './justification-fixtures';
 import {
   ANA_ID,
@@ -444,7 +444,7 @@ describe('"Exportar CSV"', () => {
 
     await user.click(await exportButton());
 
-    expect(await screen.findByText(message)).toBeVisible();
+    expect(await inToasts().findByText(message)).toBeVisible();
     expect(created).toHaveLength(0);
     expect(clicked).toHaveLength(0);
     expect(router.state.location.pathname).toBe('/frequencia');
