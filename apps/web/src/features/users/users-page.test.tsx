@@ -7,7 +7,7 @@ import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { roleLabels } from './labels';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { pick } from '@/test/select';
 
 const ID = {
@@ -556,7 +556,11 @@ describe('resend invite', () => {
       within(await item('Rita Convidada')).getByRole('button', { name: /Reenviar convite/ }),
     );
     await waitFor(() => expect(post).toHaveLength(1));
-    expect(await screen.findByRole('status')).toHaveTextContent('Convite reenviado para Rita');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Convite reenviado para Rita');
+    // A toast, not a loose line between the filters and the list.
+    expect(screen.getByRole('heading', { name: 'Usuários' }).parentElement).not.toHaveTextContent(
+      'Convite reenviado',
+    );
   });
 
   it('shows not_invited from the API', async () => {
@@ -571,7 +575,7 @@ describe('resend invite', () => {
     await userEvent.click(
       within(await item('Rita Convidada')).getByRole('button', { name: /Reenviar convite/ }),
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Este usuário já aceitou o convite.',
     );
   });

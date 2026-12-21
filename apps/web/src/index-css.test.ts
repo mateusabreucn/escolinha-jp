@@ -37,4 +37,10 @@ describe('index.css', () => {
   it('draws every lucide icon with one 1.75 stroke', () => {
     expect(css).toMatch(/\.lucide\s*{[^}]*stroke-width:\s*1\.75/);
   });
+
+  it('removes the toast slide and fade when the user prefers reduced motion', () => {
+    expect(css).toMatch(
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*{[^@]*\[data-sonner-toast\][^}]*transition:\s*none/,
+    );
+  });
 });

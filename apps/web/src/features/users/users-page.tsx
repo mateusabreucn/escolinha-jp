@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
@@ -58,7 +59,6 @@ function UsersAdmin({ actor }: { actor: Actor }) {
   const [status, setStatus] = useState<UserStatus | ''>('');
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
-  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const term = useDebounced(search.trim(), 300);
 
   const query = {
@@ -81,17 +81,12 @@ function UsersAdmin({ actor }: { actor: Actor }) {
       setDialog({ kind: action, user });
       return;
     }
-    setNotice(null);
     resend.mutate(
       { path: { id: user.id } },
       {
-        onSuccess: () =>
-          setNotice({ kind: 'success', text: `Convite reenviado para ${user.fullName}.` }),
+        onSuccess: () => toast.success(`Convite reenviado para ${user.fullName}.`),
         onError: (error) =>
-          setNotice({
-            kind: 'error',
-            text: messageForError(error, USER_ERROR_CODES, GENERIC_USER_ERROR),
-          }),
+          toast.error(messageForError(error, USER_ERROR_CODES, GENERIC_USER_ERROR)),
       },
     );
   }
@@ -227,17 +222,6 @@ function UsersAdmin({ actor }: { actor: Actor }) {
           </Select>
         </Field>
       </form>
-      {notice && (
-        <p
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-          className={cn(
-            'text-sm font-medium',
-            notice.kind === 'error' ? 'text-danger' : 'text-success',
-          )}
-        >
-          {notice.text}
-        </p>
-      )}
       {body}
       {dialog?.kind === 'invite' && <InviteDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'edit' && (

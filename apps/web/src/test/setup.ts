@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { client } from '@escolinha/api-client';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
+import { toast } from '@/components/ui/sonner';
 import { server } from './msw-server';
 
 beforeAll(() => {
@@ -27,6 +28,8 @@ beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
 });
 afterEach(() => {
+  // Sonner keeps its toasts in a module-level store: forget them so the next test starts clean.
+  toast.dismiss();
   cleanup();
   server.resetHandlers();
 });

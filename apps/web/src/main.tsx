@@ -11,6 +11,7 @@ import '@fontsource/barlow-condensed/latin-800.css';
 import '@fontsource/barlow-condensed/latin-900.css';
 import '@fontsource/barlow-condensed/latin-900-italic.css';
 import './index.css';
+import { Toaster } from './components/ui/sonner';
 import { installUnauthorizedHandler } from './features/auth/unauthorized-handler';
 import { loadRuntimeConfig } from './features/site/site-url';
 import { routes } from './router';
@@ -34,6 +35,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>
   </StrictMode>,
 );

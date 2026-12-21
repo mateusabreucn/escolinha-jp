@@ -32,7 +32,11 @@ describe('/site, aba Parceiros', () => {
     mockSiteApi({ partners });
     renderRoutes('/site?aba=parceiros');
     await screen.findByText('Fundação JP');
-    const names = screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'));
+    // The toast region is a landmark of the app, not one of the tab's groups.
+    const names = screen
+      .getAllByRole('region')
+      .map((region) => region.getAttribute('aria-label'))
+      .filter((name) => !name?.startsWith('Notificações'));
     expect(names).toEqual([
       'Realização',
       'Patrocinadores',
