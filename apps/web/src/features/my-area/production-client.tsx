@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { Toaster } from '@/components/ui/sonner';
 import { routes } from '@/router';
 
 /** The query defaults of `main.tsx`; see `renderRoutesAsInProduction`. */
@@ -22,6 +23,7 @@ export function renderRoutesAsInProduction(path: string, { staleTime = 30_000 } 
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   );
   return { router, queryClient };

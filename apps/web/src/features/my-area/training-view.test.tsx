@@ -26,7 +26,7 @@ import { block, item } from '@/features/trainings/test-fixtures';
 import { server } from '@/test/msw-server';
 import { mockSession } from '@/test/api-mocks';
 import { athleteNews, mockAthleteNews } from '@/test/news-mocks';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { http, HttpResponse } from 'msw';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
 import { inList, pick, pickIfEnabled } from '@/test/select';
@@ -154,7 +154,7 @@ describe('the answer form', () => {
     await user.type(field(await jump(), 1), '5,20');
     await user.click(await send());
 
-    expect(await screen.findByText('Resposta enviada.')).toBeVisible();
+    expect(await inToasts().findByText('Resposta enviada.')).toBeVisible();
     expect(bodies).toEqual([
       {
         completed: true,
@@ -182,7 +182,7 @@ describe('the answer form', () => {
     expect(screen.queryByRole('textbox', { name: 'Onde doeu?' })).not.toBeInTheDocument();
     await user.click(await send());
 
-    await screen.findByText('Resposta enviada.');
+    await inToasts().findByText('Resposta enviada.');
     expect(bodies).toEqual([
       {
         completed: false,
@@ -212,7 +212,7 @@ describe('the answer form', () => {
     await user.click(await screen.findByRole('radio', { name: 'Feito' }));
     await user.click(await send());
 
-    expect(await screen.findByText('Resposta enviada.')).toBeVisible();
+    expect(await inToasts().findByText('Resposta enviada.')).toBeVisible();
     expect(bodies).toHaveLength(1);
     expect(bodies[0]?.athleteId).toBe(PEDRO_ID);
     expect(bodies[0]?.body).toMatchObject({ completed: true });
@@ -226,7 +226,7 @@ describe('the answer form', () => {
     expect(screen.getByRole('combobox', { name: 'Sentiu dor?' })).toHaveValue('');
     await user.click(await send());
 
-    await screen.findByText('Resposta enviada.');
+    await inToasts().findByText('Resposta enviada.');
     expect(bodies).toEqual([expect.objectContaining({ hasPain: null, painLocation: null })]);
   });
 
@@ -323,7 +323,7 @@ describe('the answer form', () => {
     const before = weekCalls.length;
     await user.click(await send());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Um dos resultados não pertence a este treino.',
     );
     await waitFor(() => expect(weekCalls.length).toBeGreaterThan(before));
@@ -340,7 +340,7 @@ describe('the answer form', () => {
     await user.click(await screen.findByRole('radio', { name: 'Feito' }));
     await user.click(await send());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
   });
 
   it('keeps what was typed and shows a generic message on an unexpected failure', async () => {
@@ -351,7 +351,7 @@ describe('the answer form', () => {
     await user.type(field(await sprints(), 1), '14');
     await user.click(await send());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível enviar a resposta. Tente novamente.',
     );
     expect(screen.queryByText('segredo')).not.toBeInTheDocument();
@@ -386,7 +386,7 @@ describe('the answer form', () => {
     await user.type(second, '14"9');
     await user.click(await screen.findByRole('button', { name: 'Atualizar resposta' }));
 
-    await screen.findByText('Resposta enviada.');
+    await inToasts().findByText('Resposta enviada.');
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({
       results: [{ itemId: SPRINT_ITEM, setNumber: 2, text: '14"9' }],
@@ -563,12 +563,11 @@ describe('while the answer is being sent', () => {
       await change(user);
       gate.release();
 
-      expect(await screen.findByText('Resposta enviada.')).toBeVisible();
+      expect(await inToasts().findByText('Resposta enviada.')).toBeVisible();
       stillAsSent();
       expect(bodies).toHaveLength(1);
       // Sent: the form takes changes again.
       await change(user);
-      expect(screen.queryByText('Resposta enviada.')).not.toBeInTheDocument();
     },
   );
 

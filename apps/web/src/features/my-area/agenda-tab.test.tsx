@@ -11,7 +11,7 @@ import {
 } from '@/features/trainings/feedback-fixtures';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   EVENT_ID,
   OPEN_EVENT_ID,
@@ -169,7 +169,7 @@ describe('Minha área, aba Agenda', () => {
     );
     renderRoutes(PATH);
     await userEvent.click(await screen.findByRole('button', { name: /^Participar/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('O evento já começou.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('O evento já começou.');
   });
 
   it('gathers the notices of each event in "Convocações e avisos"', async () => {

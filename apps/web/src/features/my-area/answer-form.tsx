@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
-import { FormError, StatusNote } from '@/features/groups/ui-parts';
 import { TEXTAREA_CLASS } from '@/features/trainings/form-parts';
 import type { RecordedItem } from '@/features/trainings/recorded-items';
 import { useRefreshAnswer } from '@/features/trainings/use-refresh-feedback';
@@ -196,7 +196,6 @@ export function AnswerForm({
   }, [drafts, key, form]);
   const [missing, setMissing] = useState<string | null>(null);
   const [refused, setRefused] = useState<{ key: string; message: string } | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
 
   const refresh = useRefreshAnswer();
   const submit = useMutation({
@@ -228,7 +227,6 @@ export function AnswerForm({
     event.preventDefault();
     submit.reset();
     setRefused(null);
-    setProblem(null);
     const { completed } = draft;
     if (completed === '') {
       setMissing(COMPLETED_REQUIRED);
@@ -238,13 +236,15 @@ export function AnswerForm({
     submit.mutate(
       { path: { id: assignmentId, athleteId }, body: answerBody({ ...draft, completed }, marks) },
       {
-        onSuccess: (saved) =>
-          setForm((current) => ({ ...current, dirty: false, basedOn: saved.updatedAt })),
+        onSuccess: (saved) => {
+          setForm((current) => ({ ...current, dirty: false, basedOn: saved.updatedAt }));
+          toast.success('Resposta enviada.');
+        },
         onError: (error) => {
           const message = messageForError(error, API_MESSAGE_CODES, SEND_ERROR);
           const key =
             readApiError(error)?.code === 'invalid_mark' ? refusedMarkKey(message, marks) : null;
-          if (key === null) setProblem(message);
+          if (key === null) toast.error(message);
           else setRefused({ key, message });
         },
       },
@@ -347,8 +347,6 @@ export function AnswerForm({
             />
           )}
         </Field>
-        {problem !== null && <FormError>{problem}</FormError>}
-        {submit.isSuccess && !form.dirty && <StatusNote>Resposta enviada.</StatusNote>}
         <Button type="submit">
           {submit.isPending ? 'Enviando…' : answered ? 'Atualizar resposta' : 'Enviar resposta'}
         </Button>

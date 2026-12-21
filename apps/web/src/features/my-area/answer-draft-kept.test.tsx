@@ -19,7 +19,7 @@ import {
 } from '@/features/trainings/feedback-fixtures';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { MARIA_ID, derivedUser, maria, mockAthletes } from './test-fixtures';
 
 useFixedWeek();
@@ -99,7 +99,7 @@ describe('a half-typed answer (DEV-177)', () => {
     await user.click(await screen.findByRole('radio', { name: 'Feito' }));
     await user.type(await commentBox(), 'Rascunho');
     await user.click(await screen.findByRole('button', { name: 'Enviar resposta' }));
-    await screen.findByText('Resposta enviada.');
+    await inToasts().findByText('Resposta enviada.');
 
     await user.click(screen.getByRole('link', { name: 'Voltar à semana' }));
     await user.click(await card('Velocidade e saída'));
