@@ -293,7 +293,8 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     await expect(returnDialog).toHaveCount(0);
 
     await expect(page.getByText('devolvidos 1 de 3')).toBeVisible();
-    await expect(page.locator('span', { hasText: /^Em aberto$/ })).toBeVisible();
+    // The "Situação" filter shows the same words: look for the badge (a pill), not the field.
+    await expect(page.locator('span.rounded-full', { hasText: /^Em aberto$/ })).toBeVisible();
     await expect
       .poll(async () => (await fetchItem(itemId)).variants.find((v) => v.label === 'M')?.quantity)
       .toBe(3);
