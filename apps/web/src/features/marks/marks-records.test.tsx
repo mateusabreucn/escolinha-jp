@@ -7,6 +7,7 @@ import { LONG_JUMP, MIDDLE, SPRINT } from '@/features/events/result-fixtures';
 import { coachUser, errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { mockMarks, mockMarkWrite, of, openMarks, recordMark, records } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const region = (name: string) => screen.findByRole('region', { name });
 const MY_AREA = `/minha-area/${ATHLETE_ID}`;
@@ -136,7 +137,7 @@ describe('Escolher destaques', () => {
     await openMarks(selfUser, MY_AREA);
     await user.click(await screen.findByRole('button', { name: 'Escolher destaques' }));
     const dialog = await screen.findByRole('dialog', { name: 'Escolher destaques' });
-    await user.selectOptions(await within(dialog).findByLabelText('Adicionar prova'), LONG_JUMP.id);
+    await pick(user, await within(dialog).findByLabelText('Adicionar prova'), LONG_JUMP.id);
     await user.click(within(dialog).getByRole('button', { name: 'Subir Salto em distância' }));
     await user.click(within(dialog).getByRole('button', { name: 'Remover 100 m' }));
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));

@@ -22,8 +22,7 @@
   /* Tailwind's reset drops the pointer: every enabled control gets it back, a disabled one says no. */
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),
-  summary,
-  select:not(:disabled) {
+  summary {
     cursor: pointer;
   }
   :disabled,
@@ -33,13 +32,11 @@
 
   /* Form controls: 16 px on phones (no zoom on focus), 14 px from md. */
   input,
-  select,
   textarea {
     font-size: var(--panel-text-base);
   }
   @media (min-width: 48rem) {
     input,
-    select,
     textarea {
       font-size: var(--panel-text-sm);
     }

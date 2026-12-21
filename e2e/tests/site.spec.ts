@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
-import { expectNoNavLink, openFromNav } from '../support/panel.js';
+import { choose, expectNoNavLink, openFromNav } from '../support/panel.js';
 import {
   adminApi,
   apiAs,
@@ -162,7 +162,7 @@ test.describe('site: panel edits reach the public site, privacy and permissions'
         await openFromNav(adminPage, 'Site');
         await expect(adminPage.getByRole('heading', { name: 'Site', level: 1 })).toBeVisible();
 
-        await adminPage.getByLabel('Ano do circuito').selectOption(String(targetYear));
+        await choose(adminPage.getByLabel('Ano do circuito'), { value: String(targetYear) });
         await adminPage.getByRole('button', { name: 'Usar este ano no site' }).click();
         await expect(adminPage.getByText('Este é o ano mostrado no site.')).toBeVisible();
 

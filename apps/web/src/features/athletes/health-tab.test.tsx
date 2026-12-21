@@ -19,6 +19,7 @@ import {
   selfUser,
   trackRequests,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const PATH = `/atletas/${ATHLETE_ID}`;
 const HEALTH_PATH = `/api/athletes/${ATHLETE_ID}/health`;
@@ -135,7 +136,7 @@ describe('Saúde tab', () => {
     renderRoutes(PATH);
     const form = await openHealth(user);
 
-    await user.selectOptions(await within(form).findByLabelText('Tipo sanguíneo'), 'Não informado');
+    await pick(user, await within(form).findByLabelText('Tipo sanguíneo'), 'Não informado');
     await user.click(within(form).getByRole('button', { name: 'Salvar saúde' }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));

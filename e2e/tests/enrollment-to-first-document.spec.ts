@@ -8,7 +8,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { adminStatePath, inviteToken, panel, randomCpf } from '../support/accounts.js';
-import { openFromNav } from '../support/panel.js';
+import { choose, openFromNav } from '../support/panel.js';
 
 const pdf = fileURLToPath(new URL('../fixtures/documento.pdf', import.meta.url));
 const identityType = 'Documento de identidade do atleta';
@@ -80,7 +80,7 @@ async function fillEnrollment(page: Page) {
   await page.getByLabel('Nome completo').fill(athleteName);
   await page.getByLabel('CPF', { exact: true }).fill(athleteCpf);
   await page.getByLabel('Data de nascimento').fill(birthDate);
-  await page.getByLabel('Sexo').selectOption({ label: 'Feminino' });
+  await choose(page.getByLabel('Sexo'), { label: 'Feminino' });
   await page.getByLabel('Telefone', { exact: true }).fill('64999990000');
   await next(page, 'Endereço');
 
@@ -89,7 +89,7 @@ async function fillEnrollment(page: Page) {
   await page.getByLabel('Número').fill('100');
   await page.getByLabel('Bairro').fill('Centro');
   await page.getByLabel('Cidade').fill('Rio Verde');
-  await page.getByLabel('Estado (UF)').selectOption('GO');
+  await choose(page.getByLabel('Estado (UF)'), { value: 'GO' });
   await next(page, 'Escola');
 
   await next(page, 'Saúde');
@@ -100,7 +100,7 @@ async function fillEnrollment(page: Page) {
   await page.getByRole('button', { name: 'Adicionar responsável' }).click();
   await page.getByLabel('Nome do responsável').fill(guardianName);
   await page.getByLabel('CPF do responsável').fill(guardianCpf);
-  await page.getByLabel('Parentesco').selectOption({ label: 'Mãe' });
+  await choose(page.getByLabel('Parentesco'), { label: 'Mãe' });
   await page.getByLabel('Telefone do responsável').fill('64977770000');
   await page.getByLabel('E-mail do responsável (opcional)').fill(guardianEmail);
   await next(page, 'Modalidades e tamanhos');

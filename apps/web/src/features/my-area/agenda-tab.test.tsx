@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { inList } from '@/test/select';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useFixedWeek } from '@/features/trainings/assignment-fixtures';
@@ -237,8 +238,8 @@ describe('Minha área, aba Agenda', () => {
       }),
     ]);
     renderRoutes(PATH);
-    expect(
-      await screen.findByRole('option', { name: 'Área de Pedro (1 novidade)' }),
-    ).toBeInTheDocument();
+    await inList(userEvent.setup(), await screen.findByRole('combobox', { name: 'Área' }), (list) =>
+      within(list).findByRole('option', { name: 'Área de Pedro (1 novidade)' }),
+    );
   });
 });

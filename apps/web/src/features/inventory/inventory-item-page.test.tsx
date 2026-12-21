@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { optionTexts, pick } from '@/test/select';
 
 const CAT_UNIFORMS = '11111111-1111-4111-8111-111111111111';
 const CAT_TRAINING = '22222222-2222-4222-8222-222222222222';
@@ -170,16 +171,11 @@ describe('/estoque/itens/:id', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
 
       const kindSelect = within(dialog).getByLabelText('Tipo');
-      const kindOptions = within(kindSelect)
-        .getAllByRole('option')
-        .map((o) => o.textContent);
-      expect(kindOptions).toEqual(['Entrada', 'Saída', 'Ajuste']);
+      expect(await optionTexts(userEvent, kindSelect)).toEqual(['Entrada', 'Saída', 'Ajuste']);
 
-      await userEvent.selectOptions(kindSelect, 'out');
+      await pick(userEvent, kindSelect, 'out');
       const reasonSelect = within(dialog).getByLabelText('Motivo');
-      const loanableOutReasons = within(reasonSelect)
-        .getAllByRole('option')
-        .map((o) => o.textContent);
+      const loanableOutReasons = await optionTexts(userEvent, reasonSelect);
       expect(loanableOutReasons).toEqual(['Danificado', 'Perda', 'Outro']);
       expect(loanableOutReasons).not.toContain('Uso');
       expect(loanableOutReasons).not.toContain('Entrega de empréstimo');
@@ -194,10 +190,8 @@ describe('/estoque/itens/:id', () => {
         screen.getByRole('button', { name: 'Registrar movimentação de Único' }),
       );
       const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
-      await userEvent.selectOptions(within(dialog).getByLabelText('Tipo'), 'out');
-      const reasonOptions = within(within(dialog).getByLabelText('Motivo'))
-        .getAllByRole('option')
-        .map((o) => o.textContent);
+      await pick(userEvent, within(dialog).getByLabelText('Tipo'), 'out');
+      const reasonOptions = await optionTexts(userEvent, within(dialog).getByLabelText('Motivo'));
       expect(reasonOptions).toEqual(['Uso', 'Danificado', 'Perda', 'Outro']);
     });
 
@@ -215,7 +209,7 @@ describe('/estoque/itens/:id', () => {
       await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
       await userEvent.click(screen.getByRole('button', { name: 'Registrar movimentação de M' }));
       const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
-      await userEvent.selectOptions(within(dialog).getByLabelText('Tipo'), 'adjustment');
+      await pick(userEvent, within(dialog).getByLabelText('Tipo'), 'adjustment');
       await userEvent.type(within(dialog).getByLabelText('Quantidade'), '-1');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
 
@@ -238,7 +232,7 @@ describe('/estoque/itens/:id', () => {
       await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 });
       await userEvent.click(screen.getByRole('button', { name: 'Registrar movimentação de M' }));
       const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
-      await userEvent.selectOptions(within(dialog).getByLabelText('Tipo'), 'out');
+      await pick(userEvent, within(dialog).getByLabelText('Tipo'), 'out');
       await userEvent.type(within(dialog).getByLabelText('Quantidade'), '50');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
 

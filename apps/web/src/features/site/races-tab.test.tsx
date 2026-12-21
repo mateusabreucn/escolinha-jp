@@ -7,6 +7,7 @@ import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
 import { imageFile, makeRace, managementUser, mockSiteApi } from './test-helpers';
+import { pick } from '@/test/select';
 
 useNativeMultipart();
 
@@ -211,7 +212,7 @@ describe('/site, aba Corridas', () => {
     renderRoutes('/site');
     await screen.findByRole('article', { name: '1ª Etapa' });
     expect(screen.getByText('Este é o ano mostrado no site.')).toBeVisible();
-    await user.selectOptions(screen.getByLabelText('Ano do circuito'), '2026');
+    await pick(user, screen.getByLabelText('Ano do circuito'), '2026');
     expect(await screen.findByRole('article', { name: 'Etapa 2026' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Usar este ano no site' }));
     expect(await screen.findByText('Este é o ano mostrado no site.')).toBeVisible();
@@ -225,7 +226,7 @@ describe('/site, aba Corridas', () => {
     const user = userEvent.setup();
     renderRoutes('/site');
     await screen.findByRole('article', { name: '1ª Etapa' });
-    await user.selectOptions(screen.getByLabelText('Ano do circuito'), '2028');
+    await pick(user, screen.getByLabelText('Ano do circuito'), '2028');
     await screen.findByText('Nenhuma corrida neste ano.');
     await user.click(screen.getByRole('button', { name: 'Copiar corridas do ano anterior' }));
     const confirm = await screen.findByRole('dialog', { name: 'Copiar corridas do ano anterior' });
@@ -248,7 +249,7 @@ describe('/site, aba Corridas', () => {
     const user = userEvent.setup();
     renderRoutes('/site');
     await screen.findByRole('article', { name: '1ª Etapa' });
-    await user.selectOptions(screen.getByLabelText('Ano do circuito'), '2028');
+    await pick(user, screen.getByLabelText('Ano do circuito'), '2028');
     await user.click(
       await screen.findByRole('button', { name: 'Copiar corridas do ano anterior' }),
     );

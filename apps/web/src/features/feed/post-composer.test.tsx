@@ -13,6 +13,7 @@ import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
+import { optionTexts } from '@/test/select';
 
 useNativeMultipart();
 
@@ -187,10 +188,12 @@ describe('/mural/novo and /mural/:id/editar', () => {
 
     // Type picker offers Aviso, Notícia, Conquista and Enquete.
     const typeSelect = await screen.findByLabelText('Tipo');
-    expect(within(typeSelect).getByRole('option', { name: 'Aviso' })).toBeInTheDocument();
-    expect(within(typeSelect).getByRole('option', { name: 'Notícia' })).toBeInTheDocument();
-    expect(within(typeSelect).getByRole('option', { name: 'Conquista' })).toBeInTheDocument();
-    expect(within(typeSelect).getByRole('option', { name: 'Enquete' })).toBeInTheDocument();
+    expect(await optionTexts(user, typeSelect)).toEqual([
+      'Aviso',
+      'Notícia',
+      'Conquista',
+      'Enquete',
+    ]);
 
     const bodyField = screen.getByLabelText('Texto');
     const sample =

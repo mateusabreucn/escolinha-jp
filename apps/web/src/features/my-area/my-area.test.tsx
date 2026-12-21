@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,7 @@ import {
   staffUser,
 } from './test-fixtures';
 import { STORAGE_KEY } from './use-acting-context';
+import { optionTexts, pick } from '@/test/select';
 
 beforeEach(() => {
   localStorage.clear();
@@ -39,11 +40,7 @@ describe('Context switcher', () => {
     mockSession(derivedUser([maria, pedro]));
     renderRoutes(`/minha-area/${MARIA_ID}`);
     const select = await switcher();
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Minha área', 'Área de Pedro']);
+    expect(await optionTexts(userEvent, select)).toEqual(['Minha área', 'Área de Pedro']);
     expect(select).toHaveValue(MARIA_ID);
     expect(select).toHaveClass('min-h-11');
   });
@@ -61,7 +58,7 @@ describe('Context switcher', () => {
     const { router } = renderRoutes(`/minha-area/${MARIA_ID}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
 
-    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await pick(userEvent, await switcher(), PEDRO_ID);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Pedro Souza Lima' }),
@@ -74,11 +71,11 @@ describe('Context switcher', () => {
     renderRoutes(`/minha-area/${MARIA_ID}`);
     expect(await screen.findByLabelText('Nome completo')).toHaveValue('Maria Souza');
 
-    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await pick(userEvent, await switcher(), PEDRO_ID);
     await waitFor(() =>
       expect(screen.getByLabelText('Nome completo')).toHaveValue('Pedro Souza Lima'),
     );
-    await userEvent.selectOptions(await switcher(), MARIA_ID);
+    await pick(userEvent, await switcher(), MARIA_ID);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria Souza');
@@ -91,7 +88,7 @@ describe('Context switcher', () => {
   it('remembers only the athlete id in localStorage', async () => {
     mockSession(derivedUser([maria, pedro]));
     renderRoutes(`/minha-area/${MARIA_ID}`);
-    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await pick(userEvent, await switcher(), PEDRO_ID);
     expect(localStorage.length).toBe(1);
     expect(localStorage.getItem(STORAGE_KEY)).toBe(PEDRO_ID);
   });
@@ -133,7 +130,7 @@ describe('Home for a user with only derived access', () => {
     mockSession(derivedUser([maria, pedro]));
     renderRoutes('/');
     await screen.findByRole('heading', { level: 1, name: 'Maria Souza' });
-    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await pick(userEvent, await switcher(), PEDRO_ID);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Pedro Souza Lima' }),
     ).toBeVisible();

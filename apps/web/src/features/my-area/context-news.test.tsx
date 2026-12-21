@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -13,6 +13,7 @@ import { server } from '@/test/msw-server';
 import { athleteNews, mockAthleteNews } from '@/test/news-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
+import { optionTexts, pick } from '@/test/select';
 
 useFixedWeek();
 
@@ -25,10 +26,7 @@ beforeEach(() => {
 });
 
 const switcher = () => screen.findByRole('combobox', { name: 'Área' });
-const options = async () =>
-  within(await switcher())
-    .getAllByRole('option')
-    .map((option) => option.textContent);
+const options = async () => optionTexts(userEvent, await switcher());
 
 /** Maria has 1 unseen training; Pedro 1 unseen plus 2 unread comments. */
 function mockNews() {
@@ -109,7 +107,7 @@ describe('news per child in the "Área" switcher (DEV-182)', () => {
     );
     const { router } = renderRoutes(`/minha-area/${MARIA_ID}`);
 
-    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await pick(userEvent, await switcher(), PEDRO_ID);
 
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);
     expect(await options()).toEqual(['Minha área', 'Área de Pedro']);

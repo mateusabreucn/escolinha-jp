@@ -62,4 +62,13 @@ describe('shared form controls', () => {
     );
     expect(names(offenders)).toEqual([]);
   });
+
+  it('renders no raw select: every dropdown is the Select component (a styled, accessible list)', () => {
+    const offenders = files.filter(
+      (file) =>
+        !file.endsWith(join('components', 'ui', 'select.tsx')) &&
+        /<select\b/.test(readFileSync(file, 'utf8')),
+    );
+    expect(names(offenders)).toEqual([]);
+  });
 });

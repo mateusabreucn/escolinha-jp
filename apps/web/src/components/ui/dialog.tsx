@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { OverlayContainerProvider } from './overlay-container';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -23,6 +24,12 @@ interface DialogProps {
 export function Dialog({ title, role = 'dialog', onClose, children }: DialogProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  // Popovers opened from inside (the Select list) render in the panel, so the modal stays one unit.
+  const [panelNode, setPanelNode] = useState<HTMLDivElement | null>(null);
+  const setPanel = useCallback((node: HTMLDivElement | null) => {
+    panel.current = node;
+    setPanelNode(node);
+  }, []);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -73,7 +80,7 @@ export function Dialog({ title, role = 'dialog', onClose, children }: DialogProp
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/50 sm:items-center sm:p-4">
       <div
-        ref={panel}
+        ref={setPanel}
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
@@ -83,7 +90,7 @@ export function Dialog({ title, role = 'dialog', onClose, children }: DialogProp
         <h2 id={titleId} className="mb-3 text-lg font-semibold">
           {title}
         </h2>
-        {children}
+        <OverlayContainerProvider value={panelNode}>{children}</OverlayContainerProvider>
       </div>
     </div>,
     document.body,

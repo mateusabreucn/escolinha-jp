@@ -10,6 +10,10 @@ beforeAll(() => {
   client.setConfig({ baseUrl: 'http://localhost' });
   // jsdom has no layout, so it does not implement `scrollIntoView`.
   Element.prototype.scrollIntoView = () => undefined;
+  // Nor pointer capture, which Radix's Select checks on the pointer events of its list.
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => undefined;
+  Element.prototype.releasePointerCapture = () => undefined;
   // Nor `ResizeObserver`, which Radix's checkbox uses to size its hidden form input.
   globalThis.ResizeObserver ??= class {
     observe() {}

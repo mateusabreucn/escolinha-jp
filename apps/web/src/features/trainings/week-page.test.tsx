@@ -18,6 +18,7 @@ import {
   weekPayload,
 } from './assignment-fixtures';
 import { errorBody, managementOnlyUser } from './test-fixtures';
+import { inList, loaded, pick } from '@/test/select';
 
 useFixedWeek();
 
@@ -185,14 +186,14 @@ describe('Minha semana', () => {
     const user = userEvent.setup();
 
     const filter = await screen.findByRole('combobox', { name: 'Grupo' });
-    await within(filter).findByRole('option', { name: 'Grupo antigo (desativado)' });
-    await user.selectOptions(filter, sub14.id);
+    await loaded(user, filter, 'Grupo antigo (desativado)');
+    await pick(user, filter, sub14.id);
 
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('groupId')).toBe(sub14.id));
     expect(router.state.location.search).toContain(`groupId=${sub14.id}`);
     expect(groups[0]?.url.searchParams.get('active')).toBe('all');
 
-    await user.selectOptions(filter, '');
+    await pick(user, filter, '');
     await waitFor(() => expect(router.state.location.search).not.toContain('groupId'));
   });
 });
@@ -203,10 +204,13 @@ describe('"Grupo" in the week filter (DEV-182)', () => {
     mockGroupList([sub14, retired]);
     mockWeek(() => FILLED);
     renderRoutes('/semana');
+    const user = userEvent.setup();
 
     const filter = await screen.findByRole('combobox', { name: 'Grupo' });
 
-    expect(await within(filter).findByRole('option', { name: 'Todos os grupos' })).toBeVisible();
-    expect(within(filter).getByRole('option', { name: 'Grupo antigo (desativado)' })).toBeVisible();
+    await inList(user, filter, async (list) => {
+      expect(await within(list).findByRole('option', { name: 'Todos os grupos' })).toBeVisible();
+      expect(within(list).getByRole('option', { name: 'Grupo antigo (desativado)' })).toBeVisible();
+    });
   });
 });

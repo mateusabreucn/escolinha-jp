@@ -9,7 +9,7 @@ import {
 } from '@playwright/test';
 import { panel } from '../support/accounts.js';
 import { todayInRioVerde } from '../support/dates.js';
-import { openFromNav } from '../support/panel.js';
+import { choose, openFromNav } from '../support/panel.js';
 import { athleteWithLogin, clientAddress, expectJson, invitedCoach } from '../support/setup.js';
 
 const coachPassword = 'Treino-Treino-1';
@@ -159,7 +159,7 @@ test.describe('group, training, answer and comment', () => {
     await sheet.getByLabel('Exercício').fill(exercise);
     await sheet.getByLabel('Séries').fill('3');
     await sheet.getByLabel('Registrar resultado').check();
-    await sheet.getByLabel('O que medir').selectOption({ label: 'Tempo' });
+    await choose(sheet.getByLabel('O que medir'), { label: 'Tempo' });
     await sheet.getByRole('button', { name: 'Adicionar item' }).click();
     await expect(sheet).toBeHidden();
     await page.getByRole('button', { name: 'Criar treino' }).click();
@@ -167,7 +167,7 @@ test.describe('group, training, answer and comment', () => {
 
     await page.getByRole('button', { name: 'Atribuir', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Atribuir treino' });
-    await dialog.getByLabel('Grupo', { exact: true }).selectOption({ label: groupName });
+    await choose(dialog.getByLabel('Grupo', { exact: true }), { label: groupName });
     // The dialog proposes today in Rio Verde.
     await expect(dialog.getByLabel('Data')).toHaveValue(todayInRioVerde());
     await dialog.getByRole('button', { name: 'Atribuir', exact: true }).click();
@@ -351,7 +351,7 @@ test.describe('group, training, answer and comment', () => {
     const first = await signedIn(browser, coachSession, `/atribuicoes/${assignmentId}`);
     await first.getByRole('button', { name: 'Atribuir de novo' }).click();
     const again = first.getByRole('dialog', { name: 'Atribuir de novo' });
-    await expect(again.getByLabel('Grupo', { exact: true })).toHaveValue(/.+/);
+    await expect(again.getByLabel('Grupo', { exact: true })).toHaveAttribute('value', /.+/);
     await again.getByRole('button', { name: 'Atribuir', exact: true }).click();
     await expect(first).not.toHaveURL(new RegExp(assignmentId));
     await expect(first).toHaveURL(/\/atribuicoes\/[0-9a-f-]{36}$/);

@@ -14,6 +14,7 @@ import {
   personalEntry,
   trainingEntry,
 } from './test-fixtures';
+import { inList, pick } from '@/test/select';
 
 const MY_AREA = `/minha-area/${ATHLETE_ID}`;
 
@@ -48,7 +49,7 @@ describe('History per discipline', () => {
     });
     await openMarks();
     await history();
-    await user.selectOptions(screen.getByLabelText('Prova do histórico'), MIDDLE.id);
+    await pick(user, screen.getByLabelText('Prova do histórico'), MIDDLE.id);
     expect(await screen.findByText('Competição: Estadual')).toBeVisible();
     expect(urls.some((url) => url.searchParams.get('disciplineId') === MIDDLE.id)).toBe(true);
   });
@@ -92,11 +93,11 @@ describe('Personal marks', () => {
       user,
       await screen.findByRole('button', { name: 'Adicionar marca' }),
     );
-    await user.selectOptions(await within(dialog).findByLabelText('Prova'), SPRINT.id);
-    await user.selectOptions(within(dialog).getByLabelText('Tipo'), 'competition');
+    await pick(user, await within(dialog).findByLabelText('Prova'), SPRINT.id);
+    await pick(user, within(dialog).getByLabelText('Tipo'), 'competition');
     await user.type(within(dialog).getByLabelText('Data'), '2026-11-01');
     await user.type(within(dialog).getByLabelText('Marca'), '12,90');
-    await user.selectOptions(within(dialog).getByLabelText('Cronometragem'), 'manual');
+    await pick(user, within(dialog).getByLabelText('Cronometragem'), 'manual');
     await user.type(within(dialog).getByLabelText('Vento (m/s)'), '+1,2');
     await user.type(within(dialog).getByLabelText('Nome da competição'), 'Jogos Escolares');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
@@ -146,7 +147,7 @@ describe('Personal marks', () => {
       user,
       await screen.findByRole('button', { name: 'Adicionar marca' }),
     );
-    await user.selectOptions(await within(dialog).findByLabelText('Prova'), SPRINT.id);
+    await pick(user, await within(dialog).findByLabelText('Prova'), SPRINT.id);
     await user.type(within(dialog).getByLabelText('Data'), '2026-11-01');
     await user.type(within(dialog).getByLabelText('Marca'), '12,90');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
@@ -175,7 +176,7 @@ describe('Personal marks', () => {
     await openMarks();
     const { items } = await history();
     const dialog = await dialogOf(user, within(items[0]!).getByRole('button', { name: 'Editar' }));
-    await user.selectOptions(await within(dialog).findByLabelText('Prova'), MIDDLE.id);
+    await pick(user, await within(dialog).findByLabelText('Prova'), MIDDLE.id);
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.body).toEqual({ disciplineId: MIDDLE.id, wind: null });
@@ -223,7 +224,7 @@ describe('Personal marks', () => {
     await openMarks();
     const { items } = await history();
     const dialog = await dialogOf(user, within(items[0]!).getByRole('button', { name: 'Editar' }));
-    await user.selectOptions(await within(dialog).findByLabelText('Tipo'), 'training');
+    await pick(user, await within(dialog).findByLabelText('Tipo'), 'training');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.body).toEqual({ context: 'training', competitionName: null, position: null });
@@ -238,9 +239,10 @@ describe('Personal marks', () => {
       user,
       await screen.findByRole('button', { name: 'Adicionar marca' }),
     );
-    await within(dialog).findByLabelText('Prova');
-    expect(within(dialog).getByRole('option', { name: '100 m' })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('option', { name: '800 m' })).not.toBeInTheDocument();
+    await inList(user, await within(dialog).findByLabelText('Prova'), async (list) => {
+      expect(await within(list).findByRole('option', { name: '100 m' })).toBeInTheDocument();
+      expect(within(list).queryByRole('option', { name: '800 m' })).not.toBeInTheDocument();
+    });
   });
 
   it('reads the records and the history again after a write', async () => {

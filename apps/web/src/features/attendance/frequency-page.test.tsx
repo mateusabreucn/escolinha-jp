@@ -16,6 +16,7 @@ import {
   mockReportGroups,
   report,
 } from './report-fixtures';
+import { inList, pick } from '@/test/select';
 
 useFixedToday();
 
@@ -89,31 +90,36 @@ describe('/frequencia: month and group', () => {
     const user = userEvent.setup();
     const { router } = renderRoutes('/frequencia?mes=2026-11');
     const filter = await screen.findByRole('combobox', { name: 'Grupo' });
-    await within(filter).findByRole('option', { name: 'Saltos' });
-    expect(within(filter).getByRole('option', { name: 'Fundo (desativado)' })).toBeInTheDocument();
+    await inList(user, filter, async (list) => {
+      await within(list).findByRole('option', { name: 'Saltos' });
+      expect(within(list).getByRole('option', { name: 'Fundo (desativado)' })).toBeInTheDocument();
+    });
 
-    await user.selectOptions(filter, JUMPS_ID);
+    await pick(user, filter, JUMPS_ID);
 
     await waitFor(() => expect(asked.at(-1)).toEqual({ month: '2026-11', groupId: JUMPS_ID }));
     expect(router.state.location.search).toBe(`?mes=2026-11&grupo=${JUMPS_ID}`);
 
-    await user.selectOptions(filter, 'Todos os grupos');
+    await pick(user, filter, 'Todos os grupos');
 
     await waitFor(() => expect(router.state.location.search).toBe('?mes=2026-11'));
   });
 
   it('drops a group id in the address that is not among the groups, once they are loaded', async () => {
     const { asked } = mockReport();
+    const user = userEvent.setup();
     renderRoutes(`/frequencia?grupo=${UNKNOWN_GROUP_ID}`);
     const filter = await screen.findByRole('combobox', { name: 'Grupo' });
-    await within(filter).findByRole('option', { name: 'Saltos' });
+    await inList(user, filter, (list) => within(list).findByRole('option', { name: 'Saltos' }));
 
     // The report is asked for the whole month again, without the group that does not exist.
     await waitFor(() => expect(asked.at(-1)).toEqual({ month: '2026-12' }));
     expect(filter).toHaveValue('');
-    expect(
-      within(filter).queryByRole('option', { name: 'Grupo escolhido' }),
-    ).not.toBeInTheDocument();
+    await inList(user, filter, (list) => {
+      expect(
+        within(list).queryByRole('option', { name: 'Grupo escolhido' }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('ignores a group in the address that is not an id', async () => {
@@ -244,8 +250,8 @@ describe('/frequencia: states of the report', () => {
 
     expect(await screen.findByText('Nenhum atleta neste mês.')).toBeVisible();
     const filter = screen.getByRole('combobox', { name: 'Grupo' });
-    await within(filter).findByRole('option', { name: 'Saltos' });
-    await user.selectOptions(filter, JUMPS_ID);
+    await inList(user, filter, (list) => within(list).findByRole('option', { name: 'Saltos' }));
+    await pick(user, filter, JUMPS_ID);
 
     expect(await screen.findByText('Nenhum atleta deste grupo neste mês.')).toBeVisible();
   });

@@ -23,6 +23,7 @@ import {
   profile,
   socioeconomic,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 /**
  * Each test closes the dialog or leaves the tab while the save is in flight, then lets the answer
@@ -186,7 +187,7 @@ describe('guardians tab', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar responsável' });
     await user.type(within(dialog).getByLabelText('CPF'), '39053344705');
     await user.type(within(dialog).getByLabelText('Nome completo'), 'Ana Lima');
-    await user.selectOptions(within(dialog).getByLabelText('Parentesco'), 'Avô ou avó');
+    await pick(user, within(dialog).getByLabelText('Parentesco'), 'Avô ou avó');
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar' }));
     await within(dialog).findByRole('button', { name: 'Adicionando…' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
@@ -261,7 +262,7 @@ describe('sport tab', () => {
     await openTab(user, 'Esporte');
     await user.click(await screen.findByRole('button', { name: 'Alterar nível' }));
     const dialog = await screen.findByRole('dialog', { name: 'Alterar nível técnico' });
-    await user.selectOptions(within(dialog).getByLabelText('Novo nível'), 'Avançado');
+    await pick(user, within(dialog).getByLabelText('Novo nível'), 'Avançado');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar nível' }));
     await user.click(await within(dialog).findByRole('button', { name: 'Cancelar' }));
     answer.release();
@@ -280,7 +281,7 @@ describe('sport tab', () => {
     await openTab(user, 'Esporte');
     await user.click(await screen.findByRole('button', { name: 'Alterar situação' }));
     const dialog = await screen.findByRole('dialog', { name: 'Alterar situação' });
-    await user.selectOptions(within(dialog).getByLabelText('Nova situação'), 'Inativo');
+    await pick(user, within(dialog).getByLabelText('Nova situação'), 'Inativo');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar situação' }));
     await user.click(await within(dialog).findByRole('button', { name: 'Cancelar' }));
     answer.release();
@@ -331,10 +332,7 @@ describe('sport tab', () => {
     );
     renderRoutes(PATH);
     await openTab(user, 'Esporte');
-    await user.selectOptions(
-      await screen.findByLabelText('Adicionar modalidade'),
-      'Salto em distância',
-    );
+    await pick(user, await screen.findByLabelText('Adicionar modalidade'), 'Salto em distância');
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
     await openTab(user, 'Dados');
     await openTab(user, 'Esporte');

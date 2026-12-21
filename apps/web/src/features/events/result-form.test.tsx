@@ -21,6 +21,7 @@ import {
   startedOneDay,
 } from './result-fixtures';
 import { CATEGORY_16, mockWrite, useFixedToday } from './test-fixtures';
+import { optionTexts, pick } from '@/test/select';
 
 useFixedToday();
 
@@ -35,7 +36,7 @@ const refused =
 const field = (dialog: HTMLElement, label: string) => within(dialog).getByLabelText(label);
 const missing = (dialog: HTMLElement, label: string) => within(dialog).queryByLabelText(label);
 const select = (user: UserEvent, dialog: HTMLElement, label: string, option: string) =>
-  user.selectOptions(field(dialog, label), option);
+  pick(user, field(dialog, label), option);
 const type = async (user: UserEvent, dialog: HTMLElement, label: string, text: string) => {
   await user.clear(field(dialog, label));
   await user.type(field(dialog, label), text);
@@ -110,9 +111,8 @@ describe('a new result', () => {
   });
 
   it('lists the athletes by name', async () => {
-    const { dialog } = await openNewResult([listRow(BRUNO), listRow(ANA)]);
-    const options = within(field(dialog, 'Atleta')).getAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual([
+    const { user, dialog } = await openNewResult([listRow(BRUNO), listRow(ANA)]);
+    expect(await optionTexts(user, field(dialog, 'Atleta'))).toEqual([
       'Escolha o atleta',
       'Ana Lima',
       'Bruno Souza',
@@ -201,7 +201,7 @@ describe('a new result', () => {
   it('sends another category only when one is chosen', async () => {
     const bodies = mockWrite('post', RESULTS_PATH, saved(201));
     const { user, dialog } = await openNewResult();
-    expect(field(dialog, 'Categoria')).toHaveDisplayValue('Categoria do atleta no ano');
+    expect(field(dialog, 'Categoria')).toHaveTextContent(/^Categoria do atleta no ano$/);
     await choose(user, dialog, '100 m');
     await select(user, dialog, 'Categoria', 'Sub-16');
     await type(user, dialog, 'Marca', '12,34');
@@ -486,7 +486,7 @@ describe('editing a result', () => {
     );
     expect(field(dialog, 'Marca')).toHaveValue('12.34');
     expect(field(dialog, 'Vento (m/s)')).toHaveValue('-0,4');
-    expect(field(dialog, 'Categoria')).toHaveDisplayValue('Sub-14');
+    expect(field(dialog, 'Categoria')).toHaveTextContent(/^Sub-14$/);
     await type(user, dialog, 'Colocação', '1');
     await save(user, dialog);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -577,8 +577,8 @@ describe('editing a result', () => {
         wind: 0.5,
       }),
     );
-    expect(field(dialog, 'Prova')).toHaveDisplayValue('75 m');
-    expect(field(dialog, 'Categoria')).toHaveDisplayValue('Mirim');
+    expect(field(dialog, 'Prova')).toHaveTextContent(/^75 m$/);
+    expect(field(dialog, 'Categoria')).toHaveTextContent(/^Mirim$/);
     // The catalog no longer says whether it measures wind: a stored one stays editable.
     expect(field(dialog, 'Vento (m/s)')).toHaveValue('+0,5');
   });
@@ -615,8 +615,8 @@ describe('what the form offers', () => {
     const { user } = await openResults();
     await user.click(await screen.findByRole('button', { name: 'Lançar resultado' }));
     const dialog = await screen.findByRole('dialog');
-    const options = within(await within(dialog).findByLabelText('Prova')).getAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(['Escolha a prova', '100 m']);
+    const prova = await within(dialog).findByLabelText('Prova');
+    expect(await optionTexts(user, prova)).toEqual(['Escolha a prova', '100 m']);
   });
 
   it('forgets the attempts when the kind of discipline changes', async () => {

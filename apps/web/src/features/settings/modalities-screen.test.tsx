@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { ID, mockCatalog, mockWrite, modality } from './test-helpers';
+import { optionTexts, pick } from '@/test/select';
 
 const running = modality(ID.a, 'Corrida', null);
 const sprint = modality(ID.b, 'Velocidade', ID.a);
@@ -62,12 +63,12 @@ describe('/configuracoes/modalidades', () => {
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Meio-fundo');
     const parent = within(dialog).getByLabelText('Modalidade principal');
     // Only active main modalities are offered, by name, and "none" means a main modality.
-    expect(
-      within(parent)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Nenhuma (é uma modalidade principal)', 'Campo', 'Corrida']);
-    await userEvent.selectOptions(parent, 'Corrida');
+    expect(await optionTexts(userEvent, parent)).toEqual([
+      'Nenhuma (é uma modalidade principal)',
+      'Campo',
+      'Corrida',
+    ]);
+    await pick(userEvent, parent, 'Corrida');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(
       await within(await item('Corrida')).findByRole('listitem', { name: 'Meio-fundo' }),
