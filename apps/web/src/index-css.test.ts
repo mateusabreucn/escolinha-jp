@@ -43,4 +43,11 @@ describe('index.css', () => {
       /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*{[^@]*\[data-sonner-toast\][^}]*transition:\s*none/,
     );
   });
+
+  it('puts the toasts above the tab bar only while the shell flags it', () => {
+    expect(css).toMatch(/:root\[data-tab-bar\]\s*{[^}]*--toast-bottom-mobile:\s*72px/);
+    expect(css).toMatch(
+      /@media[^{]*max-width:\s*47\.9375rem[^{]*{[\s\S]*:root\[data-tab-bar\]\s*{[^}]*--toast-bottom:\s*72px/,
+    );
+  });
 });

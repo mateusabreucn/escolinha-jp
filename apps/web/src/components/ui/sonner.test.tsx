@@ -155,3 +155,14 @@ describe('toast', () => {
     );
   });
 });
+
+describe('Toaster offset', () => {
+  it('lifts the toasts above the tab bar only through the page flag, 16 px from the bottom otherwise', () => {
+    show(() => toast.success('Salvo.'));
+    const region = document.querySelector('[data-sonner-toaster]') as HTMLElement;
+    expect(region.style.getPropertyValue('--mobile-offset-bottom')).toBe(
+      'var(--toast-bottom-mobile, 16px)',
+    );
+    expect(region.style.getPropertyValue('--offset-bottom')).toBe('var(--toast-bottom, 24px)');
+  });
+});

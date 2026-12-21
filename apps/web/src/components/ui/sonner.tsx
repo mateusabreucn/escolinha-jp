@@ -110,9 +110,11 @@ export function Toaster() {
       position="bottom-right"
       visibleToasts={MAX_VISIBLE}
       gap={8}
-      offset={24}
-      // On a phone: 16 px at the sides, and 72 px up from the bottom, above the tab bar (about 56 px).
-      mobileOffset={{ left: 16, right: 16, bottom: 72 }}
+      // The bottom comes from CSS variables (`index.css`): 72 px, above the tab bar (about 56 px),
+      // only while the signed-in shell is on screen and flags it; 16 px on a phone and 24 px from
+      // 600 px up everywhere else (login, enrollment form…), where nothing sits at the bottom.
+      offset={{ top: 24, right: 24, left: 24, bottom: 'var(--toast-bottom, 24px)' }}
+      mobileOffset={{ left: 16, right: 16, top: 16, bottom: 'var(--toast-bottom-mobile, 16px)' }}
       hotkey={[]}
       containerAriaLabel="Notificações"
       toastOptions={{ className: 'w-(--width)' }}

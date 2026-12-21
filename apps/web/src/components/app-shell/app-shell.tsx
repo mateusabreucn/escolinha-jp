@@ -1,11 +1,12 @@
 import { postApiAuthLogoutMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { NewsBadge, newCommentsLabel } from '@/components/news-badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { signOutWarning } from '@/features/attendance/labels';
 import { forgetSignedOutUser } from '@/features/attendance/offline-db';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
@@ -223,6 +224,13 @@ function Navigation({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  // The toasts sit above the tab bar only while it is on screen (see `--toast-bottom` in index.css).
+  useEffect(() => {
+    document.documentElement.dataset.tabBar = '';
+    return () => {
+      delete document.documentElement.dataset.tabBar;
+    };
+  }, []);
   const { actor, user, offline } = useCurrentActor();
   const items = visibleNavItems(actor);
   const weekNews = useWeekNews(actor);
@@ -246,6 +254,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     // A 401 means the session is already gone, which is what logging out wanted.
     onError: (error) => {
       if (readApiError(error)?.code === 'unauthorized') void leave();
+      else toast.error('Não foi possível sair agora. Tente novamente.');
     },
   });
 
@@ -312,13 +321,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </Dialog>
       )}
-      {logout.isError &&
-        !logout.isPending &&
-        readApiError(logout.error)?.code !== 'unauthorized' && (
-          <p role="alert" className="bg-muted px-4 py-2 text-sm font-medium text-danger">
-            Não foi possível sair agora. Tente novamente.
-          </p>
-        )}
       <div className="flex flex-1">
         <Navigation orientation="side" items={items} counts={counts} />
         <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">{children}</main>
