@@ -5,7 +5,7 @@ import {
 } from '@escolinha/api-client';
 import { documentFolderStatusLabels } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { FileUploadButton } from '@/components/file-upload-button';
 import { messageForError } from '@/features/auth/api-error';
 import { formatFileSize, formatSubmittedDate } from '@/features/enrollments/labels';
@@ -21,6 +21,7 @@ import {
   requirementLabels,
 } from './labels';
 import { useInvalidateDocuments } from './use-invalidate-documents';
+import { toast } from '@/components/ui/sonner';
 
 function VersionLine({ version }: { version: DocumentVersion }) {
   return (
@@ -51,8 +52,6 @@ export function FolderRow({
   canUpload: boolean;
 }) {
   const inputId = useId();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const invalidate = useInvalidateDocuments();
   const upload = useMutation({
     ...postApiAthletesByIdDocumentsMutation(),
@@ -62,20 +61,18 @@ export function FolderRow({
   const { documentType, current, previousVersions, status } = entry;
 
   function choose(file: File | undefined) {
-    setProblem(null);
-    setNotice(null);
     if (!file) return;
     if (file.size > MAX_DOCUMENT_BYTES) {
-      setProblem(TOO_LARGE);
+      toast.error(TOO_LARGE);
       return;
     }
     upload.mutate(
       { path: { id: athleteId }, body: { documentTypeId: documentType.id, file } },
       {
         onSuccess: () => {
-          setNotice('Documento enviado. Ele aguarda a análise da fundação.');
+          toast.success('Documento enviado. Ele aguarda a análise da fundação.');
         },
-        onError: (error) => setProblem(messageForError(error, UPLOAD_ERROR_CODES, UPLOAD_ERROR)),
+        onError: (error) => toast.error(messageForError(error, UPLOAD_ERROR_CODES, UPLOAD_ERROR)),
       },
     );
   }
@@ -147,16 +144,6 @@ export function FolderRow({
                 ? `Enviar arquivo de ${documentType.name}`
                 : `Enviar nova versão de ${documentType.name}`}
           </FileUploadButton>
-          {problem && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {problem}
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="text-sm font-medium">
-              {notice}
-            </p>
-          )}
         </div>
       )}
     </li>

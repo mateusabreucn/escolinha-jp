@@ -6,7 +6,7 @@ import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   guardianUser,
   managementUser,
@@ -280,6 +280,9 @@ describe('Documentos tab: upload', () => {
     expect(
       await within(row('Documento de identidade do atleta')).findByText('Aguardando análise'),
     ).toBeVisible();
+    expect(
+      await inToasts().findByText('Documento enviado. Ele aguarda a análise da fundação.'),
+    ).toBeVisible();
   });
 
   it('shows that the upload is in progress and blocks a second one on that row', async () => {
@@ -310,7 +313,7 @@ describe('Documentos tab: upload', () => {
     renderRoutes(PATH);
     await openFolder(user);
     await user.upload(uploadInput(), pdf('grande.pdf', 10 * 1024 * 1024 + 1));
-    expect(await screen.findByRole('alert')).toHaveTextContent('O arquivo passa de 10 MB');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('O arquivo passa de 10 MB');
     expect(uploads).toHaveLength(0);
   });
 
@@ -325,7 +328,7 @@ describe('Documentos tab: upload', () => {
     renderRoutes(PATH);
     await openFolder(user);
     await user.upload(uploadInput(), pdf());
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
   });
 
   it('shows a generic message, never the raw code, for an unexpected failure', async () => {
@@ -334,7 +337,7 @@ describe('Documentos tab: upload', () => {
     renderRoutes(PATH);
     await openFolder(user);
     await user.upload(uploadInput(), pdf());
-    const alert = await screen.findByRole('alert');
+    const alert = await inToasts().findByRole('alert');
     expect(alert).toHaveTextContent('Não foi possível enviar o documento. Tente novamente.');
     expect(alert).not.toHaveTextContent('internal_error');
   });
