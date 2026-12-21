@@ -3,7 +3,8 @@ import { participationWarningLabels, rsvpLabels } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge, FormError } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { Badge } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { AuthorizationUpload } from './authorization-upload';
 import { ChecklistFields } from './checklist-fields';
@@ -21,6 +22,7 @@ function Answer({ row, open }: { row: ParticipantRow; open: boolean }) {
   const answer = useMutation({
     ...putApiParticipationsByIdRsvpMutation(),
     onSettled: invalidate,
+    onError: (error) => toast.error(eventErrorMessage(error, ACTION_ERROR)),
   });
 
   return (
@@ -54,7 +56,6 @@ function Answer({ row, open }: { row: ParticipantRow; open: boolean }) {
             </Button>
           ))}
       </div>
-      {answer.isError && <FormError>{eventErrorMessage(answer.error, ACTION_ERROR)}</FormError>}
     </div>
   );
 }

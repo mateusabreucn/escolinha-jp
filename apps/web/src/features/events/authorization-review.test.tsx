@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
+import { inToasts } from '@/test/render-routes';
 import {
   ANA,
   BRUNO,
@@ -171,7 +172,7 @@ describe('the review dialog', () => {
     const { user, dialog } = await openReview();
     const before = calls.length;
     await user.click(within(dialog).getByRole('button', { name: 'Aprovar' }));
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Autorização aprovada.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Autorização aprovada.');
     await waitFor(() =>
       expect(within(dialog).queryByRole('button', { name: 'Aprovar' })).toBeNull(),
     );
@@ -195,7 +196,7 @@ describe('the review dialog', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Aprovar' }));
     expect(await screen.findByText('Nenhuma pendência.')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Autorização aprovada.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Autorização aprovada.');
     expect(screen.getByRole('dialog')).toBeVisible();
   });
 
@@ -213,7 +214,7 @@ describe('the review dialog', () => {
     expect(bodies).toEqual([]);
     await user.type(within(dialog).getByLabelText('O que precisa mudar'), 'Falta a data. ');
     await user.click(within(dialog).getByRole('button', { name: 'Enviar pedido' }));
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Novo envio pedido.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Novo envio pedido.');
     expect(bodies).toEqual([{ decision: 'resubmit_requested', note: 'Falta a data.' }]);
   });
 
@@ -319,7 +320,7 @@ describe('management sends the term for a family (paper delivered in person)', (
     const { user } = await openParticipants();
     const ana = await card('Ana Lima');
     await user.upload(within(ana).getByLabelText(SEND), pdf());
-    expect(await within(ana).findByRole('status')).toHaveTextContent('Autorização enviada.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Autorização enviada.');
     expect(uploads).toEqual([{ participation: participationOf(ANA), name: 'termo.pdf' }]);
     await waitFor(() => expect(within(ana).queryByLabelText(SEND)).toBeNull());
   });
@@ -360,7 +361,7 @@ describe('management sends the term for a family (paper delivered in person)', (
     const uploads = mockUpload();
     const { user, dialog } = await openReview();
     await user.upload(within(dialog).getByLabelText(SEND), pdf());
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Autorização enviada.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Autorização enviada.');
     expect(uploads).toHaveLength(1);
   });
 });

@@ -18,7 +18,7 @@ import { useFixedWeek } from '@/features/trainings/assignment-fixtures';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { summary, version } from './participant-fixtures';
 import { coachView, mockCategories } from './test-fixtures';
 
@@ -100,7 +100,7 @@ describe('travel authorization on the family event page', () => {
 
     await userEvent.upload(input, pdf());
 
-    expect(await within(area).findByRole('status')).toHaveTextContent('Autorização enviada.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Autorização enviada.');
     expect(uploads).toEqual([{ participation: PARTICIPATION_ID, name: 'termo.pdf' }]);
     expect(
       await within(area).findByRole('link', { name: /Abrir arquivo da versão 1/ }),
@@ -234,7 +234,7 @@ describe('travel authorization on the family event page', () => {
     const area = await section();
     await userEvent.upload(within(area).getByLabelText(SEND), pdf());
     await waitFor(() => expect(within(area).queryByLabelText(SEND)).toBeNull());
-    expect(within(area).getByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'A autorização ainda está em análise.',
     );
   });

@@ -5,7 +5,9 @@ import {
 } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { toast } from '@/components/ui/sonner';
 import { useInvalidateFamilyEvents, useInvalidateParticipants } from './event-queries';
+import { ACTION_ERROR, eventErrorMessage } from './labels';
 
 /** After an answer or a new participation: the agenda, the notices and the event are read again. */
 function useAfterAnswer() {
@@ -29,7 +31,10 @@ export function useJoinEvent(eventId: string) {
       await refresh();
     },
     // A refusal means the screen is stale (the event started, was cancelled…).
-    onError: refresh,
+    onError: (error) => {
+      toast.error(eventErrorMessage(error, ACTION_ERROR));
+      return refresh();
+    },
   });
 }
 
@@ -39,7 +44,10 @@ export function useAnswer() {
   return useMutation({
     ...putApiParticipationsByIdRsvpMutation(),
     onSuccess: refresh,
-    onError: refresh,
+    onError: (error) => {
+      toast.error(eventErrorMessage(error, ACTION_ERROR));
+      return refresh();
+    },
   });
 }
 

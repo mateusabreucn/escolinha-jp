@@ -2,11 +2,10 @@ import type { AthleteAgenda } from '@escolinha/api-client';
 import { eventTypeLabels, rsvpLabels, travelAuthorizationStatusLabels } from '@escolinha/shared';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/sonner';
 import { eventPeriod } from '@/features/events/event-time';
 import { useJoinEvent } from '@/features/events/family-actions';
 import type { AgendaState } from '@/features/events/family-links';
-import { ACTION_ERROR, CANCELLED, eventErrorMessage } from '@/features/events/labels';
+import { CANCELLED } from '@/features/events/labels';
 import { Badge } from '@/features/groups/ui-parts';
 
 export type AgendaEvent = AthleteAgenda['events'][number];
@@ -57,12 +56,7 @@ export function EventCard({
           className="self-start"
           aria-label={`Participar de ${event.title}`}
           disabled={join.isPending}
-          onClick={() =>
-            join.mutate(
-              { path: { id: event.id }, body: { athleteId } },
-              { onError: (error) => toast.error(eventErrorMessage(error, ACTION_ERROR)) },
-            )
-          }
+          onClick={() => join.mutate({ path: { id: event.id }, body: { athleteId } })}
         >
           Participar
         </Button>

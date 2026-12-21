@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { inToasts } from '@/test/render-routes';
 import {
   ANA,
   BRUNO,
@@ -100,7 +101,7 @@ describe('the "Participantes" tab', () => {
     const { user } = await openParticipants({ coach: true });
     const ana = await card('Ana Lima');
     await user.click(within(ana).getByRole('button', { name: 'Vou' }));
-    expect(await within(ana).findByRole('alert')).toHaveTextContent('Este evento foi cancelado.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Este evento foi cancelado.');
   });
 
   it('removes an athlete after a confirmation', async () => {

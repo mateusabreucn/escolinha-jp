@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   CATEGORY_14,
   CATEGORY_16,
@@ -229,7 +229,7 @@ describe('/eventos/novo', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Criar evento' }));
     expect(
-      await screen.findByText(
+      await inToasts().findByText(
         'O evento foi salvo, mas o modelo não foi enviado. Tente de novo em "Editar evento".',
       ),
     ).toBeVisible();

@@ -8,7 +8,8 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { AuthorizationUpload } from './authorization-upload';
 import { AuthorizationVersions } from './authorization-versions';
 import type { StaffEvent } from './event-details';
@@ -29,7 +30,12 @@ function Review({ latest }: { latest: TravelAuthorizationVersion }) {
   // Success or not, the versions are read again: someone else may have acted first.
   const review = useMutation({
     ...postApiTravelAuthorizationsByIdReviewMutation(),
-    onSuccess: () => setAsking(false),
+    onSuccess: (_saved, variables) => {
+      setAsking(false);
+      toast.success(
+        variables.body.decision === 'approved' ? 'Autorização aprovada.' : 'Novo envio pedido.',
+      );
+    },
     onSettled: invalidate,
   });
 
@@ -44,13 +50,7 @@ function Review({ latest }: { latest: TravelAuthorizationVersion }) {
     });
   }
 
-  const outcome = review.isSuccess ? (
-    <StatusNote>
-      {review.variables.body.decision === 'approved'
-        ? 'Autorização aprovada.'
-        : 'Novo envio pedido.'}
-    </StatusNote>
-  ) : review.isError ? (
+  const outcome = review.isError ? (
     <FormError>{eventErrorMessage(review.error, ACTION_ERROR)}</FormError>
   ) : null;
 

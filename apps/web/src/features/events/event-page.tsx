@@ -1,11 +1,10 @@
 import { resultsOpen } from '@escolinha/shared';
-import { useLocation, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { FormError, LoadingNote } from '@/features/groups/ui-parts';
+import { LoadingNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { EventBadges } from './event-badges';
 import { EventDetails, type StaffEvent } from './event-details';
-import type { EventPageState } from './event-form';
 import { BackToEvents, LoadEvent } from './event-load';
 import { FamilyAthletes } from './family-athletes';
 import { FamilyEvent } from './family-event';
@@ -22,7 +21,6 @@ const TABS = [
 ] as const;
 
 function EventScreen({ event }: { event: StaffEvent }) {
-  const notice = (useLocation().state as EventPageState | null)?.notice;
   const fromAgenda = useAgendaState();
   const [params, setParams] = useSearchParams();
   // Results are recorded from the event's first day (M7-D17); the roll call exists only on an
@@ -40,7 +38,6 @@ function EventScreen({ event }: { event: StaffEvent }) {
       {fromAgenda ? <BackToAgenda /> : <BackToEvents />}
       <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">{event.title}</h1>
       <EventBadges event={event} />
-      {notice && <FormError>{notice}</FormError>}
       <FamilyAthletes event={event} />
       <div
         role="tablist"

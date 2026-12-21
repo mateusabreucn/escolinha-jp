@@ -24,7 +24,7 @@ import {
 import { useFixedWeek } from '@/features/trainings/assignment-fixtures';
 import { errorBody, mockSession, mockSessionStartedByLogin } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { coachView, mockCategories } from './test-fixtures';
 
 useFixedWeek();
@@ -141,7 +141,7 @@ describe('family event page', () => {
     );
     renderRoutes(PATH);
     await userEvent.click(within(await athleteSection()).getByRole('button', { name: 'Não vou' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('O evento já começou.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('O evento já começou.');
   });
 
   it('disables the answer after the start', async () => {
