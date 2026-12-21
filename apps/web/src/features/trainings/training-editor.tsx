@@ -15,6 +15,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/components/ui/sonner';
 import { BlocksEditor } from './blocks-editor';
 import { BlocksView } from './blocks-view';
 import { DeleteTraining } from './delete-training';
@@ -80,7 +81,6 @@ export function TrainingEditor({
   );
   const [titleError, setTitleError] = useState<string | undefined>();
   const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const create = useMutation(postApiTrainingsMutation());
   const patch = useMutation(patchApiTrainingsByIdMutation());
   const replaceContent = useMutation(putApiTrainingsByIdContentMutation());
@@ -92,13 +92,11 @@ export function TrainingEditor({
 
   const change = (patchState: Partial<EditorState>) => {
     setState((current) => ({ ...current, ...patchState }));
-    setNotice(null);
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setProblem(null);
-    setNotice(null);
     const fields = fieldsBody(state);
     if (fields.title === '') {
       setTitleError(TITLE_REQUIRED);
@@ -120,9 +118,9 @@ export function TrainingEditor({
       await patch.mutateAsync({ path: { id: training.id }, body: fields });
       // Title, goal and notes stay editable after the first answer; the content does not.
       if (!locked) await replaceContent.mutateAsync({ path: { id: training.id }, body: content });
-      setNotice('Treino salvo.');
+      toast.success('Treino salvo.');
     } catch (error) {
-      setProblem(saveErrorMessage(error));
+      toast.error(saveErrorMessage(error));
     } finally {
       // Also after a refusal: a 409 means the training got answers, and the screen must show it.
       void invalidate();
@@ -225,11 +223,6 @@ export function TrainingEditor({
         {problem && (
           <p role="alert" className="text-sm font-medium text-danger">
             {problem}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="text-sm font-medium">
-            {notice}
           </p>
         )}
         <div className="flex flex-col gap-2 sm:flex-row">

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   TRAINING_ID,
   errorBody,
@@ -311,7 +311,7 @@ describe('New training', () => {
     await user.type(screen.getByLabelText('Título'), 'Meu treino');
     await user.click(screen.getByRole('button', { name: 'Criar treino' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Só quem tem o papel de treinador(a) pode criar treinos.',
     );
     expect(screen.queryByText('raw english text')).not.toBeInTheDocument();
@@ -330,7 +330,7 @@ describe('New training', () => {
     await user.type(screen.getByLabelText('Título'), 'Meu treino');
     await user.click(screen.getByRole('button', { name: 'Criar treino' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível salvar o treino. Tente novamente.',
     );
   });

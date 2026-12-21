@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { DUPLICATE_ERROR } from './labels';
 import { useInvalidateTrainings } from './use-invalidate-trainings';
 
@@ -22,6 +23,7 @@ export function DuplicateButton({
       void invalidate();
       void navigate(`/treinos/${copy.id}`);
     },
+    onError: () => toast.error(DUPLICATE_ERROR),
   });
 
   return (
@@ -35,11 +37,6 @@ export function DuplicateButton({
         <Copy aria-hidden className="size-4" />
         {duplicate.isPending ? 'Duplicando…' : label}
       </Button>
-      {duplicate.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {DUPLICATE_ERROR}
-        </p>
-      )}
     </div>
   );
 }

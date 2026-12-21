@@ -9,7 +9,8 @@ import { CalendarPlus } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDay } from '@/lib/format-day';
 import { AssignDialog } from './assign-dialog';
 import {
@@ -51,12 +52,9 @@ export function AssignTraining({
         Atribuir
       </Button>
       {created && (
-        <div className="flex flex-wrap items-center gap-x-4">
-          <StatusNote>Treino atribuído.</StatusNote>
-          <Link to={`/atribuicoes/${created.id}`} className={linkClass}>
-            Abrir o treino agendado
-          </Link>
-        </div>
+        <Link to={`/atribuicoes/${created.id}`} className={linkClass}>
+          Abrir o treino agendado
+        </Link>
       )}
       {open && (
         <AssignDialog
@@ -65,6 +63,7 @@ export function AssignTraining({
           trainingTitle={training.title}
           onClose={() => setOpen(false)}
           onCreated={(assignment) => {
+            toast.success('Treino atribuído.');
             setCreated(assignment);
             setOpen(false);
           }}

@@ -12,7 +12,7 @@ import {
 } from '@/features/groups/test-fixtures';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ASSIGNMENT_ID,
   GYM,
@@ -135,7 +135,7 @@ describe('assigning a training', () => {
       endTime: '20:30',
       locationId: GYM.id,
     });
-    expect(await screen.findByText('Treino atribuído.')).toBeInTheDocument();
+    expect(await inToasts().findByText('Treino atribuído.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'Treinos agendados' });
     expect(within(list).getByRole('link')).toHaveTextContent('Sub-14 manhã');
@@ -243,7 +243,7 @@ describe('assigning a training', () => {
     const list = await screen.findByRole('list', { name: 'Treinos agendados' });
     expect(within(list).getByRole('link')).toHaveTextContent('Sub-14 manhã');
     // The confirmation belonged to the dialog the coach left.
-    expect(screen.queryByText('Treino atribuído.')).not.toBeInTheDocument();
+    expect(inToasts().queryByText('Treino atribuído.')).not.toBeInTheDocument();
   });
 
   it('asks for a target and a valid time range before sending', async () => {

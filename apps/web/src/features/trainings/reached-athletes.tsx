@@ -9,6 +9,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { Badge, DialogActions, FormError } from '@/features/groups/ui-parts';
 import {
   CUSTOMIZED_LABEL,
@@ -280,6 +281,7 @@ function ExcludedList({
   const restore = useMutation({
     ...deleteApiAssignmentsByIdExclusionsByAthleteIdMutation(),
     onSettled: () => void invalidate(),
+    onError: (error) => toast.error(assignmentErrorMessage(error)),
   });
 
   return (
@@ -287,7 +289,6 @@ function ExcludedList({
       <h2 id={headingId} className="text-lg font-semibold">
         Excluídos
       </h2>
-      {restore.isError && <FormError>{assignmentErrorMessage(restore.error)}</FormError>}
       {exclusions.length === 0 ? (
         <p className="text-sm text-muted-foreground">Ninguém foi excluído.</p>
       ) : (

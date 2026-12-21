@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { athleteOnlyUser, mockGroupList, mockPicker, sub14 } from '@/features/groups/test-fixtures';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ASSIGNMENT_ID,
   GYM,
@@ -720,7 +720,7 @@ describe('restoring a personalized athlete (DEV-182)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Restaurar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
   });
 });
 
