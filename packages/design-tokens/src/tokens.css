@@ -28,13 +28,13 @@
     'Barlow Condensed', 'Arial Narrow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     sans-serif;
 
-  /* Type scale (px: 12, 14, 16, 18, 22, 28). The panel maps it in panel.css; the site keeps Tailwind's. */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
+  /* Type scale (px: 12, 14, 16, 18, 22, 28). panel.css maps it onto Tailwind's --text-*; the site keeps Tailwind's own. */
+  --panel-text-xs: 0.75rem;
+  --panel-text-sm: 0.875rem;
+  --panel-text-base: 1rem;
+  --panel-text-lg: 1.125rem;
+  --panel-text-xl: 1.375rem;
+  --panel-text-2xl: 1.75rem;
 
   /* Control heights from md up: 36 px, 32 px for row actions. Below md every control is 44 px (min-h-11). */
   --control-height: 2.25rem;

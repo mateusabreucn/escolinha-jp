@@ -179,6 +179,7 @@ function GroupsList({ actor }: { actor: Actor }) {
             maxLength={120}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            onClear={() => setSearch('')}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-1">

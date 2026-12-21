@@ -1,6 +1,7 @@
 import { STORED_ROLES, type StoredRole } from '@escolinha/shared';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { roleLabels } from './labels';
 
 /** The error line of a dialog form: one message, announced when it appears. */
@@ -27,14 +28,10 @@ export function RolesFieldset({
       <legend className="mb-1 text-sm font-medium">Papéis</legend>
       {STORED_ROLES.map((role) => (
         <label key={role} className="flex min-h-11 items-center gap-3 text-base">
-          <input
-            type="checkbox"
-            className="size-5 accent-primary"
+          <Checkbox
             checked={value.includes(role)}
-            onChange={(event) =>
-              onChange(
-                STORED_ROLES.filter((r) => (r === role ? event.target.checked : value.includes(r))),
-              )
+            onCheckedChange={(checked) =>
+              onChange(STORED_ROLES.filter((r) => (r === role ? checked : value.includes(r))))
             }
           />
           {roleLabels[role]}

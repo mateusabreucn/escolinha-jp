@@ -11,6 +11,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -159,12 +160,7 @@ export function AddGuardianDialog({
           )}
         </FormField>
         <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-base">
-          <input
-            type="checkbox"
-            checked={isPrimary}
-            className="size-5"
-            onChange={(event) => setIsPrimary(event.target.checked)}
-          />
+          <Checkbox checked={isPrimary} onCheckedChange={setIsPrimary} />
           Responsável principal
         </label>
         {link.isError && (

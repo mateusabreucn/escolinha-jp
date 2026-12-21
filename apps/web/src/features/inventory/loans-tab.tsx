@@ -120,6 +120,7 @@ export function LoansTab() {
               placeholder="Filtrar atletas"
               value={athleteSearch}
               onChange={(e) => setAthleteSearch(e.target.value)}
+              onClear={() => setAthleteSearch('')}
             />
           </div>
 

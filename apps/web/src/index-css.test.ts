@@ -21,8 +21,17 @@ describe('index.css', () => {
   });
 
   it('sets the control text to 16 px on phones and 14 px from md', () => {
-    expect(css).toMatch(/font-size:\s*var\(--text-base\)/);
-    expect(css).toMatch(/@media[^{]*min-width:\s*48rem[^{]*{[\s\S]*font-size:\s*var\(--text-sm\)/);
+    expect(css).toMatch(/font-size:\s*var\(--panel-text-base\)/);
+    expect(css).toMatch(
+      /@media[^{]*min-width:\s*48rem[^{]*{[\s\S]*font-size:\s*var\(--panel-text-sm\)/,
+    );
+  });
+
+  it("hides the browser's own clear icon of search fields", () => {
+    expect(css).toMatch(
+      /input\[type=['"]search['"]\]::-webkit-search-cancel-button[^{]*{[^}]*display:\s*none/,
+    );
+    expect(css).toMatch(/input\[type=['"]search['"]\]::-webkit-search-decoration/);
   });
 
   it('draws every lucide icon with one 1.75 stroke', () => {

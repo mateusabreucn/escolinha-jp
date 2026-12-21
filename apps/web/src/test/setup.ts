@@ -10,6 +10,12 @@ beforeAll(() => {
   client.setConfig({ baseUrl: 'http://localhost' });
   // jsdom has no layout, so it does not implement `scrollIntoView`.
   Element.prototype.scrollIntoView = () => undefined;
+  // Nor `ResizeObserver`, which Radix's checkbox uses to size its hidden form input.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
   server.listen({ onUnhandledFrame: 'error' });
 });
 // jsdom has no IndexedDB: every test starts with an empty fake one (the offline roll call).

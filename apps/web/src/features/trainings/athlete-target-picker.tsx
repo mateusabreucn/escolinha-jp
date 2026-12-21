@@ -99,6 +99,7 @@ export function AthleteTargetPicker({
             aria-describedby={describedBy}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            onClear={() => setSearch('')}
           />
         )}
       </FormField>

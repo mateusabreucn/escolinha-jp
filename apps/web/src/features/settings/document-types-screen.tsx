@@ -8,6 +8,7 @@ import {
 } from '@escolinha/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { messageForError } from '@/features/auth/api-error';
 import { CatalogScreen } from './catalog-screen';
@@ -120,12 +121,7 @@ function DocumentTypeForm({
         </Select>
       </Field>
       <label className="flex min-h-11 items-center gap-3 text-base">
-        <input
-          type="checkbox"
-          className="size-5 accent-primary"
-          checked={minorsOnly}
-          onChange={(event) => setMinorsOnly(event.target.checked)}
-        />
+        <Checkbox checked={minorsOnly} onCheckedChange={setMinorsOnly} />
         Só para menores de 18 anos
       </label>
       <Field

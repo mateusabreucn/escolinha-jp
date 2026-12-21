@@ -14,6 +14,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -197,12 +198,7 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-          <input
-            type="checkbox"
-            checked={loanable}
-            onChange={(e) => setLoanable(e.target.checked)}
-            className="size-4 accent-primary"
-          />
+          <Checkbox checked={loanable} onCheckedChange={setLoanable} />
           <span>Só empréstimo</span>
         </label>
 
@@ -404,12 +400,7 @@ export function EditItemDialog({ item, onClose }: { item: InventoryItem; onClose
         </div>
 
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-          <input
-            type="checkbox"
-            checked={loanable}
-            onChange={(e) => setLoanable(e.target.checked)}
-            className="size-4 accent-primary"
-          />
+          <Checkbox checked={loanable} onCheckedChange={setLoanable} />
           <span>Só empréstimo</span>
         </label>
 

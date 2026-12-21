@@ -9,6 +9,7 @@ import { can, formatMark, formatSpeed } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { HighlightsDialog } from './highlights-dialog';
@@ -121,12 +122,7 @@ export function MarksTab({ athleteId }: { athleteId: string }) {
     <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-          <input
-            type="checkbox"
-            className="size-5 accent-primary"
-            checked={onlyCompetitions}
-            onChange={(e) => setOnlyCompetitions(e.target.checked)}
-          />
+          <Checkbox checked={onlyCompetitions} onCheckedChange={setOnlyCompetitions} />
           Só competições
         </label>
         {marks.data?.canAddMark && (

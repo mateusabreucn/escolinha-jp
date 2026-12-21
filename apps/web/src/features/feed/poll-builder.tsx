@@ -6,6 +6,7 @@ import {
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -183,13 +184,11 @@ export function PollBuilder({
       </div>
 
       <label className="flex min-h-11 items-center gap-3 text-base">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={multiple}
           disabled={optionControlsDisabled}
           aria-describedby={locked ? lockedNoticeId : undefined}
-          onChange={(event) => onChangeMultiple(event.currentTarget.checked)}
-          className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onCheckedChange={onChangeMultiple}
         />
         <span className={cn(optionControlsDisabled && 'text-muted-foreground')}>
           {POLL_MULTIPLE_LABEL}

@@ -7,6 +7,7 @@ import {
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,12 +46,7 @@ function Choice({
   return (
     <li>
       <label className="flex min-h-11 items-center gap-3 py-1">
-        <input
-          type="checkbox"
-          className="size-5 shrink-0 accent-primary"
-          checked={checked}
-          onChange={(change) => onChange(change.target.checked)}
-        />
+        <Checkbox checked={checked} onCheckedChange={onChange} />
         <span className="flex min-w-0 flex-col">
           <span className="break-words font-medium">{name}</span>
           <span className="text-sm text-muted-foreground">{detail}</span>
@@ -182,6 +178,10 @@ function Athletes({
         value={search}
         onChange={(change) => {
           setSearch(change.target.value);
+          setPage(1);
+        }}
+        onClear={() => {
+          setSearch('');
           setPage(1);
         }}
       />

@@ -8,6 +8,7 @@ import {
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -169,11 +170,9 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
           {picker.data.athletes.map((athlete) => (
             <li key={athlete.id}>
               <label className="flex min-h-11 items-center gap-3 py-1 text-base">
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-primary"
+                <Checkbox
                   checked={selected.has(athlete.id)}
-                  onChange={(event) => toggle(athlete, event.target.checked)}
+                  onCheckedChange={(checked) => toggle(athlete, checked)}
                 />
                 <span className="flex min-w-0 flex-col">
                   <span className="break-words font-medium">{athlete.fullName}</span>
@@ -230,6 +229,10 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
+              setPage(1);
+            }}
+            onClear={() => {
+              setSearch('');
               setPage(1);
             }}
           />

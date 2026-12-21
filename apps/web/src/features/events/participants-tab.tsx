@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { readApiError } from '@/features/auth/api-error';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { AuthorizationDialog } from './authorization-dialog';
@@ -61,12 +62,7 @@ export function ParticipantsTab({ event }: { event: StaffEvent }) {
       ) : (
         <>
           <label className="flex min-h-11 items-center gap-3 text-base">
-            <input
-              type="checkbox"
-              className="size-5 accent-primary"
-              checked={onlyPending}
-              onChange={(change) => setOnlyPending(change.target.checked)}
-            />
+            <Checkbox checked={onlyPending} onCheckedChange={setOnlyPending} />
             Só pendências
           </label>
           {rows.length === 0 && <p className="text-muted-foreground">Nenhuma pendência.</p>}
