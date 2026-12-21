@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import type { AppConfig } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
-import { unauthorized } from '../../http/errors.js';
+import { errorResponseSchema, forbidden, unauthorized } from '../../http/errors.js';
 import { resolveSession } from './auth.service.js';
 import { sessionCookieName, setSessionCookie } from './session-cookie.js';
 
@@ -11,8 +11,11 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Who is calling, from a valid session cookie; null for anonymous requests. */
     actor: Actor | null;
-    /** The session behind `actor`, so routes can tell the current session apart. */
-    authSession: { id: string } | null;
+    /**
+     * The session behind `actor`, so routes can tell the current session apart, and whether the
+     * user's password has expired (DEV-339), which `requireSession` acts on.
+     */
+    authSession: { id: string; passwordExpired: boolean } | null;
   }
 }
 
@@ -25,6 +28,24 @@ export interface AuthPluginOptions {
 
 /** Routes under this prefix are public and session-free (`apps/api/src/modules/public`). */
 const PUBLIC_PREFIX = '/api/public/';
+
+/**
+ * The only routes that need a session and still answer while the user's password has expired
+ * (DEV-339): who am I, change the password, see or end the own sessions, log out. Every other
+ * route that uses `requireSession`, a new one included, answers 403 `password_expired`. Keyed as
+ * `METHOD /full/route/:param`, the form `request.routeOptions.url` has.
+ */
+export const PASSWORD_EXPIRED_ALLOWED_ROUTES: ReadonlySet<string> = new Set([
+  'GET /api/auth/me',
+  'POST /api/auth/password/change',
+  'POST /api/auth/logout',
+  'GET /api/auth/sessions',
+  'DELETE /api/auth/sessions/:id',
+  'DELETE /api/auth/sessions',
+]);
+
+export const passwordExpired = () =>
+  forbidden('password_expired', 'Sua senha expirou. Troque a senha para continuar.');
 
 /**
  * Reads the session cookie on every request and sets `request.actor` (or leaves it null). It
@@ -46,19 +67,40 @@ export const authPlugin = fp<AuthPluginOptions>(
       const resolved = await resolveSession(db, token, new Date(), now());
       if (!resolved) return;
       request.actor = resolved.actor;
-      request.authSession = { id: resolved.sessionId };
+      request.authSession = { id: resolved.sessionId, passwordExpired: resolved.passwordExpired };
       if (resolved.refreshedExpiresAt) {
         setSessionCookie(reply, config.appEnv, token, resolved.refreshedExpiresAt);
       }
+    });
+
+    // Every route behind `requireSession` can answer 403 `password_expired` (and `forbidden`), so
+    // the contract declares it there even when the route's own schema does not.
+    app.addHook('onRoute', (route) => {
+      const hooks = [route.onRequest ?? []].flat();
+      if (!hooks.includes(requireSession) || !route.schema) return;
+      const response = (route.schema.response ?? {}) as Record<string, unknown>;
+      if ('403' in response) return;
+      route.schema = { ...route.schema, response: { ...response, 403: errorResponseSchema } };
     });
     done();
   },
   { name: 'auth', dependencies: ['@fastify/cookie'] },
 );
 
-/** Route hook: answers 401 unless the request carries a valid session. Use as `onRequest`. */
+/**
+ * Route hook: answers 401 unless the request carries a valid session, and 403 `password_expired`
+ * while the user's password has expired, except on `PASSWORD_EXPIRED_ALLOWED_ROUTES` (DEV-339).
+ * Use as `onRequest`. The block is neither logged nor audited: it is the same on every request
+ * until the password is changed.
+ */
 export function requireSession(request: FastifyRequest): Promise<void> {
   if (!request.actor || !request.authSession) return Promise.reject(unauthorized());
+  if (
+    request.authSession.passwordExpired &&
+    !PASSWORD_EXPIRED_ALLOWED_ROUTES.has(`${request.method} ${request.routeOptions.url ?? ''}`)
+  ) {
+    return Promise.reject(passwordExpired());
+  }
   return Promise.resolve();
 }
 

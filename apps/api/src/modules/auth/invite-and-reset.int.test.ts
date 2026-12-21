@@ -242,6 +242,7 @@ describe('POST /api/auth/invite/accept', () => {
       email: user.email,
       roles: [],
       derived: { athleteIds: [], guardianOfAthleteIds: [] },
+      passwordExpired: false,
     });
 
     const row = await userRow(user.id);

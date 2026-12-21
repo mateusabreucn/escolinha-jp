@@ -1966,6 +1966,7 @@ export type CurrentUser = {
     email: string;
     fullName: string;
     id: string;
+    passwordExpired?: boolean;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
 };
@@ -1978,6 +1979,7 @@ export type CurrentUserInput = {
     email: string;
     fullName: string;
     id: string;
+    passwordExpired?: boolean;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
 };
@@ -1994,6 +1996,7 @@ export type CurrentUserWithContexts = {
     email: string;
     fullName: string;
     id: string;
+    passwordExpired?: boolean;
     passwordExpiresAt?: string | null;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
@@ -2011,6 +2014,7 @@ export type CurrentUserWithContextsInput = {
     email: string;
     fullName: string;
     id: string;
+    passwordExpired?: boolean;
     passwordExpiresAt?: string | null;
     personId: string;
     roles: Array<'admin' | 'management' | 'coach'>;
@@ -2335,7 +2339,7 @@ export type EnrollmentSummaryInput = {
 export type ErrorResponse = {
     error: {
         /**
-         * English snake_case, such as unauthorized or rate_limited
+         * English snake_case, such as unauthorized or rate_limited. Every route that needs a session answers 403 password_expired while the password has expired, except GET /auth/me, POST /auth/password/change, POST /auth/logout and the own session routes.
          */
         code: string;
         /**
@@ -2348,7 +2352,7 @@ export type ErrorResponse = {
 export type ErrorResponseInput = {
     error: {
         /**
-         * English snake_case, such as unauthorized or rate_limited
+         * English snake_case, such as unauthorized or rate_limited. Every route that needs a session answers 403 password_expired while the password has expired, except GET /auth/me, POST /auth/password/change, POST /auth/logout and the own session routes.
          */
         code: string;
         /**
@@ -4990,6 +4994,10 @@ export type GetApiAssignmentsByIdErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -5079,6 +5087,10 @@ export type GetApiAssignmentsByIdAttendanceErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -5111,6 +5123,10 @@ export type PostApiAssignmentsByIdAttendanceErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -5292,6 +5308,10 @@ export type GetApiAssignmentsByIdFeedbackErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -5381,6 +5401,10 @@ export type GetApiAssignmentsByIdFeedbackByAthleteIdCommentsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -5552,6 +5576,10 @@ export type PostApiAssignmentsByIdSeenErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -5781,6 +5809,10 @@ export type GetApiAthletesByIdAttendanceErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -6100,6 +6132,10 @@ export type GetApiAthletesByIdEventsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -6574,6 +6610,10 @@ export type GetApiAthletesByIdLoansErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -6611,6 +6651,10 @@ export type GetApiAthletesByIdMarksErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -6731,6 +6775,10 @@ export type GetApiAthletesByIdNewsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -6959,6 +7007,10 @@ export type GetApiAthletesByIdRecordsErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -7120,6 +7172,10 @@ export type GetApiAthletesByIdWeekErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -7525,6 +7581,10 @@ export type PostApiAttendanceSessionsByIdAthletesErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
     /**
      * Default Response
@@ -7564,6 +7624,10 @@ export type PostApiAttendanceSessionsByIdAthletesByAthleteIdRemoveErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -7609,6 +7673,10 @@ export type PutApiAttendanceSessionsByIdRecordsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -7827,6 +7895,10 @@ export type GetApiAuthMeErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetApiAuthMeError = GetApiAuthMeErrors[keyof GetApiAuthMeErrors];
@@ -8000,6 +8072,10 @@ export type GetApiAuthSessionsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetApiAuthSessionsError = GetApiAuthSessionsErrors[keyof GetApiAuthSessionsErrors];
@@ -10223,6 +10299,10 @@ export type GetApiEventsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetApiEventsError = GetApiEventsErrors[keyof GetApiEventsErrors];
@@ -10348,6 +10428,10 @@ export type GetApiEventsByIdErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -10836,6 +10920,10 @@ export type PostApiEventsByIdSeenErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -10868,6 +10956,10 @@ export type GetApiEventsByIdTemplateErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -11125,6 +11217,10 @@ export type GetApiGroupsByIdErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -11345,6 +11441,10 @@ export type GetApiGroupsByIdMembersErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -11512,6 +11612,10 @@ export type GetApiGroupsByIdSuggestionsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -12504,6 +12608,10 @@ export type GetApiMeEventNoticesErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetApiMeEventNoticesError = GetApiMeEventNoticesErrors[keyof GetApiMeEventNoticesErrors];
@@ -12890,6 +12998,10 @@ export type GetApiPostsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetApiPostsError = GetApiPostsErrors[keyof GetApiPostsErrors];
@@ -13139,6 +13251,10 @@ export type GetApiPostsByIdErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -13280,6 +13396,10 @@ export type GetApiPostsByIdCommentsErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -13314,6 +13434,10 @@ export type PostApiPostsByIdCommentsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -13633,6 +13757,10 @@ export type GetApiPostsByIdImagesByFileIdErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -13668,6 +13796,10 @@ export type DeleteApiPostsByIdLikeErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -13700,6 +13832,10 @@ export type PutApiPostsByIdLikeErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -15118,6 +15254,10 @@ export type GetApiTrainingsByIdErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -15193,6 +15333,10 @@ export type GetApiTrainingsByIdAssignmentsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -15431,6 +15575,10 @@ export type GetApiTrainingsByIdPdfErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */

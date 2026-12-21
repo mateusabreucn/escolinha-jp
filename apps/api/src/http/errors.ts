@@ -11,7 +11,13 @@ import { z } from 'zod';
 export const errorResponseSchema = z
   .object({
     error: z.object({
-      code: z.string().describe('English snake_case, such as unauthorized or rate_limited'),
+      code: z
+        .string()
+        .describe(
+          'English snake_case, such as unauthorized or rate_limited. Every route that needs a ' +
+            'session answers 403 password_expired while the password has expired, except ' +
+            'GET /auth/me, POST /auth/password/change, POST /auth/logout and the own session routes.',
+        ),
       message: z.string().describe('pt-BR message the panel can show as is'),
     }),
   })

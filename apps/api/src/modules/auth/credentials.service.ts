@@ -149,7 +149,13 @@ export async function acceptInvite(
     const roles = await findStoredRoles(tx, userId);
     return {
       session,
-      user: { ...profile, roles, derived: await loadDerived(tx, profile.personId) },
+      user: {
+        ...profile,
+        roles,
+        derived: await loadDerived(tx, profile.personId),
+        // The password was set a moment ago, with a fresh expiry date.
+        passwordExpired: false,
+      },
     };
   });
 }

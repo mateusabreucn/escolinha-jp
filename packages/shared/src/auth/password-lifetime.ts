@@ -18,3 +18,11 @@ export function passwordExpiresAt(setAt: Date): Date {
 
 /** pt-BR text for a refused reuse. It never says which of the remembered passwords matched. */
 export const PASSWORD_REUSED_MESSAGE = `A nova senha não pode ser igual a nenhuma das suas últimas ${PASSWORD_HISTORY_SIZE} senhas.`;
+
+/**
+ * Whether a password has expired at `now` (DEV-339): from the moment of its expiry date on. No date
+ * stored (an invited user, who has no password yet) never counts as expired.
+ */
+export function isPasswordExpired(expiresAt: Date | null, now: Date): boolean {
+  return expiresAt !== null && expiresAt.getTime() <= now.getTime();
+}

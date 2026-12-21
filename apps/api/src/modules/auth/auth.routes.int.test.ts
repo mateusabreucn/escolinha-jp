@@ -94,6 +94,7 @@ describe('POST /api/auth/login', () => {
       // In STORED_ROLES order, whatever order they were granted in.
       roles: ['management', 'coach'],
       derived: { athleteIds: [], guardianOfAthleteIds: [] },
+      passwordExpired: false,
     });
 
     const cookie = response.cookies.find((entry) => entry.name === COOKIE);
@@ -311,6 +312,7 @@ describe('GET /api/auth/me and the session hook', () => {
       coachId: null,
       coachedAthleteCount: 0,
       passwordExpiresAt: null,
+      passwordExpired: false,
     });
   });
 

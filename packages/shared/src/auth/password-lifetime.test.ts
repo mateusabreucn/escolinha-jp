@@ -3,6 +3,7 @@ import {
   PASSWORD_HISTORY_SIZE,
   PASSWORD_LIFETIME_YEARS,
   PASSWORD_REUSED_MESSAGE,
+  isPasswordExpired,
   passwordExpiresAt,
 } from './password-lifetime.js';
 
@@ -31,5 +32,25 @@ describe('password lifetime', () => {
   it('refuses a reused password without saying which one matched', () => {
     expect(PASSWORD_REUSED_MESSAGE).toMatch(/últimas 5 senhas/);
     expect(PASSWORD_REUSED_MESSAGE).not.toMatch(/atual|anterior/);
+  });
+});
+
+describe('isPasswordExpired', () => {
+  const now = new Date('2026-12-19T15:00:00.000Z');
+
+  it('is expired when the expiry date has passed', () => {
+    expect(isPasswordExpired(new Date('2026-12-19T14:59:59.999Z'), now)).toBe(true);
+  });
+
+  it('is expired at the exact instant of the expiry date', () => {
+    expect(isPasswordExpired(new Date('2026-12-19T15:00:00.000Z'), now)).toBe(true);
+  });
+
+  it('is not expired while the expiry date is in the future', () => {
+    expect(isPasswordExpired(new Date('2026-12-19T15:00:00.001Z'), now)).toBe(false);
+  });
+
+  it('is not expired when no date is stored (an invited user)', () => {
+    expect(isPasswordExpired(null, now)).toBe(false);
   });
 });

@@ -1,5 +1,11 @@
 import { isIP } from 'node:net';
-import { can, derivedRolesOf, type Actor, type DerivedRole } from '@escolinha/shared';
+import {
+  can,
+  derivedRolesOf,
+  isPasswordExpired,
+  type Actor,
+  type DerivedRole,
+} from '@escolinha/shared';
 import type { Db } from '../../db/client.js';
 import { notFound, rateLimited, unauthorized } from '../../http/errors.js';
 import { localDay } from '../../lib/rio-verde-date.js';
@@ -84,12 +90,18 @@ export interface ResolvedSession {
   sessionId: string;
   /** Set when this request slid the expiry: the cookie must be sent again with it. */
   refreshedExpiresAt: Date | null;
+  /**
+   * The user's password expired at `derivedAt` (DEV-339): read from the user on every request,
+   * never stored on the session, so a new password counts on the very next request.
+   */
+  passwordExpired: boolean;
 }
 
 /**
  * The actor behind a session cookie, or null when the session is unknown, ended or the user is
- * not active. `derivedAt` is the moment the coached athletes are computed for (M5-D1: "today" in
- * Rio Verde); it defaults to `now` and only differs when a test fixes the app clock.
+ * not active. `derivedAt` is the app clock: the moment the coached athletes are computed for
+ * (M5-D1: "today" in Rio Verde) and the password expiry is checked against (DEV-339, the clock a
+ * changed password is dated with). It defaults to `now` and only differs when a test fixes it.
  */
 export async function resolveSession(
   db: Db,
@@ -117,6 +129,7 @@ export async function resolveSession(
     },
     sessionId: found.sessionId,
     refreshedExpiresAt: refresh?.expiresAt ?? null,
+    passwordExpired: isPasswordExpired(found.passwordExpiresAt, derivedAt),
   };
 }
 
@@ -162,6 +175,12 @@ export interface CurrentUser {
   email: string;
   roles: Actor['roles'];
   derived: PublicDerived;
+  /**
+   * The password has expired (DEV-339): until it is changed, every route but the few in
+   * `PASSWORD_EXPIRED_ALLOWED_ROUTES` answers 403 `password_expired`. Sent only after a correct
+   * password, so a refused login never tells whether the password had expired.
+   */
+  passwordExpired: boolean;
 }
 
 export interface ActingFor {
@@ -219,13 +238,16 @@ export async function listActingFor(db: DbExecutor, actor: Actor): Promise<Actin
   ];
 }
 
+/** `now` is the app clock the password expiry is checked against (DEV-339). */
 export async function getCurrentUser(
   db: DbExecutor,
   actor: Actor,
+  now: Date = new Date(),
 ): Promise<CurrentUserWithContexts> {
   const profile = await findUserProfile(db, actor.userId);
   if (!profile) throw unauthorized();
   const isCoach = actor.roles.includes('coach');
+  const passwordExpiresAt = (await findPasswordState(db, actor.userId))?.passwordExpiresAt ?? null;
   return {
     ...profile,
     roles: actor.roles,
@@ -238,8 +260,8 @@ export async function getCurrentUser(
     actingFor: await listActingFor(db, actor),
     coachId: isCoach ? ((await findCoachId(db, actor.userId)) ?? null) : null,
     coachedAthleteCount: isCoach ? (actor.derived.coachedAthleteIds?.length ?? 0) : 0,
-    passwordExpiresAt:
-      (await findPasswordState(db, actor.userId))?.passwordExpiresAt?.toISOString() ?? null,
+    passwordExpiresAt: passwordExpiresAt?.toISOString() ?? null,
+    passwordExpired: isPasswordExpired(passwordExpiresAt, now),
   };
 }
 
@@ -258,13 +280,17 @@ export const invalidCredentials = () =>
 
 /**
  * Email + password login (M3-D5, M3-D9). Every failure looks the same: an unknown email, a wrong
- * password, an invited or inactive user all run exactly one hash and answer the same 401.
+ * password, an invited or inactive user all run exactly one hash and answer the same 401. An
+ * expired password still logs in (DEV-339): the answer says `passwordExpired: true` and the
+ * session is limited until the password is changed. `appNow` is the app clock that expiry is
+ * checked against; sessions keep the real clock `now`.
  */
 export async function login(
   db: Db,
   failures: LoginFailureCounter,
   input: LoginInput,
   now: Date = new Date(),
+  appNow: Date = now,
 ): Promise<{ session: CreatedSession; user: CurrentUser }> {
   if (failures.isBlocked(input.email, input.ip)) throw rateLimited();
 
@@ -292,6 +318,7 @@ export async function login(
       ...profile,
       roles,
       derived: await loadDerived(tx, profile.personId),
+      passwordExpired: isPasswordExpired(candidate.passwordExpiresAt, appNow),
     };
     return { session, user };
   });
