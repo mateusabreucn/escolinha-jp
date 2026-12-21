@@ -20,6 +20,7 @@ import {
   ownerUser,
   training,
 } from './test-fixtures';
+import { optionTexts, pick } from '@/test/select';
 
 const PATH = `/treinos/${TRAINING_ID}`;
 const FIELD = 'Prova (para recordes)';
@@ -130,10 +131,7 @@ async function saveTraining(user: User) {
   expect(await screen.findByText('Treino salvo.')).toBeVisible();
 }
 
-const optionNames = (select: HTMLElement) =>
-  within(select)
-    .getAllByRole('option')
-    .map((option) => option.textContent);
+const optionNames = (user: User, select: HTMLElement) => optionTexts(user, select);
 
 beforeEach(() => mockSession(ownerUser));
 
@@ -149,7 +147,7 @@ describe('Prova (para recordes) in the item sheet', () => {
     expect(within(dialog).queryByLabelText(FIELD)).not.toBeInTheDocument();
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
     expect(within(dialog).queryByLabelText(FIELD)).not.toBeInTheDocument();
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Tempo');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Tempo');
     expect(await within(dialog).findByLabelText(FIELD)).toBeVisible();
   });
 
@@ -159,8 +157,8 @@ describe('Prova (para recordes) in the item sheet', () => {
     renderRoutes(PATH);
 
     const select = await within(await openItem(user)).findByLabelText(FIELD);
-    await waitFor(() =>
-      expect(optionNames(select)).toEqual([
+    await waitFor(async () =>
+      expect(await optionNames(user, select)).toEqual([
         'Nenhuma prova',
         flat100.name,
         flat200.name,
@@ -178,8 +176,9 @@ describe('Prova (para recordes) in the item sheet', () => {
 
     const select = await within(await openItem(user)).findByLabelText(FIELD);
 
-    expect(optionNames(select)).not.toContain(`${retired.name} (desativada)`);
-    expect(optionNames(select)).not.toContain(retired.name);
+    const names = await optionNames(user, select);
+    expect(names).not.toContain(`${retired.name} (desativada)`);
+    expect(names).not.toContain(retired.name);
   });
 
   it('pre-selects the one exact suggestion and does not save it unconfirmed', async () => {
@@ -222,7 +221,7 @@ describe('Prova (para recordes) in the item sheet', () => {
     const dialog = await openItem(user);
     const select = await within(dialog).findByLabelText(FIELD);
     await waitFor(() => expect(select).toHaveValue(flat100.id));
-    await user.selectOptions(select, 'Nenhuma prova');
+    await pick(user, select, 'Nenhuma prova');
 
     expect(select).toHaveValue('');
     expect(within(dialog).queryByText(/^Sugestão:/)).not.toBeInTheDocument();
@@ -280,7 +279,7 @@ describe('Prova (para recordes) in the item sheet', () => {
     renderRoutes(PATH);
 
     const dialog = await openItem(user);
-    await user.selectOptions(await within(dialog).findByLabelText(FIELD), 'Nenhuma prova');
+    await pick(user, await within(dialog).findByLabelText(FIELD), 'Nenhuma prova');
     await saveItem(user, dialog);
     await saveTraining(user);
 
@@ -310,7 +309,7 @@ describe('Prova (para recordes) in the item sheet', () => {
     const dialog = await openItem(user);
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Tempo');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Tempo');
     await saveItem(user, dialog);
     await saveTraining(user);
 
@@ -324,7 +323,7 @@ describe('Prova (para recordes) in the item sheet', () => {
     renderRoutes(PATH);
 
     const dialog = await openItem(user);
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Distância');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Distância');
     expect(await within(dialog).findByLabelText(FIELD)).toHaveValue('');
     await saveItem(user, dialog);
     await saveTraining(user);
@@ -338,10 +337,12 @@ describe('Prova (para recordes) in the item sheet', () => {
     renderRoutes(PATH);
 
     const dialog = await openItem(user);
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Distância');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Distância');
     const select = await within(dialog).findByLabelText(FIELD);
 
-    await waitFor(() => expect(optionNames(select)).toEqual(['Nenhuma prova', longJump.name]));
+    await waitFor(async () =>
+      expect(await optionNames(user, select)).toEqual(['Nenhuma prova', longJump.name]),
+    );
   });
 
   it('suggests again once the measurement changes', async () => {
@@ -352,8 +353,8 @@ describe('Prova (para recordes) in the item sheet', () => {
     const dialog = await openItem(user, 'Salto em distância');
     const select = await within(dialog).findByLabelText(FIELD);
     await waitFor(() => expect(select).toHaveValue(flat100.id));
-    await user.selectOptions(select, 'Nenhuma prova');
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Distância');
+    await pick(user, select, 'Nenhuma prova');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Distância');
 
     expect(
       await within(dialog).findByText(`Sugestão: ${longJump.name} — confirmar?`),
@@ -377,7 +378,7 @@ describe('Prova (para recordes) in the item sheet', () => {
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Exercício'), 'Tiros de 100 m');
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Tempo');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Tempo');
     await user.click(await within(dialog).findByRole('button', { name: 'Confirmar prova' }));
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar item' }));
     await user.click(screen.getByRole('button', { name: 'Criar treino' }));
@@ -439,8 +440,8 @@ describe('A link to a deactivated discipline', () => {
     const select = within(dialog).getByLabelText(FIELD);
     expect(select).toHaveValue(retired.id);
     expect(within(dialog).queryByText(/^Sugestão:/)).not.toBeInTheDocument();
-    await user.selectOptions(select, flat100.name);
-    await user.selectOptions(select, 'Prova desativada');
+    await pick(user, select, flat100.name);
+    await pick(user, select, 'Prova desativada');
     await saveItem(user, dialog);
     await saveTraining(user);
 
@@ -514,7 +515,7 @@ describe('On a locked training', () => {
     const select = await screen.findByLabelText(FIELD);
     await waitFor(() => expect(select).toHaveValue(flat100.id));
     expect(screen.queryByRole('button', { name: 'Salvar prova' })).not.toBeInTheDocument();
-    await user.selectOptions(select, flat200.name);
+    await pick(user, select, flat200.name);
     expect(calls).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Salvar prova' }));
 
@@ -533,7 +534,7 @@ describe('On a locked training', () => {
 
     const select = await screen.findByLabelText(FIELD);
     await waitFor(() => expect(select).toHaveValue(flat100.id));
-    await user.selectOptions(select, 'Nenhuma prova');
+    await pick(user, select, 'Nenhuma prova');
     await user.click(screen.getByRole('button', { name: 'Salvar prova' }));
 
     expect(await screen.findByText('Prova salva.')).toBeVisible();
@@ -604,7 +605,7 @@ describe('On a locked training', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Confirmar prova' }));
     expect(await screen.findByRole('alert')).toBeVisible();
-    await user.selectOptions(screen.getByLabelText(FIELD), flat200.name);
+    await pick(user, screen.getByLabelText(FIELD), flat200.name);
 
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });

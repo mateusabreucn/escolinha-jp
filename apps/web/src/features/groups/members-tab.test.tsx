@@ -17,6 +17,7 @@ import {
   sub14,
 } from './test-fixtures';
 import { openGroup, TODAY, useFixedToday } from './test-helpers';
+import { pick } from '@/test/select';
 
 useFixedToday();
 
@@ -113,15 +114,15 @@ describe('adding athletes through the picker', () => {
 
     await user.type(within(dialog).getByLabelText('Buscar por nome'), 'dav');
     await waitFor(() => expect(calls.picker.at(-1)?.url.searchParams.get('search')).toBe('dav'));
-    await user.selectOptions(await within(dialog).findByLabelText('Categoria'), 'Sub-14');
+    await pick(user, await within(dialog).findByLabelText('Categoria'), 'Sub-14');
     await waitFor(() =>
       expect(calls.picker.at(-1)?.url.searchParams.get('categoryId')).toBe(CATEGORY.sub14),
     );
-    await user.selectOptions(within(dialog).getByLabelText('Nível'), 'Iniciante');
+    await pick(user, within(dialog).getByLabelText('Nível'), 'Iniciante');
     await waitFor(() =>
       expect(calls.picker.at(-1)?.url.searchParams.get('technicalLevelId')).toBe(LEVEL.beginner),
     );
-    await user.selectOptions(within(dialog).getByLabelText('Modalidade'), 'Corridas');
+    await pick(user, within(dialog).getByLabelText('Modalidade'), 'Corridas');
     await waitFor(() =>
       expect(calls.picker.at(-1)?.url.searchParams.get('modalityId')).toBe(MODALITY.running),
     );

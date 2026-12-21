@@ -34,6 +34,7 @@ import {
   mockJustifications,
   useFixedToday,
 } from './justification-fixtures';
+import { pick } from '@/test/select';
 
 useFixedToday();
 
@@ -250,7 +251,7 @@ describe('"Minha área" → Frequência: the month', () => {
     const { router } = renderRoutes(`/minha-area/${MARIA_ID}?aba=frequencia&mes=2026-11`);
     await within(await panel()).findByText('50%');
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Área' }), PEDRO_ID);
+    await pick(user, screen.getByRole('combobox', { name: 'Área' }), PEDRO_ID);
 
     await waitFor(async () => expect(await panel()).toHaveTextContent('91%'));
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);

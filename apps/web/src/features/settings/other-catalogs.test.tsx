@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { ID, documentType, location, mockCatalog, mockWrite } from './test-helpers';
+import { pick } from '@/test/select';
 
 describe('/configuracoes/tipos-de-documento', () => {
   const identity = documentType(
@@ -39,7 +40,7 @@ describe('/configuracoes/tipos-de-documento', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Novo tipo de documento' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo tipo de documento' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Autorização de viagem');
-    await userEvent.selectOptions(within(dialog).getByLabelText('Quando é exigido'), 'Competição');
+    await pick(userEvent, within(dialog).getByLabelText('Quando é exigido'), 'Competição');
     await userEvent.click(
       within(dialog).getByRole('checkbox', { name: 'Só para menores de 18 anos' }),
     );

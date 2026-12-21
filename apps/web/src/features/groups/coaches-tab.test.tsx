@@ -17,6 +17,7 @@ import {
   sub14,
 } from './test-fixtures';
 import { openGroup, useFixedToday } from './test-helpers';
+import { pick } from '@/test/select';
 
 useFixedToday();
 
@@ -83,7 +84,7 @@ describe('editing the coaches', () => {
     expect(
       within(picker).queryByRole('option', { name: 'Caio Treinador' }),
     ).not.toBeInTheDocument();
-    await user.selectOptions(picker, 'Eva Velocista');
+    await pick(user, picker, 'Eva Velocista');
     await user.click(screen.getByRole('button', { name: 'Incluir' }));
     expect(within(list).getByRole('listitem', { name: 'Eva Velocista' })).toBeVisible();
 

@@ -15,13 +15,13 @@ import {
 } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useController, useForm, useWatch, type Control } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { FileUploadButton } from '@/components/file-upload-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import { Select, type SelectProps } from '@/components/ui/select';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { useCategories, useSavedEvent } from './event-queries';
@@ -94,6 +94,34 @@ function Field({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * A Select tied to the form. Not `register`: the list is not a native field, so the form needs the
+ * value and the change handed over explicitly (it also keeps `reset` and `setValue` in sync).
+ */
+function FormSelect({
+  name,
+  control,
+  children,
+  ...props
+}: Omit<SelectProps, 'name' | 'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'ref'> & {
+  name: 'type' | 'state' | 'level';
+  control: Control<EventFormValues>;
+}) {
+  const { field } = useController({ name, control });
+  return (
+    <Select
+      {...props}
+      name={field.name}
+      ref={field.ref}
+      value={field.value}
+      onChange={(event) => field.onChange(event.target.value)}
+      onBlur={field.onBlur}
+    >
+      {children}
+    </Select>
   );
 }
 
@@ -255,14 +283,14 @@ export function EventForm({ event }: { event?: EventFullView }) {
         </Field>
         <Field id={`${id}-type`} label="Tipo" error={errors.type}>
           {(props) => (
-            <Select {...props} {...register('type')}>
+            <FormSelect {...props} control={control} name="type">
               <option value="">Escolha o tipo</option>
               {EVENT_TYPES.map((value) => (
                 <option key={value} value={value}>
                   {eventTypeLabels[value]}
                 </option>
               ))}
-            </Select>
+            </FormSelect>
           )}
         </Field>
         <p className="text-sm text-muted-foreground">Horários de Brasília.</p>
@@ -297,14 +325,14 @@ export function EventForm({ event }: { event?: EventFullView }) {
           </Field>
           <Field id={`${id}-state`} label="UF">
             {(props) => (
-              <Select {...props} {...register('state')}>
+              <FormSelect {...props} control={control} name="state">
                 <option value="">Não informada</option>
                 {BRAZILIAN_STATES.map((value) => (
                   <option key={value} value={value}>
                     {value}
                   </option>
                 ))}
-              </Select>
+              </FormSelect>
             )}
           </Field>
         </div>
@@ -348,14 +376,14 @@ export function EventForm({ event }: { event?: EventFullView }) {
         <Section title="Competição">
           <Field id={`${id}-level`} label="Nível">
             {(props) => (
-              <Select {...props} {...register('level')}>
+              <FormSelect {...props} control={control} name="level">
                 <option value="">Não informado</option>
                 {COMPETITION_LEVELS.map((value) => (
                   <option key={value} value={value}>
                     {competitionLevelLabels[value]}
                   </option>
                 ))}
-              </Select>
+              </FormSelect>
             )}
           </Field>
           <Field id={`${id}-organizer`} label="Organizador">

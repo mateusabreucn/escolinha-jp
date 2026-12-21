@@ -19,6 +19,7 @@ import {
   mockWrite,
   selfUser,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const PATH = `/atletas/${ATHLETE_ID}`;
 const BASE = `/api/athletes/${ATHLETE_ID}/guardians`;
@@ -128,7 +129,7 @@ describe('Responsáveis tab: adding', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar responsável' });
     await user.type(within(dialog).getByLabelText('CPF'), '39053344705');
     await user.type(within(dialog).getByLabelText('Nome completo'), 'Ana Lima');
-    await user.selectOptions(within(dialog).getByLabelText('Parentesco'), 'Avô ou avó');
+    await pick(user, within(dialog).getByLabelText('Parentesco'), 'Avô ou avó');
     await user.type(within(dialog).getByLabelText('Telefone'), '64977776666');
     await user.type(within(dialog).getByLabelText('E-mail'), 'ana@example.com');
     await user.click(within(dialog).getByLabelText('Responsável principal'));
@@ -239,7 +240,8 @@ describe('Responsáveis tab: editing', () => {
     renderRoutes(PATH);
     const list = await openGuardians(user);
 
-    await user.selectOptions(
+    await pick(
+      user,
       within(card(list, 'Carlos Souza')).getByLabelText('Parentesco de Carlos Souza'),
       'Responsável legal',
     );

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
-import { expectNoNavLink, openFromNav } from '../support/panel.js';
+import { choose, expectNoNavLink, openFromNav } from '../support/panel.js';
 import {
   adminApi,
   apiAs,
@@ -198,12 +198,11 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
 
     await lendDialog.getByLabel('Buscar atleta por nome', { exact: true }).fill(athleteName);
     const athleteSelect = lendDialog.getByLabel('Atleta', { exact: true });
-    await expect(athleteSelect.locator('option', { hasText: athleteName })).toHaveCount(1);
-    await athleteSelect.selectOption({ label: athleteName });
+    await choose(athleteSelect, { label: athleteName });
 
-    await lendDialog
-      .getByLabel('Item / tamanho', { exact: true })
-      .selectOption({ label: `${itemName} — M (disponível: 5)` });
+    await choose(lendDialog.getByLabel('Item / tamanho', { exact: true }), {
+      label: `${itemName} — M (disponível: 5)`,
+    });
     await lendDialog.getByLabel('Quantidade', { exact: true }).fill('3');
     await lendDialog.getByLabel('Observação (opcional)', { exact: true }).fill(loanNote);
     await lendDialog.getByRole('button', { name: 'Emprestar', exact: true }).click();
@@ -265,8 +264,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     await expect(page.getByRole('heading', { name: 'Estoque', level: 1 })).toBeVisible();
 
     const itemFilter = page.getByLabel('Item', { exact: true });
-    await expect(itemFilter.locator('option', { hasText: itemName })).toHaveCount(1);
-    await itemFilter.selectOption({ label: itemName });
+    await choose(itemFilter, { label: itemName });
 
     await expect(page.getByRole('link', { name: athleteName })).toBeVisible();
 
@@ -295,7 +293,8 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     await expect(returnDialog).toHaveCount(0);
 
     await expect(page.getByText('devolvidos 1 de 3')).toBeVisible();
-    await expect(page.locator('span', { hasText: /^Em aberto$/ })).toBeVisible();
+    // The "Situação" filter shows the same words: look for the badge (a pill), not the field.
+    await expect(page.locator('span.rounded-full', { hasText: /^Em aberto$/ })).toBeVisible();
     await expect
       .poll(async () => (await fetchItem(itemId)).variants.find((v) => v.label === 'M')?.quantity)
       .toBe(3);
@@ -311,7 +310,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
 
     await expect(page.getByText('Nenhum empréstimo em aberto.')).toBeVisible();
 
-    await page.getByLabel('Situação', { exact: true }).selectOption('all');
+    await choose(page.getByLabel('Situação', { exact: true }), { value: 'all' });
     await expect(page.getByText('Encerrado', { exact: true })).toBeVisible();
     await expect(page.getByText('devolvidos 1 de 3 · perdidos 2')).toBeVisible();
 

@@ -29,6 +29,7 @@ import {
   pedro,
   staffUser,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 useFixedWeek();
 
@@ -203,14 +204,14 @@ describe('Minha área, aba Agenda: treinos', () => {
     const user = userEvent.setup();
 
     expect(await card('Treino da Maria')).toBeVisible();
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Área' }), PEDRO_ID);
+    await pick(user, await screen.findByRole('combobox', { name: 'Área' }), PEDRO_ID);
 
     expect(await card('Treino do Pedro')).toBeVisible();
     expect(screen.queryByText('Treino da Maria')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`);
     expect(router.state.location.search).toContain('aba=agenda');
 
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Área' }), MARIA_ID);
+    await pick(user, await screen.findByRole('combobox', { name: 'Área' }), MARIA_ID);
     expect(await card('Treino da Maria')).toBeVisible();
     expect(screen.queryByText('Treino do Pedro')).not.toBeInTheDocument();
   });
@@ -222,7 +223,7 @@ describe('Minha área, aba Agenda: treinos', () => {
     const user = userEvent.setup();
 
     await screen.findByRole('heading', { level: 2, name: 'Velocidade e saída' });
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Área' }), PEDRO_ID);
+    await pick(user, await screen.findByRole('combobox', { name: 'Área' }), PEDRO_ID);
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/minha-area/${PEDRO_ID}`));
     expect(router.state.location.search).toBe(`?aba=agenda&week=${WEEK}`);

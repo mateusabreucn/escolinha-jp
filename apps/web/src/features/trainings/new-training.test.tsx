@@ -16,6 +16,7 @@ import {
   ownerUser,
   training,
 } from './test-fixtures';
+import { optionTexts, pick } from '@/test/select';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -54,7 +55,7 @@ async function addItem(
   if (fields.reps) await user.type(within(dialog).getByLabelText('Repetições'), fields.reps);
   if (fields.measurement) {
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), fields.measurement);
+    await pick(user, within(dialog).getByLabelText('O que medir'), fields.measurement);
   }
   await user.click(within(dialog).getByRole('button', { name: 'Adicionar item' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -146,9 +147,7 @@ describe('New training', () => {
     await user.type(within(dialog).getByLabelText('Exercício'), 'Tiros de 60 m');
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
 
-    const options = within(within(dialog).getByLabelText('O que medir'))
-      .getAllByRole('option')
-      .map((option) => option.textContent);
+    const options = await optionTexts(user, within(dialog).getByLabelText('O que medir'));
     expect(options).toEqual(['Escolha…', 'Tempo', 'Distância', 'Altura']);
 
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar item' }));
@@ -157,7 +156,7 @@ describe('New training', () => {
     );
     expect(screen.getByRole('dialog', { name: 'Novo item em Parte principal' })).toBeVisible();
 
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Altura');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Altura');
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar item' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const row = screen.getByRole('listitem', { name: 'Tiros de 60 m' });
@@ -175,7 +174,7 @@ describe('New training', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Novo item em Aquecimento' });
     await user.type(within(dialog).getByLabelText('Exercício'), 'Trote');
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
-    await user.selectOptions(within(dialog).getByLabelText('O que medir'), 'Tempo');
+    await pick(user, within(dialog).getByLabelText('O que medir'), 'Tempo');
     await user.click(within(dialog).getByLabelText('Registrar resultado'));
     expect(within(dialog).queryByLabelText('O que medir')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar item' }));

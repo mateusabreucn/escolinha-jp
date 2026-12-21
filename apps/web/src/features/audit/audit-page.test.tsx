@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { pick } from '@/test/select';
 
 const grant = {
   id: 12,
@@ -143,8 +144,8 @@ describe('/auditoria', () => {
     await screen.findByRole('listitem', { name: /Papel concedido/ });
     expect(urls[0]!.searchParams.get('action')).toBeNull();
 
-    await userEvent.selectOptions(screen.getByLabelText('Ação'), 'Papel concedido');
-    await userEvent.selectOptions(screen.getByLabelText('Entidade'), 'Usuário');
+    await pick(userEvent, screen.getByLabelText('Ação'), 'Papel concedido');
+    await pick(userEvent, screen.getByLabelText('Entidade'), 'Usuário');
     await userEvent.type(screen.getByRole('combobox', { name: 'Autor' }), 'Ana');
     await userEvent.click(await screen.findByRole('option', { name: /Ana Administradora/ }));
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
@@ -183,7 +184,7 @@ describe('/auditoria', () => {
     expect(link).toHaveAttribute('href', '/api/audit-logs/export');
     expect(link).toHaveAttribute('download');
 
-    await userEvent.selectOptions(screen.getByLabelText('Ação'), 'Papel concedido');
+    await pick(userEvent, screen.getByLabelText('Ação'), 'Papel concedido');
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
     const filtered = screen.getByRole('link', { name: 'Baixar CSV' });
     const href = new URL(filtered.getAttribute('href')!, 'http://localhost');

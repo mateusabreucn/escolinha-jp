@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
 import { addDays, todayInRioVerde } from '../support/dates.js';
-import { openFromNav } from '../support/panel.js';
+import { choose, openFromNav } from '../support/panel.js';
 import {
   apiAs,
   clientAddress,
@@ -106,7 +106,7 @@ test.describe('competition: from the convocation to the personal record', () => 
     await expect(page.getByRole('heading', { name: 'Novo evento', level: 1 })).toBeVisible();
 
     await page.getByLabel('Título', { exact: true }).fill(eventTitle);
-    await page.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Competição' });
+    await choose(page.getByLabel('Tipo', { exact: true }), { label: 'Competição' });
     // The competition starts late today: the family can still answer (until it starts) and the
     // results are already open (from its first day), whatever the time of the run.
     await page.getByLabel('Data de início').fill(today);
@@ -115,7 +115,7 @@ test.describe('competition: from the convocation to the personal record', () => 
     await page.getByLabel('Hora de término').fill('01:00');
     await page.getByLabel('Local').fill('Estádio Olímpico');
     await page.getByLabel('Cidade').fill('Goiânia');
-    await page.getByLabel('UF').selectOption('GO');
+    await choose(page.getByLabel('UF'), { value: 'GO' });
     await page.getByLabel('Exclusivo', { exact: true }).check();
     await page.getByLabel('Exige autorização de viagem').check();
     await page.getByRole('button', { name: 'Criar evento' }).click();
@@ -231,12 +231,10 @@ test.describe('competition: from the convocation to the personal record', () => 
     await expect(page.getByText('Nenhum resultado lançado ainda.')).toBeVisible();
     await page.getByRole('button', { name: 'Lançar resultado' }).click();
     const dialog = page.getByRole('dialog', { name: 'Lançar resultado' });
-    await dialog.getByLabel('Atleta', { exact: true }).selectOption({ label: athleteName });
+    await choose(dialog.getByLabel('Atleta', { exact: true }), { label: athleteName });
     // The discipline the coach set on the participation is the one offered first.
-    await expect(dialog.getByLabel('Prova', { exact: true }).locator('option:checked')).toHaveText(
-      '100 m',
-    );
-    await dialog.getByLabel('Fase', { exact: true }).selectOption({ label: 'Prova única' });
+    await expect(dialog.getByLabel('Prova', { exact: true })).toHaveText('100 m');
+    await choose(dialog.getByLabel('Fase', { exact: true }), { label: 'Prova única' });
     // The day of the result starts on the first day of the event and cannot leave its days.
     const day = dialog.getByLabel('Data da prova', { exact: true });
     await expect(day).toHaveValue(today);
@@ -244,7 +242,7 @@ test.describe('competition: from the convocation to the personal record', () => 
     await expect(day).toHaveAttribute('max', tomorrow);
     await dialog.getByLabel('Marca', { exact: true }).fill('12"34');
     await dialog.getByLabel('Colocação', { exact: true }).fill('1');
-    await dialog.getByLabel('Cronometragem', { exact: true }).selectOption({ label: 'Eletrônica' });
+    await choose(dialog.getByLabel('Cronometragem', { exact: true }), { label: 'Eletrônica' });
     await dialog.getByRole('button', { name: 'Salvar' }).click();
     await expect(dialog).toBeHidden();
 

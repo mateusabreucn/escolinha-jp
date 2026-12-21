@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { inList, pick } from '@/test/select';
 
 const CAT_UNIFORMS = '11111111-1111-4111-8111-111111111111';
 const CAT_TRAINING = '22222222-2222-4222-8222-222222222222';
@@ -282,15 +283,15 @@ describe('/estoque?aba=emprestimos', () => {
     await screen.findByRole('link', { name: 'Maria Souza' });
     expect(queries[0]).toContain('status=open');
 
-    await user.selectOptions(screen.getByLabelText('Situação'), 'all');
+    await pick(user, screen.getByLabelText('Situação'), 'all');
     await waitFor(() => expect(queries.some((q) => q.includes('status=all'))).toBe(true));
 
-    await user.selectOptions(screen.getByLabelText('Atleta'), ATHLETE_MARIA);
+    await pick(user, screen.getByLabelText('Atleta'), ATHLETE_MARIA);
     await waitFor(() =>
       expect(queries.some((q) => q.includes(`athleteId=${ATHLETE_MARIA}`))).toBe(true),
     );
 
-    await user.selectOptions(screen.getByLabelText('Item'), ITEM_SHIRT);
+    await pick(user, screen.getByLabelText('Item'), ITEM_SHIRT);
     await waitFor(() => expect(queries.some((q) => q.includes(`itemId=${ITEM_SHIRT}`))).toBe(true));
   });
 
@@ -347,22 +348,15 @@ describe('/estoque?aba=emprestimos', () => {
     await user.type(searchInput, 'Zul');
 
     const athleteSelect = screen.getByLabelText('Atleta');
-    await waitFor(() =>
-      expect(
-        within(athleteSelect).getByRole('option', { name: 'Zuleica Pereira' }),
-      ).toBeInTheDocument(),
-    );
-    await user.selectOptions(athleteSelect, ATHLETE_ZULEICA);
+    await pick(user, athleteSelect, 'Zuleica Pereira');
     await waitFor(() =>
       expect(loanQueries.some((q) => q.includes(`athleteId=${ATHLETE_ZULEICA}`))).toBe(true),
     );
 
     // Clearing the search keeps the chosen athlete selected
     await user.clear(searchInput);
-    await waitFor(() =>
-      expect(
-        within(athleteSelect).getByRole('option', { name: 'Maria Souza' }),
-      ).toBeInTheDocument(),
+    await inList(user, athleteSelect, (list) =>
+      within(list).findByRole('option', { name: 'Maria Souza' }),
     );
     expect(athleteSelect).toHaveValue(ATHLETE_ZULEICA);
   });
@@ -408,27 +402,21 @@ describe('Emprestar dialog', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Emprestar uniforme' });
 
     const variantSelect = within(dialog).getByLabelText('Item / tamanho');
-    await waitFor(() =>
+    await inList(user, variantSelect, async (list) => {
+      await within(list).findByRole('option', { name: /Camiseta oficial — M/ });
       expect(
-        within(variantSelect).getByRole('option', { name: /Camiseta oficial — M/ }),
-      ).toBeInTheDocument(),
-    );
-    expect(
-      within(variantSelect).getByRole('option', { name: /Camiseta oficial — G/ }),
-    ).toBeInTheDocument();
-    // Non-loanable item, inactive item, and inactive variant must NOT appear
-    expect(
-      within(variantSelect).queryByRole('option', { name: /Cone de treino/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(variantSelect).queryByRole('option', { name: /Short antigo/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(variantSelect).queryByRole('option', { name: /P antiga/ }),
-    ).not.toBeInTheDocument();
+        within(list).getByRole('option', { name: /Camiseta oficial — G/ }),
+      ).toBeInTheDocument();
+      // Non-loanable item, inactive item, and inactive variant must NOT appear
+      expect(
+        within(list).queryByRole('option', { name: /Cone de treino/ }),
+      ).not.toBeInTheDocument();
+      expect(within(list).queryByRole('option', { name: /Short antigo/ })).not.toBeInTheDocument();
+      expect(within(list).queryByRole('option', { name: /P antiga/ })).not.toBeInTheDocument();
+    });
 
-    await user.selectOptions(within(dialog).getByLabelText('Atleta'), ATHLETE_MARIA);
-    await user.selectOptions(variantSelect, VAR_SHIRT_M);
+    await pick(user, within(dialog).getByLabelText('Atleta'), ATHLETE_MARIA);
+    await pick(user, variantSelect, VAR_SHIRT_M);
     await user.clear(within(dialog).getByLabelText('Quantidade'));
     await user.type(within(dialog).getByLabelText('Quantidade'), '2');
     fireEvent.change(within(dialog).getByLabelText('Data da entrega (opcional)'), {
@@ -501,11 +489,8 @@ describe('Emprestar dialog', () => {
     await user.click(await screen.findByRole('button', { name: 'Emprestar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Emprestar uniforme' });
 
-    await waitFor(() =>
-      expect(within(dialog).getByRole('option', { name: 'Maria Souza' })).toBeInTheDocument(),
-    );
-    await user.selectOptions(within(dialog).getByLabelText('Atleta'), ATHLETE_MARIA);
-    await user.selectOptions(within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
+    await pick(user, within(dialog).getByLabelText('Atleta'), ATHLETE_MARIA);
+    await pick(user, within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
     await user.click(within(dialog).getByRole('button', { name: 'Emprestar' }));
 
     expect(await within(dialog).findByText(expectedMessage)).toBeVisible();
@@ -568,23 +553,16 @@ describe('Emprestar dialog', () => {
     await user.type(searchInput, 'Zul');
 
     const athleteSelect = within(dialog).getByLabelText('Atleta');
-    await waitFor(() =>
-      expect(
-        within(athleteSelect).getByRole('option', { name: 'Zuleica Pereira' }),
-      ).toBeInTheDocument(),
-    );
-    await user.selectOptions(athleteSelect, ATHLETE_ZULEICA);
+    await pick(user, athleteSelect, 'Zuleica Pereira');
 
     // Changing search keeps Zuleica selected
     await user.clear(searchInput);
-    await waitFor(() =>
-      expect(
-        within(athleteSelect).getByRole('option', { name: 'Maria Souza' }),
-      ).toBeInTheDocument(),
+    await inList(user, athleteSelect, (list) =>
+      within(list).findByRole('option', { name: 'Maria Souza' }),
     );
     expect(athleteSelect).toHaveValue(ATHLETE_ZULEICA);
 
-    await user.selectOptions(within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
+    await pick(user, within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
     await user.click(within(dialog).getByRole('button', { name: 'Emprestar' }));
 
     await waitFor(() =>
@@ -648,21 +626,13 @@ describe('Emprestar dialog', () => {
     expect(retryButtons).toHaveLength(2);
 
     await user.click(retryButtons[0]!);
-    await waitFor(() =>
-      expect(
-        within(within(dialog).getByLabelText('Atleta')).getByRole('option', {
-          name: 'Maria Souza',
-        }),
-      ).toBeInTheDocument(),
+    await inList(user, within(dialog).getByLabelText('Atleta'), (list) =>
+      within(list).findByRole('option', { name: 'Maria Souza' }),
     );
 
     await user.click(within(dialog).getByRole('button', { name: 'Tentar novamente' }));
-    await waitFor(() =>
-      expect(
-        within(within(dialog).getByLabelText('Item / tamanho')).getByRole('option', {
-          name: /Camiseta oficial — M/,
-        }),
-      ).toBeInTheDocument(),
+    await inList(user, within(dialog).getByLabelText('Item / tamanho'), (list) =>
+      within(list).findByRole('option', { name: /Camiseta oficial — M/ }),
     );
   });
 
@@ -684,10 +654,10 @@ describe('Emprestar dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Emprestar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Emprestar uniforme' });
     const variantSelect = within(dialog).getByLabelText('Item / tamanho');
-    expect(within(variantSelect).getByRole('option', { name: /M/ })).toBeInTheDocument();
-    expect(
-      within(variantSelect).queryByRole('option', { name: /P antiga/ }),
-    ).not.toBeInTheDocument();
+    await inList(user, variantSelect, (list) => {
+      expect(within(list).getByRole('option', { name: /M/ })).toBeInTheDocument();
+      expect(within(list).queryByRole('option', { name: /P antiga/ })).not.toBeInTheDocument();
+    });
     cleanup();
 
     renderRoutes(`/estoque/itens/${ITEM_CONE}`);

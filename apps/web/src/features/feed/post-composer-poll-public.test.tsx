@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { pick } from '@/test/select';
 
 const managementUser: CurrentUser = {
   id: 'user-management',
@@ -116,7 +117,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     renderRoutes('/mural/novo');
 
     const typeSelect = await screen.findByLabelText('Tipo');
-    await user.selectOptions(typeSelect, 'poll');
+    await pick(user, typeSelect, 'poll');
 
     await user.type(screen.getByLabelText('Título'), 'Qual dia prefere o treino extra?');
 
@@ -179,7 +180,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
 
     renderRoutes('/mural/novo');
 
-    await user.selectOptions(await screen.findByLabelText('Tipo'), 'poll');
+    await pick(user, await screen.findByLabelText('Tipo'), 'poll');
     await user.type(screen.getByLabelText('Título'), 'Enquete de teste');
     await user.click(screen.getByRole('checkbox', { name: 'Todos' }));
 
@@ -325,7 +326,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     expect(screen.queryByText(/atletas nas fotos/i)).toBeNull();
 
     // Switching type to Enquete turns it OFF and disables it with poll reason.
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'poll');
+    await pick(user, screen.getByLabelText('Tipo'), 'poll');
     expect(publicSwitch).toBeDisabled();
     expect(publicSwitch).not.toBeChecked();
     expect(
@@ -334,7 +335,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     expect(screen.getByText('Enquetes não podem ser publicadas no site.')).toBeVisible();
 
     // Switch back to Aviso (Todos is still selected) -> enabled again, still OFF.
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'notice');
+    await pick(user, screen.getByLabelText('Tipo'), 'notice');
     expect(publicSwitch).toBeEnabled();
     expect(publicSwitch).not.toBeChecked();
 
@@ -472,7 +473,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     );
 
     renderRoutes('/mural/novo');
-    await user.selectOptions(await screen.findByLabelText('Tipo'), 'poll');
+    await pick(user, await screen.findByLabelText('Tipo'), 'poll');
     await user.type(screen.getByLabelText('Título'), 'Enquete');
     await user.type(screen.getByLabelText('Opção 1'), 'A');
     await user.type(screen.getByLabelText('Opção 2'), 'B');
@@ -525,7 +526,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
 
     renderRoutes('/mural/novo');
 
-    await user.selectOptions(await screen.findByLabelText('Tipo'), 'poll');
+    await pick(user, await screen.findByLabelText('Tipo'), 'poll');
     await user.type(screen.getByLabelText('Título'), 'Enquete com opção em branco');
     await user.type(screen.getByLabelText('Opção 1'), 'Manhã');
     await user.type(screen.getByLabelText('Opção 2'), 'Tarde');
@@ -553,7 +554,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
 
     renderRoutes('/mural/novo');
 
-    await user.selectOptions(await screen.findByLabelText('Tipo'), 'poll');
+    await pick(user, await screen.findByLabelText('Tipo'), 'poll');
     await user.type(screen.getByLabelText('Título'), 'Enquete com encerramento incompleto');
     await user.type(screen.getByLabelText('Opção 1'), 'Sim');
     await user.type(screen.getByLabelText('Opção 2'), 'Não');

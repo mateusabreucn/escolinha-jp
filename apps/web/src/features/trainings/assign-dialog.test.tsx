@@ -35,6 +35,7 @@ import {
   ownerUser,
   training,
 } from './test-fixtures';
+import { inList, pick } from '@/test/select';
 
 useFixedWeek();
 
@@ -120,11 +121,10 @@ describe('assigning a training', () => {
     });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.type(dialog.getByLabelText('Início (opcional)'), '19:00');
     await user.type(dialog.getByLabelText('Término (opcional)'), '20:30');
-    await dialog.findByRole('option', { name: GYM.name });
-    await user.selectOptions(dialog.getByRole('combobox', { name: 'Local (opcional)' }), GYM.id);
+    await pick(user, dialog.getByRole('combobox', { name: 'Local (opcional)' }), GYM.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -146,7 +146,7 @@ describe('assigning a training', () => {
     const writes = mockWrite('post', ASSIGN_PATH, { status: 201, body: assignment() });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.clear(dialog.getByLabelText('Data'));
     await user.type(dialog.getByLabelText('Data'), '2026-11-20');
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
@@ -162,21 +162,27 @@ describe('assigning a training', () => {
       ...locations,
       { id: 'location-old', name: 'Quadra antiga', address: null, active: false },
     ]);
-    const { within: dialog } = await openDialog();
+    const { user, within: dialog } = await openDialog();
 
-    expect(await dialog.findByRole('option', { name: sub14.name })).toBeInTheDocument();
+    await inList(user, await dialog.findByRole('combobox', { name: 'Grupo' }), (list) =>
+      within(list).findByRole('option', { name: sub14.name }),
+    );
     await waitFor(() => expect(groups[0]?.url.searchParams.get('mine')).toBe('true'));
-    expect(await dialog.findByRole('option', { name: TRACK.name })).toBeInTheDocument();
-    expect(dialog.queryByRole('option', { name: 'Quadra antiga' })).not.toBeInTheDocument();
+    await inList(user, dialog.getByRole('combobox', { name: 'Local (opcional)' }), async (list) => {
+      expect(await within(list).findByRole('option', { name: TRACK.name })).toBeInTheDocument();
+      expect(within(list).queryByRole('option', { name: 'Quadra antiga' })).not.toBeInTheDocument();
+    });
     expect(places[0]?.url.searchParams.get('includeInactive')).toBeNull();
   });
 
   it('offers management every group', async () => {
     const { groups } = openTraining(managementOnlyUser);
-    const { within: dialog } = await openDialog();
+    const { user, within: dialog } = await openDialog();
 
-    expect(await dialog.findByRole('option', { name: sub14.name })).toBeInTheDocument();
-    expect(dialog.getByRole('option', { name: sub16.name })).toBeInTheDocument();
+    await inList(user, await dialog.findByRole('combobox', { name: 'Grupo' }), async (list) => {
+      expect(await within(list).findByRole('option', { name: sub14.name })).toBeInTheDocument();
+      expect(within(list).getByRole('option', { name: sub16.name })).toBeInTheDocument();
+    });
     expect(groups[0]?.url.searchParams.get('mine')).toBeNull();
   });
 
@@ -228,7 +234,7 @@ describe('assigning a training', () => {
     });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     await user.click(dialog.getByRole('button', { name: 'Cancelar' }));
@@ -254,7 +260,7 @@ describe('assigning a training', () => {
     expect(await dialog.findByText('Escolha um atleta.')).toBeInTheDocument();
 
     await user.click(dialog.getByRole('radio', { name: 'Um grupo' }));
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.type(dialog.getByLabelText('Início (opcional)'), '20:00');
     await user.type(dialog.getByLabelText('Término (opcional)'), '19:00');
     await user.clear(dialog.getByLabelText('Data'));
@@ -272,7 +278,7 @@ describe('assigning a training', () => {
     mockWrite('post', ASSIGN_PATH, { status: 403, code: 'forbidden', message: 'Forbidden' });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     expect(await dialog.findByText('Você não tem permissão para fazer isto.')).toBeInTheDocument();
@@ -285,7 +291,7 @@ describe('assigning a training', () => {
     mockWrite('post', ASSIGN_PATH, { status: 409, code: 'group_inactive', message });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     expect(await dialog.findByText(message)).toBeInTheDocument();
@@ -296,7 +302,7 @@ describe('assigning a training', () => {
     mockWrite('post', ASSIGN_PATH, { status: 500, code: 'internal', message: 'stack trace' });
     const { user, within: dialog } = await openDialog();
 
-    await user.selectOptions(await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
+    await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     expect(

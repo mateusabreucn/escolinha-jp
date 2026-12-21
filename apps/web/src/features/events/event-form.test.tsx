@@ -17,6 +17,7 @@ import {
   mockWrite,
   useFixedToday,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 useFixedToday();
 useNativeMultipart();
@@ -50,13 +51,13 @@ describe('/eventos/novo', () => {
     expect(screen.queryByRole('group', { name: 'Competição' })).toBeNull();
     expect(screen.queryByLabelText('Nível')).toBeNull();
 
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Competição');
+    await pick(user, screen.getByLabelText('Tipo'), 'Competição');
     const competition = screen.getByRole('group', { name: 'Competição' });
     expect(within(competition).getByLabelText('Nível')).toBeVisible();
     expect(within(competition).getByLabelText('Organizador')).toBeVisible();
     expect(await within(competition).findByLabelText('Sub-14')).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Reunião');
+    await pick(user, screen.getByLabelText('Tipo'), 'Reunião');
     expect(screen.queryByRole('group', { name: 'Competição' })).toBeNull();
   });
 
@@ -95,14 +96,14 @@ describe('/eventos/novo', () => {
     mockEvent(fullView());
 
     await user.type(screen.getByLabelText('Título'), 'Copa Goiás');
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Competição');
+    await pick(user, screen.getByLabelText('Tipo'), 'Competição');
     set('Data de início', '2026-12-31');
     set('Hora de início', '23:30');
     set('Data de término', '2027-01-02');
     set('Hora de término', '18:00');
     await user.type(screen.getByLabelText('Local'), 'Estádio');
-    await user.selectOptions(screen.getByLabelText('UF'), 'GO');
-    await user.selectOptions(screen.getByLabelText('Nível'), 'Estadual');
+    await pick(user, screen.getByLabelText('UF'), 'GO');
+    await pick(user, screen.getByLabelText('Nível'), 'Estadual');
     await user.click(await screen.findByLabelText('Sub-14'));
     await user.type(screen.getByLabelText('Link de informações'), 'https://example.org/a');
     await user.click(screen.getByRole('button', { name: 'Criar evento' }));
@@ -142,7 +143,7 @@ describe('/eventos/novo', () => {
     );
 
     await user.type(screen.getByLabelText('Título'), 'Festa');
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Confraternização');
+    await pick(user, screen.getByLabelText('Tipo'), 'Confraternização');
     set('Data de início', '2026-12-20');
     set('Hora de início', '10:00');
     set('Data de término', '2026-12-20');
@@ -172,7 +173,7 @@ describe('/eventos/novo', () => {
     );
     const { user } = await openNew();
     await user.type(screen.getByLabelText('Título'), 'Reunião de pais');
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Reunião');
+    await pick(user, screen.getByLabelText('Tipo'), 'Reunião');
     set('Data de início', '2026-12-20');
     set('Hora de início', '19:00');
     await user.click(screen.getByRole('button', { name: 'Criar evento' }));
@@ -193,7 +194,7 @@ describe('/eventos/novo', () => {
     const { user, router } = await openNew();
     mockEvent(fullView());
     await user.type(screen.getByLabelText('Título'), 'Viagem');
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Outro');
+    await pick(user, screen.getByLabelText('Tipo'), 'Outro');
     set('Data de início', '2026-12-20');
     set('Hora de início', '08:00');
     expect(screen.queryByLabelText('Escolher modelo (PDF)')).toBeNull();
@@ -218,7 +219,7 @@ describe('/eventos/novo', () => {
     const { user, router } = await openNew();
     mockEvent(fullView());
     await user.type(screen.getByLabelText('Título'), 'Viagem');
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Outro');
+    await pick(user, screen.getByLabelText('Tipo'), 'Outro');
     set('Data de início', '2026-12-20');
     set('Hora de início', '08:00');
     await user.click(screen.getByLabelText('Exige autorização de viagem'));
@@ -269,7 +270,7 @@ describe('/eventos/:id/editar', () => {
     const bodies = mockWrite('patch', '*/api/events/:id', saved);
     const { user } = await openEdit();
     await user.clear(screen.getByLabelText('Local'));
-    await user.selectOptions(screen.getByLabelText('UF'), 'Não informada');
+    await pick(user, screen.getByLabelText('UF'), 'Não informada');
     await user.clear(screen.getByLabelText('Link de informações'));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
@@ -287,7 +288,7 @@ describe('/eventos/:id/editar', () => {
   it('clears the competition fields when the type changes', async () => {
     const bodies = mockWrite('patch', '*/api/events/:id', saved);
     const { user } = await openEdit();
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Reunião');
+    await pick(user, screen.getByLabelText('Tipo'), 'Reunião');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
@@ -355,7 +356,6 @@ describe('the warning about approved authorizations (M7-D11)', () => {
     ['Hora de término', '19:00'],
     ['Local', 'Outro estádio'],
     ['Cidade', 'Anápolis'],
-    ['UF', 'MG'],
   ])('shows when "%s" changes, and goes away when it is put back', async (label, value) => {
     await openEdit(approved());
     expect(screen.queryByText(WARNING)).toBeNull();
@@ -363,6 +363,17 @@ describe('the warning about approved authorizations (M7-D11)', () => {
     set(label, value);
     expect(screen.getByText(WARNING)).toBeVisible();
     set(label, before);
+    expect(screen.queryByText(WARNING)).toBeNull();
+  });
+
+  it('shows when "UF" changes, and goes away when it is put back', async () => {
+    const { user } = await openEdit(approved());
+    expect(screen.queryByText(WARNING)).toBeNull();
+    const field = screen.getByLabelText('UF');
+    const before = field.getAttribute('value') ?? '';
+    await pick(user, field, 'MG');
+    expect(screen.getByText(WARNING)).toBeVisible();
+    await pick(user, field, before);
     expect(screen.queryByText(WARNING)).toBeNull();
   });
 

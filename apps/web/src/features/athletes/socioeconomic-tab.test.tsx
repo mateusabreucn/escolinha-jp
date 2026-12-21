@@ -17,6 +17,7 @@ import {
   socioeconomic,
   trackRequests,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const PATH = `/atletas/${ATHLETE_ID}`;
 const SOCIO_PATH = `/api/athletes/${ATHLETE_ID}/socioeconomic`;
@@ -63,7 +64,7 @@ describe('Socioeconômico tab', () => {
     await user.clear(await within(form).findByLabelText('Tipo de escola'));
     await user.clear(within(form).getByLabelText('Pessoas na casa'));
     await user.type(within(form).getByLabelText('Pessoas na casa'), '5');
-    await user.selectOptions(within(form).getByLabelText('Participa de programa social?'), 'Não');
+    await pick(user, within(form).getByLabelText('Participa de programa social?'), 'Não');
     await user.click(within(form).getByRole('button', { name: 'Salvar socioeconômico' }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));

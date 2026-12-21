@@ -17,6 +17,7 @@ import {
   mockProfile,
   trackRequests,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const PATH = `/atletas/${ATHLETE_ID}`;
 const ITEM_SHIRT = '33333333-3333-4333-8333-333333333333';
@@ -132,7 +133,7 @@ describe('Uniformes emprestados section on athlete profile', () => {
     await user.click(within(section).getByRole('button', { name: 'Emprestar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Emprestar uniforme' });
     expect(within(dialog).getByText(/Maria Souza/)).toBeVisible();
-    await user.selectOptions(within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
+    await pick(user, within(dialog).getByLabelText('Item / tamanho'), VAR_SHIRT_M);
     await user.click(within(dialog).getByRole('button', { name: 'Emprestar' }));
 
     await waitFor(() =>

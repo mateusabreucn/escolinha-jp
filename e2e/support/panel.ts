@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * A nav link's name, with or without the count a badge adds to it: "Eventos" is read as
@@ -45,4 +45,23 @@ export async function expectNoNavLink(page: Page, absentName: string, presentNam
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   }
+}
+
+/**
+ * Chooses an option of a `Select` (the panel's styled dropdown, not a native `<select>`): opens the
+ * list and clicks the option by its text (`label`) or its value. Playwright waits for the option, so
+ * a list filled by a query needs no extra wait.
+ */
+export async function choose(
+  select: Locator,
+  option: { label: string } | { value: string },
+): Promise<void> {
+  await select.click();
+  const page = select.page();
+  const item =
+    'label' in option
+      ? page.getByRole('option', { name: option.label, exact: true })
+      : page.locator(`[role="option"][data-value="${option.value}"]`);
+  await item.click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
 }

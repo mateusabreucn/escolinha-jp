@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
 import { addDays, todayInRioVerde } from '../support/dates.js';
-import { openFromNav } from '../support/panel.js';
+import { choose, openFromNav } from '../support/panel.js';
 import {
   apiAs,
   athleteWithLogin,
@@ -97,7 +97,7 @@ test.describe("open event that counts for attendance: join, offline roll call, t
     await expect(page.getByRole('heading', { name: 'Novo evento', level: 1 })).toBeVisible();
 
     await page.getByLabel('Título', { exact: true }).fill(eventTitle);
-    await page.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Evento da fundação' });
+    await choose(page.getByLabel('Tipo', { exact: true }), { label: 'Evento da fundação' });
     // The event starts late today: the athlete can still join, and today's roll call is already
     // open (it opens on the event's first day, not at its hour).
     await page.getByLabel('Data de início').fill(today);
@@ -243,14 +243,12 @@ test.describe('training item linked to 100 m: the athlete answers and the record
     await sheet.getByLabel('Séries').fill('1');
     await sheet.getByLabel('Distância').fill('100 m');
     await sheet.getByLabel('Registrar resultado').check();
-    await sheet.getByLabel('O que medir').selectOption({ label: 'Tempo' });
+    await choose(sheet.getByLabel('O que medir'), { label: 'Tempo' });
 
     // The distance gives one exact suggestion, which only counts once the coach confirms it.
     await expect(sheet.getByText('Sugestão: 100 m — confirmar?')).toBeVisible();
     await sheet.getByRole('button', { name: 'Confirmar prova' }).click();
-    await expect(sheet.getByLabel('Prova (para recordes)').locator('option:checked')).toHaveText(
-      '100 m',
-    );
+    await expect(sheet.getByLabel('Prova (para recordes)')).toHaveText('100 m');
     await sheet.getByRole('button', { name: 'Adicionar item' }).click();
     await expect(sheet).toBeHidden();
     await page.getByRole('button', { name: 'Criar treino' }).click();
@@ -258,7 +256,7 @@ test.describe('training item linked to 100 m: the athlete answers and the record
 
     await page.getByRole('button', { name: 'Atribuir', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Atribuir treino' });
-    await dialog.getByLabel('Grupo', { exact: true }).selectOption({ label: groupName });
+    await choose(dialog.getByLabel('Grupo', { exact: true }), { label: groupName });
     await expect(dialog.getByLabel('Data')).toHaveValue(today);
     await dialog.getByRole('button', { name: 'Atribuir', exact: true }).click();
     await expect(dialog).toBeHidden();

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { pick } from '@/test/select';
 
 const CAT_UNIFORMS = '11111111-1111-4111-8111-111111111111';
 const CAT_TRAINING = '22222222-2222-4222-8222-222222222222';
@@ -125,7 +126,7 @@ describe('/estoque', () => {
     expect(shirtLink).toHaveAttribute('href', `/estoque/itens/${ITEM_SHIRT}`);
     expect(screen.getByText('Só empréstimo')).toBeVisible();
 
-    await userEvent.selectOptions(screen.getByLabelText('Categoria'), CAT_UNIFORMS);
+    await pick(userEvent, screen.getByLabelText('Categoria'), CAT_UNIFORMS);
     await waitFor(() =>
       expect(queries.some((q) => q.includes(`categoryId=${CAT_UNIFORMS}`))).toBe(true),
     );
@@ -157,7 +158,7 @@ describe('/estoque', () => {
     await screen.findByRole('link', { name: /Camiseta oficial/ });
     await userEvent.click(screen.getByRole('button', { name: 'Novo item' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo item' });
-    await userEvent.selectOptions(within(dialog).getByLabelText('Categoria'), CAT_UNIFORMS);
+    await pick(userEvent, within(dialog).getByLabelText('Categoria'), CAT_UNIFORMS);
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Short oficial');
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Só empréstimo' }));
     await userEvent.type(within(dialog).getByLabelText('Tamanho / variação 1'), 'P');
@@ -267,7 +268,7 @@ describe('/estoque', () => {
     expect(await screen.findByText('Treino de terça')).toBeVisible();
     expect(screen.getByText('-2')).toBeVisible();
 
-    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'out');
+    await pick(userEvent, screen.getByLabelText('Tipo'), 'out');
     await waitFor(() => expect(seenUrls.some((s) => s.includes('kind=out'))).toBe(true));
   });
 

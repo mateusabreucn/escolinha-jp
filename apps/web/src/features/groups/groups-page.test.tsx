@@ -22,6 +22,7 @@ import {
   sub14,
   sub16,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 describe('/grupos list', () => {
   it('lists the groups with their hints, member count and coaches', async () => {
@@ -67,9 +68,9 @@ describe('/grupos list', () => {
     expect(calls[0]?.url.searchParams.get('active')).toBe('true');
     expect(screen.getByText('Desativado')).toBeVisible();
 
-    await userEvent.setup().selectOptions(screen.getByLabelText('Situação'), 'Desativados');
+    await pick(userEvent.setup(), screen.getByLabelText('Situação'), 'Desativados');
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('active')).toBe('false'));
-    await userEvent.setup().selectOptions(screen.getByLabelText('Situação'), 'Todos');
+    await pick(userEvent.setup(), screen.getByLabelText('Situação'), 'Todos');
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('active')).toBe('all'));
   });
 
@@ -159,11 +160,8 @@ describe('create group dialog', () => {
 
     await user.type(within(dialog).getByLabelText('Nome do grupo'), '  Velocidade ');
     await user.click(within(dialog).getByRole('radio', { name: 'Azul profundo' }));
-    await user.selectOptions(
-      await within(dialog).findByLabelText('Nível recomendado'),
-      'Iniciante',
-    );
-    await user.selectOptions(within(dialog).getByLabelText('Categoria recomendada'), 'Sub-14');
+    await pick(user, await within(dialog).findByLabelText('Nível recomendado'), 'Iniciante');
+    await pick(user, within(dialog).getByLabelText('Categoria recomendada'), 'Sub-14');
     await user.click(await within(dialog).findByRole('checkbox', { name: 'Corridas' }));
     await user.click(within(dialog).getByRole('button', { name: 'Criar grupo' }));
 

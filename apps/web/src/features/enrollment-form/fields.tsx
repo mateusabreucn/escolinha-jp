@@ -3,6 +3,7 @@ import { Controller, get, useFormContext, type FieldPath } from 'react-hook-form
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { FormValues } from './form-values';
 
@@ -173,12 +174,11 @@ export function SelectField({
           control={control}
           name={name}
           render={({ field }) => (
-            <select
+            <Select
               {...aria}
               ref={field.ref}
               name={field.name}
               value={toOption(field.value)}
-              className={CONTROL}
               onChange={(event) => field.onChange(fromOption(event.target.value))}
               onBlur={field.onBlur}
             >
@@ -188,7 +188,7 @@ export function SelectField({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         />
       )}

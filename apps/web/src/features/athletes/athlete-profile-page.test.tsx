@@ -18,6 +18,7 @@ import {
   profile,
   selfUser,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const PATH = `/atletas/${ATHLETE_ID}`;
 
@@ -297,7 +298,7 @@ describe('Esporte tab', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Alterar nível' }));
     const dialog = await screen.findByRole('dialog', { name: 'Alterar nível técnico' });
-    await user.selectOptions(within(dialog).getByLabelText('Novo nível'), 'Avançado');
+    await pick(user, within(dialog).getByLabelText('Novo nível'), 'Avançado');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar nível' }));
 
     await waitFor(() => expect(bodies).toEqual([{ technicalLevelId: LEVEL.advanced }]));
@@ -338,7 +339,7 @@ describe('Esporte tab', () => {
 
     const select = await screen.findByLabelText('Adicionar modalidade');
     expect(within(select).queryByRole('option', { name: '100 m' })).not.toBeInTheDocument();
-    await user.selectOptions(select, 'Salto em distância');
+    await pick(user, select, 'Salto em distância');
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
 
     await waitFor(() => expect(bodies).toEqual([{ modalityId: MODALITY.jump }]));
@@ -357,7 +358,7 @@ describe('Esporte tab', () => {
     renderRoutes(PATH);
     await openTab(user, 'Esporte');
 
-    await user.selectOptions(await screen.findByLabelText('Adicionar modalidade'), 'Corridas');
+    await pick(user, await screen.findByLabelText('Adicionar modalidade'), 'Corridas');
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -373,7 +374,7 @@ describe('Esporte tab', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Alterar situação' }));
     const dialog = await screen.findByRole('dialog', { name: 'Alterar situação' });
-    await user.selectOptions(within(dialog).getByLabelText('Nova situação'), 'Afastado');
+    await pick(user, within(dialog).getByLabelText('Nova situação'), 'Afastado');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar situação' }));
 
     await waitFor(() => expect(bodies).toEqual([{ status: 'on_leave' }]));

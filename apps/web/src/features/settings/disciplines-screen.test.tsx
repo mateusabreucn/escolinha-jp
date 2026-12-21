@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { ID, discipline, mockCatalog, mockWrite, modality } from './test-helpers';
+import { pick } from '@/test/select';
 
 const running = modality(ID.a, 'Corrida', null);
 const sprint = modality(ID.b, 'Velocidade', ID.a);
@@ -56,12 +57,9 @@ describe('/configuracoes/provas', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Salto triplo');
-    await userEvent.selectOptions(within(dialog).getByLabelText('Modalidade'), 'Saltos');
-    await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Distância');
-    await userEvent.selectOptions(
-      within(dialog).getByLabelText('Melhor resultado'),
-      'Maior é melhor',
-    );
+    await pick(userEvent, within(dialog).getByLabelText('Modalidade'), 'Saltos');
+    await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Distância');
+    await pick(userEvent, within(dialog).getByLabelText('Melhor resultado'), 'Maior é melhor');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('listitem', { name: 'Salto triplo' })).toBeVisible();
     expect(calls[0]?.body).toEqual({
@@ -94,10 +92,7 @@ describe('/configuracoes/provas', () => {
     renderRoutes('/configuracoes/provas');
     await userEvent.click(await screen.findByRole('button', { name: 'Editar 100 m rasos' }));
     const dialog = await screen.findByRole('dialog', { name: 'Editar prova' });
-    await userEvent.selectOptions(
-      within(dialog).getByLabelText('Melhor resultado'),
-      'Maior é melhor',
-    );
+    await pick(userEvent, within(dialog).getByLabelText('Melhor resultado'), 'Maior é melhor');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await screen.findByRole('group', { name: 'Saltos' });
     expect(calls[0]?.body).toEqual({ better: 'higher' });
@@ -114,7 +109,7 @@ describe('/configuracoes/provas', () => {
     renderRoutes('/configuracoes/provas');
     await userEvent.click(await screen.findByRole('button', { name: 'Editar 100 m rasos' }));
     const dialog = await screen.findByRole('dialog', { name: 'Editar prova' });
-    await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Pontos');
+    await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Pontos');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(await within(dialog).findByText('Escolha uma modalidade que exista.')).toBeVisible();
   });

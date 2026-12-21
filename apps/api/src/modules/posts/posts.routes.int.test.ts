@@ -1097,15 +1097,17 @@ describe('Posts API — list order, cursor pagination of 20, type filter and see
     await db().update(posts).set({ pinnedAt: null, pinnedBy: null });
 
     // Create 25 posts aimed only at isolatedGroup: 2 pinned + 23 unpinned.
-    // Timestamps are after NOW so they sort ahead of earlier tests' `everyone` posts.
+    // Timestamps are derived from the real clock plus a margin, so they always sort ahead of
+    // the posts earlier tests created with the database default (the real current time).
+    const base = Date.now() + 24 * 60 * 60 * 1000;
     const createdIds: string[] = [];
     for (let i = 0; i < 25; i++) {
-      const createdAt = new Date(Date.UTC(2026, 11, 20, 10, i, 0));
+      const createdAt = new Date(base + i * 60 * 1000);
       const pinnedAt =
         i === 2
-          ? new Date(Date.UTC(2026, 11, 21, 10, 0, 0))
+          ? new Date(base + 25 * 60 * 60 * 1000)
           : i === 5
-            ? new Date(Date.UTC(2026, 11, 21, 12, 0, 0))
+            ? new Date(base + 27 * 60 * 60 * 1000)
             : null;
       const id = await createPostRow(staff.userId, [{ kind: 'group', groupId: isolatedGroup }], {
         type: i === 0 ? 'achievement' : 'notice',

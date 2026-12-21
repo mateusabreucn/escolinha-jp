@@ -8,6 +8,7 @@ import { roleLabels } from './labels';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { pick } from '@/test/select';
 
 const ID = {
   ana: '11111111-1111-4111-8111-111111111111',
@@ -143,8 +144,8 @@ describe('/usuarios list', () => {
     expect(calls[0]!.url.searchParams.get('search')).toBeNull();
 
     await userEvent.type(screen.getByLabelText('Buscar por nome ou e-mail'), 'rita');
-    await userEvent.selectOptions(screen.getByLabelText('Papel'), 'Gestão');
-    await userEvent.selectOptions(screen.getByLabelText('Situação'), 'Convidado');
+    await pick(userEvent, screen.getByLabelText('Papel'), 'Gestão');
+    await pick(userEvent, screen.getByLabelText('Situação'), 'Convidado');
 
     await waitFor(() => {
       const last = calls[calls.length - 1]!.url.searchParams;
@@ -197,7 +198,7 @@ describe('/usuarios filters and paging', () => {
     await waitFor(() => expect(calls[calls.length - 1]!.url.searchParams.get('page')).toBe('2'));
     expect(await screen.findByText('Página 2 de 4')).toBeVisible();
 
-    await userEvent.selectOptions(screen.getByLabelText(label), option);
+    await pick(userEvent, screen.getByLabelText(label), option);
 
     await waitFor(() => expect(calls[calls.length - 1]!.url.searchParams.get('page')).toBe('1'));
     expect(await screen.findByText('Página 1 de 4')).toBeVisible();

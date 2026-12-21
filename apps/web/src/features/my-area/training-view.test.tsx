@@ -29,6 +29,7 @@ import { athleteNews, mockAthleteNews } from '@/test/news-mocks';
 import { renderRoutes } from '@/test/render-routes';
 import { http, HttpResponse } from 'msw';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
+import { inList, pick, pickIfEnabled } from '@/test/select';
 
 useFixedWeek();
 
@@ -143,9 +144,9 @@ describe('the answer form', () => {
     });
 
     await user.click(await screen.findByRole('radio', { name: 'Feito' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '8');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Humor' }), 'great');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'yes');
+    await pick(user, screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '8');
+    await pick(user, screen.getByRole('combobox', { name: 'Humor' }), 'great');
+    await pick(user, screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'yes');
     await user.type(screen.getByRole('textbox', { name: 'Onde doeu?' }), ' joelho ');
     await user.type(screen.getByRole('textbox', { name: 'Comentário' }), 'Cansei no fim');
     await user.type(field(await sprints(), 1), '14"2');
@@ -177,7 +178,7 @@ describe('the answer form', () => {
     const bodies = mockPut();
 
     await user.click(await screen.findByRole('radio', { name: 'Não feito' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'no');
+    await pick(user, screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'no');
     expect(screen.queryByRole('textbox', { name: 'Onde doeu?' })).not.toBeInTheDocument();
     await user.click(await send());
 
@@ -503,17 +504,17 @@ const LATER_CHANGES: [string, (user: UserEvent) => Promise<void>, () => void][] 
   ],
   [
     'the effort scale',
-    (user) => user.selectOptions(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '3'),
+    (user) => pickIfEnabled(user, screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '3'),
     () => expect(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' })).toHaveValue('8'),
   ],
   [
     'the mood',
-    (user) => user.selectOptions(screen.getByRole('combobox', { name: 'Humor' }), 'ok'),
+    (user) => pickIfEnabled(user, screen.getByRole('combobox', { name: 'Humor' }), 'ok'),
     () => expect(screen.getByRole('combobox', { name: 'Humor' })).toHaveValue('great'),
   ],
   [
     'the pain answer',
-    (user) => user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'no'),
+    (user) => pickIfEnabled(user, screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'no'),
     () => expect(screen.getByRole('combobox', { name: 'Sentiu dor?' })).toHaveValue('yes'),
   ],
   [
@@ -540,9 +541,9 @@ const LATER_CHANGES: [string, (user: UserEvent) => Promise<void>, () => void][] 
 
 async function fillEverything(user: UserEvent) {
   await user.click(await screen.findByRole('radio', { name: 'Feito' }));
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '8');
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Humor' }), 'great');
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'yes');
+  await pick(user, screen.getByRole('combobox', { name: 'Esforço (1 a 10)' }), '8');
+  await pick(user, screen.getByRole('combobox', { name: 'Humor' }), 'great');
+  await pick(user, screen.getByRole('combobox', { name: 'Sentiu dor?' }), 'yes');
   await user.type(screen.getByRole('textbox', { name: 'Onde doeu?' }), 'joelho');
   await user.type(field(await sprints(), 1), '14"2');
   await user.type(screen.getByRole('textbox', { name: 'Comentário' }), 'antes');
@@ -633,9 +634,9 @@ describe('the seen marker', () => {
 
     await waitFor(() => expect(unseen[MARIA_ID]).toBe(false));
     expect(unseen[PEDRO_ID]).toBe(true);
-    expect(
-      await screen.findByRole('option', { name: 'Área de Pedro (1 novidade)' }),
-    ).toBeInTheDocument();
+    await inList(userEvent.setup(), await screen.findByRole('combobox', { name: 'Área' }), (list) =>
+      within(list).findByRole('option', { name: 'Área de Pedro (1 novidade)' }),
+    );
   });
 
   it('does not break the training when it fails', async () => {

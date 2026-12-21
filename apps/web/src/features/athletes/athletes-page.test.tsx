@@ -14,6 +14,7 @@ import {
   mockCatalogs,
   summary,
 } from './test-fixtures';
+import { pick } from '@/test/select';
 
 function mockList(
   answer: (url: URL) => { athletes: unknown[]; total?: number } = () => ({ athletes: [] }),
@@ -112,15 +113,15 @@ describe('Athletes list', () => {
     renderRoutes('/atletas');
     await screen.findByText('Nenhum atleta cadastrado.');
 
-    await user.selectOptions(await screen.findByLabelText('Modalidade'), 'Salto em distância');
+    await pick(user, await screen.findByLabelText('Modalidade'), 'Salto em distância');
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('modalityId')).toBe(MODALITY.jump));
-    await user.selectOptions(screen.getByLabelText('Nível'), 'Avançado');
+    await pick(user, screen.getByLabelText('Nível'), 'Avançado');
     await waitFor(() =>
       expect(urls.at(-1)?.searchParams.get('technicalLevelId')).toBe(LEVEL.advanced),
     );
-    await user.selectOptions(screen.getByLabelText('Categoria'), 'Sub-16');
+    await pick(user, screen.getByLabelText('Categoria'), 'Sub-16');
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('categoryId')).toBe(CATEGORY.sub16));
-    await user.selectOptions(screen.getByLabelText('Situação'), 'Afastado');
+    await pick(user, screen.getByLabelText('Situação'), 'Afastado');
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('status')).toBe('on_leave'));
 
     await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
@@ -141,7 +142,7 @@ describe('Athletes list', () => {
     await screen.findByText('Página 2 de 3');
     expect(urls.at(-1)?.searchParams.get('page')).toBe('2');
 
-    await user.selectOptions(screen.getByLabelText('Situação'), 'Ativo');
+    await pick(user, screen.getByLabelText('Situação'), 'Ativo');
     await screen.findByText('Página 1 de 3');
     expect(urls.at(-1)?.searchParams.get('page')).toBe('1');
   });

@@ -6,6 +6,7 @@ import { adminUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { ID, category, discipline, mockCatalog, mockWrite, modality } from './test-helpers';
+import { pick } from '@/test/select';
 
 const running = modality(ID.a, 'Corrida', null);
 const sprint = modality(ID.b, 'Velocidade', ID.a);
@@ -69,11 +70,11 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
       // Default measurement is time and kind is individual.
       expect(within(dialog).getByLabelText('Distância (m)')).toBeVisible();
-      await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Distância');
+      await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Distância');
       expect(within(dialog).queryByLabelText('Distância (m)')).not.toBeInTheDocument();
-      await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Tempo');
+      await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Tempo');
       expect(within(dialog).getByLabelText('Distância (m)')).toBeVisible();
-      await userEvent.selectOptions(within(dialog).getByLabelText('Tipo'), 'Revezamento');
+      await pick(userEvent, within(dialog).getByLabelText('Tipo'), 'Revezamento');
       expect(within(dialog).queryByLabelText('Distância (m)')).not.toBeInTheDocument();
     });
 
@@ -87,15 +88,12 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       renderRoutes('/configuracoes/provas');
       const dialog = await openEdit('100 m rasos');
       expect(within(dialog).getByLabelText('Distância (m)')).toHaveValue(100);
-      await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Distância');
+      await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Distância');
       // Back to time: the old distance does not come back by itself.
-      await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Tempo');
+      await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Tempo');
       expect(within(dialog).getByLabelText('Distância (m)')).toHaveValue(null);
-      await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Distância');
-      await userEvent.selectOptions(
-        within(dialog).getByLabelText('Melhor resultado'),
-        'Maior é melhor',
-      );
+      await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Distância');
+      await pick(userEvent, within(dialog).getByLabelText('Melhor resultado'), 'Maior é melhor');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
       await waitFor(() => expect(calls).toHaveLength(1));
       expect(calls[0]?.body).toEqual({
@@ -114,7 +112,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       }));
       renderRoutes('/configuracoes/provas');
       const dialog = await openEdit('100 m rasos');
-      await userEvent.selectOptions(within(dialog).getByLabelText('Tipo'), 'Revezamento');
+      await pick(userEvent, within(dialog).getByLabelText('Tipo'), 'Revezamento');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
       await waitFor(() => expect(calls).toHaveLength(1));
       expect(calls[0]?.body).toEqual({ kind: 'relay', distanceM: null });
@@ -129,10 +127,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
       const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
       await userEvent.type(within(dialog).getByLabelText('Nome'), '150 m rasos');
-      await userEvent.selectOptions(
-        within(dialog).getByLabelText('Modalidade'),
-        'Corrida › Velocidade',
-      );
+      await pick(userEvent, within(dialog).getByLabelText('Modalidade'), 'Corrida › Velocidade');
       await userEvent.type(within(dialog).getByLabelText('Distância (m)'), '150');
       await userEvent.click(within(dialog).getByLabelText('Mede o vento'));
       await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
@@ -156,10 +151,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
       const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
       await userEvent.type(within(dialog).getByLabelText('Nome'), 'X');
-      await userEvent.selectOptions(
-        within(dialog).getByLabelText('Modalidade'),
-        'Corrida › Velocidade',
-      );
+      await pick(userEvent, within(dialog).getByLabelText('Modalidade'), 'Corrida › Velocidade');
       await userEvent.type(within(dialog).getByLabelText('Distância (m)'), '0');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
       expect(
@@ -189,7 +181,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       });
       renderRoutes('/configuracoes/provas');
       const dialog = await openEdit('100 m rasos');
-      await userEvent.selectOptions(within(dialog).getByLabelText('Medida'), 'Distância');
+      await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Distância');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
       expect(
         await within(dialog).findByText(
@@ -228,9 +220,9 @@ describe('Provas: "Programa CBAt" per category and sex (M7-D15)', () => {
       within(region).getByText('Escolha a categoria e o sexo para ver as provas.'),
     ).toBeVisible();
     expect(queries).toEqual([]);
-    await userEvent.selectOptions(await within(region).findByLabelText('Categoria'), 'Sub-14');
+    await pick(userEvent, await within(region).findByLabelText('Categoria'), 'Sub-14');
     expect(queries).toEqual([]);
-    await userEvent.selectOptions(within(region).getByLabelText('Sexo'), 'Feminino');
+    await pick(userEvent, within(region).getByLabelText('Sexo'), 'Feminino');
     const list = await within(region).findByRole('list', { name: 'Provas do programa' });
     expect(within(list).getByText('100 m rasos')).toBeVisible();
     expect(within(list).getByText('Revezamento 4x100 m')).toBeVisible();
@@ -243,10 +235,10 @@ describe('Provas: "Programa CBAt" per category and sex (M7-D15)', () => {
     const queries = mockProgramme();
     renderRoutes('/configuracoes/provas');
     const region = await screen.findByRole('region', { name: 'Programa CBAt' });
-    await userEvent.selectOptions(await within(region).findByLabelText('Categoria'), 'Sub-14');
-    await userEvent.selectOptions(within(region).getByLabelText('Sexo'), 'Feminino');
+    await pick(userEvent, await within(region).findByLabelText('Categoria'), 'Sub-14');
+    await pick(userEvent, within(region).getByLabelText('Sexo'), 'Feminino');
     await within(region).findByRole('list', { name: 'Provas do programa' });
-    await userEvent.selectOptions(within(region).getByLabelText('Sexo'), 'Masculino');
+    await pick(userEvent, within(region).getByLabelText('Sexo'), 'Masculino');
     await waitFor(() => expect(queries).toHaveLength(2));
     expect(queries[1]).toEqual({ categoryId: ID.a, sex: 'male' });
   });
@@ -257,8 +249,8 @@ describe('Provas: "Programa CBAt" per category and sex (M7-D15)', () => {
     mockProgramme([]);
     renderRoutes('/configuracoes/provas');
     const region = await screen.findByRole('region', { name: 'Programa CBAt' });
-    await userEvent.selectOptions(await within(region).findByLabelText('Categoria'), 'Iniciação');
-    await userEvent.selectOptions(within(region).getByLabelText('Sexo'), 'Masculino');
+    await pick(userEvent, await within(region).findByLabelText('Categoria'), 'Iniciação');
+    await pick(userEvent, within(region).getByLabelText('Sexo'), 'Masculino');
     expect(
       await within(region).findByText('Esta categoria não tem provas no programa da CBAt.'),
     ).toBeVisible();
@@ -270,8 +262,8 @@ describe('Provas: "Programa CBAt" per category and sex (M7-D15)', () => {
     mockProgramme('error');
     renderRoutes('/configuracoes/provas');
     const region = await screen.findByRole('region', { name: 'Programa CBAt' });
-    await userEvent.selectOptions(await within(region).findByLabelText('Categoria'), 'Sub-14');
-    await userEvent.selectOptions(within(region).getByLabelText('Sexo'), 'Feminino');
+    await pick(userEvent, await within(region).findByLabelText('Categoria'), 'Sub-14');
+    await pick(userEvent, within(region).getByLabelText('Sexo'), 'Feminino');
     expect(await within(region).findByText('Não foi possível carregar o programa.')).toBeVisible();
     expect(within(region).getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
   });
@@ -282,8 +274,8 @@ describe('Provas: "Programa CBAt" per category and sex (M7-D15)', () => {
     mockProgramme();
     renderRoutes('/configuracoes/provas');
     const region = await screen.findByRole('region', { name: 'Programa CBAt' });
-    await userEvent.selectOptions(await within(region).findByLabelText('Categoria'), 'Sub-14');
-    await userEvent.selectOptions(within(region).getByLabelText('Sexo'), 'Feminino');
+    await pick(userEvent, await within(region).findByLabelText('Categoria'), 'Sub-14');
+    await pick(userEvent, within(region).getByLabelText('Sexo'), 'Feminino');
     const list = await within(region).findByRole('list', { name: 'Provas do programa' });
     expect(within(list).queryByRole('button')).not.toBeInTheDocument();
   });

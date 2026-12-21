@@ -55,6 +55,13 @@ export const panelPairs: readonly TokenPair[] = [
   { name: 'input-clear-hover', text: 'muted-foreground', surface: 'muted' },
   { name: 'checkbox-mark', text: 'primary-foreground', surface: 'primary' },
   { name: 'checkbox-outline', text: 'muted-foreground', surface: 'background' },
+  // Dropdown: the chosen text, the chevron, an option under the pointer or keyboard (muted), and
+  // the check mark of the chosen option (Azul JP, plain and on the muted hover).
+  { name: 'select-text', text: 'foreground', surface: 'background' },
+  { name: 'select-chevron', text: 'muted-foreground', surface: 'background' },
+  { name: 'select-option-hover', text: 'foreground', surface: 'muted' },
+  { name: 'select-check', text: 'primary', surface: 'background' },
+  { name: 'select-check-on-hover', text: 'primary', surface: 'muted' },
   // Header actions sit on Azul JP; hovered, on the deep blue.
   { name: 'header-action', text: 'primary-foreground', surface: 'primary' },
   { name: 'header-action-hover', text: 'primary-foreground', surface: 'surface-inverse' },

@@ -23,6 +23,7 @@ import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { SPRINT, mockDisciplines, result } from './result-fixtures';
 import { mockCategories, mockWrite } from './test-fixtures';
+import { pick } from '@/test/select';
 
 useFixedWeek();
 
@@ -89,8 +90,8 @@ describe("the athlete's own results", () => {
     const dialog = await screen.findByRole('dialog', { name: RECORD });
     await within(dialog).findByLabelText('Fase');
     expect(within(dialog).queryByLabelText('Atleta')).toBeNull();
-    await user.selectOptions(within(dialog).getByLabelText('Prova'), SPRINT.id);
-    await user.selectOptions(within(dialog).getByLabelText('Fase'), 'final');
+    await pick(user, within(dialog).getByLabelText('Prova'), SPRINT.id);
+    await pick(user, within(dialog).getByLabelText('Fase'), 'final');
     await user.type(within(dialog).getByLabelText('Marca'), '12,50');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
@@ -120,8 +121,8 @@ describe("the athlete's own results", () => {
     expect(date).toHaveAttribute('min', '2026-12-02');
     expect(date).toHaveAttribute('max', '2026-12-04');
     fireEvent.change(date, { target: { value: '2026-12-04' } });
-    await user.selectOptions(within(dialog).getByLabelText('Prova'), SPRINT.id);
-    await user.selectOptions(within(dialog).getByLabelText('Fase'), 'final');
+    await pick(user, within(dialog).getByLabelText('Prova'), SPRINT.id);
+    await pick(user, within(dialog).getByLabelText('Fase'), 'final');
     await user.type(within(dialog).getByLabelText('Marca'), '12,50');
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

@@ -6,6 +6,7 @@ import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
+import { pick } from '@/test/select';
 
 useNativeMultipart();
 
@@ -97,22 +98,20 @@ interface Flow {
 
 /** What each step needs to be valid (and a few optional fields, so the body has something to check). */
 const FILL: Record<string, (user: UserEvent, flow: Flow) => Promise<void>> = {
-  Atleta: async (_user, flow) => {
+  Atleta: async (user, flow) => {
     setField('Nome completo', 'Maria Souza');
     setField('CPF', '52998224725');
     setField('Data de nascimento', flow.birthDate);
-    fireEvent.change(screen.getByLabelText('Sexo'), { target: { value: 'female' } });
+    await pick(user, screen.getByLabelText('Sexo'), 'female');
     setField('Telefone', '64999990000');
-    return Promise.resolve();
   },
-  Endereço: () => {
+  Endereço: async (user) => {
     setField('CEP', '75901000');
     setField('Rua', 'Rua das Flores');
     setField('Número', '123');
     setField('Bairro', 'Centro');
     setField('Cidade', 'Rio Verde');
-    fireEvent.change(screen.getByLabelText(/^Estado/), { target: { value: 'GO' } });
-    return Promise.resolve();
+    await pick(user, screen.getByLabelText(/^Estado/), 'GO');
   },
   Escola: () => Promise.resolve(),
   Saúde: () => {
@@ -125,7 +124,7 @@ const FILL: Record<string, (user: UserEvent, flow: Flow) => Promise<void>> = {
     await clickButton(user, 'Adicionar responsável');
     setField('Nome do responsável', 'Joana Souza');
     setField('CPF do responsável', '11144477735');
-    fireEvent.change(screen.getByLabelText('Parentesco'), { target: { value: 'mother' } });
+    await pick(user, screen.getByLabelText('Parentesco'), 'mother');
     setField('Telefone do responsável', '64988887777');
   },
   'Modalidades e tamanhos': async (user, flow) => {
@@ -292,12 +291,12 @@ describe('the state field', () => {
   it('is a labelled select with the 27 UFs and an empty Selecione option first', async () => {
     const user = open();
     await goTo(user, 'Endereço', { birthDate: ADULT_BIRTH });
-    const select = screen.getByRole('combobox', { name: /^Estado/ });
-    const options = within(select).getAllByRole('option');
+    await user.click(screen.getByRole('combobox', { name: /^Estado/ }));
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
     expect(options).toHaveLength(28);
-    expect(options[0]).toHaveValue('');
+    expect(options[0]).toHaveAttribute('data-value', '');
     expect(options[0]).toHaveTextContent('Selecione');
-    expect(options.slice(1).map((option) => option.getAttribute('value'))).toEqual([
+    expect(options.slice(1).map((option) => option.getAttribute('data-value'))).toEqual([
       'AC',
       'AL',
       'AP',
@@ -326,14 +325,14 @@ describe('the state field', () => {
       'SE',
       'TO',
     ]);
-    expect(within(select).getByRole('option', { name: 'GO — Goiás' })).toBeInTheDocument();
+    expect(options.find((option) => option.dataset.value === 'GO')).toHaveTextContent('GO — Goiás');
   });
 
   it('blocks the address step without a state, in pt-BR', async () => {
     const user = open();
     await goTo(user, 'Endereço', { birthDate: ADULT_BIRTH });
     await FILL.Endereço?.(user, { birthDate: ADULT_BIRTH });
-    fireEvent.change(screen.getByLabelText(/^Estado/), { target: { value: '' } });
+    await pick(user, screen.getByLabelText(/^Estado/), '');
     await clickButton(user, 'Avançar');
     expect(await screen.findByText('Escolha uma opção.')).toBeInTheDocument();
     expect(screen.getByLabelText(/^Estado/)).toHaveAttribute('aria-invalid', 'true');

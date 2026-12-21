@@ -6,6 +6,7 @@ import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { familyUser, listItem, managementUser, mockList, useFixedToday } from './test-fixtures';
+import { pick } from '@/test/select';
 
 useFixedToday();
 
@@ -68,7 +69,7 @@ describe('/eventos', () => {
     renderRoutes('/eventos');
     const user = userEvent.setup();
 
-    await user.selectOptions(await screen.findByLabelText('Tipo'), 'Reunião');
+    await pick(user, await screen.findByLabelText('Tipo'), 'Reunião');
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('type')).toBe('meeting'));
 
     await user.click(screen.getByLabelText('Só competições'));
@@ -77,7 +78,7 @@ describe('/eventos', () => {
 
     await user.click(screen.getByLabelText('Só competições'));
     expect(screen.getByLabelText('Tipo')).toBeEnabled();
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Todos');
+    await pick(user, screen.getByLabelText('Tipo'), 'Todos');
     await waitFor(() => expect(urls.at(-1)?.searchParams.has('type')).toBe(false));
   });
 

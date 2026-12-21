@@ -35,6 +35,7 @@ import {
   ownerUser,
   training,
 } from './test-fixtures';
+import { loaded, pick } from '@/test/select';
 
 useFixedWeek();
 afterEach(() => {
@@ -476,8 +477,12 @@ describe('assigning again', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Atribuir de novo' }));
     const dialog = await screen.findByRole('dialog', { name: 'Atribuir de novo' });
-    await within(dialog).findByRole('option', { name: sub14.name });
-    await within(dialog).findByRole('option', { name: GYM.name });
+    await loaded(user, within(dialog).getByRole('combobox', { name: 'Grupo' }), sub14.name);
+    await loaded(
+      user,
+      within(dialog).getByRole('combobox', { name: 'Local (opcional)' }),
+      GYM.name,
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Atribuir' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
@@ -510,7 +515,11 @@ describe('assigning again', () => {
     expect(within(dialog).getByRole('radio', { name: 'Um atleta' })).toBeChecked();
     expect(within(dialog).getByText('Selecionado: Ana Lima')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Data')).toHaveValue('2027-01-04');
-    await within(dialog).findByRole('option', { name: GYM.name });
+    await loaded(
+      user,
+      within(dialog).getByRole('combobox', { name: 'Local (opcional)' }),
+      GYM.name,
+    );
     expect(
       within(dialog).getByText('O local anterior está desativado. Escolha outro, se quiser.'),
     ).toBeInTheDocument();
@@ -542,11 +551,12 @@ describe('editing and deleting', () => {
     await user.clear(within(dialog).getByLabelText('Data'));
     await user.type(within(dialog).getByLabelText('Data'), '2026-12-05');
     await user.clear(within(dialog).getByLabelText('Início (opcional)'));
-    await within(dialog).findByRole('option', { name: GYM.name });
-    await user.selectOptions(
+    await loaded(
+      user,
       within(dialog).getByRole('combobox', { name: 'Local (opcional)' }),
-      GYM.id,
+      GYM.name,
     );
+    await pick(user, within(dialog).getByRole('combobox', { name: 'Local (opcional)' }), GYM.id);
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -590,7 +600,11 @@ describe('editing and deleting', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Editar' }));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('option', { name: GYM.name });
+    await loaded(
+      user,
+      within(dialog).getByRole('combobox', { name: 'Local (opcional)' }),
+      GYM.name,
+    );
     expect(within(dialog).getByRole('combobox', { name: 'Local (opcional)' })).toHaveValue(old.id);
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
 

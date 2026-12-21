@@ -10,14 +10,14 @@ import {
 } from '@escolinha/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDateTime } from '@/lib/format-date-time';
-import { cn } from '@/lib/utils';
 import { AuthorFilter } from './author-filter';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
@@ -35,18 +35,6 @@ const NO_FILTERS: Filters = { actor: '', entity: '', action: '', from: '', to: '
 /** The filters that are set, as the query both the list and the CSV link send. */
 function filterParams(filters: Filters): Record<string, string> {
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''));
-}
-
-function Select({ className, ...props }: ComponentProps<'select'>) {
-  return (
-    <select
-      className={cn(
-        'min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        className,
-      )}
-      {...props}
-    />
-  );
 }
 
 function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {

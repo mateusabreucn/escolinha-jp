@@ -7,6 +7,7 @@ import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
+import { pick } from '@/test/select';
 
 const FIXED_NOW = new Date('2026-12-10T15:00:00.000Z');
 
@@ -228,7 +229,7 @@ describe('Minha área, aba Uniformes', () => {
     expect(panel).toHaveTextContent('Camiseta da Maria');
     expect(panel).not.toHaveTextContent('Camiseta do Pedro');
 
-    await userEvent.selectOptions(await switcher(), PEDRO_ID);
+    await pick(userEvent, await switcher(), PEDRO_ID);
 
     const pedroPanel = await screen.findByRole('tabpanel', { name: 'Uniformes' });
     await waitFor(() => expect(pedroPanel).toHaveTextContent('Camiseta do Pedro'));
@@ -236,7 +237,7 @@ describe('Minha área, aba Uniformes', () => {
 
     // Now switch back after Maria has no loans: tab disappears and falls back cleanly.
     mockLoansByAthlete({ [MARIA_ID]: [], [PEDRO_ID]: [] });
-    await userEvent.selectOptions(await switcher(), MARIA_ID);
+    await pick(userEvent, await switcher(), MARIA_ID);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Maria Souza' })).toBeVisible();
     await waitFor(() =>

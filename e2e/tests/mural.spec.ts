@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
-import { openFromNav } from '../support/panel.js';
+import { choose, openFromNav } from '../support/panel.js';
 import {
   adminApi,
   apiAs,
@@ -263,7 +263,7 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
       adminPage.getByRole('heading', { name: 'Nova publicação', level: 1 }),
     ).toBeVisible();
 
-    await adminPage.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Enquete' });
+    await choose(adminPage.getByLabel('Tipo', { exact: true }), { label: 'Enquete' });
     await adminPage.getByLabel('Título', { exact: true }).fill(pollTitle);
     await adminPage.getByLabel('Opção 1', { exact: true }).fill(optionA);
     await adminPage.getByLabel('Opção 2', { exact: true }).fill(optionB);
