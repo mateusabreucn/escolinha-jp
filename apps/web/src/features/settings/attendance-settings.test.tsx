@@ -7,7 +7,7 @@ import { managementUser } from '@/features/athletes/test-fixtures';
 import { holdAnswer } from '@/features/attendance/justification-fixtures';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 const PATH = '/configuracoes/frequencia';
 const WARNING = 'Sem e-mail de avisos, o relatório mensal não será enviado.';
@@ -129,7 +129,7 @@ describe('saving the settings', () => {
 
     await user.click(save());
 
-    expect(await screen.findByText('Configurações salvas.')).toBeVisible();
+    expect(await inToasts().findByText('Configurações salvas.')).toBeVisible();
     expect(sent).toEqual([{ lowAttendanceThreshold: 75 }]);
     expect(await threshold()).toHaveValue(75);
     expect(queryClient.getQueryState(REPORT_KEY)?.isInvalidated).toBe(true);
@@ -145,7 +145,7 @@ describe('saving the settings', () => {
 
     await user.click(save());
 
-    expect(await screen.findByText('Configurações salvas.')).toBeVisible();
+    expect(await inToasts().findByText('Configurações salvas.')).toBeVisible();
     expect(sent).toEqual([{ lowAttendanceMinDays: 5, noticeEmail: '' }]);
     expect(email()).toHaveValue('');
     expect(screen.getByText(WARNING)).toBeVisible();
@@ -168,7 +168,7 @@ describe('saving the settings', () => {
 
     await user.click(save());
 
-    expect(await screen.findByText('Configurações salvas.')).toBeVisible();
+    expect(await inToasts().findByText('Configurações salvas.')).toBeVisible();
     expect(sent).toEqual([{ noticeEmail: 'nova@example.org' }]);
   });
 
@@ -180,7 +180,7 @@ describe('saving the settings', () => {
 
     await user.click(save());
 
-    expect(screen.getByText('Nenhuma alteração para salvar.')).toBeVisible();
+    expect(await inToasts().findByText('Nenhuma alteração para salvar.')).toBeVisible();
     expect(sent).toHaveLength(0);
   });
 
@@ -247,7 +247,7 @@ describe('saving the settings', () => {
 
     await user.click(save());
 
-    expect(await screen.findByText(shown)).toBeVisible();
+    expect(await inToasts().findByText(shown)).toBeVisible();
     expect(await threshold()).toHaveValue(80);
     expect(screen.queryByText('boom')).not.toBeInTheDocument();
   });

@@ -14,9 +14,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
 import { NO_ACCESS } from './labels';
 
@@ -46,28 +47,25 @@ function ClubForm({ settings }: { settings: CompetitionSettings }) {
   const queryClient = useQueryClient();
   const [code, setCode] = useState(settings.cbatClubCode ?? '');
   const [acronym, setAcronym] = useState(settings.cbatClubAcronym ?? '');
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const save = useMutation({
     ...patchApiSettingsCompetitionsMutation(),
     onSuccess: (saved) => {
       queryClient.setQueryData(getApiSettingsCompetitionsQueryKey(), saved);
       setCode(saved.cbatClubCode ?? '');
       setAcronym(saved.cbatClubAcronym ?? '');
-      setNotice({ ok: true, text: SAVED });
+      toast.success(SAVED);
     },
-    onError: (error) =>
-      setNotice({ ok: false, text: messageForError(error, API_CODES, SAVE_ERROR) }),
+    onError: (error) => toast.error(messageForError(error, API_CODES, SAVE_ERROR)),
   });
 
   function submit(event: { preventDefault: () => void }) {
     event.preventDefault();
-    setNotice(null);
     // Only what changed goes; an empty text clears the value (M7-D31).
     const body: { cbatClubCode?: string; cbatClubAcronym?: string } = {};
     if (code.trim() !== (settings.cbatClubCode ?? '')) body.cbatClubCode = code.trim();
     if (acronym.trim() !== (settings.cbatClubAcronym ?? '')) body.cbatClubAcronym = acronym.trim();
     if (Object.keys(body).length === 0) {
-      setNotice({ ok: true, text: NOTHING_TO_SAVE });
+      toast.info(NOTHING_TO_SAVE);
       return;
     }
     save.mutate({ body });
@@ -99,8 +97,6 @@ function ClubForm({ settings }: { settings: CompetitionSettings }) {
           É a sigla que aparece nas súmulas de resultado.
         </p>
       </div>
-      {notice &&
-        (notice.ok ? <StatusNote>{notice.text}</StatusNote> : <FormError>{notice.text}</FormError>)}
       <Button type="submit" className="w-full sm:w-auto sm:self-start" disabled={save.isPending}>
         {save.isPending ? 'Salvando…' : 'Salvar'}
       </Button>
@@ -110,15 +106,13 @@ function ClubForm({ settings }: { settings: CompetitionSettings }) {
 
 function TemplateSection({ settings }: { settings: CompetitionSettings }) {
   const queryClient = useQueryClient();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const upload = useMutation({
     ...putApiSettingsCompetitionsTravelTemplateMutation(),
     onSuccess: (saved) => {
       queryClient.setQueryData(getApiSettingsCompetitionsQueryKey(), saved);
-      setNotice('Modelo enviado.');
+      toast.success('Modelo enviado.');
     },
-    onError: (error) => setProblem(messageForError(error, API_CODES, UPLOAD_ERROR)),
+    onError: (error) => toast.error(messageForError(error, API_CODES, UPLOAD_ERROR)),
   });
   const template = settings.travelTemplate;
 
@@ -127,11 +121,9 @@ function TemplateSection({ settings }: { settings: CompetitionSettings }) {
     const file = input.files?.[0];
     // Cleared so choosing the same file again (after a refusal) still fires `change`.
     input.value = '';
-    setProblem(null);
-    setNotice(null);
     if (!file) return;
     if (!isPdf(file) || file.size > MAX_TEMPLATE_BYTES) {
-      setProblem(BAD_FILE);
+      toast.error(BAD_FILE);
       return;
     }
     upload.mutate({ body: { file } });
@@ -173,8 +165,6 @@ function TemplateSection({ settings }: { settings: CompetitionSettings }) {
         />
         {upload.isPending ? 'Enviando…' : template ? 'Trocar modelo (PDF)' : 'Enviar modelo (PDF)'}
       </label>
-      {problem && <FormError>{problem}</FormError>}
-      {notice && <StatusNote>{notice}</StatusNote>}
     </section>
   );
 }
