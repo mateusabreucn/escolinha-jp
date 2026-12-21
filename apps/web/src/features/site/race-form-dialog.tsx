@@ -6,6 +6,7 @@ import {
 import { SITE_CIRCUIT_YEAR_MAX, SITE_CIRCUIT_YEAR_MIN, SITE_LIMITS } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -158,9 +159,8 @@ export function RaceFormDialog({
 
         <div className="flex flex-col gap-1">
           <Label htmlFor="race-date">Data da corrida</Label>
-          <Input
+          <DateField
             id="race-date"
-            type="date"
             value={raceDate}
             onChange={(event) => setRaceDate(event.target.value)}
             {...field('race-date', problems.raceDate)}

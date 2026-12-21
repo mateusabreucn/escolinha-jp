@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Controller, useForm, type Control } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -29,7 +30,9 @@ interface FieldProps {
   error: string | undefined;
   readOnly?: boolean;
   hint?: string;
-  type?: 'text' | 'email' | 'tel' | 'date' | 'number';
+  type?: 'text' | 'email' | 'tel' | 'number';
+  /** A date: typed as dd/mm/aaaa or picked from a calendar; the form keeps `YYYY-MM-DD`. */
+  date?: boolean;
   inputMode?: 'numeric' | 'tel' | 'email' | 'text';
   autoComplete?: string;
   mask?: (value: string) => string;
@@ -46,6 +49,7 @@ function Field({
   readOnly = false,
   hint,
   type = 'text',
+  date = false,
   inputMode,
   autoComplete,
   mask,
@@ -82,6 +86,20 @@ function Field({
                 </option>
               ))}
             </Select>
+          ) : date ? (
+            <DateField
+              id={id}
+              name={field.name}
+              ref={field.ref}
+              autoComplete={autoComplete}
+              value={field.value}
+              readOnly={readOnly}
+              aria-invalid={error !== undefined}
+              aria-describedby={describedBy || undefined}
+              className={readOnly ? 'bg-muted' : undefined}
+              onChange={(event) => field.onChange(event.target.value)}
+              onBlur={field.onBlur}
+            />
           ) : (
             <Input
               id={id}
@@ -205,7 +223,7 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
           name="birthDate"
           label="Data de nascimento"
           error={errors.birthDate}
-          type="date"
+          date
           readOnly={locked || !allowed.lockedIdentity}
           hint={allowed.lockedIdentity ? undefined : LOCKED_HINT}
         />

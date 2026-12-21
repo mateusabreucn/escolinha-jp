@@ -18,6 +18,7 @@ import {
 } from './test-fixtures';
 import { openGroup, TODAY, useFixedToday } from './test-helpers';
 import { pick } from '@/test/select';
+import { dayName, enabledRange, shown } from '@/test/date-field';
 
 useFixedToday();
 
@@ -197,7 +198,7 @@ describe('adding athletes through the picker', () => {
     });
     const { user, dialog } = await openAddDialog();
     const date = within(dialog).getByLabelText('Data de entrada (opcional)');
-    expect(date).toHaveAttribute('max', TODAY);
+    expect((await enabledRange(user, date))[1]).toBe(dayName(TODAY));
     fireEvent.change(date, { target: { value: '2026-11-20' } });
     await user.click(await within(dialog).findByRole('checkbox', { name: /Ana Lima/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar 1 atleta' }));
@@ -261,9 +262,11 @@ describe('leaving the group', () => {
     });
     const { user, dialog } = await openLeaveDialog('Ana Lima');
     const date = within(dialog).getByLabelText('Data de saída');
-    expect(date).toHaveValue(TODAY);
-    expect(date).toHaveAttribute('min', '2026-10-05');
-    expect(date).toHaveAttribute('max', TODAY);
+    expect(date).toHaveValue(shown(TODAY));
+    expect(await enabledRange(user, date)).toEqual([
+      dayName(TODAY.slice(0, 8) + '01'),
+      dayName(TODAY),
+    ]);
     expect(writes).toHaveLength(0);
 
     fireEvent.change(date, { target: { value: '2026-11-25' } });

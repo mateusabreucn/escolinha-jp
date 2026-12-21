@@ -7,6 +7,7 @@ import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { renderRoutes } from '@/test/render-routes';
 import { pick } from '@/test/select';
+import { shown } from '@/test/date-field';
 
 useNativeMultipart();
 
@@ -277,7 +278,7 @@ describe('the public enrollment page', () => {
     await expectStep('Atleta');
     expect(screen.getByLabelText('Nome completo')).toHaveValue('Maria Souza');
     expect(screen.getByLabelText('CPF')).toHaveValue('529.982.247-25');
-    expect(screen.getByLabelText('Data de nascimento')).toHaveValue(ADULT_BIRTH);
+    expect(screen.getByLabelText('Data de nascimento')).toHaveValue(shown(ADULT_BIRTH));
   });
 
   it('has no Voltar button on the first step', async () => {

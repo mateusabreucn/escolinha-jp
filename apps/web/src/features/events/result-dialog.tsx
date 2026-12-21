@@ -20,6 +20,7 @@ import {
 } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -307,9 +308,8 @@ export function ResultDialog({
         )}
         <Field label="Data da prova" error={dateError}>
           {(control) => (
-            <Input
+            <DateField
               {...control}
-              type="date"
               min={days[0]}
               max={days.at(-1)}
               value={draft.resultDate}

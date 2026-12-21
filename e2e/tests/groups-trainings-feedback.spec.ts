@@ -8,7 +8,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { panel } from '../support/accounts.js';
-import { todayInRioVerde } from '../support/dates.js';
+import { shown, todayInRioVerde } from '../support/dates.js';
 import { choose, openFromNav } from '../support/panel.js';
 import { athleteWithLogin, clientAddress, expectJson, invitedCoach } from '../support/setup.js';
 
@@ -169,7 +169,7 @@ test.describe('group, training, answer and comment', () => {
     const dialog = page.getByRole('dialog', { name: 'Atribuir treino' });
     await choose(dialog.getByLabel('Grupo', { exact: true }), { label: groupName });
     // The dialog proposes today in Rio Verde.
-    await expect(dialog.getByLabel('Data')).toHaveValue(todayInRioVerde());
+    await expect(dialog.getByLabel('Data')).toHaveValue(shown(todayInRioVerde()));
     await dialog.getByRole('button', { name: 'Atribuir', exact: true }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('link', { name: 'Abrir o treino agendado' }).click();

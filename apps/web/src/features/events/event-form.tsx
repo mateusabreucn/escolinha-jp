@@ -19,6 +19,7 @@ import { useController, useForm, useWatch, type Control } from 'react-hook-form'
 import { useNavigate } from 'react-router';
 import { FileUploadButton } from '@/components/file-upload-button';
 import { Button } from '@/components/ui/button';
+import { DateField, type DateFieldProps } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, type SelectProps } from '@/components/ui/select';
@@ -122,6 +123,37 @@ function FormSelect({
     >
       {children}
     </Select>
+  );
+}
+
+/**
+ * A DateField tied to the form. Not `register`: the field is not a native input, so the form needs
+ * the value and the change handed over explicitly (the same as `FormSelect`). `after` runs once the
+ * form holds the new value, as the `onChange` option of `register` did.
+ */
+function FormDate({
+  name,
+  control,
+  after,
+  ...props
+}: Omit<DateFieldProps, 'name' | 'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'ref'> & {
+  name: 'startDate' | 'endDate';
+  control: Control<EventFormValues>;
+  after?: () => void;
+}) {
+  const { field } = useController({ name, control });
+  return (
+    <DateField
+      {...props}
+      name={field.name}
+      ref={field.ref}
+      value={field.value}
+      onChange={(event) => {
+        field.onChange(event.target.value);
+        after?.();
+      }}
+      onBlur={field.onBlur}
+    />
   );
 }
 
@@ -297,7 +329,7 @@ export function EventForm({ event }: { event?: EventFullView }) {
         <div className="grid grid-cols-2 items-start gap-3">
           <Field id={`${id}-start-date`} label="Data de início" error={errors.startDate}>
             {(props) => (
-              <Input {...props} type="date" {...register('startDate', { onChange: followStart })} />
+              <FormDate {...props} control={control} name="startDate" after={followStart} />
             )}
           </Field>
           <Field id={`${id}-start-time`} label="Hora de início">
@@ -306,9 +338,7 @@ export function EventForm({ event }: { event?: EventFullView }) {
             )}
           </Field>
           <Field id={`${id}-end-date`} label="Data de término" error={errors.endDate}>
-            {(props) => (
-              <Input {...props} type="date" {...register('endDate', { onChange: typedEnd })} />
-            )}
+            {(props) => <FormDate {...props} control={control} name="endDate" after={typedEnd} />}
           </Field>
           <Field id={`${id}-end-time`} label="Hora de término">
             {(props) => (

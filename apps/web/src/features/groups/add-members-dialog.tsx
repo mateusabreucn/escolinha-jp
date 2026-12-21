@@ -7,6 +7,7 @@ import {
 } from '@escolinha/api-client';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
@@ -290,9 +291,8 @@ export function AddMembersDialog({ group, onClose }: { group: Group; onClose: ()
           </p>
         )}
         <Field label="Data de entrada (opcional)" id={`${ids}-date`}>
-          <Input
+          <DateField
             id={`${ids}-date`}
-            type="date"
             max={today}
             value={joinedAt}
             onChange={(event) => setJoinedAt(event.target.value)}

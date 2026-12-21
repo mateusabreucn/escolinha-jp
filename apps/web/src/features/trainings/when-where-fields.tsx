@@ -1,6 +1,7 @@
 import { getApiCatalogsLocationsOptions, type Assignment } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { DATE_REQUIRED, END_BEFORE_START } from './assignment-labels';
@@ -70,9 +71,8 @@ export function WhenWhereFields({
     <>
       <FormField id={`${id}-date`} label="Data" error={errors.date}>
         {(describedBy) => (
-          <Input
+          <DateField
             id={`${id}-date`}
-            type="date"
             aria-invalid={errors.date ? true : undefined}
             aria-describedby={describedBy}
             value={value.date}

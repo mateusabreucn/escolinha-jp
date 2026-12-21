@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
-import { addDays, todayInRioVerde } from '../support/dates.js';
+import { addDays, shown, todayInRioVerde } from '../support/dates.js';
 import { choose, openFromNav } from '../support/panel.js';
 import {
   apiAs,
@@ -257,7 +257,7 @@ test.describe('training item linked to 100 m: the athlete answers and the record
     await page.getByRole('button', { name: 'Atribuir', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Atribuir treino' });
     await choose(dialog.getByLabel('Grupo', { exact: true }), { label: groupName });
-    await expect(dialog.getByLabel('Data')).toHaveValue(today);
+    await expect(dialog.getByLabel('Data')).toHaveValue(shown(today));
     await dialog.getByRole('button', { name: 'Atribuir', exact: true }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('link', { name: 'Abrir o treino agendado' }).click();

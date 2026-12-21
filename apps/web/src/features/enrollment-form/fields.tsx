@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Controller, get, useFormContext, type FieldPath } from 'react-hook-form';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -130,6 +131,41 @@ export function TextField({
                 name={field.name}
                 value={value}
                 onChange={(event) => change(event.target.value)}
+                onBlur={field.onBlur}
+              />
+            );
+          }}
+        />
+      )}
+    </FieldShell>
+  );
+}
+
+interface DateTextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete'> {
+  name: FieldName;
+  label: string;
+  hint?: string;
+}
+
+/** A date (`YYYY-MM-DD` in the form), typed as dd/mm/aaaa or picked from a calendar. */
+export function DateTextField({ name, label, hint, ...input }: DateTextFieldProps) {
+  const { control } = useFormContext<FormValues>();
+  return (
+    <FieldShell name={name} label={label} hint={hint}>
+      {(aria) => (
+        <Controller
+          control={control}
+          name={name}
+          render={({ field }) => {
+            const stored: unknown = field.value;
+            return (
+              <DateField
+                {...aria}
+                {...input}
+                ref={field.ref}
+                name={field.name}
+                value={typeof stored === 'string' ? stored : ''}
+                onChange={(event) => field.onChange(event.target.value)}
                 onBlur={field.onBlur}
               />
             );

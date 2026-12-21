@@ -72,7 +72,7 @@ describe('/site, aba Corridas', () => {
     await user.click(await screen.findByRole('button', { name: 'Nova corrida' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova corrida' });
     await user.type(within(dialog).getByLabelText('Título'), '4ª Etapa');
-    await user.type(within(dialog).getByLabelText('Data da corrida'), '2027-09-05');
+    await user.type(within(dialog).getByLabelText('Data da corrida'), '05092027');
     await user.type(within(dialog).getByLabelText('Cidade'), 'Rio Verde');
     await user.type(
       within(dialog).getByLabelText('Link de inscrição (opcional)'),

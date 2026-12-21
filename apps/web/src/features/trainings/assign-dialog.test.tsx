@@ -148,7 +148,7 @@ describe('assigning a training', () => {
 
     await pick(user, await dialog.findByRole('combobox', { name: 'Grupo' }), sub14.id);
     await user.clear(dialog.getByLabelText('Data'));
-    await user.type(dialog.getByLabelText('Data'), '2026-11-20');
+    await user.type(dialog.getByLabelText('Data'), '20112026');
     await user.click(dialog.getByRole('button', { name: 'Atribuir' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));

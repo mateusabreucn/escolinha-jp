@@ -264,7 +264,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     const timeInput = screen.getByLabelText('Hora de encerramento');
     expect(dateInput).toBeEnabled();
     expect(timeInput).toBeEnabled();
-    expect(dateInput).toHaveValue('2099-05-10');
+    expect(dateInput).toHaveValue('10/05/2099');
     expect(timeInput).toHaveValue('18:30');
 
     fireEvent.change(dateInput, { target: { value: '2099-05-12' } });

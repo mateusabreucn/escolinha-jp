@@ -47,7 +47,7 @@ describe('CBAt section of the profile (M7-D30)', () => {
       renderRoutes(PATH);
       const group = await section();
       expect(within(group).getByLabelText('Nº de registro CBAt')).toHaveValue('123456');
-      expect(within(group).getByLabelText('Inscrição válida até')).toHaveValue('2027-03-31');
+      expect(within(group).getByLabelText('Inscrição válida até')).toHaveValue('31/03/2027');
       expect(within(group).getByLabelText('Cartão SUS')).toHaveValue('898001234567890');
     });
 
