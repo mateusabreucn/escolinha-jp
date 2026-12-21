@@ -71,6 +71,14 @@ export const panelPairs: readonly TokenPair[] = [
   { name: 'date-today', text: 'accent-foreground', surface: 'accent' },
   { name: 'date-icon', text: 'muted-foreground', surface: 'background' },
   { name: 'date-icon-hover', text: 'muted-foreground', surface: 'muted' },
+  // Toast: the text, the status icons (Verde, Vermelho, Azul JP) and the close button on the white
+  // card; the status is never colour only (icon and text carry it).
+  { name: 'toast-text', text: 'foreground', surface: 'background' },
+  { name: 'toast-success-icon', text: 'success', surface: 'background' },
+  { name: 'toast-error-icon', text: 'danger', surface: 'background' },
+  { name: 'toast-info-icon', text: 'primary', surface: 'background' },
+  { name: 'toast-close', text: 'muted-foreground', surface: 'background' },
+  { name: 'toast-close-hover', text: 'muted-foreground', surface: 'muted' },
   // Header actions sit on Azul JP; hovered, on the deep blue.
   { name: 'header-action', text: 'primary-foreground', surface: 'primary' },
   { name: 'header-action-hover', text: 'primary-foreground', surface: 'surface-inverse' },

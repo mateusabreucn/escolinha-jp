@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { derivedUser, pedro } from '@/features/my-area/test-fixtures';
 import { adminUser, errorBody, mockNoSession, mockSessionStartedByLogin } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 async function fillAndSubmit(email = 'ana@example.com', password = 'Segredo#123') {
   await userEvent.type(await screen.findByLabelText('E-mail'), email);
@@ -117,9 +117,11 @@ describe('LoginPage', () => {
     mockLogin(loginFailure(401, 'invalid_credentials', 'E-mail ou senha incorretos.'));
     renderRoutes('/entrar');
     await fillAndSubmit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');
     expect(screen.getByLabelText('E-mail')).toHaveValue('ana@example.com');
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    // Only the toast: no second, loose line inside the form.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 
   it('shows the API message when there were too many attempts (429)', async () => {
@@ -132,14 +134,14 @@ describe('LoginPage', () => {
     );
     renderRoutes('/entrar');
     await fillAndSubmit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Muitas tentativas.');
   });
 
   it('shows a friendly message on a server error, never the raw error', async () => {
     mockLogin(loginFailure(500, 'internal_error', 'internal server error'));
     renderRoutes('/entrar');
     await fillAndSubmit();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível entrar agora. Tente novamente.',
     );
     expect(screen.queryByText(/internal server error/)).not.toBeInTheDocument();
@@ -149,7 +151,7 @@ describe('LoginPage', () => {
     server.use(http.post('*/api/auth/login', () => HttpResponse.error()));
     renderRoutes('/entrar');
     await fillAndSubmit();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível entrar agora. Tente novamente.',
     );
   });

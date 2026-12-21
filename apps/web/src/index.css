@@ -61,3 +61,12 @@
     stroke-width: 1.75;
   }
 }
+
+/* Toasts: no slide or fade for people who ask for less motion (Sonner's own rule, kept explicit). */
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast],
+  [data-sonner-toast] > * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

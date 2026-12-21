@@ -10,10 +10,11 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { safeInternalPath } from '@/lib/safe-redirect';
 import { forgetCachedUserUnless } from '@/features/attendance/offline-db';
 import { messageForError } from './api-error';
-import { AuthPage, FormError } from './auth-page';
+import { AuthPage } from './auth-page';
 
 const GENERIC_ERROR = 'Não foi possível entrar agora. Tente novamente.';
 const SHOWN_CODES = ['invalid_credentials', 'rate_limited'];
@@ -65,6 +66,8 @@ export function LoginPage() {
       await queryClient.invalidateQueries({ queryKey: getApiAuthMeQueryKey(), refetchType: 'all' });
       void navigate(returnPath, { replace: true });
     },
+    // A wrong password or a server error belongs to the whole attempt, not to a field: a toast.
+    onError: (error) => toast.error(messageForError(error, SHOWN_CODES, GENERIC_ERROR)),
   });
   const notice = (location.state as { notice?: string } | null)?.notice;
 
@@ -113,9 +116,6 @@ export function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        {login.isError && (
-          <FormError>{messageForError(login.error, SHOWN_CODES, GENERIC_ERROR)}</FormError>
-        )}
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? 'Entrando…' : 'Entrar'}
         </Button>
