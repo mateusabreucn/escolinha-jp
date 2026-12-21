@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 const CURRENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const OTHER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -124,6 +124,23 @@ describe('/minha-conta', () => {
       expect(screen.queryByRole('listitem', { name: /Dispositivo desconhecido/ })).toBeNull(),
     );
     expect(screen.getByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+    expect(await inToasts().findByRole('status')).toHaveTextContent('Sessão encerrada.');
+  });
+
+  it('says so when a session cannot be ended', async () => {
+    mockSession(adminUser);
+    mockSessions();
+    server.use(
+      http.delete('*/api/auth/sessions/:id', () =>
+        HttpResponse.json(errorBody('internal', 'x'), { status: 500 }),
+      ),
+    );
+    renderRoutes('/minha-conta');
+    const other = await screen.findByRole('listitem', { name: /Dispositivo desconhecido/ });
+    await userEvent.click(within(other).getByRole('button', { name: /Encerrar/ }));
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
+      'Não foi possível encerrar a sessão. Tente novamente.',
+    );
   });
 
   it('ends all other sessions with DELETE /auth/sessions and keeps the current one', async () => {
@@ -146,6 +163,9 @@ describe('/minha-conta', () => {
     expect(
       screen.getByRole('button', { name: 'Sair de todos os outros dispositivos' }),
     ).toBeDisabled();
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Os outros dispositivos foram desconectados.',
+    );
   });
 
   it('shows an error state with a retry when the sessions do not load', async () => {

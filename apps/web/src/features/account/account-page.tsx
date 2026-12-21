@@ -6,9 +6,9 @@ import {
 } from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -39,8 +39,6 @@ function Profile({ user }: { user: CurrentUser }) {
 function Sessions({ actor }: { actor: Actor }) {
   const queryClient = useQueryClient();
   const sessions = useQuery({ ...getApiAuthSessionsOptions(), retry: false });
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [{ _id: 'getApiAuthSessions' }] });
   // On the hook and not on `mutate`: this runs even when the page was left while ending sessions.
@@ -50,12 +48,8 @@ function Sessions({ actor }: { actor: Actor }) {
   const busy = revokeOne.isPending || revokeOthers.isPending;
 
   const settings = {
-    onMutate: () => {
-      setError(null);
-      setNotice(null);
-    },
     onError: (caught: unknown) =>
-      setError(messageForError(caught, ['forbidden', 'not_found'], GENERIC_ERROR)),
+      toast.error(messageForError(caught, ['forbidden', 'not_found'], GENERIC_ERROR)),
   };
 
   function endOne(id: string) {
@@ -63,7 +57,7 @@ function Sessions({ actor }: { actor: Actor }) {
       { path: { id } },
       {
         ...settings,
-        onSuccess: () => setNotice('Sessão encerrada.'),
+        onSuccess: () => toast.success('Sessão encerrada.'),
       },
     );
   }
@@ -73,7 +67,7 @@ function Sessions({ actor }: { actor: Actor }) {
       {},
       {
         ...settings,
-        onSuccess: () => setNotice('Os outros dispositivos foram desconectados.'),
+        onSuccess: () => toast.success('Os outros dispositivos foram desconectados.'),
       },
     );
   }
@@ -160,16 +154,6 @@ function Sessions({ actor }: { actor: Actor }) {
       <h2 id="sessions-title" className="text-lg font-semibold">
         Onde você está conectado
       </h2>
-      {error && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium text-success">
-          {notice}
-        </p>
-      )}
       {body}
     </section>
   );

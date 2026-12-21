@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { guardianUser } from '@/features/athletes/test-fixtures';
 
 const URL1 = 'http://localhost/api/calendar/feed.ics?token=primeiro-token-secreto';
@@ -103,7 +103,7 @@ describe('Minha conta → Agenda no Google (M7-D13)', () => {
     expect(field).toHaveAttribute('readonly');
     expect(within(region).getByText(/aparece só agora/)).toBeVisible();
     await user.click(within(region).getByRole('button', { name: 'Copiar link' }));
-    expect(await within(region).findByText('Link copiado.')).toBeVisible();
+    expect(await inToasts().findByText('Link copiado.')).toBeVisible();
     expect(await navigator.clipboard.readText()).toBe(URL1);
     expect(calls).toContain('POST');
   });
@@ -157,7 +157,7 @@ describe('Minha conta → Agenda no Google (M7-D13)', () => {
     expect(calls).not.toContain('DELETE');
     await userEvent.click(within(confirm).getByRole('button', { name: 'Desativar' }));
     expect(await within(region).findByText('Você ainda não tem um link.')).toBeVisible();
-    expect(within(region).getByText('Link desativado.')).toBeVisible();
+    expect(await inToasts().findByText('Link desativado.')).toBeVisible();
     expect(calls).toContain('DELETE');
   });
 
@@ -211,7 +211,7 @@ describe('Minha conta → Agenda no Google (M7-D13)', () => {
     const region = await openSection();
     await userEvent.click(await within(region).findByRole('button', { name: 'Criar link' }));
     expect(
-      await within(region).findByText('Não foi possível criar o link. Tente novamente.'),
+      await inToasts().findByText('Não foi possível criar o link. Tente novamente.'),
     ).toBeVisible();
     expect(within(region).queryByLabelText('Seu link da agenda')).not.toBeInTheDocument();
   });
