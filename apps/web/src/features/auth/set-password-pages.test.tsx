@@ -255,6 +255,26 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
     },
   );
 
+  it('shows a reused password under the new password field', async () => {
+    server.use(
+      http.post(api, () =>
+        HttpResponse.json(errorBody('password_reused', 'A nova senha não pode ser igual.'), {
+          status: 422,
+        }),
+      ),
+    );
+    openLink(`${path}#token=tok123`);
+    await fill('Segredo#123');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Use uma senha diferente das últimas cinco.',
+    );
+    const field = screen.getByLabelText('Nova senha');
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription(/Use uma senha diferente das últimas cinco\./);
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+  });
+
   it('offers a new link when the token is invalid or expired', async () => {
     server.use(
       http.post(api, () =>

@@ -6,7 +6,11 @@ import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from './api-error';
 import { AuthLayout } from './auth-layout';
 import { BackToLogin, FormError } from './auth-page';
-import { firstMissingRequirement, PasswordChecklist } from './password-checklist';
+import {
+  firstMissingRequirement,
+  PasswordChecklist,
+  REUSED_PASSWORD_MESSAGE,
+} from './password-checklist';
 import { PasswordInput } from './password-input';
 
 const GENERIC_ERROR = 'Não foi possível salvar a senha agora. Tente novamente.';
@@ -68,6 +72,7 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
     } catch (caught) {
       const apiError = readApiError(caught);
       if (apiError?.code === 'invalid_token') setInvalidLink(apiError.message);
+      else if (apiError?.code === 'password_reused') setError(REUSED_PASSWORD_MESSAGE);
       else if (apiError && FIELD_CODES.includes(apiError.code)) setError(apiError.message);
       else toast.error(messageForError(caught, ['rate_limited'], GENERIC_ERROR));
       setPending(false);
@@ -98,13 +103,17 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
             id="new-password"
             autoComplete="new-password"
             required
-            aria-describedby="password-requirements"
+            aria-invalid={Boolean(error)}
+            aria-describedby={
+              error ? 'password-requirements new-password-error' : 'password-requirements'
+            }
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
               setError(null);
             }}
           />
+          {error && <FormError id="new-password-error">{error}</FormError>}
           <PasswordChecklist id="password-requirements" password={password} />
         </div>
         <div className="flex flex-col gap-2">
@@ -120,7 +129,6 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
           />
           {mismatch && <FormError id="confirm-password-error">As senhas não são iguais.</FormError>}
         </div>
-        {error && <FormError>{error}</FormError>}
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando…' : submitLabel}
         </Button>

@@ -13,7 +13,10 @@ const OWN_401_PREFIXES = [
   '/api/auth/logout',
   '/api/auth/me',
   '/api/auth/invite/',
-  '/api/auth/password/',
+  '/api/auth/password/forgot',
+  '/api/auth/password/reset',
+  // A wrong current password answers 401: the session is still good.
+  '/api/auth/password/change',
 ];
 
 /**
