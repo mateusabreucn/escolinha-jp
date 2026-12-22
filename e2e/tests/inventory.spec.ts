@@ -148,7 +148,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     browser,
   }) => {
     const page = await signedIn(browser, adminStatePath, '/');
-    await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await openFromNav(page, 'Estoque');
     await expect(page.getByRole('heading', { name: 'Estoque', level: 1 })).toBeVisible();
 
@@ -362,7 +362,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
 
     // Início shows the low-stock card and links back to Estoque baixo.
     await openFromNav(page, 'Início');
-    await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Estoque baixo: [1-9]\d*$/ })).toBeVisible();
     await page.getByRole('link', { name: 'Ver estoque baixo', exact: true }).click();
     await expect(page).toHaveURL(/\/estoque\?aba=baixo$/);
@@ -382,7 +382,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     browser,
   }) => {
     const page = await signedIn(browser, coachSession, '/');
-    await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await expectNoNavLink(page, 'Estoque');
     await expect(page.getByRole('heading', { name: /^Estoque baixo/ })).toHaveCount(0);
 

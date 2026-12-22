@@ -39,6 +39,8 @@ export interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
+  /** One line on what the area is for, shown on its home tile. Every entry but "Início". */
+  description?: string;
   /**
    * The count shown next to the entry: unread comments (M5-D22), justifications to decide or
    * travel authorizations to review (M7-D12).
@@ -53,24 +55,28 @@ export const navItems: NavItem[] = [
   {
     label: 'Inscrições',
     to: '/inscricoes',
+    description: 'Pedidos de inscrição para analisar.',
     icon: ClipboardList,
     visible: (actor) => can(actor, 'enrollments.list'),
   },
   {
     label: 'Atletas',
     to: '/atletas',
+    description: 'Fichas e dados dos atletas.',
     icon: Medal,
     visible: canListAthletes,
   },
   {
     label: 'Documentos',
     to: '/documentos',
+    description: 'Documentos enviados para revisão.',
     icon: FileCheck,
     visible: (actor) => can(actor, 'documents.review'),
   },
   {
     label: 'Treinos',
     to: '/treinos',
+    description: 'Treinos criados e agendados.',
     icon: Dumbbell,
     visible: (actor) => can(actor, 'trainings.list'),
   },
@@ -79,6 +85,7 @@ export const navItems: NavItem[] = [
   {
     label: WEEK_NAV_LABEL,
     to: '/semana',
+    description: 'Treinos agendados na semana.',
     icon: CalendarDays,
     badge: 'unreadComments',
     visible: (actor) => can(actor, 'assignments.readWeek'),
@@ -86,12 +93,14 @@ export const navItems: NavItem[] = [
   {
     label: GROUPS_NAV_LABEL,
     to: '/grupos',
+    description: 'Grupos de atletas e treinadores.',
     icon: UsersRound,
     visible: (actor) => can(actor, 'groups.list'),
   },
   {
     label: FREQUENCY_NAV_LABEL,
     to: '/frequencia',
+    description: 'Presenças, faltas e justificativas.',
     icon: ChartColumn,
     badge: 'pendingJustifications',
     visible: canOpenFrequency,
@@ -100,6 +109,7 @@ export const navItems: NavItem[] = [
   {
     label: EVENTS_TITLE,
     to: '/eventos',
+    description: 'Competições, convocações e eventos.',
     icon: Trophy,
     badge: 'authorizationsToReview',
     visible: canSeeEvents,
@@ -109,12 +119,14 @@ export const navItems: NavItem[] = [
   {
     label: MURAL_TITLE,
     to: '/mural',
+    description: 'Avisos, notícias e enquetes.',
     icon: Megaphone,
     badge: 'unreadPosts',
   },
   {
     label: INVENTORY_TITLE,
     to: '/estoque',
+    description: 'Uniformes, materiais e empréstimos.',
     icon: Package,
     badge: 'lowStock',
     visible: (actor) => can(actor, 'inventoryItems.list'),
@@ -122,19 +134,28 @@ export const navItems: NavItem[] = [
   {
     label: SITE_TITLE,
     to: '/site',
+    description: 'Conteúdo da página pública.',
     icon: Globe,
     visible: (actor) => can(actor, 'site.manage'),
   },
-  { label: 'Usuários', to: '/usuarios', icon: Users, visible: (actor) => can(actor, 'users.list') },
+  {
+    label: 'Usuários',
+    to: '/usuarios',
+    description: 'Contas de quem acessa o sistema.',
+    icon: Users,
+    visible: (actor) => can(actor, 'users.list'),
+  },
   {
     label: 'Auditoria',
     to: '/auditoria',
+    description: 'Histórico de alterações no sistema.',
     icon: ScrollText,
     visible: (actor) => can(actor, 'audit-logs.read'),
   },
   {
     label: 'Configurações',
     to: '/configuracoes',
+    description: 'Cadastros e regras da fundação.',
     icon: Settings,
     visible: (actor) => can(actor, 'catalogs.manage'),
   },

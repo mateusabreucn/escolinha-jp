@@ -32,7 +32,7 @@ describe('Context switcher', () => {
   it('is hidden when the user has no athlete to act for', async () => {
     mockSession(staffUser());
     renderRoutes('/');
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     expect(screen.queryByRole('combobox', { name: 'Área' })).not.toBeInTheDocument();
   });
 
@@ -48,7 +48,7 @@ describe('Context switcher', () => {
   it('shows the switcher to staff who also act for an athlete, and keeps their home', async () => {
     mockSession(staffUser([pedro]));
     const { router } = renderRoutes('/');
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
     expect(await switcher()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });

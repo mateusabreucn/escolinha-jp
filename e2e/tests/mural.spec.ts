@@ -111,7 +111,7 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
     // Management visits Início first to prime the highlights cache, then publishes an important
     // post with an image aimed at the group and confirms Início refreshes immediately.
     const adminPage = await signedIn(browser, adminStatePath, '/');
-    await expect(adminPage.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+    await expect(adminPage.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await openFromNav(adminPage, 'Mural');
     await adminPage.getByRole('link', { name: 'Novo post' }).click();
     await expect(

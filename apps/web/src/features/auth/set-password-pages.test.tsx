@@ -299,7 +299,7 @@ describe('after setting the password', () => {
     const { router } = openLink('/convite#token=tok123');
     await fill('Segredo#123');
     await userEvent.click(screen.getByRole('button', { name: 'Criar senha e entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 

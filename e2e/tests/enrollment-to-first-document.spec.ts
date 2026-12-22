@@ -134,7 +134,7 @@ test.describe('enrollment to approval to the guardian first document', () => {
 
   test('the admin sees both people as new in the preview and approves', async ({ browser }) => {
     const page = await signedIn(browser, adminStatePath);
-    await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await openFromNav(page, 'Inscrições');
     await page.getByLabel('Buscar por nome, CPF ou protocolo').fill(athleteName);
     await page.getByRole('link', { name: athleteName }).click();
@@ -226,7 +226,7 @@ test.describe('enrollment to approval to the guardian first document', () => {
     await coach.getByLabel('Nova senha', { exact: true }).fill(coachPassword);
     await coach.getByLabel('Confirmar nova senha').fill(coachPassword);
     await coach.getByRole('button', { name: 'Criar senha e entrar' }).click();
-    await expect(coach.getByRole('heading', { name: 'Início' })).toBeVisible();
+    await expect(coach.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await expect(coach.getByRole('link', { name: 'Inscrições' })).toHaveCount(0);
     // This coach has no group yet, so "Atletas" opens on its empty state, not on the athletes.
     await openFromNav(coach, 'Atletas');

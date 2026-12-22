@@ -1,19 +1,13 @@
 import { screen } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, mockNoSession, mockSession } from '@/test/api-mocks';
-import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
 describe('routes', () => {
-  it('renders the home page with the API status at "/" for a logged-in user', async () => {
+  it('renders the home page at "/" for a logged-in user', async () => {
     mockSession(adminUser);
-    server.use(
-      http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
-    );
     renderRoutes('/');
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
-    expect(await screen.findByText('API: OK')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana.' })).toBeInTheDocument();
   });
 
   it.each([

@@ -37,7 +37,7 @@ describe('LoginPage with an existing session', () => {
   it('goes to "/" when the session is valid', async () => {
     mockSession(adminUser);
     const { router } = renderRoutes('/entrar');
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -51,7 +51,7 @@ describe('LoginPage with an existing session', () => {
   it('ignores an unsafe ?voltar and goes to "/"', async () => {
     mockSession(adminUser);
     const { router } = renderRoutes('/entrar?voltar=%2F%2Fevil.example');
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     expect(router.state.location.pathname).toBe('/');
   });
 

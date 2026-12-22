@@ -576,7 +576,7 @@ describe('AppShell', () => {
       expect(await inToasts().findByRole('alert')).toHaveTextContent(
         'Não foi possível sair agora. Tente novamente.',
       );
-      expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
     });
   });
 });

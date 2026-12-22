@@ -85,7 +85,7 @@ describe('LoginPage', () => {
     );
     const { router } = renderRoutes('/entrar');
     await fillAndSubmit();
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
     expect(sent()).toEqual({ email: 'ana@example.com', password: 'Segredo#123' });
     expect(router.state.location.pathname).toBe('/');
   });
@@ -109,7 +109,7 @@ describe('LoginPage', () => {
     );
     const { router } = renderRoutes(`/entrar?voltar=${voltar}`);
     await fillAndSubmit();
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     expect(router.state.location.pathname).toBe('/');
   });
 

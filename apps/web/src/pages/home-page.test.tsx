@@ -28,8 +28,11 @@ useFixedWeek();
 beforeEach(() => {
   localStorage.clear();
   mockAthletes([maria, pedro]);
+  server.use(http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })));
   server.use(
-    http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
+    http.get('*/api/inventory/summary', () =>
+      HttpResponse.json({ lowStockCount: 0, openLoansCount: 0 }),
+    ),
   );
 });
 
@@ -77,7 +80,7 @@ describe('Início, card "Hoje"', () => {
     mockNotices(withToday);
     renderRoutes('/');
     expect(await card()).toHaveTextContent('Festa');
-    expect(screen.getByRole('heading', { name: 'Início' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Joana.' })).toBeVisible();
   });
 });
 
@@ -192,7 +195,7 @@ describe('Início, card "Avisos em destaque"', () => {
 
     renderRoutes('/');
 
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Avisos em destaque' })).toBeNull();
     });
@@ -286,7 +289,7 @@ describe('Início, card "Estoque baixo"', () => {
 
     renderRoutes('/');
 
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
     });
@@ -346,7 +349,7 @@ describe('Início, card "Estoque baixo"', () => {
 
     renderRoutes('/');
 
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
     expect(summaryCalls).toBe(0);
   });
@@ -368,5 +371,156 @@ describe('Início, card "Estoque baixo"', () => {
     expect(await card()).toHaveTextContent('Festa');
     expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
     expect(summaryCalls).toBe(0);
+  });
+});
+
+const shortcuts = () => screen.findByRole('navigation', { name: 'Atalhos' });
+
+const tileNames = async () =>
+  within(await shortcuts())
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'));
+
+/** The side menu without "Início", which is what the tiles must repeat. */
+const menuHrefs = () => {
+  const [side] = screen.getAllByRole('navigation', { name: 'Navegação principal' });
+  return within(side!)
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'))
+    .filter((href) => href !== '/');
+};
+
+describe('Início, welcome', () => {
+  it('greets the person by their first name', async () => {
+    mockSession(adminUser);
+    renderRoutes('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana.' })).toBeVisible();
+  });
+
+  it('says only "Olá." to a person without a name', async () => {
+    mockSession({ ...adminUser, fullName: '   ' });
+    renderRoutes('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá.' })).toBeVisible();
+  });
+
+  it('has no system status card and no enrollment link', async () => {
+    mockSession(adminUser);
+    renderRoutes('/');
+    await shortcuts();
+    expect(screen.queryByText('Estado do sistema')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar link de inscrição' })).toBeNull();
+  });
+});
+
+describe('Início, shortcuts', () => {
+  it.each([
+    [
+      'admin',
+      adminUser,
+      [
+        '/inscricoes',
+        '/atletas',
+        '/documentos',
+        '/treinos',
+        '/semana',
+        '/grupos',
+        '/frequencia',
+        '/eventos',
+        '/mural',
+        '/estoque',
+        '/site',
+        '/usuarios',
+        '/auditoria',
+        '/configuracoes',
+      ],
+    ],
+    [
+      'gestão',
+      managementUser,
+      [
+        '/inscricoes',
+        '/atletas',
+        '/documentos',
+        '/treinos',
+        '/semana',
+        '/grupos',
+        '/frequencia',
+        '/eventos',
+        '/mural',
+        '/estoque',
+        '/site',
+        '/configuracoes',
+      ],
+    ],
+    [
+      'coach',
+      coachUser,
+      ['/atletas', '/treinos', '/semana', '/grupos', '/frequencia', '/eventos', '/mural'],
+    ],
+  ])('lists exactly the areas of the side menu for %s', async (_role, user, expected) => {
+    mockSession(user);
+    renderRoutes('/');
+    expect(await tileNames()).toEqual(expected);
+    expect(menuHrefs()).toEqual(expected);
+  });
+
+  it.each([
+    ['guardian', pedro],
+    ['athlete', maria],
+  ])('lists the areas of a %s, who stays here on a day with events', async (_role, entry) => {
+    mockSession(derivedUser([entry]));
+    mockNotices(() => [
+      athleteNotices({
+        athleteId: entry.athleteId,
+        name: entry.fullName,
+        today: [{ participationId: PARTICIPATION_ID, rsvp: 'yes', event: todayEvent }],
+      }),
+    ]);
+    renderRoutes('/');
+    expect(await tileNames()).toEqual(menuHrefs());
+    expect(await tileNames()).toContain('/mural');
+    expect(await tileNames()).not.toContain('/');
+    expect(await tileNames()).not.toContain('/usuarios');
+  });
+
+  it('makes each tile one link named by the area and described by one line', async () => {
+    mockSession(coachUser);
+    renderRoutes('/');
+    const link = within(await shortcuts()).getByRole('link', { name: 'Atletas' });
+    expect(link).toHaveAccessibleDescription('Fichas e dados dos atletas.');
+    expect(link).toHaveClass('cursor-pointer', 'min-h-16');
+    expect(link.querySelector('svg')).toHaveClass('lucide-medal');
+  });
+
+  it('shows the menu counters on the tiles without asking for them again', async () => {
+    let newsCalls = 0;
+    let unreadCalls = 0;
+    mockSession(coachUser);
+    server.use(
+      http.get('*/api/assignments/news', () => {
+        newsCalls += 1;
+        return HttpResponse.json({
+          from: '2026-11-18',
+          to: '2026-12-09',
+          unreadComments: 2,
+          total: 2,
+          firstNewsDate: '2026-11-25',
+          firstNewsWeek: '2026-W48',
+        });
+      }),
+      http.get('*/api/posts/unread-count', () => {
+        unreadCalls += 1;
+        return HttpResponse.json({ count: 1 });
+      }),
+    );
+    renderRoutes('/');
+
+    const nav = await shortcuts();
+    expect(
+      await within(nav).findByRole('link', { name: 'Minha semana 2 comentários novos' }),
+    ).toHaveAttribute('href', '/semana?week=2026-W48');
+    expect(await within(nav).findByRole('link', { name: 'Mural 1 publicação nova' })).toBeVisible();
+    expect(newsCalls).toBe(1);
+    expect(unreadCalls).toBe(1);
   });
 });

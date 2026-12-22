@@ -287,7 +287,7 @@ describe('/mural', () => {
     // Leave /mural to "Início" and come back within the same QueryClient.
     const homeLinks = screen.getAllByRole('link', { name: 'Início' });
     await user.click(homeLinks[0]!);
-    await screen.findByRole('heading', { level: 1, name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
 
     const muralLinks = screen.getAllByRole('link', { name: 'Mural' });
     await user.click(muralLinks[0]!);
