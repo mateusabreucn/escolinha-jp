@@ -39,14 +39,19 @@ export function ChangePasswordSection({ expiresAt }: { expiresAt: string | null 
             </Button>
           </div>
         )}
+        <div className="flex flex-col md:max-w-100">
+          <ChangePasswordForm
+            currentRef={currentRef}
+            onChanged={() => setChanged(true)}
+            submitVariant="secondary"
+          />
+        </div>
+        {/* Under the button, where the eyes are after sending on a phone. */}
         {changed && (
           <p role="status" className="text-sm font-medium text-success">
             Os outros dispositivos foram desconectados.
           </p>
         )}
-        <div className="flex flex-col md:max-w-100">
-          <ChangePasswordForm currentRef={currentRef} onChanged={() => setChanged(true)} />
-        </div>
       </Card>
     </section>
   );

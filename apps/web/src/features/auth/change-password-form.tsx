@@ -35,8 +35,10 @@ function check({ current, next, confirmation }: typeof EMPTY): Errors {
 interface ChangePasswordFormProps {
   /** The current password field, for whoever sends the user to the form. */
   currentRef?: Ref<HTMLInputElement>;
-  /** After the change, once the cached session is up to date. */
+  /** After the change is accepted. */
   onChanged?: () => void;
+  /** `secondary` where the screen already has its primary action. */
+  submitVariant?: 'primary' | 'secondary';
 }
 
 /**
@@ -44,7 +46,11 @@ interface ChangePasswordFormProps {
  * passwords live only in this form's state: the request is not a TanStack mutation, whose cache
  * would keep what was sent.
  */
-export function ChangePasswordForm({ currentRef, onChanged }: ChangePasswordFormProps) {
+export function ChangePasswordForm({
+  currentRef,
+  onChanged,
+  submitVariant = 'primary',
+}: ChangePasswordFormProps) {
   const queryClient = useQueryClient();
   const [fields, setFields] = useState(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
@@ -138,7 +144,7 @@ export function ChangePasswordForm({ currentRef, onChanged }: ChangePasswordForm
         <PasswordInput {...fieldProps('confirmation')} autoComplete="new-password" />
         {fieldError('confirmation')}
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" variant={submitVariant} disabled={pending}>
         {pending ? 'Salvando…' : 'Salvar nova senha'}
       </Button>
     </form>
