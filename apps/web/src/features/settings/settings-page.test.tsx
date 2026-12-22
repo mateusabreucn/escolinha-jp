@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { renderRoutes } from '@/test/render-routes';
@@ -44,4 +45,34 @@ describe('/configuracoes', () => {
       '/configuracoes',
     );
   });
+});
+
+describe('the way back from a settings page', () => {
+  const PAGES = [
+    '/configuracoes/modalidades',
+    '/configuracoes/fundacao',
+    '/configuracoes/frequencia',
+    '/configuracoes/competicoes',
+  ];
+
+  it.each(PAGES)(
+    'is a ghost button with a left arrow on %s, and goes back to the list',
+    async (path) => {
+      mockSession(adminUser);
+      const { router } = renderRoutes(path);
+      // The menu has its own "Configurações" link: the way back is the one in the page.
+      const back = await within(await screen.findByRole('main')).findByRole('link', {
+        name: 'Configurações',
+      });
+      expect(back).toHaveAttribute('href', '/configuracoes');
+      expect(back).toHaveAttribute('data-slot', 'button');
+      // The ghost variant: body text colour and a hover background, never the blue link colour.
+      expect(back).toHaveClass('text-foreground', 'hover:bg-muted', 'cursor-pointer');
+      expect(back).not.toHaveClass('text-primary');
+      expect(back).not.toHaveClass('underline');
+      expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      await userEvent.click(back);
+      expect(router.state.location.pathname).toBe('/configuracoes');
+    },
+  );
 });

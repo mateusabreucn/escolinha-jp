@@ -1,6 +1,7 @@
-import { postApiAuthLogoutMutation } from '@escolinha/api-client';
-import { useMutation } from '@tanstack/react-query';
-import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
+import { getApiSettingsFoundationOptions, postApiAuthLogoutMutation } from '@escolinha/api-client';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Ellipsis, LogOut, UserRound } from 'lucide-react';
+import { can } from '@escolinha/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { NewsBadge, newCommentsLabel } from '@/components/news-badge';
@@ -27,7 +28,7 @@ import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { cn } from '@/lib/utils';
 import { visibleNavItems, type NavBadge, type NavItem } from './nav-items';
 
-// A `link` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
+// A `ghost` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
 const headerActionClass =
   'text-primary-foreground hover:bg-surface-inverse focus-visible:outline-accent';
 
@@ -242,6 +243,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     unreadPosts: useUnreadPosts(actor),
     lowStock: useLowStockCount(actor),
   };
+  // The foundation's name under the brand; only management and admin can read the settings.
+  const foundation = useQuery({
+    ...getApiSettingsFoundationOptions(),
+    enabled: actor !== null && can(actor, 'settings.readFoundation'),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const foundationName = foundation.data?.name?.trim() || null;
   const navigate = useNavigate();
   const userId = user?.id ?? null;
   // Only a session the API confirmed sends roll call marks, never the user cached offline.
@@ -273,28 +282,53 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
-      <header className="flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground">
-        <img src="/brand/shield-mark.png" alt="" width={28} height={28} className="h-7 w-auto" />
-        <span className="text-lg font-semibold">Escolinha JP</span>
-        {user && (
-          <span className="ml-auto hidden min-w-0 truncate text-sm sm:inline">{user.fullName}</span>
-        )}
-        <Button asChild variant="link" className={cn(headerActionClass, user ? '' : 'ml-auto')}>
-          <Link to="/minha-conta" aria-label="Minha conta">
-            <CircleUser aria-hidden />
-            <span className="hidden sm:inline">Minha conta</span>
-          </Link>
-        </Button>
-        <Button
-          type="button"
-          variant="link"
-          onClick={signOut}
-          disabled={logout.isPending}
-          className={headerActionClass}
-        >
-          <LogOut aria-hidden />
-          Sair
-        </Button>
+      <header className="flex h-17 items-center justify-between gap-2 bg-primary px-2 text-primary-foreground md:h-15 md:px-4">
+        {/* The shield fills the header minus an 8 px margin: 52 px in 68, 44 px in 60. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <img
+            src="/brand/shield.svg"
+            alt=""
+            width={52}
+            height={52}
+            className="size-13 shrink-0 md:size-11"
+          />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-display text-xl leading-none font-bold">
+              Escolinha JP
+            </span>
+            {foundationName && (
+              <span
+                data-slot="foundation-name"
+                className="mt-1 hidden truncate text-xs leading-none md:block"
+              >
+                {foundationName}
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Button
+            asChild
+            variant="ghost"
+            className={cn(headerActionClass, 'min-w-11 px-2 sm:px-4')}
+          >
+            <Link to="/minha-conta" aria-label="Minha conta">
+              <UserRound aria-hidden />
+              <span className="hidden sm:inline">Minha conta</span>
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Sair"
+            onClick={signOut}
+            disabled={logout.isPending}
+            className={cn(headerActionClass, 'min-w-11 px-2 sm:px-4')}
+          >
+            <LogOut aria-hidden />
+            <span className="hidden sm:inline">Sair</span>
+          </Button>
+        </div>
       </header>
       <ContextSwitcher />
       <PendingMarksBanner userId={userId} />

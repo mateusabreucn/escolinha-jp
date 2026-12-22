@@ -1,5 +1,6 @@
+import { getApiAuthMeQueryKey } from '@escolinha/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
@@ -16,10 +17,9 @@ function renderShell() {
 }
 
 function renderShellAt(path: string) {
-  return render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <AppShell>
           <p>conteúdo</p>
@@ -27,12 +27,17 @@ function renderShellAt(path: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, queryClient };
+}
+
+/** The session answer is in: what the menu hides or shows depends on who signed in. */
+async function signedIn(queryClient: QueryClient) {
+  await waitFor(() => expect(queryClient.getQueryData(getApiAuthMeQueryKey())).toBeDefined());
 }
 
 describe('AppShell', () => {
-  it('renders the brand name and the page content', () => {
+  it('renders the page content', () => {
     renderShell();
-    expect(screen.getByText('Escolinha JP')).toBeInTheDocument();
     expect(screen.getByText('conteúdo')).toBeInTheDocument();
   });
 
@@ -43,13 +48,6 @@ describe('AppShell', () => {
     for (const link of links) expect(link).toHaveAttribute('href', '/');
   });
 
-  it('links the header to "Minha conta" for any signed-in user', async () => {
-    renderShell();
-    const link = await screen.findByRole('link', { name: 'Minha conta' });
-    expect(link).toHaveAttribute('href', '/minha-conta');
-    expect(link).toHaveClass('min-h-11');
-  });
-
   it('keeps touch targets at least 44px tall (min-h-11)', () => {
     renderShell();
     for (const link of screen.getAllByRole('link', { name: 'Início' })) {
@@ -57,13 +55,110 @@ describe('AppShell', () => {
     }
   });
 
-  it('shows the shield mark in the header', () => {
-    const { container } = renderShell();
-    const mark = container.querySelector('header img');
-    expect(mark).toHaveAttribute('src', '/brand/shield-mark.png');
-    expect(mark).toHaveAttribute('width', '28');
-    expect(mark).toHaveAttribute('height', '28');
-    expect(mark).toHaveAttribute('alt', '');
+  describe('header', () => {
+    const header = () => screen.getByRole('banner');
+
+    it('shows the shield, square and not recoloured, filling the header minus an 8 px margin', () => {
+      renderShell();
+      const mark = within(header()).getByRole('presentation', { hidden: true });
+      expect(mark).toHaveAttribute('src', '/brand/shield.svg');
+      expect(mark).toHaveAttribute('alt', '');
+      expect(mark).toHaveAttribute('width', '52');
+      expect(mark).toHaveAttribute('height', '52');
+      // 68 px header on phones and 60 px from md, 8 px above and below: 52 px and 44 px.
+      expect(mark).toHaveClass('size-13', 'md:size-11');
+    });
+
+    it('keeps the header height and puts the logo at the left edge, the buttons at the right', () => {
+      renderShell();
+      expect(header()).toHaveClass('h-17', 'md:h-15', 'justify-between');
+    });
+
+    it('writes the brand in the display type, with a short name on phones', () => {
+      renderShell();
+      const name = within(header()).getByText('Escolinha JP');
+      expect(name).toHaveClass('font-display');
+      expect(name).not.toHaveClass('hidden');
+    });
+
+    it('does not show the name of the signed-in person', async () => {
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
+      expect(within(header()).queryByText('Ana Administradora')).not.toBeInTheDocument();
+    });
+
+    it('shows the foundation name read from the settings as the second line', async () => {
+      server.use(
+        http.get('*/api/settings/foundation', () =>
+          HttpResponse.json({
+            name: 'Fundação Social JP',
+            address: null,
+            phone: null,
+            email: null,
+          }),
+        ),
+      );
+      renderShell();
+      const line = await within(header()).findByText('Fundação Social JP');
+      // Only from `md`: on phones the logo and the short name are all there is.
+      expect(line).toHaveClass('hidden', 'md:block');
+    });
+
+    it('shows no second line when the foundation has no name yet', async () => {
+      let asked = false;
+      server.use(
+        http.get('*/api/settings/foundation', () => {
+          asked = true;
+          return HttpResponse.json({ name: null, address: null, phone: null, email: null });
+        }),
+      );
+      renderShell();
+      await waitFor(() => expect(asked).toBe(true));
+      expect(header().querySelectorAll('[data-slot="foundation-name"]')).toHaveLength(0);
+    });
+
+    it('does not ask for the foundation settings from someone who cannot read them', async () => {
+      mockSession(coachUser);
+      let asked = false;
+      server.use(
+        http.get('*/api/settings/foundation', () => {
+          asked = true;
+          return HttpResponse.json({ name: 'x', address: null, phone: null, email: null });
+        }),
+      );
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
+      expect(asked).toBe(false);
+      expect(within(header()).queryByText('x')).not.toBeInTheDocument();
+    });
+
+    it('has "Minha conta" as a ghost button link with an accessible name, icon-only on phones', async () => {
+      renderShell();
+      const link = await screen.findByRole('link', { name: 'Minha conta' });
+      expect(link).toHaveAttribute('href', '/minha-conta');
+      expect(link).toHaveAttribute('aria-label', 'Minha conta');
+      expect(link).toHaveAttribute('data-slot', 'button');
+      expect(link).toHaveClass('min-h-11', 'min-w-11', 'cursor-pointer');
+      expect(link).not.toHaveClass('underline');
+      expect(link.querySelector('span')).toHaveClass('hidden', 'sm:inline');
+    });
+
+    it('has "Sair" as a ghost button with an accessible name, icon-only on phones', () => {
+      renderShell();
+      const button = screen.getByRole('button', { name: 'Sair' });
+      expect(button).toHaveAttribute('aria-label', 'Sair');
+      expect(button).toHaveAttribute('data-slot', 'button');
+      expect(button).toHaveClass('min-h-11', 'min-w-11', 'cursor-pointer');
+      expect(button).not.toHaveClass('underline');
+      expect(button.querySelector('span')).toHaveClass('hidden', 'sm:inline');
+    });
+
+    it('keeps the two buttons together at the right edge, apart from the logo', () => {
+      renderShell();
+      const actions = screen.getByRole('button', { name: 'Sair' }).parentElement!;
+      expect(actions).toContainElement(screen.getByRole('link', { name: 'Minha conta' }));
+      expect(actions).toHaveClass('ml-auto', 'gap-1');
+    });
   });
 
   it('marks the active sidebar link with the accent background', () => {
@@ -155,8 +250,8 @@ describe('AppShell', () => {
         roles: [],
         derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
       });
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('button', { name: 'Mais' })).not.toBeInTheDocument();
     });
 
@@ -192,22 +287,22 @@ describe('AppShell', () => {
         roles: [],
         derived: { athleteIds: ['athlete-1'], guardianOfAthleteIds: [] },
       });
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Grupos' })).not.toBeInTheDocument();
     });
 
     it('hides "Inscrições" from a coach', async () => {
       mockSession(coachUser);
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Inscrições' })).not.toBeInTheDocument();
     });
 
     it('hides "Configurações" from a coach', async () => {
       mockSession(coachUser);
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Configurações' })).not.toBeInTheDocument();
     });
 
@@ -226,8 +321,8 @@ describe('AppShell', () => {
         roles: [],
         derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
       });
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Atletas' })).not.toBeInTheDocument();
     });
 
@@ -264,8 +359,8 @@ describe('AppShell', () => {
         roles: [],
         derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
       });
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Treinos' })).not.toBeInTheDocument();
     });
 
@@ -316,15 +411,15 @@ describe('AppShell', () => {
         roles: [],
         derived: { athleteIds: [], guardianOfAthleteIds: ['a'] },
       });
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Minha semana' })).not.toBeInTheDocument();
     });
 
     it('hides the admin items from a coach but keeps "Início"', async () => {
       mockSession(coachUser);
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Auditoria' })).not.toBeInTheDocument();
       expect(screen.getAllByRole('link', { name: 'Início' })).toHaveLength(2);
@@ -366,8 +461,8 @@ describe('AppShell', () => {
           return HttpResponse.json({ lowStockCount: 4, openLoansCount: 0 });
         }),
       );
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: /Estoque/ })).not.toBeInTheDocument();
       expect(summaryCalled).toBe(false);
     });
@@ -386,8 +481,8 @@ describe('AppShell', () => {
           return HttpResponse.json({ lowStockCount: 2, openLoansCount: 0 });
         }),
       );
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: /Estoque/ })).not.toBeInTheDocument();
       expect(summaryCalled).toBe(false);
     });
@@ -426,8 +521,8 @@ describe('AppShell', () => {
       ],
     ])('hides "Site" from %s', async (_, user) => {
       mockSession(user);
-      renderShell();
-      expect(await screen.findByText('Caio Treinador')).toBeInTheDocument();
+      const { queryClient } = renderShell();
+      await signedIn(queryClient);
       expect(screen.queryByRole('link', { name: 'Site' })).not.toBeInTheDocument();
     });
   });
@@ -435,12 +530,6 @@ describe('AppShell', () => {
   describe('logout', () => {
     const health = () =>
       http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' }));
-
-    it('shows the person name and a labelled "Sair" button in the header', async () => {
-      renderShell();
-      expect(await screen.findByText('Ana Administradora')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
-    });
 
     it('calls the API, clears the cache and goes to /entrar', async () => {
       let called = false;
