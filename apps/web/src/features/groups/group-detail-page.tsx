@@ -10,6 +10,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,7 @@ import { GroupStatusDialog } from './group-status-dialog';
 import { assumeErrorMessage, GROUPS_NAV_LABEL, NO_ACCESS } from './labels';
 import { MembersTab } from './members-tab';
 import { SuggestionsTab } from './suggestions-tab';
-import { Badge, FormError, GroupSwatch, LoadingNote, RetryNote, StatusNote } from './ui-parts';
+import { Badge, GroupSwatch, LoadingNote, RetryNote } from './ui-parts';
 import { useInvalidateGroups } from './use-groups';
 
 type TabId = 'members' | 'coaches' | 'suggestions';
@@ -99,7 +100,6 @@ type OpenDialog = 'edit' | 'deactivate' | 'reactivate' | null;
 function GroupView({ group, actor }: { group: Group; actor: Actor }) {
   const [selected, setSelected] = useState<TabId>('members');
   const [dialog, setDialog] = useState<OpenDialog>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const ref = groupRefOf(group);
   // A deactivated group is read only, whoever asks: only "Reativar" is left (M5-D16).
@@ -118,8 +118,9 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
     // The returned group goes on screen with the note, without waiting for the reload.
     onSuccess: (updated) => {
       queryClient.setQueryData(getApiGroupsByIdQueryKey({ path: { id: group.id } }), updated);
-      setNotice('Você agora é treinador(a) deste grupo.');
+      toast.success('Você agora é treinador(a) deste grupo.');
     },
+    onError: (error) => toast.error(assumeErrorMessage(error)),
     onSettled: () => void invalidate(),
   });
 
@@ -143,8 +144,6 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
       {!group.active && (
         <p className="text-sm">Este grupo está desativado. Reative para fazer alterações.</p>
       )}
-      {notice && <StatusNote>{notice}</StatusNote>}
-      {assume.isError && <FormError>{assumeErrorMessage(assume.error)}</FormError>}
       {canAssume && (
         <Button
           className="w-full sm:w-auto sm:self-start"
@@ -181,7 +180,9 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
             group={group}
             canManage={canManageCoaches}
             // Shown up here: leaving may take the whole manage block of the tab away.
-            onSaved={(left) => setNotice(left ? 'Você saiu deste grupo.' : null)}
+            onSaved={(left) => {
+              if (left) toast.success('Você saiu deste grupo.');
+            }}
           />
         )}
         {current === 'suggestions' && <SuggestionsTab group={group} canManage={canManageMembers} />}
@@ -193,7 +194,7 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
           kind={dialog}
           group={group}
           onDone={() =>
-            setNotice(dialog === 'deactivate' ? 'Grupo desativado.' : 'Grupo reativado.')
+            toast.success(dialog === 'deactivate' ? 'Grupo desativado.' : 'Grupo reativado.')
           }
           onClose={() => setDialog(null)}
         />

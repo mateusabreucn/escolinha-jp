@@ -13,7 +13,6 @@ const PAGE_SIZE = 25;
 
 function Queue() {
   const [page, setPage] = useState(1);
-  const [notice, setNotice] = useState<string | null>(null);
   const list = useQuery({
     ...getApiDocumentsReviewQueueOptions({ query: { page, pageSize: PAGE_SIZE } }),
     placeholderData: keepPreviousData,
@@ -39,11 +38,6 @@ function Queue() {
 
   return (
     <div className="flex flex-col gap-4">
-      {notice && (
-        <p role="alert" className="rounded-md border border-accent bg-accent/30 p-3 text-sm">
-          {notice}
-        </p>
-      )}
       {list.data.documents.length === 0 ? (
         <p className="text-muted-foreground">Nenhum documento aguardando análise.</p>
       ) : (
@@ -52,7 +46,7 @@ function Queue() {
           className={cn('flex flex-col gap-3', list.isPlaceholderData && 'opacity-60')}
         >
           {list.data.documents.map((document) => (
-            <ReviewItem key={document.id} document={document} onConflict={setNotice} />
+            <ReviewItem key={document.id} document={document} />
           ))}
         </ul>
       )}

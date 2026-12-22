@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 useNativeMultipart();
 
@@ -92,7 +92,7 @@ describe('/configuracoes/competicoes (M7-D31)', () => {
     const acronym = await screen.findByLabelText('Sigla do clube');
     await userEvent.type(acronym, 'EJP');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Configurações salvas.')).toBeVisible();
+    expect(await inToasts().findByText('Configurações salvas.')).toBeVisible();
     expect(patches).toEqual([{ cbatClubAcronym: 'EJP' }]);
   });
 
@@ -102,7 +102,7 @@ describe('/configuracoes/competicoes (M7-D31)', () => {
     renderRoutes('/configuracoes/competicoes');
     await userEvent.clear(await screen.findByLabelText('Código do clube na CBAt'));
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    await screen.findByText('Configurações salvas.');
+    await inToasts().findByText('Configurações salvas.');
     expect(patches).toEqual([{ cbatClubCode: '' }]);
   });
 
@@ -123,7 +123,7 @@ describe('/configuracoes/competicoes (M7-D31)', () => {
     renderRoutes('/configuracoes/competicoes');
     await screen.findByLabelText('Sigla do clube');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Nenhuma alteração para salvar.')).toBeVisible();
+    expect(await inToasts().findByText('Nenhuma alteração para salvar.')).toBeVisible();
     expect(patches).toEqual([]);
   });
 
@@ -134,7 +134,7 @@ describe('/configuracoes/competicoes (M7-D31)', () => {
     const input = await screen.findByLabelText('Enviar modelo (PDF)');
     await userEvent.upload(input, pdf());
     expect(await screen.findByText(/termo\.pdf/)).toBeVisible();
-    expect(await screen.findByText('Modelo enviado.')).toBeVisible();
+    expect(await inToasts().findByText('Modelo enviado.')).toBeVisible();
     expect(uploads).toHaveLength(1);
     expect(uploads[0]?.name).toBe('termo.pdf');
   });
@@ -147,12 +147,12 @@ describe('/configuracoes/competicoes (M7-D31)', () => {
     await userEvent.upload(input, new File(['x'], 'foto.png', { type: 'image/png' }), {
       applyAccept: false,
     });
-    expect(await screen.findByText('Envie um arquivo PDF de até 10 MB.')).toBeVisible();
+    expect(await inToasts().findByText('Envie um arquivo PDF de até 10 MB.')).toBeVisible();
     const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'grande.pdf', {
       type: 'application/pdf',
     });
     await userEvent.upload(input, big);
-    expect(screen.getByText('Envie um arquivo PDF de até 10 MB.')).toBeVisible();
+    expect(await inToasts().findAllByText('Envie um arquivo PDF de até 10 MB.')).toHaveLength(2);
     expect(uploads).toEqual([]);
   });
 
@@ -168,7 +168,7 @@ describe('/configuracoes/competicoes (M7-D31)', () => {
     );
     renderRoutes('/configuracoes/competicoes');
     await userEvent.upload(await screen.findByLabelText('Enviar modelo (PDF)'), pdf());
-    expect(await screen.findByText('O arquivo precisa ser um PDF.')).toBeVisible();
+    expect(await inToasts().findByText('O arquivo precisa ser um PDF.')).toBeVisible();
   });
 
   it('shows the error state with a retry when the settings cannot be loaded', async () => {

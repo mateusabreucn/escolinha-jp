@@ -10,8 +10,9 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { formatDay } from '@/lib/format-day';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { CopyRacesDialog } from './copy-races-dialog';
 import { RACES_LOAD_ERROR, RACE_STATUS_LABELS, SAVED_MESSAGE, siteErrorMessage } from './labels';
 import { RaceFormDialog } from './race-form-dialog';
@@ -92,14 +93,19 @@ export function RacesTab() {
   const invalidate = useInvalidateSite();
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [saved, setSaved] = useState(false);
 
   const races = useQuery({
     ...getApiSiteRacesOptions(selectedYear === null ? {} : { query: { year: selectedYear } }),
     retry: false,
     placeholderData: keepPreviousData,
   });
-  const useYear = useMutation(patchApiSiteSettingsMutation());
+  const useYear = useMutation({
+    ...patchApiSiteSettingsMutation(),
+    onError: (error) =>
+      toast.error(
+        siteErrorMessage(error, 'Não foi possível trocar o ano do site. Tente novamente.').message,
+      ),
+  });
   const remove = useMutation(deleteApiSiteRacesByIdMutation());
 
   if (races.isPending) return <LoadingNote />;
@@ -118,10 +124,6 @@ export function RacesTab() {
     remove.reset();
   };
 
-  const useYearError = useYear.error
-    ? siteErrorMessage(useYear.error, 'Não foi possível trocar o ano do site. Tente novamente.')
-    : null;
-
   return (
     <div className="flex flex-col gap-4 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
@@ -131,7 +133,6 @@ export function RacesTab() {
             id="site-year"
             value={year}
             onChange={(event) => {
-              setSaved(false);
               setSelectedYear(Number(event.target.value));
             }}
           >
@@ -153,14 +154,13 @@ export function RacesTab() {
             variant="secondary"
             disabled={useYear.isPending || switching}
             onClick={() => {
-              setSaved(false);
               useYear.reset();
               useYear.mutate(
                 { body: { activeCircuitYear: year } },
                 {
                   onSuccess: () => {
                     void invalidate();
-                    setSaved(true);
+                    toast.success(SAVED_MESSAGE);
                   },
                 },
               );
@@ -173,7 +173,6 @@ export function RacesTab() {
           type="button"
           className="sm:ml-auto"
           onClick={() => {
-            setSaved(false);
             setDialog({ kind: 'form' });
           }}
         >
@@ -181,9 +180,6 @@ export function RacesTab() {
           Nova corrida
         </Button>
       </div>
-
-      {saved && <StatusNote>{SAVED_MESSAGE}</StatusNote>}
-      {useYearError && <FormError>{useYearError.message}</FormError>}
 
       {switching ? (
         <LoadingNote />
@@ -198,7 +194,6 @@ export function RacesTab() {
               key={race.id}
               race={race}
               onEdit={() => {
-                setSaved(false);
                 setDialog({ kind: 'form', race });
               }}
               onDelete={() => setDialog({ kind: 'delete', race })}
@@ -213,7 +208,6 @@ export function RacesTab() {
           variant="secondary"
           disabled={switching || data.items.length > 0}
           onClick={() => {
-            setSaved(false);
             setDialog({ kind: 'copy' });
           }}
         >
@@ -231,7 +225,7 @@ export function RacesTab() {
         <RaceFormDialog
           {...(dialog.race && { race: dialog.race })}
           defaultYear={year}
-          onSaved={() => setSaved(true)}
+          onSaved={() => toast.success(SAVED_MESSAGE)}
           onClose={closeDialog}
         />
       )}
@@ -239,7 +233,7 @@ export function RacesTab() {
         <CopyRacesDialog
           fromYear={year - 1}
           toYear={year}
-          onSaved={() => setSaved(true)}
+          onSaved={() => toast.success(SAVED_MESSAGE)}
           onClose={closeDialog}
         />
       )}
@@ -262,7 +256,7 @@ export function RacesTab() {
               {
                 onSuccess: () => {
                   void invalidate();
-                  setSaved(true);
+                  toast.success(SAVED_MESSAGE);
                   closeDialog();
                 },
               },

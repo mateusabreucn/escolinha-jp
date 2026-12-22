@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { ACTION_ERROR, REVIEW_CONFLICT_MESSAGES } from './labels';
 import { useInvalidateDocuments } from './use-invalidate-documents';
@@ -20,12 +21,10 @@ export function ResubmissionDialog({
   documentId,
   athleteName,
   onClose,
-  onConflict,
 }: {
   documentId: string;
   athleteName: string;
   onClose: () => void;
-  onConflict: (message: string) => void;
 }) {
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
@@ -56,7 +55,7 @@ export function ResubmissionDialog({
           const message = REVIEW_CONFLICT_MESSAGES[readApiError(error)?.code ?? ''];
           if (message === undefined) return;
           onClose();
-          onConflict(message);
+          toast.error(message);
         },
       },
     );

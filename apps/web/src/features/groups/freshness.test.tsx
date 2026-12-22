@@ -15,7 +15,7 @@ import { mockAnswers } from '@/features/trainings/feedback-fixtures';
 import { TRAINING_ID, mockTraining, training } from '@/features/trainings/test-fixtures';
 import { coachUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ana,
   mockCatalogs,
@@ -128,7 +128,7 @@ async function changeCoaches({ change, user }: Screens) {
   await user.click(await screen.findByRole('tab', { name: 'Treinadores' }));
   await user.click(await screen.findByRole('button', { name: 'Remover Bia Auxiliar' }));
   await user.click(screen.getByRole('button', { name: 'Salvar treinadores' }));
-  await screen.findByText('Treinadores salvos.');
+  await inToasts().findByText('Treinadores salvos.');
 }
 
 async function renameTraining({ change, user }: Screens) {

@@ -23,6 +23,7 @@ import { DateField, type DateFieldProps } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, type SelectProps } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { useCategories, useSavedEvent } from './event-queries';
@@ -50,11 +51,6 @@ import {
 const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024;
 const TEXTAREA =
   'min-h-28 w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-
-/** What the detail page shows after arriving from the form. */
-export interface EventPageState {
-  notice?: string;
-}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -287,7 +283,6 @@ export function EventForm({ event }: { event?: EventFullView }) {
     if (!saved) return;
     if (wrote) remember(saved);
 
-    const state: EventPageState = {};
     if (template) {
       try {
         remember(await upload.mutateAsync({ path: { id: saved.id }, body: { file: template } }));
@@ -295,10 +290,10 @@ export function EventForm({ event }: { event?: EventFullView }) {
         // Nothing else was saved: stay here, so the file can be sent again.
         if (!wrote) return setProblem(eventErrorMessage(error, TEMPLATE_ERROR));
         // The event exists now; submitting the form again would create it twice.
-        state.notice = TEMPLATE_FAILED;
+        toast.error(TEMPLATE_FAILED);
       }
     }
-    await navigate(`/eventos/${saved.id}`, { state });
+    await navigate(`/eventos/${saved.id}`);
   });
 
   const selectable = (categories.data ?? []).filter(

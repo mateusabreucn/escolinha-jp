@@ -13,10 +13,11 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { useInvalidateAttendance } from '@/features/attendance/use-invalidate-attendance';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { NO_ACCESS } from './labels';
 
 const TITLE = 'Frequência e avisos';
@@ -62,7 +63,6 @@ function SettingsForm({ settings }: { settings: AttendanceSettings }) {
     defaultValues: toValues(settings),
   });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   // On the mutation itself, not on `mutate`: the screen may have been left while it was saving,
   // and the report and the athletes' months still have to be read again with the new rules.
   const save = useMutation({
@@ -70,22 +70,18 @@ function SettingsForm({ settings }: { settings: AttendanceSettings }) {
     onSuccess: (saved) => {
       queryClient.setQueryData(getApiSettingsAttendanceQueryKey(), saved);
       reset(toValues(saved));
-      setNotice({ ok: true, text: SAVED });
+      toast.success(SAVED);
       void invalidate();
     },
     onError: (error) => {
       const forbidden = messageForError(error, ['forbidden'], '') !== '';
-      setNotice({
-        ok: false,
-        text: forbidden ? FORBIDDEN : messageForError(error, API_CODES, SAVE_ERROR),
-      });
+      toast.error(forbidden ? FORBIDDEN : messageForError(error, API_CODES, SAVE_ERROR));
     },
   });
   const { dirtyFields } = formState;
   const noEmail = watch('email').trim() === '';
 
   const submit = handleSubmit((values) => {
-    setNotice(null);
     // Only what was changed goes: another person's change to the rest is not overwritten.
     const body: {
       lowAttendanceThreshold?: number;
@@ -97,7 +93,7 @@ function SettingsForm({ settings }: { settings: AttendanceSettings }) {
     if (dirtyFields.email) body.noticeEmail = values.email.trim();
     if (Object.keys(body).length === 0) {
       setErrors({});
-      setNotice({ ok: true, text: NOTHING_TO_SAVE });
+      toast.info(NOTHING_TO_SAVE);
       return;
     }
     const parsed = attendanceSettingsBodySchema.safeParse(body);
@@ -186,8 +182,6 @@ function SettingsForm({ settings }: { settings: AttendanceSettings }) {
           )}
         </div>
       </fieldset>
-      {notice &&
-        (notice.ok ? <StatusNote>{notice.text}</StatusNote> : <FormError>{notice.text}</FormError>)}
       <Button type="submit" className="w-full sm:w-auto sm:self-start" disabled={save.isPending}>
         {save.isPending ? 'Salvando…' : 'Salvar'}
       </Button>

@@ -19,6 +19,7 @@ import {
 } from '@/features/trainings/feedback-fixtures';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { inToasts } from '@/test/render-routes';
 import { MARIA_ID, PEDRO_ID, derivedUser, maria, mockAthletes, pedro } from './test-fixtures';
 import { AgendaNews } from './agenda-tab';
 import {
@@ -174,7 +175,7 @@ describe('after an answer is sent (DEV-177)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar resposta' }));
 
-    await screen.findByText('Resposta enviada.');
+    await inToasts().findByText('Resposta enviada.');
     expect(queryClient.getQueryState(training)?.isInvalidated).toBe(true);
   });
 });

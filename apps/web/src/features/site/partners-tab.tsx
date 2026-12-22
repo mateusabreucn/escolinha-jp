@@ -10,7 +10,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
   PARTNERS_LOAD_ERROR,
   PARTNER_KIND_LABELS,
@@ -33,8 +34,6 @@ export function PartnersTab() {
   const move = useMutation(postApiSitePartnersByIdMoveMutation());
   const remove = useMutation(deleteApiSitePartnersByIdMutation());
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [rowError, setRowError] = useState<string | null>(null);
 
   if (partners.isPending) return <LoadingNote />;
   if (partners.isError) {
@@ -46,25 +45,14 @@ export function PartnersTab() {
     remove.reset();
   };
 
-  function run(
-    action: () => void,
-    start: () => void = () => {
-      setSaved(false);
-      setRowError(null);
-    },
-  ) {
-    start();
-    action();
-  }
-
   const failed = (error: unknown) =>
-    setRowError(
+    toast.error(
       siteErrorMessage(error, 'Não foi possível salvar a alteração. Tente novamente.').message,
     );
   const done = {
     onSuccess: () => {
       void invalidate();
-      setSaved(true);
+      toast.success(SAVED_MESSAGE);
     },
     onError: failed,
   };
@@ -72,8 +60,6 @@ export function PartnersTab() {
   return (
     <div className="flex flex-col gap-6 py-4">
       {items.length === 0 && <p>Nenhum parceiro cadastrado.</p>}
-      {saved && <StatusNote>{SAVED_MESSAGE}</StatusNote>}
-      {rowError && <FormError>{rowError}</FormError>}
 
       {SITE_PARTNER_KINDS.map((kind) => {
         const group = items
@@ -89,7 +75,6 @@ export function PartnersTab() {
                 variant="secondary"
                 aria-label={`Adicionar em ${label}`}
                 onClick={() => {
-                  setSaved(false);
                   setDialog({ kind: 'form', partnerKind: kind });
                 }}
               >
@@ -139,12 +124,7 @@ export function PartnersTab() {
                         aria-label={`Mover ${partner.name} para cima`}
                         disabled={index === 0 || move.isPending}
                         onClick={() =>
-                          run(() =>
-                            move.mutate(
-                              { path: { id: partner.id }, body: { direction: 'up' } },
-                              done,
-                            ),
-                          )
+                          move.mutate({ path: { id: partner.id }, body: { direction: 'up' } }, done)
                         }
                       >
                         <ArrowUp aria-hidden className="size-4" />
@@ -155,11 +135,9 @@ export function PartnersTab() {
                         aria-label={`Mover ${partner.name} para baixo`}
                         disabled={index === group.length - 1 || move.isPending}
                         onClick={() =>
-                          run(() =>
-                            move.mutate(
-                              { path: { id: partner.id }, body: { direction: 'down' } },
-                              done,
-                            ),
+                          move.mutate(
+                            { path: { id: partner.id }, body: { direction: 'down' } },
+                            done,
                           )
                         }
                       >
@@ -170,7 +148,6 @@ export function PartnersTab() {
                         variant="secondary"
                         aria-label={`Editar ${partner.name}`}
                         onClick={() => {
-                          setSaved(false);
                           setDialog({ kind: 'form', partnerKind: kind, partner });
                         }}
                       >
@@ -183,11 +160,9 @@ export function PartnersTab() {
                         aria-label={`${partner.active ? 'Desativar' : 'Ativar'} ${partner.name}`}
                         disabled={update.isPending}
                         onClick={() =>
-                          run(() =>
-                            update.mutate(
-                              { path: { id: partner.id }, body: { active: !partner.active } },
-                              done,
-                            ),
+                          update.mutate(
+                            { path: { id: partner.id }, body: { active: !partner.active } },
+                            done,
                           )
                         }
                       >
@@ -220,7 +195,7 @@ export function PartnersTab() {
         <PartnerFormDialog
           {...(dialog.partner && { partner: dialog.partner })}
           kind={dialog.partnerKind}
-          onSaved={() => setSaved(true)}
+          onSaved={() => toast.success(SAVED_MESSAGE)}
           onClose={closeDialog}
         />
       )}
@@ -243,7 +218,7 @@ export function PartnersTab() {
               {
                 onSuccess: () => {
                   void invalidate();
-                  setSaved(true);
+                  toast.success(SAVED_MESSAGE);
                   closeDialog();
                 },
               },

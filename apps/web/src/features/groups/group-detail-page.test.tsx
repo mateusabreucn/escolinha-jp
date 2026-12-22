@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ana,
   assisted,
@@ -229,7 +229,7 @@ describe('deactivate and reactivate', () => {
     expect(within(dialog).getByText(/Os atletas e o histórico continuam no grupo/)).toBeVisible();
     expect(writes).toHaveLength(0);
     await user.click(within(dialog).getByRole('button', { name: 'Desativar' }));
-    await screen.findByText('Grupo desativado.');
+    await inToasts().findByText('Grupo desativado.');
     expect(writes).toHaveLength(1);
     expect(calls.members.length).toBeGreaterThan(0);
   });
@@ -244,7 +244,7 @@ describe('deactivate and reactivate', () => {
     await user.click(await screen.findByRole('button', { name: 'Reativar grupo' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Reativar Grupo antigo?' });
     await user.click(within(dialog).getByRole('button', { name: 'Reativar' }));
-    await screen.findByText('Grupo reativado.');
+    await inToasts().findByText('Grupo reativado.');
     expect(writes).toHaveLength(1);
   });
 
@@ -340,7 +340,7 @@ describe('closing a group dialog while it saves', () => {
 
     expect(await screen.findByRole('button', { name: 'Reativar grupo' })).toBeVisible();
     // The confirmation belonged to the dialog that was left.
-    expect(screen.queryByText('Grupo desativado.')).not.toBeInTheDocument();
+    expect(inToasts().queryByText('Grupo desativado.')).not.toBeInTheDocument();
   });
 
   it('shows the group active again after "Cancelar" was used while reactivating', async () => {
@@ -357,6 +357,6 @@ describe('closing a group dialog while it saves', () => {
     answer.release();
 
     expect(await screen.findByRole('button', { name: 'Desativar grupo' })).toBeVisible();
-    expect(screen.queryByText('Grupo reativado.')).not.toBeInTheDocument();
+    expect(inToasts().queryByText('Grupo reativado.')).not.toBeInTheDocument();
   });
 });

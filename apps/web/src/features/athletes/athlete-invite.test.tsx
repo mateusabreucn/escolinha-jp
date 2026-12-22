@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   guardianUser,
@@ -85,7 +85,7 @@ describe('The athlete’s own invite', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar convite' }));
 
-    expect(await screen.findByText('Convite enviado para maria@example.com.')).toBeVisible();
+    expect(await inToasts().findByText('Convite enviado para maria@example.com.')).toBeVisible();
     expect(calls).toHaveLength(1);
   });
 
@@ -98,7 +98,7 @@ describe('The athlete’s own invite', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar convite' }));
 
-    expect(await screen.findByText('Convite reenviado para maria@example.com.')).toBeVisible();
+    expect(await inToasts().findByText('Convite reenviado para maria@example.com.')).toBeVisible();
   });
 
   it.each([
@@ -113,7 +113,7 @@ describe('The athlete’s own invite', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar convite' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
   });
 
   it('shows a generic message for an unexpected error', async () => {
@@ -123,7 +123,7 @@ describe('The athlete’s own invite', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar convite' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível enviar o convite. Tente novamente.',
     );
   });

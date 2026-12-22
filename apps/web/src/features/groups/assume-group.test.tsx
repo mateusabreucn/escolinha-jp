@@ -10,6 +10,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
+import { inToasts } from '@/test/render-routes';
 import {
   ana,
   caioLead,
@@ -87,7 +88,9 @@ describe('assuming a group', () => {
     expect(await screen.findByRole('button', { name: 'Editar grupo' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Desativar grupo' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Adicionar atletas' })).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Você agora é treinador(a) deste grupo.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
+      'Você agora é treinador(a) deste grupo.',
+    );
     await waitFor(() => expect(assume()).not.toBeInTheDocument());
     expect(writes).toHaveLength(1);
   });
@@ -105,7 +108,7 @@ describe('assuming a group', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Assumir grupo' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
       'Você agora é treinador(a) deste grupo.',
     );
     expect(assume()).not.toBeInTheDocument();
@@ -143,7 +146,7 @@ describe('assuming a group', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Assumir grupo' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
   });
 
   it('keeps the message when the reload shows the group was deactivated', async () => {
@@ -160,7 +163,7 @@ describe('assuming a group', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Assumir grupo' }));
 
     await waitFor(() => expect(assume()).not.toBeInTheDocument());
-    expect(screen.getByRole('alert')).toHaveTextContent('Este grupo está desativado.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Este grupo está desativado.');
   });
 
   it('never shows raw server text for an unexpected failure', async () => {
@@ -173,7 +176,7 @@ describe('assuming a group', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Assumir grupo' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível concluir a ação. Tente novamente.',
     );
   });

@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { AppShell } from './app-shell';
 
 beforeEach(() => mockSession(adminUser));
@@ -484,10 +484,19 @@ describe('AppShell', () => {
       );
       renderRoutes('/');
       await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent(
+      expect(await inToasts().findByRole('alert')).toHaveTextContent(
         'Não foi possível sair agora. Tente novamente.',
       );
       expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('the tab bar flag for the toasts', () => {
+  it('is set on the page while the shell is shown, and removed when it leaves', () => {
+    const { unmount } = renderShell();
+    expect(document.documentElement).toHaveAttribute('data-tab-bar');
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-tab-bar');
   });
 });

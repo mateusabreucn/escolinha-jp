@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { managementUser, mockSiteApi } from './test-helpers';
 
 describe('/site, aba Seções', () => {
@@ -72,7 +72,7 @@ describe('/site, aba Seções', () => {
     expect(eventsSwitch).not.toBeChecked();
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(api.bodies['PATCH /site/settings']?.[0]).toEqual({
       showRaces: true,
       showAbout: true,
@@ -101,7 +101,7 @@ describe('/site, aba Seções', () => {
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(
-      await screen.findByText('Não foi possível salvar as seções. Tente novamente.'),
+      await inToasts().findByText('Não foi possível salvar as seções. Tente novamente.'),
     ).toBeVisible();
     expect(partnersSwitch).not.toBeChecked();
   });

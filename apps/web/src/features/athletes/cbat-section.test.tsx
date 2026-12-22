@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   cbat,
@@ -70,7 +70,7 @@ describe('CBAt section of the profile (M7-D30)', () => {
       await userEvent.clear(number);
       await userEvent.type(number, '777');
       await userEvent.click(within(group).getByRole('button', { name: 'Salvar dados da CBAt' }));
-      expect(await within(group).findByText('Dados da CBAt salvos.')).toBeVisible();
+      expect(await inToasts().findByText('Dados da CBAt salvos.')).toBeVisible();
       expect(bodies).toEqual([{ cbatNumber: '777' }]);
     });
 
@@ -83,7 +83,7 @@ describe('CBAt section of the profile (M7-D30)', () => {
       const group = await section();
       await userEvent.clear(within(group).getByLabelText('Cartão SUS'));
       await userEvent.click(within(group).getByRole('button', { name: 'Salvar dados da CBAt' }));
-      await within(group).findByText('Dados da CBAt salvos.');
+      await inToasts().findByText('Dados da CBAt salvos.');
       expect(bodies).toEqual([{ susCardNumber: null }]);
     });
 
@@ -93,7 +93,7 @@ describe('CBAt section of the profile (M7-D30)', () => {
       renderRoutes(PATH);
       const group = await section();
       await userEvent.click(within(group).getByRole('button', { name: 'Salvar dados da CBAt' }));
-      expect(await within(group).findByText('Nenhuma alteração para salvar.')).toBeVisible();
+      expect(await inToasts().findByText('Nenhuma alteração para salvar.')).toBeVisible();
       expect(bodies).toEqual([]);
     });
 
@@ -121,7 +121,7 @@ describe('CBAt section of the profile (M7-D30)', () => {
       const group = await section();
       await userEvent.type(within(group).getByLabelText('Cartão SUS'), '898 0012 3456 7890');
       await userEvent.click(within(group).getByRole('button', { name: 'Salvar dados da CBAt' }));
-      await within(group).findByText('Dados da CBAt salvos.');
+      await inToasts().findByText('Dados da CBAt salvos.');
       // The API stores the 15 digits: the printed separators are dropped before sending.
       expect(bodies).toEqual([{ susCardNumber: '898001234567890' }]);
     });
@@ -144,7 +144,7 @@ describe('CBAt section of the profile (M7-D30)', () => {
       await userEvent.type(number, '999');
       await userEvent.click(within(group).getByRole('button', { name: 'Salvar dados da CBAt' }));
       expect(
-        await within(group).findByText(
+        await inToasts().findByText(
           'Este número de registro CBAt já está cadastrado para outro atleta.',
         ),
       ).toBeVisible();

@@ -22,6 +22,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -101,7 +102,6 @@ export function PostPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -120,72 +120,66 @@ export function PostPage() {
   const likeMutation = useMutation({
     ...putApiPostsByIdLikeMutation(),
     onSuccess: () => {
-      setActionError(null);
       if (!id) return;
       void queryClient.invalidateQueries({ queryKey: getApiPostsByIdQueryKey({ path: { id } }) });
       void queryClient.invalidateQueries({ queryKey: getApiPostsInfiniteQueryKey() });
     },
     onError: (error) => {
-      setActionError(feedErrorMessage(error, LIKE_ERROR));
+      toast.error(feedErrorMessage(error, LIKE_ERROR));
     },
   });
 
   const unlikeMutation = useMutation({
     ...deleteApiPostsByIdLikeMutation(),
     onSuccess: () => {
-      setActionError(null);
       if (!id) return;
       void queryClient.invalidateQueries({ queryKey: getApiPostsByIdQueryKey({ path: { id } }) });
       void queryClient.invalidateQueries({ queryKey: getApiPostsInfiniteQueryKey() });
     },
     onError: (error) => {
-      setActionError(feedErrorMessage(error, LIKE_ERROR));
+      toast.error(feedErrorMessage(error, LIKE_ERROR));
     },
   });
 
   const pinMutation = useMutation({
     ...postApiPostsByIdPinMutation(),
     onSuccess: (updated) => {
-      setActionError(null);
       updateCachedPost(updated);
       void queryClient.invalidateQueries({ queryKey: getApiPostsHighlightsQueryKey() });
     },
     onError: (error) => {
-      setActionError(feedErrorMessage(error, POST_ACTION_ERROR));
+      toast.error(feedErrorMessage(error, POST_ACTION_ERROR));
     },
   });
 
   const unpinMutation = useMutation({
     ...deleteApiPostsByIdPinMutation(),
     onSuccess: (updated) => {
-      setActionError(null);
       updateCachedPost(updated);
       void queryClient.invalidateQueries({ queryKey: getApiPostsHighlightsQueryKey() });
     },
     onError: (error) => {
-      setActionError(feedErrorMessage(error, POST_ACTION_ERROR));
+      toast.error(feedErrorMessage(error, POST_ACTION_ERROR));
     },
   });
 
   const closeCommentsMutation = useMutation({
     ...deleteApiPostsByIdCommentsOpenMutation(),
     onSuccess: (updated) => {
-      setActionError(null);
       updateCachedPost(updated);
     },
     onError: (error) => {
-      setActionError(feedErrorMessage(error, POST_ACTION_ERROR));
+      toast.error(feedErrorMessage(error, POST_ACTION_ERROR));
     },
   });
 
   const openCommentsMutation = useMutation({
     ...postApiPostsByIdCommentsOpenMutation(),
     onSuccess: (updated) => {
-      setActionError(null);
       updateCachedPost(updated);
     },
     onError: (error) => {
-      setActionError(feedErrorMessage(error, POST_ACTION_ERROR));
+      toast.error(feedErrorMessage(error, POST_ACTION_ERROR));
     },
   });
 
@@ -327,7 +321,6 @@ export function PostPage() {
               }
               disabled={likePending}
               onClick={() => {
-                setActionError(null);
                 if (post.liked) {
                   unlikeMutation.mutate({ path: { id: post.id } });
                 } else {
@@ -355,7 +348,6 @@ export function PostPage() {
                   variant="secondary"
                   disabled={pinPending}
                   onClick={() => {
-                    setActionError(null);
                     if (post.pinnedAt !== null) {
                       unpinMutation.mutate({ path: { id: post.id } });
                     } else {
@@ -372,7 +364,6 @@ export function PostPage() {
                   variant="secondary"
                   disabled={commentsTogglePending}
                   onClick={() => {
-                    setActionError(null);
                     if (post.commentsOpen) {
                       closeCommentsMutation.mutate({ path: { id: post.id } });
                     } else {
@@ -398,8 +389,6 @@ export function PostPage() {
               )}
             </div>
           )}
-
-          {actionError && <FormError>{actionError}</FormError>}
         </Card>
       </article>
 

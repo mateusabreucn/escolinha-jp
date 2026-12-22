@@ -1,7 +1,7 @@
 import { putApiTrainingsByIdPdfMutation, type Training } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import { readApiError } from '@/features/auth/api-error';
 import {
   MAX_PDF_BYTES,
@@ -12,6 +12,7 @@ import {
   trainingPdfUrl,
 } from './labels';
 import { useInvalidateTrainings } from './use-invalidate-trainings';
+import { toast } from '@/components/ui/sonner';
 
 /**
  * The PDF of a training in PDF mode: the saved file (opened through the API in a new tab) and,
@@ -33,8 +34,6 @@ export function PdfPanel({
 }) {
   const inputId = useId();
   const hintId = useId();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const invalidate = useInvalidateTrainings();
   const upload = useMutation({
     ...putApiTrainingsByIdPdfMutation(),
@@ -51,18 +50,16 @@ export function PdfPanel({
     const file = input.files?.[0];
     // Cleared so choosing the same file again (after a refusal) still fires `change`.
     input.value = '';
-    setProblem(null);
-    setNotice(null);
     if (!file || trainingId === null) return;
     if (file.size > MAX_PDF_BYTES) {
-      setProblem(PDF_TOO_LARGE);
+      toast.error(PDF_TOO_LARGE);
       return;
     }
     upload.mutate(
       { path: { id: trainingId }, body: { file } },
       {
-        onSuccess: () => setNotice('PDF enviado.'),
-        onError: (error) => setProblem(pdfErrorMessage(error)),
+        onSuccess: () => toast.success('PDF enviado.'),
+        onError: (error) => toast.error(pdfErrorMessage(error)),
       },
     );
   }
@@ -115,16 +112,6 @@ export function PdfPanel({
             {upload.isPending ? 'Enviando…' : pdf ? 'Trocar PDF' : 'Enviar PDF'}
           </label>
         </>
-      )}
-      {problem && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {problem}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
       )}
     </div>
   );

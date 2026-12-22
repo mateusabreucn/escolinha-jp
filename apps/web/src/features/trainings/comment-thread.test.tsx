@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
+import { Toaster } from '@/components/ui/sonner';
+import { inToasts } from '@/test/render-routes';
 import { server } from '@/test/msw-server';
 import { ASSIGNMENT_ID, deferred, mockWrite } from './assignment-fixtures';
 import { CommentThread } from './comment-thread';
@@ -21,6 +23,7 @@ function renderThread() {
   const view = render(
     <QueryClientProvider client={queryClient}>
       <CommentThread assignmentId={ASSIGNMENT_ID} athleteId={ATHLETE} />
+      <Toaster />
     </QueryClientProvider>,
   );
   return { ...view, queryClient, user: userEvent.setup() };
@@ -157,7 +160,7 @@ describe('a comment thread', () => {
     await user.type(input, 'Oi');
     await user.click(screen.getByRole('button', { name: 'Enviar comentário' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível enviar o comentário. Tente novamente.',
     );
     expect(input).toHaveValue('Oi');
@@ -172,7 +175,7 @@ describe('a comment thread', () => {
     box.thread = thread([], false);
     await user.click(screen.getByRole('button', { name: 'Enviar comentário' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(READ_ONLY);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(READ_ONLY);
     await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
     expect(calls.length).toBeGreaterThan(1);
   });
@@ -231,7 +234,7 @@ describe('a comment thread', () => {
     ]);
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(LOCKED);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(LOCKED);
     expect(await screen.findByText('Respondi')).toBeVisible();
     expect(within(await itemBy('Ana Lima')).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Editar comentário' })).not.toBeInTheDocument();
@@ -289,7 +292,7 @@ describe('a comment thread', () => {
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(DELETED);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(DELETED);
     expect(await screen.findByText('Mensagem apagada')).toBeVisible();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
@@ -348,7 +351,7 @@ describe('a comment thread', () => {
     await screen.findByRole('button', { name: 'Enviando…' });
     gate.release();
 
-    await screen.findByRole('alert');
+    await inToasts().findByRole('alert');
     expect(input).toHaveValue('primeiro');
     await user.type(input, ' segundo');
     expect(input).toHaveValue('primeiro segundo');
@@ -402,7 +405,7 @@ describe('a comment thread', () => {
     await screen.findByRole('button', { name: 'Salvando…' });
     gate.release();
 
-    await screen.findByRole('alert');
+    await inToasts().findByRole('alert');
     expect(input).toHaveValue('primeiro');
     await user.type(input, ' segundo');
     expect(input).toHaveValue('primeiro segundo');

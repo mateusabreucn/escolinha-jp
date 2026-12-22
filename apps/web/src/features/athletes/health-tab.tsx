@@ -8,6 +8,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { maskPhone } from '@/lib/masks';
 import { useInvalidateAthletes } from './hooks';
@@ -25,7 +26,6 @@ export function HealthTab({ athleteId, canEdit }: { athleteId: string; canEdit: 
     ...getApiAthletesByIdHealthOptions({ path: { id: athleteId } }),
     retry: false,
   });
-  const [notice, setNotice] = useState<string | null>(null);
 
   if (health.isPending) return <TabLoading />;
   if (health.isError) {
@@ -44,9 +44,6 @@ export function HealthTab({ athleteId, canEdit }: { athleteId: string; canEdit: 
       athleteId={athleteId}
       stored={health.data}
       canEdit={canEdit}
-      notice={notice}
-      onSaved={() => setNotice('Dados de saúde salvos.')}
-      onEdit={() => setNotice(null)}
     />
   );
 }
@@ -55,21 +52,17 @@ function HealthForm({
   athleteId,
   stored,
   canEdit,
-  notice,
-  onSaved,
-  onEdit,
 }: {
   athleteId: string;
   stored: AthleteHealth;
   canEdit: boolean;
-  notice: string | null;
-  onSaved: () => void;
-  onEdit: () => void;
 }) {
   const invalidate = useInvalidateAthletes();
   const save = useMutation({
     ...putApiAthletesByIdHealthMutation(),
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)),
   });
   const [bloodType, setBloodType] = useState<BloodType | ''>(stored.bloodType ?? '');
   const [allergies, setAllergies] = useState(stored.allergies ?? '');
@@ -94,21 +87,13 @@ function HealthForm({
     save.mutate(
       { path: { id: athleteId }, body },
       {
-        onSuccess: () => {
-          onSaved();
-        },
+        onSuccess: () => toast.success('Dados de saúde salvos.'),
       },
     );
   }
 
   return (
-    <form
-      noValidate
-      aria-label="Saúde"
-      className="flex flex-col gap-4"
-      onSubmit={submit}
-      onChange={onEdit}
-    >
+    <form noValidate aria-label="Saúde" className="flex flex-col gap-4" onSubmit={submit}>
       <FormField id="health-bloodType" label="Tipo sanguíneo">
         {(describedBy) => (
           <Select
@@ -171,16 +156,6 @@ function HealthForm({
           <p className="text-sm text-muted-foreground">{NO_CONTACT_HINT}</p>
         )}
       </section>
-      {save.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {messageForError(save.error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
-      )}
       {canEdit && (
         <div className="flex flex-col sm:flex-row">
           <Button type="submit" disabled={save.isPending || !hasContact}>

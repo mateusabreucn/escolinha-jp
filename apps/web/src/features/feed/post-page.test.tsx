@@ -14,7 +14,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 const managementUser: CurrentUser = {
   id: 'user-management',
@@ -355,7 +355,7 @@ describe('/mural/:id — post detail', () => {
 
     await user.click(screen.getByRole('button', { name: 'Fixar' }));
     expect(
-      await screen.findByText(
+      await inToasts().findByText(
         'Já existem 3 publicações fixadas. Desafixe uma antes de fixar outra.',
       ),
     ).toBeVisible();
@@ -601,7 +601,7 @@ describe('/mural/:id — comments', () => {
     await user.type(screen.getByLabelText('Novo comentário'), 'Tentativa após fechar');
     await user.click(screen.getByRole('button', { name: 'Comentar' }));
     expect(
-      await screen.findByText('Os comentários desta publicação estão fechados.'),
+      await inToasts().findByText('Os comentários desta publicação estão fechados.'),
     ).toBeVisible();
   });
 
@@ -770,7 +770,9 @@ describe('/mural/:id — comments', () => {
     await user.click(screen.getByRole('button', { name: 'Editar' }));
     await user.type(screen.getByLabelText('Editar comentário'), ' editado');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Você só pode editar seus próprios comentários.')).toBeVisible();
+    expect(
+      await inToasts().findByText('Você só pode editar seus próprios comentários.'),
+    ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     await user.click(screen.getByRole('button', { name: 'Excluir' }));
@@ -1039,12 +1041,12 @@ describe('/mural/:id — poll block', () => {
     await user.click(secondBox);
 
     await user.click(screen.getByRole('button', { name: 'Votar' }));
-    expect(await screen.findByText('Selecione uma opção válida para votar.')).toBeVisible();
+    expect(await inToasts().findByText('Selecione uma opção válida para votar.')).toBeVisible();
     expect(capturedVoteBodies[0]).toEqual({ optionIds: [OPT_1, OPT_2] });
 
     errorCode = 'poll_closed';
     await user.click(screen.getByRole('button', { name: 'Votar' }));
-    expect(await screen.findByText('Esta enquete já foi encerrada.')).toBeVisible();
+    expect(await inToasts().findByText('Esta enquete já foi encerrada.')).toBeVisible();
     expect(await screen.findByText(/Enquete encerrada em 10\/12\/2026 14:30/)).toBeVisible();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Votar' })).toBeNull();

@@ -12,10 +12,11 @@ import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { groupRefOf } from './group-ref';
 import { groupErrorMessage } from './labels';
-import { Badge, FormError, StatusNote } from './ui-parts';
+import { Badge } from './ui-parts';
 import { useInvalidateGroups } from './use-groups';
 
 interface Entry {
@@ -101,7 +102,6 @@ export function CoachesTab({
   }));
   const [edited, setEdited] = useState<Entry[] | null>(null);
   const [choice, setChoice] = useState('');
-  const [note, setNote] = useState<string | null>(null);
   const draft = edited ?? saved;
   const dirty = edited !== null && !sameList(edited, saved);
   const mine = group.coaches.find((coach) => coach.active && coach.userId === actor?.userId);
@@ -122,11 +122,11 @@ export function CoachesTab({
       onSaved(left.current);
       reread.current = invalidate();
     },
+    onError: (error) => toast.error(groupErrorMessage(error)),
   });
 
   function change(next: Entry[] | null) {
     setEdited(next);
-    setNote(null);
     save.reset();
   }
 
@@ -153,7 +153,7 @@ export function CoachesTab({
           void reread.current.then(() => {
             setEdited(null);
             // The page's own note says it when the coach left.
-            if (!left.current) setNote('Treinadores salvos.');
+            if (!left.current) toast.success('Treinadores salvos.');
           });
         },
       },
@@ -168,7 +168,6 @@ export function CoachesTab({
   const candidates = (available.data ?? []).filter(
     (candidate) => !draft.some((entry) => entry.coachId === candidate.id),
   );
-  const message = save.isError ? groupErrorMessage(save.error) : null;
 
   return (
     <div className="flex flex-col gap-3 pt-3">
@@ -237,8 +236,6 @@ export function CoachesTab({
               </div>
             )
           )}
-          {message && <FormError>{message}</FormError>}
-          {note && <StatusNote>{note}</StatusNote>}
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button disabled={!dirty || save.isPending} onClick={onSave}>
               {save.isPending ? 'Salvando…' : 'Salvar treinadores'}

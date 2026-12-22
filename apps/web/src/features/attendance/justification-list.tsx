@@ -8,8 +8,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { Badge, FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
 import { DecisionDialog, type Decision as DecisionValue } from './decision-dialog';
 import { isDenied } from './denied';
@@ -136,14 +137,14 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
     justification: AttendanceJustification;
     decision: DecisionValue;
   } | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const invalidate = useInvalidateAttendance();
 
   function settle(id: string, result: Outcome) {
     // Only the confirmation of that justification closes: another one may be open by now.
     setCancelling((open) => (open?.id === id ? null : open));
     setChanging((open) => (open?.justification.id === id ? null : open));
-    setOutcome(result);
+    if (result.ok) toast.success(result.message);
+    else toast.error(result.message);
     void invalidate();
   }
 
@@ -185,7 +186,6 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
                   className="self-start"
                   aria-label={`Cancelar a justificativa de ${period}`}
                   onClick={() => {
-                    setOutcome(null);
                     setCancelling(justification);
                   }}
                 >
@@ -199,7 +199,6 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
                   className="self-start"
                   aria-label={`${CHANGE_DECISION} da justificativa de ${period}`}
                   onClick={() => {
-                    setOutcome(null);
                     setChanging({ justification, decision });
                   }}
                 >
@@ -218,12 +217,6 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
       <h2 id={headingId} className="text-lg font-semibold">
         {JUSTIFICATIONS_TITLE}
       </h2>
-      {outcome &&
-        (outcome.ok ? (
-          <StatusNote>{outcome.message}</StatusNote>
-        ) : (
-          <FormError>{outcome.message}</FormError>
-        ))}
       {body}
       {cancelling && (
         <CancelDialog
@@ -237,9 +230,7 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
           {...changing}
           onClose={() => setChanging(null)}
           onSettled={settle}
-          onUnseenFailure={(justification) =>
-            setOutcome({ ok: false, message: notDecided(periodLabel(justification)) })
-          }
+          onUnseenFailure={(justification) => toast.error(notDecided(periodLabel(justification)))}
         />
       )}
     </section>

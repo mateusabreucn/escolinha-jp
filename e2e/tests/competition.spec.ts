@@ -180,8 +180,11 @@ test.describe('competition: from the convocation to the personal record', () => 
     await expect(athlete.getByText('Resposta: Vou')).toBeVisible();
 
     await athlete.getByLabel('Enviar autorização assinada').setInputFiles(pdf);
+    // The result is a toast, outside the athlete's block.
     await expect(
-      athlete.getByText('Autorização enviada. Ela aguarda a análise da fundação.'),
+      page
+        .getByRole('region', { name: 'Notificações' })
+        .getByText('Autorização enviada. Ela aguarda a análise da fundação.'),
     ).toBeVisible();
     await expect(athlete.getByText('Situação: Aguardando análise')).toBeVisible();
     const version = athlete.getByRole('listitem', { name: 'Versão 1' });
@@ -211,7 +214,9 @@ test.describe('competition: from the convocation to the personal record', () => 
     const dialog = page.getByRole('dialog', { name: `Autorização de viagem de ${athleteName}` });
     await expect(dialog.getByRole('listitem', { name: 'Versão 1' })).toContainText('documento.pdf');
     await dialog.getByRole('button', { name: 'Aprovar' }).click();
-    await expect(dialog.getByText('Autorização aprovada.')).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Notificações' }).getByText('Autorização aprovada.'),
+    ).toBeVisible();
     await expect(dialog.getByRole('listitem', { name: 'Versão 1' })).toContainText('Aprovado');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

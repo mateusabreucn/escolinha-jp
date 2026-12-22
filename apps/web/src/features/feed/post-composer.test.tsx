@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { optionTexts } from '@/test/select';
 
 useNativeMultipart();
@@ -336,7 +336,7 @@ describe('/mural/novo and /mural/:id/editar', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Fixar no topo' }));
     await user.click(screen.getByRole('button', { name: 'Publicar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Já existem 3 publicações fixadas. Desafixe uma antes de fixar outra.',
     );
     expect(screen.getByLabelText('Título')).toHaveValue('Aviso fixado');

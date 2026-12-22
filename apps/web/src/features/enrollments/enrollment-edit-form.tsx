@@ -9,6 +9,7 @@ import { useMemo, type ReactNode } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import {
   AddressSection,
@@ -94,6 +95,8 @@ export function EnrollmentEditForm({
     ...patchApiEnrollmentsByIdMutation(),
     // Here and not on `mutate`: this runs even when the form was closed while saving.
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ENROLLMENT_ERROR_CODES, GENERIC_ENROLLMENT_ERROR)),
   });
 
   // Active modalities are offered; one the family already chose stays visible even if deactivated.
@@ -133,11 +136,6 @@ export function EnrollmentEditForm({
             {sections[step.id]}
           </Section>
         ))}
-        {save.isError && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {messageForError(save.error, ENROLLMENT_ERROR_CODES, GENERIC_ENROLLMENT_ERROR)}
-          </p>
-        )}
         {form.formState.isSubmitted && !form.formState.isValid && (
           <p role="alert" className="text-sm font-medium text-danger">
             Alguns campos precisam de ajuste. Confira as mensagens em vermelho.

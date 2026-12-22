@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { formatDay } from '@/lib/format-day';
 import { modalityOptionLabels, useAthleteCatalogs, useInvalidateAthletes } from './hooks';
@@ -203,6 +204,8 @@ function AddModality({ profile }: { profile: AthleteProfile }) {
   const add = useMutation({
     ...postApiAthletesByIdModalitiesMutation(),
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)),
   });
   const active = new Set(profile.modalities.map((modality) => modality.id));
   const options = modalityOptionLabels(modalities.data ?? []).filter(
@@ -244,7 +247,6 @@ function AddModality({ profile }: { profile: AthleteProfile }) {
           Adicionar
         </Button>
       </div>
-      {add.isError && <ErrorLine error={add.error} />}
     </form>
   );
 }

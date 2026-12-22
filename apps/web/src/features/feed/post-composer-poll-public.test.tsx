@@ -1,11 +1,11 @@
 import type { CurrentUser, PostDetail, PostTargetsResponse } from '@escolinha/api-client';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { pick } from '@/test/select';
 
 const managementUser: CurrentUser = {
@@ -480,7 +480,7 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     await user.click(await screen.findByRole('checkbox', { name: 'Todos' }));
     await user.click(screen.getByRole('button', { name: 'Publicar' }));
 
-    const alert = await screen.findByRole('alert');
+    const alert = await inToasts().findByRole('alert');
     expect(alert).toHaveTextContent('Enquetes não podem ser publicadas no site.');
   });
 
@@ -503,9 +503,8 @@ describe('Post composer: poll builder and "Publicar no site" switch (DEV-281)', 
     await user.type(opt1, 'Sábado 10h');
     await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
-    const form = screen.getByRole('button', { name: 'Salvar alterações' }).closest('form');
     expect(
-      await within(form!).findByText(
+      await inToasts().findByText(
         'As opções da enquete não podem ser alteradas após o primeiro voto.',
       ),
     ).toBeVisible();

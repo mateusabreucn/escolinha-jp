@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { guardianUser, managementUser, trackRequests } from '@/features/athletes/test-fixtures';
 import { queue, queueItem, version } from './test-fixtures';
 
@@ -184,7 +184,7 @@ describe('Review queue', () => {
       }),
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
     await waitFor(() => expect(queries.length).toBeGreaterThan(before));
     await waitFor(() =>
       expect(screen.queryByRole('listitem', { name: /Maria Souza/ })).not.toBeInTheDocument(),
@@ -228,7 +228,7 @@ describe('Review queue', () => {
     renderRoutes('/documentos');
     await screen.findByRole('list', { name: 'Documentos para análise' });
     await user.click(screen.getByRole('button', { name: 'Aprovar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível concluir a ação. Tente novamente.',
     );
   });

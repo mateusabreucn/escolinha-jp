@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { managementUser } from '@/features/athletes/test-fixtures';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { ATHLETE_ID, holdAnswer, mockQueue, useFixedToday } from './justification-fixtures';
 import { rollCallQueryKey } from './query-keys';
 import {
@@ -496,7 +496,7 @@ describe('a month dialog closed before the API answered', () => {
 
     release();
 
-    expect(await screen.findByText(`Novembro de 2026: ${message}`)).toBeInTheDocument();
+    expect(await inToasts().findByText(`Novembro de 2026: ${message}`)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Reabrir outubro de 2026?');
     expect(reason(october)).toHaveValue('Outra chamada.');
   });

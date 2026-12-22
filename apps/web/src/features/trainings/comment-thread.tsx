@@ -10,6 +10,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -218,11 +219,20 @@ export function CommentThread({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  function refused(error: unknown, fallback: string) {
-    setProblem(messageForError(error, REFUSALS, fallback));
+  /**
+   * A failed send or edit is a toast; a failed delete stays in its confirmation dialog, unless
+   * the refusal closes the dialog (the comment changed), then it is a toast too.
+   */
+  function refused(error: unknown, fallback: string, inDialog = false) {
+    const message = messageForError(error, REFUSALS, fallback);
     if (isRefusal(error)) {
       setEditingId(null);
       setDeletingId(null);
+      toast.error(message);
+    } else if (inDialog) {
+      setProblem(message);
+    } else {
+      toast.error(message);
     }
   }
 
@@ -247,7 +257,10 @@ export function CommentThread({
     setProblem(null);
     remove.mutate(
       { path: { ...path, commentId } },
-      { onSuccess: () => setDeletingId(null), onError: (error) => refused(error, DELETE_ERROR) },
+      {
+        onSuccess: () => setDeletingId(null),
+        onError: (error) => refused(error, DELETE_ERROR, true),
+      },
     );
   }
 
@@ -291,7 +304,6 @@ export function CommentThread({
           ))}
         </ul>
       )}
-      {problem !== null && deletingId === null && <FormError>{problem}</FormError>}
       {canPost ? (
         <form noValidate onSubmit={send} className="flex flex-col gap-2">
           <CommentField

@@ -7,8 +7,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toast } from '@/components/ui/sonner';
 import { groupErrorMessage, memberOutcomeSentence } from './labels';
-import { FormError, LoadingNote, RetryNote, StatusNote } from './ui-parts';
+import { LoadingNote, RetryNote } from './ui-parts';
 import { useInvalidateGroups } from './use-groups';
 
 /**
@@ -17,7 +18,6 @@ import { useInvalidateGroups } from './use-groups';
  */
 export function SuggestionsTab({ group, canManage }: { group: Group; canManage: boolean }) {
   const invalidate = useInvalidateGroups();
-  const [note, setNote] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const query = useQuery({
     ...getApiGroupsByIdSuggestionsOptions({ path: { id: group.id } }),
@@ -27,10 +27,10 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
     ...postApiGroupsByIdMembersMutation(),
     // Here and not on `mutate`: this runs even when the tab was left while adding.
     onSuccess: () => void invalidate(),
+    onError: (error) => toast.error(groupErrorMessage(error)),
   });
 
   function addAthlete(athleteId: string, name: string) {
-    setNote(null);
     setPendingId(athleteId);
     add.reset();
     add.mutate(
@@ -38,7 +38,7 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
       {
         onSuccess: ({ results }) => {
           const outcome = results.find((entry) => entry.athleteId === athleteId)?.result;
-          if (outcome) setNote(memberOutcomeSentence(name, outcome));
+          if (outcome) toast.success(memberOutcomeSentence(name, outcome));
         },
         onSettled: () => setPendingId(null),
       },
@@ -96,11 +96,5 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
     );
   }
 
-  return (
-    <div className="flex flex-col gap-3 pt-3">
-      {note && <StatusNote>{note}</StatusNote>}
-      {add.isError && <FormError>{groupErrorMessage(add.error)}</FormError>}
-      {body}
-    </div>
-  );
+  return <div className="flex flex-col gap-3 pt-3">{body}</div>;
 }

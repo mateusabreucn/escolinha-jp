@@ -1,11 +1,9 @@
 import type { EventDetail, EventOwnAthlete } from '@escolinha/api-client';
 import { resultsOpen, rsvpLabels } from '@escolinha/shared';
 import { Button } from '@/components/ui/button';
-import { FormError } from '@/features/groups/ui-parts';
 import { useAnswer, useJoinEvent, useMarkSeen } from './family-actions';
 import { FamilyAuthorization } from './family-authorization';
 import { FamilyResults } from './family-results';
-import { ACTION_ERROR, eventErrorMessage } from './labels';
 
 const STARTED = 'O evento já começou. A resposta não pode mais mudar.';
 
@@ -22,7 +20,6 @@ function Athlete({
   const join = useJoinEvent(event.id);
   const { participation } = athlete;
   const started = Date.parse(event.startsAt) <= Date.now();
-  const error = answer.error ?? join.error;
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-2 rounded-lg border border-border p-3">
@@ -62,7 +59,6 @@ function Athlete({
       ) : (
         <p className="text-sm text-muted-foreground">Não participa deste evento.</p>
       )}
-      {error && <FormError>{eventErrorMessage(error, ACTION_ERROR)}</FormError>}
       {participation && event.requiresTravelAuthorization && (
         <FamilyAuthorization participationId={participation.id} />
       )}

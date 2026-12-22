@@ -14,7 +14,8 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { dayHeading, timeRange } from '@/features/trainings/assignment-labels';
 import { dayCountLabels } from './day-count-labels';
 import { isDenied } from './denied';
@@ -173,9 +174,6 @@ export function AthleteAttendance({
     refetchOnMount: 'always',
   });
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
-  // An upload that failed after its form was closed, for the athlete it was about.
-  const [failure, setFailure] = useState<{ athleteId: string; message: string } | null>(null);
 
   if (query.isError && isDenied(query.error)) return <p role="alert">{MONTH_DENIED}</p>;
 
@@ -202,16 +200,12 @@ export function AthleteAttendance({
           type="button"
           className="w-full sm:w-auto sm:self-start"
           onClick={() => {
-            setSent(null);
-            setFailure(null);
             setSending(true);
           }}
         >
           {SEND_JUSTIFICATION}
         </Button>
       )}
-      {sent && <StatusNote>{sent}</StatusNote>}
-      {failure?.athleteId === athleteId && <FormError>{failure.message}</FormError>}
       <MonthNavigator
         month={month}
         current={current}
@@ -223,10 +217,10 @@ export function AthleteAttendance({
         <JustificationDialog
           athleteId={athleteId}
           onClose={() => setSending(false)}
-          onFailed={(message) => setFailure({ athleteId, message })}
+          onFailed={(message) => toast.error(message)}
           onSent={(justification) => {
             setSending(false);
-            setSent(justification.status === 'accepted' ? SENT_ACCEPTED : SENT_PENDING);
+            toast.success(justification.status === 'accepted' ? SENT_ACCEPTED : SENT_PENDING);
           }}
         />
       )}

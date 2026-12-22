@@ -6,7 +6,7 @@ import { guardianUser, mockCatalogs, mockProfile } from '@/features/athletes/tes
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   holdAnswer,
@@ -215,20 +215,18 @@ describe('Enviar justificativa closed while sending, and then refused', () => {
     return { user, release };
   }
 
-  it('shows the failure above the list', async () => {
+  it('shows the failure as a toast', async () => {
     const { release } = await sendAndLeave(() =>
       HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 }),
     );
 
     release();
 
-    const alert = await screen.findByText(
+    const alert = await inToasts().findByText(
       'A justificativa de 02/12/2026 não foi enviada. Tente novamente.',
     );
     expect(alert).toBeVisible();
-    expect(alert).toHaveAttribute('role', 'alert');
-    const list = screen.getByRole('heading', { name: 'Justificativas' });
-    expect(alert.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(inToasts().getByRole('alert')).toBeVisible();
     expect(screen.queryByText('boom')).not.toBeInTheDocument();
   });
 

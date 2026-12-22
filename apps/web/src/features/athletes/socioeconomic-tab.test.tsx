@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   ATHLETE_ID,
   guardianUser,
@@ -74,7 +74,7 @@ describe('Socioeconômico tab', () => {
       schoolType: null,
       socialProgram: false,
     });
-    expect(await within(form).findByRole('status')).toHaveTextContent(
+    expect(await inToasts().findByRole('status')).toHaveTextContent(
       'Dados socioeconômicos salvos.',
     );
   });

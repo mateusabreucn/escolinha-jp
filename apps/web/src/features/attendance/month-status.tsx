@@ -1,8 +1,9 @@
 import { getApiAttendanceMonthsByMonthOptions, type AttendanceMonth } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { DecidedAfterClose, Reopenings } from './month-changes';
 import {
   CloseDialog,
@@ -100,17 +101,31 @@ export function MonthStatus({
     refetchOnMount: 'always',
   });
   const [dialog, setDialog] = useState<{ kind: 'reopen' | 'close'; month: string } | null>(null);
-  const [outcome, setOutcome] = useState<MonthOutcome | null>(null);
   const invalidate = useInvalidateAttendance();
+
+  // The answer may arrive after the month on screen changed: it names its own month then.
+  const shown = useRef(month);
+  useEffect(() => {
+    shown.current = month;
+  }, [month]);
+
+  function announce(result: MonthOutcome) {
+    if (result.ok) return void toast.success(result.message);
+    toast.error(
+      result.month === shown.current
+        ? result.message
+        : `${capital(monthName(result.month))}: ${result.message}`,
+    );
+  }
 
   const handlers: MonthActionHandlers = {
     onSettled: (result) => {
       // Only the dialog of that month closes: another one may have been opened meanwhile.
       setDialog((open) => (open?.month === result.month ? null : open));
-      setOutcome(result);
+      announce(result);
       void invalidate();
     },
-    onFailed: (result) => setOutcome(result),
+    onFailed: announce,
   };
 
   let body: ReactNode;
@@ -130,11 +145,9 @@ export function MonthStatus({
           canReopen={canReopen}
           canClose={canClose}
           onReopen={() => {
-            setOutcome(null);
             setDialog({ kind: 'reopen', month });
           }}
           onClose={() => {
-            setOutcome(null);
             setDialog({ kind: 'close', month });
           }}
         />
@@ -149,16 +162,6 @@ export function MonthStatus({
       aria-label="Situação do mês"
       className="flex flex-col gap-3 rounded-lg border border-border p-3"
     >
-      {outcome &&
-        (outcome.ok ? (
-          <StatusNote>{outcome.message}</StatusNote>
-        ) : (
-          <FormError>
-            {outcome.month === month
-              ? outcome.message
-              : `${capital(monthName(outcome.month))}: ${outcome.message}`}
-          </FormError>
-        ))}
       {body}
       {dialog?.kind === 'reopen' && (
         <ReopenDialog month={dialog.month} onClose={() => setDialog(null)} {...handlers} />

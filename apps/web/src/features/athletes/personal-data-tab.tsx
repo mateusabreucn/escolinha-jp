@@ -9,6 +9,7 @@ import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { maskCep, maskCpf, maskPhone } from '@/lib/masks';
 import { stateOptions } from '@/lib/states';
@@ -158,7 +159,6 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
   const allowed = editableFields(actor, profile);
   const invalidate = useInvalidateAthletes();
   const [errors, setErrors] = useState<Errors>({});
-  const [notice, setNotice] = useState<string | null>(null);
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     defaultValues: toFormValues(profile),
   });
@@ -166,17 +166,18 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
   const save = useMutation({
     ...patchApiAthletesByIdMutation(),
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)),
   });
   const locked = !allowed.personalData;
 
   const submit = handleSubmit((values) => {
-    setNotice(null);
     save.reset();
     const { body, errors: found } = buildUpdate(values, dirtyFields, allowed);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     if (Object.keys(body).length === 0) {
-      setNotice('Nenhuma alteração para salvar.');
+      toast.info('Nenhuma alteração para salvar.');
       return;
     }
     save.mutate(
@@ -184,7 +185,7 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
       {
         onSuccess: (updated) => {
           reset(toFormValues(updated));
-          setNotice('Dados salvos.');
+          toast.success('Dados salvos.');
         },
       },
     );
@@ -386,16 +387,6 @@ export function PersonalDataTab({ profile, actor }: { profile: AthleteProfile; a
         readOnly={locked}
         stored={profile.imageConsent}
       />
-      {save.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {messageForError(save.error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
-      )}
       {!locked && (
         <div className="flex flex-col sm:flex-row">
           <Button type="submit" disabled={save.isPending}>

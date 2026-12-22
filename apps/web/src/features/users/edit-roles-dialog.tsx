@@ -3,6 +3,7 @@ import type { StoredRole } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { GENERIC_USER_ERROR, USER_ERROR_CODES } from './labels';
 import { DialogActions, FormError, RolesFieldset } from './user-form-parts';
@@ -15,6 +16,7 @@ export function EditRolesDialog({ user, onClose }: { user: UserSummary; onClose:
   const save = useMutation({
     ...putApiUsersByIdRolesMutation(),
     onSuccess: async () => {
+      toast.success(`Papéis de ${user.fullName} atualizados.`);
       await invalidate();
       onClose();
     },

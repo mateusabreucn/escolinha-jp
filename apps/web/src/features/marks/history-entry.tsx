@@ -13,7 +13,8 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, FormError } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { Badge } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { ACTION_ERROR, markErrorMessage } from './labels';
 import { MarkDetails } from './mark-details';
@@ -55,6 +56,7 @@ function ReviewActions({ row }: { row: TrainingMarkEntry }) {
   const undo = useMutation({
     ...deleteApiFeedbackByFeedbackIdItemsByItemIdSetsBySetNumberReviewMutation(),
     onSettled: invalidate,
+    onError: (error) => toast.error(markErrorMessage(error, ACTION_ERROR)),
   });
   const open = (next: TrainingMarkReviewAction) => (
     <Button type="button" variant="secondary" onClick={() => setAction(next)}>
@@ -77,7 +79,6 @@ function ReviewActions({ row }: { row: TrainingMarkEntry }) {
           </Button>
         )}
       </div>
-      {undo.isError && <FormError>{markErrorMessage(undo.error, ACTION_ERROR)}</FormError>}
       {action && <ReviewDialog row={row} action={action} onClose={() => setAction(null)} />}
     </>
   );

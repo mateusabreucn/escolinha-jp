@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { formatFileSize, formatSubmittedDate } from '@/features/enrollments/labels';
 import { DocumentFileLink } from './document-file-link';
@@ -15,15 +16,8 @@ import { useInvalidateDocuments } from './use-invalidate-documents';
  * One pending document of the queue. Images are previewed inline with a plain `<img>` on the API
  * file route (the CSP allows `img-src 'self'`, so no blob URL); a PDF opens in a new tab.
  */
-export function ReviewItem({
-  document,
-  onConflict,
-}: {
-  document: ReviewQueueItem;
-  onConflict: (message: string) => void;
-}) {
+export function ReviewItem({ document }: { document: ReviewQueueItem }) {
   const [asking, setAsking] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const invalidate = useInvalidateDocuments();
   const approve = useMutation({
     ...postApiDocumentsByIdApproveMutation(),
@@ -38,17 +32,12 @@ export function ReviewItem({
   const isImage = document.mimeType.startsWith('image/');
 
   function approveDocument() {
-    setProblem(null);
     approve.mutate(
       { path: { id: document.id } },
       {
         onError: (error) => {
           const message = REVIEW_CONFLICT_MESSAGES[readApiError(error)?.code ?? ''];
-          if (message === undefined) {
-            setProblem(ACTION_ERROR);
-            return;
-          }
-          onConflict(message);
+          toast.error(message ?? ACTION_ERROR);
         },
       },
     );
@@ -79,11 +68,6 @@ export function ReviewItem({
           />
         )}
         <DocumentFileLink id={document.id} name={document.originalName} />
-        {problem && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {problem}
-          </p>
-        )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="button" disabled={approve.isPending} onClick={approveDocument}>
             {approve.isPending ? 'Aprovando…' : 'Aprovar'}
@@ -98,7 +82,6 @@ export function ReviewItem({
           documentId={document.id}
           athleteName={document.athlete.fullName}
           onClose={() => setAsking(false)}
-          onConflict={onConflict}
         />
       )}
     </li>

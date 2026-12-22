@@ -8,7 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
   DecisionDialog,
   decisionLabels,
@@ -81,7 +82,6 @@ export function JustificationQueue() {
     justification: AttendanceJustification;
     decision: Decision;
   } | null>(null);
-  const [outcome, setOutcome] = useState<DecisionOutcome | null>(null);
   const queryClient = useQueryClient();
   const invalidate = useInvalidateAttendance();
 
@@ -95,7 +95,8 @@ export function JustificationQueue() {
     }
     // Only a dialog of that justification closes: another one may have been opened meanwhile.
     setDeciding((open) => (open?.justification.id === id ? null : open));
-    setOutcome(result);
+    if (result.ok) toast.success(result.message);
+    else toast.error(result.message);
     void invalidate();
   }
 
@@ -118,7 +119,6 @@ export function JustificationQueue() {
             key={justification.id}
             justification={justification}
             onDecide={(decision) => {
-              setOutcome(null);
               setDeciding({ justification, decision });
             }}
           />
@@ -129,12 +129,6 @@ export function JustificationQueue() {
 
   return (
     <div className="flex flex-col gap-3">
-      {outcome &&
-        (outcome.ok ? (
-          <StatusNote>{outcome.message}</StatusNote>
-        ) : (
-          <FormError>{outcome.message}</FormError>
-        ))}
       {body}
       {deciding && (
         <DecisionDialog
@@ -142,10 +136,7 @@ export function JustificationQueue() {
           onClose={() => setDeciding(null)}
           onSettled={settle}
           onUnseenFailure={(justification) =>
-            setOutcome({
-              ok: false,
-              message: notDecided(periodLabel(justification), justification.athlete.fullName),
-            })
+            toast.error(notDecided(periodLabel(justification), justification.athlete.fullName))
           }
         />
       )}

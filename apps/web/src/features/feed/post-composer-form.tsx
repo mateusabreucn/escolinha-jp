@@ -28,8 +28,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { FormError } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
 import { canMakePostPublic, canPinPost, canTargetAllOrRoles } from './access';
 import {
@@ -105,7 +105,6 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
   );
   const [values, setValues] = useState<PostFormValues>(savedBaseline);
   const [errors, setErrors] = useState<PostFormErrors>({});
-  const [problem, setProblem] = useState<string | null>(null);
 
   // Track a newly created post ID so retrying a failed image upload never creates a duplicate post.
   const [createdPostId, setCreatedPostId] = useState<string | null>(post?.id ?? null);
@@ -282,7 +281,6 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setProblem(null);
 
     const validationErrors = validatePostForm(values, {
       initialPollClosesAt: isEdit ? pollClosesAtOf(savedBaselineRef.current) : null,
@@ -305,7 +303,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
         savedBaselineRef.current = values;
       } catch (error) {
         if (!leftRef.current) {
-          setProblem(feedErrorMessage(error, POST_SAVE_ERROR));
+          toast.error(feedErrorMessage(error, POST_SAVE_ERROR));
         }
         return;
       }
@@ -322,7 +320,7 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
           savedBaselineRef.current = values;
         } catch (error) {
           if (!leftRef.current) {
-            setProblem(feedErrorMessage(error, POST_SAVE_ERROR));
+            toast.error(feedErrorMessage(error, POST_SAVE_ERROR));
           }
           return;
         }
@@ -794,8 +792,6 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
             onRemoveExisting={(fileId) => void handleRemoveExisting(fileId)}
           />
         </Section>
-
-        {problem && <FormError>{problem}</FormError>}
 
         {hasFailedUploadsAfterCreate && createdPostId && (
           <div className="flex flex-col gap-2 rounded-md border border-border bg-muted p-3">

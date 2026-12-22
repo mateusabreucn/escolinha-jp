@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { errorBody } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 const SUCCESS =
   'Se houver uma conta com este e-mail, enviaremos as instruções para redefinir a senha.';
@@ -64,7 +64,7 @@ describe('ForgotPasswordPage', () => {
     );
     renderRoutes('/esqueci-a-senha');
     await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas.');
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Muitas tentativas.');
     expect(screen.queryByText(SUCCESS)).not.toBeInTheDocument();
   });
 
@@ -72,7 +72,7 @@ describe('ForgotPasswordPage', () => {
     server.use(http.post('*/api/auth/password/forgot', () => HttpResponse.error()));
     renderRoutes('/esqueci-a-senha');
     await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível enviar agora. Tente novamente.',
     );
     expect(screen.queryByText(SUCCESS)).not.toBeInTheDocument();

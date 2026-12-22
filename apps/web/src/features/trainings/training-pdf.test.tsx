@@ -6,7 +6,7 @@ import { mockSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import { TRAINING_ID, errorBody, mockTraining, ownerUser, training } from './test-fixtures';
 
 useNativeMultipart();
@@ -69,7 +69,7 @@ describe('PDF mode of the editor', () => {
 
     await user.upload(await uploadInput(), file('treino-semana.pdf'));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('PDF enviado.');
+    expect(await inToasts().findByRole('status')).toHaveTextContent('PDF enviado.');
     expect(names).toEqual(['treino-semana.pdf']);
     const link = await screen.findByRole('link', { name: /treino-semana\.pdf/ });
     expect(link).toHaveAttribute(
@@ -105,7 +105,7 @@ describe('PDF mode of the editor', () => {
 
     await user.upload(await uploadInput(), file('grande.pdf', TEN_MB + 1));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'O arquivo passa de 10 MB. Escolha um PDF menor.',
     );
     expect(names).toHaveLength(0);
@@ -132,7 +132,7 @@ describe('PDF mode of the editor', () => {
 
     await user.upload(await uploadInput(), file());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'O arquivo passa de 10 MB. Escolha um PDF menor.',
     );
     expect(screen.queryByText('raw english text')).not.toBeInTheDocument();
@@ -148,7 +148,7 @@ describe('PDF mode of the editor', () => {
 
       await user.upload(await uploadInput(), file('foto.jpg', 500, 'image/jpeg'));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
+      expect(await inToasts().findByRole('alert')).toHaveTextContent(
         'Este arquivo não é um PDF. Escolha um arquivo PDF.',
       );
       expect(screen.queryByText('raw english text')).not.toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('PDF mode of the editor', () => {
 
     await user.upload(await uploadInput(), file());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Muitos envios em pouco tempo. Aguarde um minuto e tente novamente.',
     );
     expect(screen.queryByText('raw english text')).not.toBeInTheDocument();
@@ -185,7 +185,7 @@ describe('PDF mode of the editor', () => {
     await user.upload(await uploadInput(), file());
 
     expect(await screen.findByText(/já tem respostas/)).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(inToasts().getByRole('alert')).toHaveTextContent(
       'O treino recebeu respostas e o PDF não pode mais ser trocado.',
     );
     expect(screen.getByRole('button', { name: 'Duplicar para editar' })).toBeVisible();
@@ -201,12 +201,12 @@ describe('PDF mode of the editor', () => {
 
     await user.upload(await uploadInput(), file());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível enviar o PDF. Tente novamente.',
     );
     mockUpload(() => HttpResponse.json(pdfTraining()));
     await user.upload(await uploadInput(), file());
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(await inToasts().findByText('PDF enviado.')).toBeVisible();
   });
 
   it('offers no upload on a locked training, but still opens the saved PDF', async () => {

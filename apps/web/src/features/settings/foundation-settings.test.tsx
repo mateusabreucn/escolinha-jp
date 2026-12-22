@@ -11,7 +11,7 @@ import { managementUser } from '@/features/athletes/test-fixtures';
 import { mockSiteApi } from '@/features/site/test-helpers';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 
 const PATH = '/configuracoes/fundacao';
 
@@ -193,7 +193,7 @@ describe('Configurações → "Dados da fundação": editing, masks, validation 
     await replace(user, emailField(), 'contato@escolinhajp.org.br');
     await user.click(saveButton());
 
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(
       screen.getByText('Depois de salvar, o site é atualizado em alguns segundos.'),
     ).toBeVisible();
@@ -223,7 +223,7 @@ describe('Configurações → "Dados da fundação": editing, masks, validation 
     await user.clear(emailField());
     await user.click(saveButton());
 
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
     expect(sent).toEqual([
       {
         name: FOUNDATION.name,
@@ -267,7 +267,7 @@ describe('Configurações → "Dados da fundação": editing, masks, validation 
     await user.click(saveButton());
 
     expect(
-      await screen.findByText('Não foi possível salvar os dados da fundação. Tente novamente.'),
+      await inToasts().findByText('Não foi possível salvar os dados da fundação. Tente novamente.'),
     ).toBeVisible();
     expect(screen.queryByText('database exploded')).not.toBeInTheDocument();
     expect(await nameField()).toHaveValue('Nome Alterado');
@@ -326,7 +326,7 @@ describe('Configurações → "Dados da fundação": unsaved-changes guard and s
 
     await replace(user, await nameField(), 'Fundação Atualizada JP');
     await user.click(saveButton());
-    expect(await screen.findByText('Salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Salvo.')).toBeVisible();
 
     await router.navigate('/site?aba=textos');
     const refreshedSection = await screen.findByRole('region', { name: 'Dados da fundação' });

@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
 
 const LOAD_ERROR = 'Não foi possível carregar a sua agenda.';
@@ -79,15 +80,11 @@ export function CalendarFeedSection() {
   const feed = useQuery({ ...getApiMeCalendarFeedOptions(), retry: false });
   const [link, setLink] = useState<string | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const create = useMutation(postApiMeCalendarFeedMutation());
   const revoke = useMutation(deleteApiMeCalendarFeedMutation());
   const refresh = () => queryClient.invalidateQueries({ queryKey: getApiMeCalendarFeedQueryKey() });
 
   function issue() {
-    setNotice(null);
-    setProblem(null);
     create.mutate(
       {},
       {
@@ -98,27 +95,25 @@ export function CalendarFeedSection() {
         },
         onError: () => {
           setAsking(null);
-          setProblem(CREATE_ERROR);
+          toast.error(CREATE_ERROR);
         },
       },
     );
   }
 
   function disable() {
-    setNotice(null);
-    setProblem(null);
     revoke.mutate(
       {},
       {
         onSuccess: () => {
           setLink(null);
           setAsking(null);
-          setNotice('Link desativado.');
+          toast.success('Link desativado.');
           void refresh();
         },
         onError: () => {
           setAsking(null);
-          setProblem(REVOKE_ERROR);
+          toast.error(REVOKE_ERROR);
         },
       },
     );
@@ -127,11 +122,9 @@ export function CalendarFeedSection() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(link ?? '');
-      setProblem(null);
-      setNotice('Link copiado.');
+      toast.success('Link copiado.');
     } catch {
-      setNotice(null);
-      setProblem('Não foi possível copiar. Selecione o link e copie.');
+      toast.error('Não foi possível copiar. Selecione o link e copie.');
     }
   }
 
@@ -215,8 +208,6 @@ export function CalendarFeedSection() {
       </h2>
       <Help />
       {body}
-      {problem && <FormError>{problem}</FormError>}
-      {notice && <StatusNote>{notice}</StatusNote>}
       {asking === 'renew' && (
         <ConfirmDialog
           title="Gerar novo link"

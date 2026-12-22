@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   COPY_ID,
   TRAINING_ID,
@@ -123,7 +123,7 @@ describe('Editing a training as its owner', () => {
     await user.type(title, 'Velocidade 2');
     await user.click(screen.getByRole('button', { name: 'Salvar treino' }));
 
-    expect(await screen.findByText('Treino salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Treino salvo.')).toBeVisible();
     expect(patches).toEqual([
       {
         title: 'Velocidade 2',
@@ -147,7 +147,7 @@ describe('Editing a training as its owner', () => {
     await user.click(screen.getByRole('button', { name: 'Remover Corrida leve' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treino' }));
 
-    await screen.findByText('Treino salvo.');
+    await inToasts().findByText('Treino salvo.');
     const [content] = contents as {
       blocks: { items: { exercise: string; sets: number | null }[] }[];
     }[];
@@ -164,7 +164,7 @@ describe('Editing a training as its owner', () => {
     await user.click(await screen.findByRole('radio', { name: 'PDF' }));
     await user.click(screen.getByRole('button', { name: 'Salvar treino' }));
 
-    await screen.findByText('Treino salvo.');
+    await inToasts().findByText('Treino salvo.');
     expect(contents).toEqual([{ mode: 'pdf', blocks: [] }]);
   });
 
@@ -220,7 +220,7 @@ describe('Editing a training as its owner', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Salvar treino' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível salvar o treino. Tente novamente.',
     );
   });
@@ -363,7 +363,7 @@ describe('A training the actor cannot edit', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Duplicar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível duplicar o treino. Tente novamente.',
     );
   });
@@ -447,7 +447,7 @@ describe('A training with answers (locked content)', () => {
     await user.type(notes, 'Nova observação');
     await user.click(screen.getByRole('button', { name: 'Salvar treino' }));
 
-    expect(await screen.findByText('Treino salvo.')).toBeVisible();
+    expect(await inToasts().findByText('Treino salvo.')).toBeVisible();
     expect(patches).toEqual([
       {
         title: 'Velocidade e saída',

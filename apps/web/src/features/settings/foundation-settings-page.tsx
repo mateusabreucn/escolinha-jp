@@ -14,9 +14,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { FormError, LoadingNote, RetryNote, StatusNote } from '@/features/groups/ui-parts';
+import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { UnsavedChangesDialog, useUnsavedChangesGuard } from '@/features/site/unsaved-changes';
 import { maskPhone } from '@/lib/masks';
 import { NO_ACCESS } from './labels';
@@ -138,7 +139,6 @@ function FoundationForm({
   const [baseline, setBaseline] = useState<FoundationValues>(() => toValues(settings));
   const [values, setValues] = useState<FoundationValues>(baseline);
   const [problems, setProblems] = useState<FieldProblems>({});
-  const [saved, setSaved] = useState(false);
 
   const isDirty = useMemo(
     () =>
@@ -157,7 +157,7 @@ function FoundationForm({
       setBaseline(synced);
       setValues(synced);
       setProblems({});
-      setSaved(true);
+      toast.success(SAVED);
       queryClient.setQueryData(getApiSettingsFoundationQueryKey(), updated);
       void queryClient.invalidateQueries({ queryKey: getApiSettingsFoundationQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getApiSiteSettingsQueryKey() });
@@ -167,12 +167,14 @@ function FoundationForm({
       const changed = (['name', 'address', 'phone', 'email'] as FieldName[]).filter(
         (field) => values[field] !== baseline[field],
       );
-      setProblems(mapServerError(error, changed));
+      // A refusal that belongs to no field is the result of the save: a toast.
+      const { form, ...fields } = mapServerError(error, changed);
+      setProblems(fields);
+      if (form) toast.error(form);
     },
   });
 
   function updateField(field: FieldName, next: string) {
-    setSaved(false);
     setValues((current) => ({ ...current, [field]: next }));
     if (problems[field] || problems.form) {
       setProblems((current) => ({ ...current, [field]: undefined, form: undefined }));
@@ -182,7 +184,6 @@ function FoundationForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!canUpdate) return;
-    setSaved(false);
     const found = validateFoundation(values);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
@@ -280,9 +281,6 @@ function FoundationForm({
             {problems.email && <FieldError id={`${id}-email-error`}>{problems.email}</FieldError>}
           </div>
         </fieldset>
-
-        {problems.form && <FormError>{problems.form}</FormError>}
-        {saved && <StatusNote>{SAVED}</StatusNote>}
 
         {canUpdate && (
           <Button

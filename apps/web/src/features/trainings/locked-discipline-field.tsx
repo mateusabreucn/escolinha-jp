@@ -5,6 +5,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { DisciplineField } from './discipline-field';
 import { linkErrorMessage } from './labels';
 import { useInvalidateTrainings } from './use-invalidate-trainings';
@@ -27,6 +28,8 @@ export function LockedDisciplineField({
   const save = useMutation({
     ...putApiTrainingsByIdItemsByItemIdDisciplineMutation(),
     onSettled: invalidate,
+    onSuccess: () => toast.success('Prova salva.'),
+    onError: (error) => toast.error(linkErrorMessage(error)),
   });
 
   if (!item.recordsResult || item.resultMeasurement === null) return null;
@@ -60,16 +63,6 @@ export function LockedDisciplineField({
         <Button type="button" disabled={save.isPending} onClick={() => send(value)}>
           {save.isPending ? 'Salvando…' : 'Salvar prova'}
         </Button>
-      )}
-      {save.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {linkErrorMessage(save.error)}
-        </p>
-      )}
-      {save.isSuccess && (
-        <p role="status" className="text-sm font-medium">
-          Prova salva.
-        </p>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { useInvalidateAthletes } from './hooks';
 import { ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR } from './labels';
@@ -32,7 +33,6 @@ export function SocioeconomicTab({ athleteId, canEdit }: { athleteId: string; ca
     ...getApiAthletesByIdSocioeconomicOptions({ path: { id: athleteId } }),
     retry: false,
   });
-  const [notice, setNotice] = useState<string | null>(null);
 
   if (data.isPending) return <TabLoading />;
   if (data.isError) {
@@ -50,9 +50,6 @@ export function SocioeconomicTab({ athleteId, canEdit }: { athleteId: string; ca
       athleteId={athleteId}
       stored={data.data}
       canEdit={canEdit}
-      notice={notice}
-      onSaved={() => setNotice('Dados socioeconômicos salvos.')}
-      onEdit={() => setNotice(null)}
     />
   );
 }
@@ -61,21 +58,17 @@ function SocioeconomicForm({
   athleteId,
   stored,
   canEdit,
-  notice,
-  onSaved,
-  onEdit,
 }: {
   athleteId: string;
   stored: AthleteSocioeconomic;
   canEdit: boolean;
-  notice: string | null;
-  onSaved: () => void;
-  onEdit: () => void;
 }) {
   const invalidate = useInvalidateAthletes();
   const save = useMutation({
     ...putApiAthletesByIdSocioeconomicMutation(),
     onSuccess: () => void invalidate(),
+    onError: (error) =>
+      toast.error(messageForError(error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)),
   });
   const [income, setIncome] = useState(stored.familyIncomeRange ?? '');
   const [household, setHousehold] = useState(
@@ -106,21 +99,13 @@ function SocioeconomicForm({
         },
       },
       {
-        onSuccess: () => {
-          onSaved();
-        },
+        onSuccess: () => toast.success('Dados socioeconômicos salvos.'),
       },
     );
   }
 
   return (
-    <form
-      noValidate
-      aria-label="Socioeconômico"
-      className="flex flex-col gap-4"
-      onSubmit={submit}
-      onChange={onEdit}
-    >
+    <form noValidate aria-label="Socioeconômico" className="flex flex-col gap-4" onSubmit={submit}>
       <p className="text-sm text-muted-foreground">
         Nenhuma resposta é obrigatória. Estes dados ficam restritos à família e à gestão.
       </p>
@@ -185,16 +170,6 @@ function SocioeconomicForm({
           </Select>
         )}
       </FormField>
-      {save.isError && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {messageForError(save.error, ATHLETE_ERROR_CODES, GENERIC_ATHLETE_ERROR)}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm font-medium">
-          {notice}
-        </p>
-      )}
       {canEdit && (
         <div className="flex flex-col sm:flex-row">
           <Button type="submit" disabled={save.isPending}>

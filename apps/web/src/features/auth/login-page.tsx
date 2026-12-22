@@ -70,6 +70,12 @@ export function LoginPage() {
     onError: (error) => toast.error(messageForError(error, SHOWN_CODES, GENERIC_ERROR)),
   });
   const notice = (location.state as { notice?: string } | null)?.notice;
+  // After a password reset: a toast, once. The state is dropped so a reload does not repeat it.
+  useEffect(() => {
+    if (notice !== 'password-reset') return;
+    toast.success('Senha alterada. Entre com a nova senha.', { id: 'password-reset' });
+    void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [notice, navigate, location.pathname, location.search]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -88,11 +94,6 @@ export function LoginPage() {
   return (
     <AuthPage title="Entrar">
       <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        {notice === 'password-reset' && (
-          <p role="status" className="text-sm font-medium text-success">
-            Senha alterada. Entre com a nova senha.
-          </p>
-        )}
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">E-mail</Label>
           <Input

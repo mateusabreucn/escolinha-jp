@@ -13,6 +13,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { FormError } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -45,6 +46,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
   const [selectedIds, setSelectedIds] = useState<string[]>(poll.myOptionIds);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedIds(myOptionKey ? myOptionKey.split(',') : []);
@@ -65,7 +67,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
   }
 
   function handleVoteError(error: unknown, fallback: string) {
-    setErrorMessage(feedErrorMessage(error, fallback));
+    toast.error(feedErrorMessage(error, fallback));
     if (readApiError(error)?.code === 'poll_closed') {
       void queryClient.invalidateQueries({
         queryKey: getApiPostsByIdQueryKey({ path: { id: postId } }),
@@ -112,7 +114,8 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
       void queryClient.invalidateQueries({ queryKey: getApiPostsInfiniteQueryKey() });
     },
     onError: (error) => {
-      setErrorMessage(feedErrorMessage(error, POLL_CLOSE_ERROR));
+      // The confirmation dialog is open: the refusal is shown in it.
+      setCloseError(feedErrorMessage(error, POLL_CLOSE_ERROR));
     },
   });
 
@@ -270,6 +273,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
               disabled={busy}
               onClick={() => {
                 setErrorMessage(null);
+                setCloseError(null);
                 setConfirmClose(true);
               }}
               className="sm:ml-auto"
@@ -302,7 +306,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
             <p className="text-sm text-foreground">
               Após encerrar, ninguém poderá votar ou alterar o voto.
             </p>
-            {errorMessage && <FormError>{errorMessage}</FormError>}
+            {closeError && <FormError>{closeError}</FormError>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"

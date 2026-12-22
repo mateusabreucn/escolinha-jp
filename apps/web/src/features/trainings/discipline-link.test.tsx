@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Training, TrainingItem } from '@escolinha/api-client';
 import { mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
-import { renderRoutes } from '@/test/render-routes';
+import { inToasts, renderRoutes } from '@/test/render-routes';
 import {
   COPY_ID,
   TRAINING_ID,
@@ -128,7 +128,7 @@ const saveItem = (user: User, dialog: HTMLElement) =>
 
 async function saveTraining(user: User) {
   await user.click(screen.getByRole('button', { name: 'Salvar treino' }));
-  expect(await screen.findByText('Treino salvo.')).toBeVisible();
+  expect(await inToasts().findByText('Treino salvo.')).toBeVisible();
 }
 
 const optionNames = (user: User, select: HTMLElement) => optionTexts(user, select);
@@ -422,7 +422,7 @@ describe('Prova (para recordes) in the item sheet', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Salvar treino' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
     expect(screen.queryByText('API text')).not.toBeInTheDocument();
   });
 });
@@ -519,7 +519,7 @@ describe('On a locked training', () => {
     expect(calls).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Salvar prova' }));
 
-    expect(await screen.findByText('Prova salva.')).toBeVisible();
+    expect(await inToasts().findByText('Prova salva.')).toBeVisible();
     expect(calls).toEqual([{ itemId: ITEM_ID, body: { disciplineId: flat200.id } }]);
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Salvar prova' })).not.toBeInTheDocument(),
@@ -537,7 +537,7 @@ describe('On a locked training', () => {
     await pick(user, select, 'Nenhuma prova');
     await user.click(screen.getByRole('button', { name: 'Salvar prova' }));
 
-    expect(await screen.findByText('Prova salva.')).toBeVisible();
+    expect(await inToasts().findByText('Prova salva.')).toBeVisible();
     expect(calls).toEqual([{ itemId: ITEM_ID, body: { disciplineId: null } }]);
     expect(select).toHaveValue('');
   });
@@ -553,7 +553,7 @@ describe('On a locked training', () => {
     expect(calls).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Confirmar prova' }));
 
-    expect(await screen.findByText('Prova salva.')).toBeVisible();
+    expect(await inToasts().findByText('Prova salva.')).toBeVisible();
     expect(calls).toEqual([{ itemId: ITEM_ID, body: { disciplineId: flat100.id } }]);
   });
 
@@ -592,22 +592,9 @@ describe('On a locked training', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Confirmar prova' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
     expect(screen.queryByText('API text')).not.toBeInTheDocument();
-    expect(screen.queryByText('Prova salva.')).not.toBeInTheDocument();
-  });
-
-  it('drops the refusal once another discipline is chosen', async () => {
-    const user = userEvent.setup();
-    const box = mockTraining(locked());
-    mockLink(box, { code: 'discipline_inactive', status: 409 });
-    renderRoutes(PATH);
-
-    await user.click(await screen.findByRole('button', { name: 'Confirmar prova' }));
-    expect(await screen.findByRole('alert')).toBeVisible();
-    await pick(user, screen.getByLabelText(FIELD), flat200.name);
-
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(inToasts().queryByText('Prova salva.')).not.toBeInTheDocument();
   });
 
   it('gives no control to a coach who cannot edit the training', async () => {

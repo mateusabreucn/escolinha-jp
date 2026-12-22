@@ -2,7 +2,8 @@ import { postApiParticipationsByIdTravelAuthorizationsMutation } from '@escolinh
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { FileUploadButton } from '@/components/file-upload-button';
-import { FormError, StatusNote } from '@/features/groups/ui-parts';
+import { toast } from '@/components/ui/sonner';
+import { FormError } from '@/features/groups/ui-parts';
 import { useInvalidateFamilyEvents, useInvalidateParticipants } from './event-queries';
 import { eventErrorMessage } from './labels';
 
@@ -35,6 +36,8 @@ export function AuthorizationUpload({
   // Success or not, the state is read again: someone else may have sent or reviewed first.
   const upload = useMutation({
     ...postApiParticipationsByIdTravelAuthorizationsMutation(),
+    onSuccess: () => toast.success(SENT),
+    onError: (error) => toast.error(eventErrorMessage(error, FAILED)),
     onSettled: () => {
       participants();
       void family();
@@ -49,12 +52,7 @@ export function AuthorizationUpload({
     upload.mutate({ path: { id: participationId }, body: { file } });
   }
 
-  const problem = tooLarge
-    ? TOO_LARGE
-    : upload.isError
-      ? eventErrorMessage(upload.error, FAILED)
-      : null;
-  if (!canUpload && !problem && !upload.isSuccess) return null;
+  if (!canUpload && !tooLarge) return null;
 
   return (
     <div className="flex min-w-0 flex-col items-start gap-1">
@@ -74,8 +72,7 @@ export function AuthorizationUpload({
           </p>
         </>
       )}
-      {problem && <FormError>{problem}</FormError>}
-      {upload.isSuccess && <StatusNote>{SENT}</StatusNote>}
+      {tooLarge && <FormError>{TOO_LARGE}</FormError>}
     </div>
   );
 }
