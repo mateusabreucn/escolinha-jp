@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,8 @@ export interface DataColumn<T> {
   wrap?: boolean;
   /** Drop the column from the phone card. */
   hideBelow?: 'md';
+  /** The full text for the `title` tooltip when `render` returns more than a plain string. */
+  title?: (item: T) => string | undefined;
 }
 
 /** One row of a section; `depth` indents a nested row (the modalities tree). */
@@ -65,6 +67,8 @@ interface DataListProps<T> {
   skeletonRows?: number;
   /** Dim the rows while the next page loads (`isPlaceholderData`). */
   stale?: boolean;
+  /** Extra classes for one row (a left edge on a row that needs attention). */
+  rowClassName?: (item: T) => string | undefined;
   className?: string;
 }
 
@@ -110,6 +114,7 @@ function DataRowView<T>({
   getLabel,
   actions,
   rowHref,
+  rowClassName,
   leveled,
 }: {
   row: DataRow<T>;
@@ -118,6 +123,7 @@ function DataRowView<T>({
   getLabel: (item: T) => string;
   actions?: (item: T) => ReactNode;
   rowHref?: (item: T) => string;
+  rowClassName?: (item: T) => string | undefined;
   leveled: boolean;
 }) {
   const { item, depth = 0 } = row;
@@ -133,12 +139,13 @@ function DataRowView<T>({
         'relative items-center rounded-md border border-border bg-background p-3 text-base',
         'md:min-h-12 md:rounded-none md:border-0 md:border-b md:bg-transparent md:px-3 md:py-2 md:text-sm',
         'md:hover:bg-muted',
+        rowClassName?.(item),
       )}
     >
       {columns.map((column, index) => {
         const content = column.render(item);
         const first = index === 0;
-        const text = typeof content === 'string' ? content : undefined;
+        const text = column.title?.(item) ?? (typeof content === 'string' ? content : undefined);
         const href = first ? rowHref?.(item) : undefined;
         return (
           <div
@@ -151,16 +158,7 @@ function DataRowView<T>({
             {column.labelOnCard && !first && (
               <span className="mr-1 text-muted-foreground md:hidden">{column.label}:</span>
             )}
-            {href ? (
-              <Link
-                to={href}
-                className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                {content}
-              </Link>
-            ) : (
-              content
-            )}
+            {href ? <RowLink to={href}>{content}</RowLink> : content}
           </div>
         );
       })}
@@ -250,6 +248,7 @@ export function DataList<T>({
   loading = false,
   skeletonRows = 5,
   stale = false,
+  rowClassName,
   className,
 }: DataListProps<T>) {
   const headingPrefix = useId();
@@ -340,6 +339,7 @@ export function DataList<T>({
                     getLabel={getLabel}
                     actions={actions}
                     rowHref={rowHref}
+                    rowClassName={rowClassName}
                     leveled={leveled}
                   />
                 ))}
@@ -349,6 +349,30 @@ export function DataList<T>({
         )}
       </div>
     </>
+  );
+}
+
+const linkFocus = 'focus-visible:outline-2 focus-visible:outline-ring';
+
+/**
+ * A link for the name cell when it holds more than text (a photo, a badge): it stretches over the
+ * whole row like `rowHref`. The actions and `CellLink`s sit above it.
+ */
+export function RowLink({ className, ...props }: ComponentProps<typeof Link>) {
+  return <Link className={cn('after:absolute after:inset-0', linkFocus, className)} {...props} />;
+}
+
+/** A link inside another cell (an athlete, an item): 44 px tall on phones, above the row link. */
+export function CellLink({ className, ...props }: ComponentProps<typeof Link>) {
+  return (
+    <Link
+      className={cn(
+        'relative z-10 inline-flex min-h-11 items-center text-primary underline md:min-h-0',
+        linkFocus,
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
