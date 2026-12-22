@@ -6,11 +6,12 @@ import {
 } from '@escolinha/api-client';
 import { loanClosed, localDay } from '@escolinha/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Shirt } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
@@ -94,15 +95,25 @@ export function LoansTab() {
       : fetchedAthletes;
   const loanableItems = (itemsQuery.data ?? []).filter((item) => item.loanable);
   const rows = loansQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const filtering = athleteId !== '' || itemId !== '' || athleteSearch !== '';
+
+  function clearFilters() {
+    setStatus('open');
+    setAthleteSearch('');
+    setSelectedAthlete(null);
+    setItemId('');
+  }
+
+  const lendButton = (
+    <Button type="button" onClick={() => setLendOpen(true)}>
+      <Plus aria-hidden="true" className="size-4" />
+      Emprestar
+    </Button>
+  );
 
   return (
     <div className="flex flex-col gap-4">
-      <HeaderAction>
-        <Button type="button" onClick={() => setLendOpen(true)}>
-          <Plus aria-hidden="true" className="size-4" />
-          Emprestar
-        </Button>
-      </HeaderAction>
+      <HeaderAction>{lendButton}</HeaderAction>
 
       <FilterBar
         search={
@@ -123,12 +134,8 @@ export function LoansTab() {
           (status !== 'open' ? 1 : 0) + (athleteId !== '' ? 1 : 0) + (itemId !== '' ? 1 : 0)
         }
         searchActive={athleteSearch !== ''}
-        onClear={() => {
-          setStatus('open');
-          setAthleteSearch('');
-          setSelectedAthlete(null);
-          setItemId('');
-        }}
+        hideClear={filtering && !loansQuery.isPending && !loansQuery.isError && rows.length === 0}
+        onClear={clearFilters}
       >
         <FilterField label="Situação" id="loans-status-filter">
           <Select
@@ -177,9 +184,16 @@ export function LoansTab() {
       )}
 
       {!loansQuery.isPending && !loansQuery.isError && rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {status === 'open' ? 'Nenhum empréstimo em aberto.' : 'Nenhum empréstimo encontrado.'}
-        </p>
+        <ListEmptyState
+          icon={Shirt}
+          title={
+            status === 'open' ? 'Nenhum empréstimo em aberto.' : 'Nenhum empréstimo registrado.'
+          }
+          description="Quando um uniforme for emprestado a um atleta, ele aparece aqui."
+          hasActiveFilters={filtering}
+          onClearFilters={clearFilters}
+          action={lendButton}
+        />
       )}
 
       {!loansQuery.isPending && !loansQuery.isError && rows.length > 0 && (

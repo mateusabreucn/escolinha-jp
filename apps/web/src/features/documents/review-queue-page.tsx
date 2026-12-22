@@ -1,8 +1,10 @@
 import { getApiDocumentsReviewQueueOptions } from '@escolinha/api-client';
 import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { FileCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { NO_ACCESS } from '@/features/athletes/labels';
@@ -40,7 +42,13 @@ function Queue() {
   return (
     <div className="flex flex-col gap-4">
       {list.data.documents.length === 0 ? (
-        <p className="text-muted-foreground">Nenhum documento aguardando análise.</p>
+        <ListEmptyState
+          icon={FileCheck}
+          title="Nenhum documento aguardando análise."
+          description="Quando uma família enviar um documento, ele aparece aqui."
+          hasActiveFilters={false}
+          onClearFilters={() => undefined}
+        />
       ) : (
         <ul
           aria-label="Documentos para análise"

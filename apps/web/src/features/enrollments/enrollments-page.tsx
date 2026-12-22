@@ -1,8 +1,10 @@
 import { getApiEnrollmentsOptions } from '@escolinha/api-client';
 import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ClipboardList } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -44,6 +46,11 @@ function Queue() {
 
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
 
+  function clearSearch() {
+    setSearch('');
+    setPage(1);
+  }
+
   let body: ReactNode;
   if (list.isError) {
     const apiError = readApiError(list.error);
@@ -66,9 +73,13 @@ function Queue() {
     );
   } else if (list.data.enrollments.length === 0) {
     body = (
-      <p className="text-muted-foreground">
-        {term === '' ? emptyLabels[status] : 'Nenhuma inscrição encontrada para esta busca.'}
-      </p>
+      <ListEmptyState
+        icon={ClipboardList}
+        title={emptyLabels[status]}
+        description="Novas inscrições aparecem aqui quando alguém preencher o formulário público."
+        hasActiveFilters={term !== ''}
+        onClearFilters={clearSearch}
+      />
     );
   } else {
     body = (
@@ -157,10 +168,7 @@ function Queue() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              onClear={() => {
-                setSearch('');
-                setPage(1);
-              }}
+              onClear={clearSearch}
             />
           </FilterField>
         }
@@ -168,10 +176,7 @@ function Queue() {
         searchActive={search !== ''}
         // The search field has its own clear button, and the tabs are not filters to reset.
         hideClear
-        onClear={() => {
-          setSearch('');
-          setPage(1);
-        }}
+        onClear={clearSearch}
       />
       <div role="tabpanel" aria-label={tabLabels[status]} className="flex flex-col gap-4">
         {body}

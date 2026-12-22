@@ -297,7 +297,27 @@ describe('/estoque', () => {
     );
     server.use(http.get('*/api/inventory/items', () => HttpResponse.json([])));
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByText('Nenhum item encontrado.')).toBeVisible();
+    expect(await screen.findByText('Nenhum item cadastrado.')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Novo item' })).toHaveLength(2);
+  });
+
+  it('says nothing matches the filters on the items tab and "Limpar filtros" resets them', async () => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+      http.get('*/api/inventory/items', () => HttpResponse.json([])),
+    );
+    const user = userEvent.setup();
+    renderRoutes('/estoque');
+    expect(await screen.findByText('Nenhum item cadastrado.')).toBeVisible();
+    await user.click(screen.getByRole('checkbox', { name: 'Só ativos' }));
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+
+    // The filter bar also has "Limpar filtros": both run the same reset.
+    const clear = screen.getAllByRole('button', { name: 'Limpar filtros' });
+    await user.click(clear[clear.length - 1]!);
+    expect(screen.getByRole('checkbox', { name: 'Só ativos' })).toBeChecked();
+    expect(await screen.findByText('Nenhum item cadastrado.')).toBeVisible();
   });
 
   it('shows pt-BR validation messages in "Novo item" when name or variant label is empty', async () => {

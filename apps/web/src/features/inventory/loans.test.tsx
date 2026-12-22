@@ -380,6 +380,23 @@ describe('/estoque?aba=emprestimos', () => {
     server.use(http.get('*/api/loans', () => HttpResponse.json({ items: [], nextCursor: null })));
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Nenhum empréstimo em aberto.')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Emprestar' })).toHaveLength(2);
+  });
+
+  it('says nothing matches the filters and "Limpar filtros" brings the open loans back', async () => {
+    mockSession(managementUser);
+    mockBaseLoanDeps([]);
+    const user = userEvent.setup();
+    renderRoutes('/estoque?aba=emprestimos');
+    await screen.findByText('Nenhum empréstimo em aberto.');
+    await user.type(screen.getByLabelText('Buscar atleta por nome'), 'zzz');
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+    expect(screen.queryByText('Nenhum empréstimo em aberto.')).not.toBeInTheDocument();
+
+    const clear = screen.getAllByRole('button', { name: 'Limpar filtros' });
+    await user.click(clear[clear.length - 1]!);
+    expect(screen.getByLabelText('Buscar atleta por nome')).toHaveValue('');
+    expect(await screen.findByText('Nenhum empréstimo em aberto.')).toBeVisible();
   });
 });
 
