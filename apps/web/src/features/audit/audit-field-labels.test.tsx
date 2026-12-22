@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, mockSession } from '@/test/api-mocks';
@@ -86,11 +87,12 @@ describe('Auditoria: pt-BR names of the M7 fields', () => {
       ),
     );
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('row', { name: /Papel concedido/ });
+    await userEvent.click(await screen.findByRole('button', { name: /Papel concedido/ }));
+    const dialog = screen.getByRole('dialog');
     for (const [field, label] of Object.entries(labels)) {
-      expect(within(item).getAllByText(label, { selector: 'p' }).length).toBeGreaterThan(0);
+      expect(within(dialog).getAllByRole('rowheader', { name: label }).length).toBeGreaterThan(0);
       // A field whose raw name equals its label is not a leak.
-      if (field !== label) expect(within(item).queryByText(field)).not.toBeInTheDocument();
+      if (field !== label) expect(within(dialog).queryByText(field)).not.toBeInTheDocument();
     }
   });
 });

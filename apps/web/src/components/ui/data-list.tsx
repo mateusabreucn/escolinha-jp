@@ -25,10 +25,17 @@ export interface DataColumn<T> {
   labelOnCard?: boolean;
   /** Wrap long text onto more lines from `md` instead of truncating it (the row grows). */
   wrap?: boolean;
-  /** Drop the column from the phone card. */
-  hideBelow?: 'md';
+  /** Drop the column from the phone card (`md`), or also from the table below `lg`. */
+  hideBelow?: 'md' | 'lg';
   /** The full text for the `title` tooltip when `render` returns more than a plain string. */
   title?: (item: T) => string | undefined;
+}
+
+/** The button stretched over a row: its accessible name and what it does. */
+export interface RowButton<T> {
+  label: (item: T) => string;
+  /** The button holds the focus when this runs, so a dialog can give it back on close. */
+  onClick: (item: T) => void;
 }
 
 /** One row of a section; `depth` indents a nested row (the modalities tree). */
@@ -60,6 +67,8 @@ interface DataListProps<T> {
   actionsWidth?: string;
   /** When the item has a detail page, the whole row is a link to it. */
   rowHref?: (item: T) => string;
+  /** When the item opens in place (a dialog), the whole row is a button. */
+  rowButton?: RowButton<T>;
   /** Shown instead of the table when there are no rows: a `ListEmptyState`. */
   empty?: ReactNode;
   /** Skeleton rows with the same columns, while the first page loads. */
@@ -84,15 +93,26 @@ const slotClass: Record<CardSlot | 'title' | 'actions', string> = {
     'relative z-10 col-span-2 mt-1 flex flex-wrap gap-2 md:col-span-1 md:mt-0 md:flex-nowrap md:justify-end md:gap-1',
 };
 
+const hiddenClass = { md: 'hidden md:block', lg: 'hidden lg:block' };
+
 function template<T>(columns: DataColumn<T>[], actionsWidth: string | null): string {
   const tracks = columns.map((column) => `minmax(0,${column.width ?? '1fr'})`);
   if (actionsWidth) tracks.push(`minmax(0,${actionsWidth})`);
   return tracks.join(' ');
 }
 
+/** The tracks from `md`, and from `lg` where the columns hidden until then come back. */
+function templates<T>(columns: DataColumn<T>[], actionsWidth: string | null): CSSProperties {
+  const md = columns.filter((column) => column.hideBelow !== 'lg');
+  return {
+    '--cols': template(md, actionsWidth),
+    '--cols-lg': template(columns, actionsWidth),
+  } as CSSProperties;
+}
+
 /** Phone card: two tracks (name and badge); from `md` the shared `--cols` template. */
 const rowGrid =
-  'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 md:grid-cols-[var(--cols)] md:gap-x-4';
+  'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 md:grid-cols-[var(--cols)] md:gap-x-4 lg:grid-cols-[var(--cols-lg)]';
 
 function cellClass<T>(column: DataColumn<T>, content: ReactNode, first: boolean): string {
   const slot = first ? 'title' : (column.slot ?? 'body');
@@ -103,7 +123,7 @@ function cellClass<T>(column: DataColumn<T>, content: ReactNode, first: boolean)
     isText && '[overflow-wrap:anywhere]',
     isText && !column.wrap && 'md:truncate md:[overflow-wrap:normal]',
     column.align === 'end' && 'md:text-right',
-    column.hideBelow === 'md' && 'hidden md:block',
+    column.hideBelow && hiddenClass[column.hideBelow],
   );
 }
 
@@ -114,15 +134,17 @@ function DataRowView<T>({
   getLabel,
   actions,
   rowHref,
+  rowButton,
   rowClassName,
   leveled,
 }: {
   row: DataRow<T>;
   columns: DataColumn<T>[];
-  cols: string;
+  cols: CSSProperties;
   getLabel: (item: T) => string;
   actions?: (item: T) => ReactNode;
   rowHref?: (item: T) => string;
+  rowButton?: RowButton<T>;
   rowClassName?: (item: T) => string | undefined;
   leveled: boolean;
 }) {
@@ -133,7 +155,7 @@ function DataRowView<T>({
       role="row"
       aria-label={name}
       aria-level={leveled ? depth + 1 : undefined}
-      style={{ '--cols': cols } as CSSProperties}
+      style={cols}
       className={cn(
         rowGrid,
         'relative items-center rounded-md border border-border bg-background p-3 text-base',
@@ -158,7 +180,24 @@ function DataRowView<T>({
             {column.labelOnCard && !first && (
               <span className="mr-1 text-muted-foreground md:hidden">{column.label}:</span>
             )}
-            {href ? <RowLink to={href}>{content}</RowLink> : content}
+            {href ? (
+              <RowLink to={href}>{content}</RowLink>
+            ) : first && rowButton ? (
+              <button
+                type="button"
+                aria-label={rowButton.label(item)}
+                className={cn('cursor-pointer text-left after:absolute after:inset-0', linkFocus)}
+                onClick={(event) => {
+                  // Safari does not focus a clicked button; a dialog returns focus to it.
+                  event.currentTarget.focus();
+                  rowButton.onClick(item);
+                }}
+              >
+                {content}
+              </button>
+            ) : (
+              content
+            )}
           </div>
         );
       })}
@@ -178,7 +217,7 @@ function SkeletonRows<T>({
   count,
 }: {
   columns: DataColumn<T>[];
-  cols: string;
+  cols: CSSProperties;
   withActions: boolean;
   count: number;
 }) {
@@ -188,7 +227,7 @@ function SkeletonRows<T>({
         <div
           key={index}
           data-skeleton-row=""
-          style={{ '--cols': cols } as CSSProperties}
+          style={cols}
           className={cn(
             rowGrid,
             'items-center rounded-md border border-border p-3',
@@ -202,7 +241,7 @@ function SkeletonRows<T>({
                 'h-4 rounded bg-muted motion-safe:animate-pulse',
                 slotClass[position === 0 ? 'title' : (column.slot ?? 'body')],
                 position === 0 ? 'w-3/4' : column.slot === 'badge' ? 'w-16' : 'w-2/3',
-                column.hideBelow === 'md' && 'hidden md:block',
+                column.hideBelow && hiddenClass[column.hideBelow],
               )}
             />
           ))}
@@ -225,6 +264,7 @@ function SkeletonRows<T>({
  * - The first column is the name: the row header, semibold on the card, and the link target when
  *   `rowHref` is set (the link stretches over the whole row; the actions sit above it).
  * - Other columns pick their phone slot: `subtitle`, `badge` (top right) or `body`.
+ * - `rowButton` makes the row a button for items that open in a dialog instead of a page.
  * - `actions` is the last column; build it from `RowAction`s.
  * - Pass `loading` for skeleton rows and `empty` (a `ListEmptyState`) for the empty branch. The
  *   screen keeps its own error state.
@@ -244,6 +284,7 @@ export function DataList<T>({
   actions,
   actionsWidth = DEFAULT_ACTIONS_WIDTH,
   rowHref,
+  rowButton,
   empty,
   loading = false,
   skeletonRows = 5,
@@ -257,7 +298,7 @@ export function DataList<T>({
   ];
   const rowCount = groups.reduce((sum, group) => sum + group.rows.length, 0);
   const leveled = groups.some((group) => group.rows.some((row) => (row.depth ?? 0) > 0));
-  const cols = template(columns, actions ? actionsWidth : null);
+  const cols = templates(columns, actions ? actionsWidth : null);
   const span = columns.length + (actions ? 1 : 0);
 
   if (!loading && rowCount === 0 && empty) return <>{empty}</>;
@@ -278,17 +319,21 @@ export function DataList<T>({
         <div role="rowgroup" className="hidden md:block">
           <div
             role="row"
-            style={{ '--cols': cols } as CSSProperties}
+            style={cols}
             className={cn(
               'hidden items-end border-b border-border px-3 pb-2 text-xs font-semibold text-muted-foreground',
-              'md:grid md:grid-cols-[var(--cols)] md:gap-x-4',
+              'md:grid md:grid-cols-[var(--cols)] md:gap-x-4 lg:grid-cols-[var(--cols-lg)]',
             )}
           >
             {columns.map((column) => (
               <div
                 key={column.key}
                 role="columnheader"
-                className={cn('min-w-0', column.align === 'end' && 'text-right')}
+                className={cn(
+                  'min-w-0',
+                  column.align === 'end' && 'text-right',
+                  column.hideBelow === 'lg' && hiddenClass.lg,
+                )}
               >
                 {column.label}
               </div>
@@ -339,6 +384,7 @@ export function DataList<T>({
                     getLabel={getLabel}
                     actions={actions}
                     rowHref={rowHref}
+                    rowButton={rowButton}
                     rowClassName={rowClassName}
                     leveled={leveled}
                   />

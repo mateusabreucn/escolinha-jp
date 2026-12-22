@@ -4,8 +4,6 @@ import {
   AUDIT_ENTITIES,
   auditActionLabel,
   auditEntityLabel,
-  auditFieldLabel,
-  auditValueLabel,
   can,
 } from '@escolinha/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -21,6 +19,7 @@ import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDateTime } from '@/lib/format-date-time';
+import { AuditEntryDialog } from './audit-entry-dialog';
 import { AuthorFilter } from './author-filter';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
@@ -105,96 +104,52 @@ function FilterForm({
   );
 }
 
-function Value({ entity, field, value }: { entity: string; field: string; value: unknown }) {
-  if (value === null || value === undefined) {
-    return <span className="italic text-muted-foreground">vazio</span>;
-  }
-  const label = auditValueLabel(entity, field, value);
-  if (label !== undefined) return <span>{label}</span>;
-  if (typeof value === 'boolean') return <span>{value ? 'Sim' : 'Não'}</span>;
-  // Long words and links break at any character, and line breaks of a comment are kept.
-  return (
-    <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {typeof value === 'string' ? value : JSON.stringify(value)}
-    </span>
-  );
-}
-
-function ChangeRow({ entity, change }: { entity: string; change: AuditEntry['changes'][number] }) {
-  const label = auditFieldLabel(change.field, entity);
-  return (
-    <div className="rounded-md bg-muted/50 p-2 text-sm">
-      <p className="font-medium break-words">{label}</p>
-      {change.kind === 'redacted' ? (
-        <p className="text-muted-foreground">(alterado)</p>
-      ) : (
-        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="text-muted-foreground">Antes</dt>
-          <dd className="min-w-0">
-            <Value entity={entity} field={change.field} value={change.before} />
-          </dd>
-          <dt className="text-muted-foreground">Depois</dt>
-          <dd className="min-w-0">
-            <Value entity={entity} field={change.field} value={change.after} />
-          </dd>
-        </dl>
-      )}
-    </div>
-  );
-}
-
 const entryColumns: DataColumn<AuditEntry>[] = [
   {
-    key: 'action',
-    label: 'Ação',
-    width: '1.2fr',
-    render: (entry) => auditActionLabel(entry.action),
-  },
-  {
     key: 'when',
-    label: 'Quando',
-    width: '8.5rem',
-    slot: 'subtitle',
+    label: 'Data e hora',
+    width: '9rem',
     render: (entry) => <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>,
   },
   {
     key: 'actor',
-    label: 'Por',
+    label: 'Quem',
     width: '1fr',
     labelOnCard: true,
-    title: (entry) => entry.actor?.fullName ?? 'Sistema',
+    wrap: true,
     render: (entry) => entry.actor?.fullName ?? 'Sistema',
   },
   {
-    key: 'entity',
-    label: 'Entidade',
-    width: '1.2fr',
-    render: (entry) => (
-      <span className="break-all">
-        {auditEntityLabel(entry.entity)}
-        {entry.entityId && <span className="ml-2 text-xs">{entry.entityId}</span>}
-      </span>
-    ),
+    key: 'action',
+    label: 'Ação',
+    width: '1.4fr',
+    wrap: true,
+    render: (entry) => auditActionLabel(entry.action),
   },
   {
-    key: 'changes',
-    label: 'Alterações',
-    width: '2fr',
-    render: (entry) =>
-      entry.changes.length > 0 ? (
-        <span className="flex flex-col gap-2">
-          {entry.changes.map((change) => (
-            <ChangeRow key={change.field} entity={entry.entity} change={change} />
-          ))}
-        </span>
-      ) : (
-        '—'
-      ),
+    key: 'record',
+    label: 'Registro',
+    width: '1.2fr',
+    labelOnCard: true,
+    wrap: true,
+    render: (entry) => auditEntityLabel(entry.entity),
+  },
+  {
+    key: 'ip',
+    label: 'IP',
+    width: '8rem',
+    hideBelow: 'lg',
+    render: (entry) => entry.ip ?? '—',
   },
 ];
 
+/** The entry's name on its row and card: the action and when it happened. */
+const entryName = (entry: AuditEntry) =>
+  `${auditActionLabel(entry.action)}, ${formatDateTime(entry.createdAt)}`;
+
 function AuditReport() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [selected, setSelected] = useState<AuditEntry | null>(null);
   const invalidRange = filters.from !== '' && filters.to !== '' && filters.from > filters.to;
   const params = filterParams(filters);
 
@@ -248,9 +203,12 @@ function AuditReport() {
           columns={entryColumns}
           items={entries}
           getKey={(entry) => String(entry.id)}
-          getLabel={(entry) =>
-            `${auditActionLabel(entry.action)}, ${formatDateTime(entry.createdAt)}`
-          }
+          getLabel={entryName}
+          rowButton={{
+            label: (entry) =>
+              `Ver detalhes de ${auditActionLabel(entry.action)} em ${formatDateTime(entry.createdAt)}`,
+            onClick: setSelected,
+          }}
         />
         {report.hasNextPage && (
           <Button
@@ -305,6 +263,7 @@ function AuditReport() {
         </p>
       )}
       {body}
+      {selected && <AuditEntryDialog entry={selected} onClose={() => setSelected(null)} />}
     </>
   );
 }
