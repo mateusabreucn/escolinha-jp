@@ -11,9 +11,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
+import { HeaderAction } from './header-action';
 import { NewItemDialog } from './item-form-dialog';
 import { INVENTORY_LOAD_ERROR } from './labels';
 
@@ -53,34 +54,43 @@ export function ItemsTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex flex-col gap-1 sm:w-56">
-            <Label htmlFor="inventory-category-filter">Categoria</Label>
-            <Select
-              id="inventory-category-filter"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              <option value="">Todas as categorias</option>
-              {(categories.data ?? []).map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.active ? cat.name : `${cat.name} (inativa)`}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-            <Checkbox checked={onlyActive} onCheckedChange={setOnlyActive} />
-            <span>Só ativos</span>
-          </label>
-        </div>
-
+      <HeaderAction>
         <Button type="button" onClick={() => setCreating(true)}>
           <Plus aria-hidden="true" className="size-4" />
           Novo item
         </Button>
-      </div>
+      </HeaderAction>
+
+      <FilterBar
+        activeCount={(categoryId !== '' ? 1 : 0) + (onlyActive ? 0 : 1)}
+        onClear={() => {
+          setCategoryId('');
+          setOnlyActive(true);
+        }}
+      >
+        <FilterField
+          label="Categoria"
+          id="inventory-category-filter"
+          className="md:w-64 md:flex-none"
+        >
+          <Select
+            id="inventory-category-filter"
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+          >
+            <option value="">Todas as categorias</option>
+            {(categories.data ?? []).map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.active ? cat.name : `${cat.name} (inativa)`}
+              </option>
+            ))}
+          </Select>
+        </FilterField>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-medium md:min-h-control md:text-sm">
+          <Checkbox checked={onlyActive} onCheckedChange={setOnlyActive} />
+          <span>Só ativos</span>
+        </label>
+      </FilterBar>
 
       {itemsQuery.isPending && <LoadingNote />}
 

@@ -3,6 +3,7 @@ import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { NO_ACCESS } from '@/features/athletes/labels';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -84,7 +85,7 @@ export function ReviewQueuePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Documentos</h1>
+      <PageHeader title="Documentos" />
       {status === 'loading' ? <TabLoading /> : allowed ? <Queue /> : <p>{NO_ACCESS}</p>}
     </div>
   );

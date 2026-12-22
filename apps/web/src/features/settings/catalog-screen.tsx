@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ListEmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { readApiError } from '@/features/auth/api-error';
 import { CatalogList, type CatalogItem, type Column, type Section } from './catalog-list';
 import { NO_ACCESS } from './labels';
@@ -103,17 +104,19 @@ export function CatalogScreen<T extends CatalogItem>({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Button className="w-full sm:w-auto" onClick={() => setOpen({ kind: 'form', item: null })}>
-          <Plus aria-hidden="true" className="size-4" />
-          {newLabel}
-        </Button>
-        <label className="flex min-h-11 items-center gap-3 text-base">
-          <Checkbox checked={showInactive} onCheckedChange={setShowInactive} />
-          Mostrar inativos
-        </label>
-      </div>
+      <PageHeader
+        title={title}
+        actions={
+          <Button onClick={() => setOpen({ kind: 'form', item: null })}>
+            <Plus aria-hidden="true" className="size-4" />
+            {newLabel}
+          </Button>
+        }
+      />
+      <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
+        <Checkbox checked={showInactive} onCheckedChange={setShowInactive} />
+        Mostrar inativos
+      </label>
       {body}
       {open?.kind === 'form' && renderForm({ item: open.item, onClose: close })}
       {open?.kind === 'status' &&

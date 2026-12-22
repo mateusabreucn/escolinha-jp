@@ -6,8 +6,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { useIsWide } from '@/lib/use-is-wide';
@@ -23,6 +24,8 @@ import {
 } from './labels';
 import { Badge, GroupSwatch, LoadingNote, RetryNote } from './ui-parts';
 import { useDebounced } from './use-groups';
+
+const DEFAULT_SITUATION: GroupSituation = 'true';
 
 /** `Sub-14 · Iniciante · Corridas`, or null when the group has no hints. */
 function hintsLine(group: Group): string | null {
@@ -117,7 +120,7 @@ function GroupsList({ actor }: { actor: Actor }) {
   const navigate = useNavigate();
   const wide = useIsWide();
   const [search, setSearch] = useState('');
-  const [situation, setSituation] = useState<GroupSituation>('true');
+  const [situation, setSituation] = useState<GroupSituation>(DEFAULT_SITUATION);
   const [creating, setCreating] = useState(false);
   const term = useDebounced(search.trim(), 300);
 
@@ -159,31 +162,39 @@ function GroupsList({ actor }: { actor: Actor }) {
 
   return (
     <>
-      {can(actor, 'groups.create') && (
-        <Button className="w-full sm:w-auto sm:self-start" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" className="size-4" />
-          Novo grupo
-        </Button>
-      )}
-      <form
-        aria-label="Filtros"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        onSubmit={(event) => event.preventDefault()}
+      <PageHeader
+        title={GROUPS_NAV_LABEL}
+        actions={
+          can(actor, 'groups.create') && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" className="size-4" />
+              Novo grupo
+            </Button>
+          )
+        }
+      />
+      <FilterBar
+        search={
+          <FilterField label="Buscar por nome" id="groups-search">
+            <Input
+              id="groups-search"
+              type="search"
+              autoComplete="off"
+              maxLength={120}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onClear={() => setSearch('')}
+            />
+          </FilterField>
+        }
+        activeCount={situation !== DEFAULT_SITUATION ? 1 : 0}
+        searchActive={search !== ''}
+        onClear={() => {
+          setSearch('');
+          setSituation(DEFAULT_SITUATION);
+        }}
       >
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="groups-search">Buscar por nome</Label>
-          <Input
-            id="groups-search"
-            type="search"
-            autoComplete="off"
-            maxLength={120}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onClear={() => setSearch('')}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="groups-situation">Situação</Label>
+        <FilterField label="Situação" id="groups-situation">
           <Select
             id="groups-situation"
             value={situation}
@@ -195,8 +206,8 @@ function GroupsList({ actor }: { actor: Actor }) {
               </option>
             ))}
           </Select>
-        </div>
-      </form>
+        </FilterField>
+      </FilterBar>
       {body}
       {creating && (
         <GroupFormDialog
@@ -214,13 +225,18 @@ export function GroupsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{GROUPS_NAV_LABEL}</h1>
       {status === 'loading' ? (
-        <LoadingNote />
+        <>
+          <PageHeader title={GROUPS_NAV_LABEL} />
+          <LoadingNote />
+        </>
       ) : allowed ? (
         <GroupsList actor={actor} />
       ) : (
-        <p>{NO_ACCESS}</p>
+        <>
+          <PageHeader title={GROUPS_NAV_LABEL} />
+          <p>{NO_ACCESS}</p>
+        </>
       )}
     </div>
   );

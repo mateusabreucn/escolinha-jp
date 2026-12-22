@@ -119,6 +119,34 @@ describe('/eventos', () => {
     expect(await screen.findByRole('listitem', { name: 'Copa Goiás' })).toBeVisible();
   });
 
+  it('keeps "Novo evento" in the page header, with an empty month and with events', async () => {
+    mockSession(managementUser);
+    mockList([]);
+    renderRoutes('/eventos');
+    await screen.findByText('Nenhum evento neste mês.');
+    // The empty state offers it too: the header group is what tells the two links apart.
+    expect(screen.getAllByRole('link', { name: 'Novo evento' })).toHaveLength(2);
+    const header = screen.getByRole('group', { name: 'Eventos' });
+    expect(within(header).getByRole('link', { name: 'Novo evento' })).toHaveAttribute(
+      'href',
+      '/eventos/novo',
+    );
+  });
+
+  it('shows "Limpar filtros" in the filter bar only while a filter is set', async () => {
+    const user = userEvent.setup();
+    mockSession(managementUser);
+    mockList([listItem()]);
+    renderRoutes('/eventos');
+    await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Só competições' }));
+    await user.click(await screen.findByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByRole('checkbox', { name: 'Só competições' })).not.toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
   it('offers "Novo evento" to management', async () => {
     mockSession(managementUser);
     mockList([listItem()]);

@@ -15,7 +15,8 @@ import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ListEmptyState } from '@/components/ui/empty-state';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -39,41 +40,32 @@ function filterParams(filters: Filters): Record<string, string> {
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''));
 }
 
-function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
 function FilterForm({
   filters,
   onChange,
-  invalidRange,
+  hideClear,
 }: {
   filters: Filters;
   onChange: (next: Filters) => void;
-  invalidRange: boolean;
+  hideClear: boolean;
 }) {
   const set = (key: keyof Filters) => (event: { target: { value: string } }) =>
     onChange({ ...filters, [key]: event.target.value });
 
   return (
-    <form
-      aria-label="Filtros"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
-      onSubmit={(event) => event.preventDefault()}
+    <FilterBar
+      activeCount={Object.values(filters).filter((value) => value !== '').length}
+      hideClear={hideClear}
+      onClear={() => onChange(NO_FILTERS)}
     >
-      <Field label="Autor" id="audit-actor">
+      <FilterField label="Autor" id="audit-actor">
         <AuthorFilter
           id="audit-actor"
           value={filters.actor}
           onChange={(actor) => onChange({ ...filters, actor })}
         />
-      </Field>
-      <Field label="Ação" id="audit-action">
+      </FilterField>
+      <FilterField label="Ação" id="audit-action">
         <Select id="audit-action" value={filters.action} onChange={set('action')}>
           <option value="">Todas</option>
           {AUDIT_ACTIONS.map((action) => (
@@ -82,8 +74,8 @@ function FilterForm({
             </option>
           ))}
         </Select>
-      </Field>
-      <Field label="Entidade" id="audit-entity">
+      </FilterField>
+      <FilterField label="Entidade" id="audit-entity">
         <Select id="audit-entity" value={filters.entity} onChange={set('entity')}>
           <option value="">Todas</option>
           {AUDIT_ENTITIES.map((entity) => (
@@ -92,29 +84,24 @@ function FilterForm({
             </option>
           ))}
         </Select>
-      </Field>
-      <Field label="De" id="audit-from">
+      </FilterField>
+      <FilterField label="De" id="audit-from">
         <DateField
           id="audit-from"
           max={filters.to || undefined}
           value={filters.from}
           onChange={set('from')}
         />
-      </Field>
-      <Field label="Até" id="audit-to">
+      </FilterField>
+      <FilterField label="Até" id="audit-to">
         <DateField
           id="audit-to"
           min={filters.from || undefined}
           value={filters.to}
           onChange={set('to')}
         />
-      </Field>
-      {invalidRange && (
-        <p role="alert" className="text-sm font-medium text-danger sm:col-span-2 lg:col-span-5">
-          A data inicial deve ser anterior à data final.
-        </p>
-      )}
-    </form>
+      </FilterField>
+    </FilterBar>
   );
 }
 
@@ -204,6 +191,7 @@ function AuditReport() {
   const search = new URLSearchParams(params).toString();
   const csvHref = `/api/audit-logs/export${search ? `?${search}` : ''}`;
   const entries = report.data?.pages.flatMap((page) => page.entries) ?? [];
+  const filtering = Object.values(filters).some((value) => value !== '');
 
   let body;
   if (report.isError) {
@@ -230,7 +218,7 @@ function AuditReport() {
         icon={ScrollText}
         title="Nenhum registro de auditoria ainda."
         description="As ações feitas no painel aparecem aqui."
-        hasActiveFilters={Object.values(filters).some((value) => value !== '')}
+        hasActiveFilters={filtering}
         onClearFilters={() => setFilters(NO_FILTERS)}
       />
     );
@@ -258,28 +246,42 @@ function AuditReport() {
 
   return (
     <>
-      <FilterForm filters={filters} onChange={setFilters} invalidRange={invalidRange} />
-      <div>
-        {invalidRange ? (
-          <Button
-            asChild
-            variant="secondary"
-            className="w-full cursor-not-allowed text-muted-foreground hover:bg-background sm:w-auto"
-          >
-            <a role="link" aria-disabled="true">
-              <Download aria-hidden="true" className="size-4" />
-              Baixar CSV
-            </a>
-          </Button>
-        ) : (
-          <Button asChild variant="secondary" className="w-full sm:w-auto">
-            <a href={csvHref} download>
-              <Download aria-hidden="true" className="size-4" />
-              Baixar CSV
-            </a>
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Auditoria"
+        actions={
+          invalidRange ? (
+            <Button
+              asChild
+              variant="secondary"
+              className="cursor-not-allowed text-muted-foreground hover:bg-background"
+            >
+              <a role="link" aria-disabled="true">
+                <Download aria-hidden="true" className="size-4" />
+                Baixar CSV
+              </a>
+            </Button>
+          ) : (
+            <Button asChild variant="secondary">
+              <a href={csvHref} download>
+                <Download aria-hidden="true" className="size-4" />
+                Baixar CSV
+              </a>
+            </Button>
+          )
+        }
+      />
+      <FilterForm
+        filters={filters}
+        onChange={setFilters}
+        hideClear={
+          filtering && entries.length === 0 && !invalidRange && !report.isPending && !report.isError
+        }
+      />
+      {invalidRange && (
+        <p role="alert" className="text-sm font-medium text-danger">
+          A data inicial deve ser anterior à data final.
+        </p>
+      )}
       {body}
     </>
   );
@@ -291,15 +293,20 @@ export function AuditPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Auditoria</h1>
       {status === 'loading' ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          Carregando…
-        </p>
+        <>
+          <PageHeader title="Auditoria" />
+          <p role="status" className="text-sm text-muted-foreground">
+            Carregando…
+          </p>
+        </>
       ) : allowed ? (
         <AuditReport />
       ) : (
-        <p>{NO_ACCESS}</p>
+        <>
+          <PageHeader title="Auditoria" />
+          <p>{NO_ACCESS}</p>
+        </>
       )}
     </div>
   );
