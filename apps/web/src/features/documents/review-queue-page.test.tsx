@@ -276,7 +276,10 @@ describe('Review queue: permission', () => {
     mockSession(actor);
     mockQueue(() => queue([]));
     renderRoutes('/');
-    const links = await screen.findAllByRole('link', { name: 'Documentos' });
+    const navigations = await screen.findAllByRole('navigation', { name: 'Navegação principal' });
+    const links = navigations.flatMap((nav) =>
+      within(nav).queryAllByRole('link', { name: 'Documentos' }),
+    );
     expect(links).toHaveLength(2);
     for (const link of links) expect(link).toHaveAttribute('href', '/documentos');
   });
@@ -287,7 +290,7 @@ describe('Review queue: permission', () => {
   ])('never shows the "Documentos" nav item to %s', async (_who, actor) => {
     mockSession(actor);
     renderRoutes('/');
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
     expect(screen.queryByRole('link', { name: 'Documentos' })).not.toBeInTheDocument();
   });
 

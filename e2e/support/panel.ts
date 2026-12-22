@@ -8,12 +8,15 @@ function navName(name: string): RegExp {
   return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\d+ .+)?$`);
 }
 
+/** The side or bottom menu. The home tiles repeat its links, so a nav link is looked up in it. */
+const menu = (page: Page) => page.getByRole('navigation', { name: 'Navegação principal' });
+
 /**
  * Clicks a nav link. On the phone only the first four items sit in the bottom bar; the rest are
  * behind "Mais".
  */
 export async function openFromNav(page: Page, name: string) {
-  const direct = page.getByRole('link', { name: navName(name) });
+  const direct = menu(page).getByRole('link', { name: navName(name) });
   const more = page.getByRole('button', { name: 'Mais' });
   // The bar is built from the user's permissions, which arrive after the page: wait for either.
   await expect(direct.or(more).first()).toBeVisible();
@@ -33,8 +36,8 @@ export async function openFromNav(page: Page, name: string) {
  * dialog. Waits for the navigation to settle using an expected link (`presentName`).
  */
 export async function expectNoNavLink(page: Page, absentName: string, presentName = 'Início') {
-  await expect(page.getByRole('link', { name: navName(presentName) })).toBeVisible();
-  await expect(page.getByRole('link', { name: navName(absentName) })).toHaveCount(0);
+  await expect(menu(page).getByRole('link', { name: navName(presentName) })).toBeVisible();
+  await expect(menu(page).getByRole('link', { name: navName(absentName) })).toHaveCount(0);
 
   const more = page.getByRole('button', { name: 'Mais' });
   if (await more.isVisible()) {

@@ -17,7 +17,7 @@ describe('RequireAuth', () => {
     mockSession(adminUser);
     mockHealth();
     renderRoutes('/');
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
   });
 
   it('shows a loading state while the session is being checked', () => {
@@ -48,7 +48,7 @@ describe('RequireAuth', () => {
     mockSession(adminUser);
     mockHealth();
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
   });
 
   it('shows a not-found page for an unknown path once logged in', async () => {

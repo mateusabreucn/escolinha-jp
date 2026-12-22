@@ -13,7 +13,6 @@ const BUTTON = 'Copiar link de inscrição';
 beforeEach(() => {
   mockModalities();
   server.use(
-    http.get('*/api/health', () => HttpResponse.json({ status: 'ok', db: 'ok', version: 'x' })),
     http.get('*/api/enrollments', () =>
       HttpResponse.json({ page: 1, pageSize: 25, total: 0, enrollments: [] }),
     ),
@@ -25,22 +24,11 @@ describe('Copy the public enrollment link', () => {
     ['admin', adminUser],
     ['management', managementUser],
     ['coach', coachUser],
-  ])('is on the home page for %s and copies the link with a confirmation', async (_role, user) => {
+  ])('is not on the home page for %s', async (_role, user) => {
     mockSession(user);
-    const person = userEvent.setup();
     renderRoutes('/');
 
-    await person.click(await screen.findByRole('button', { name: BUTTON }));
-
-    expect(await inToasts().findByRole('status')).toHaveTextContent('Link copiado.');
-    expect(await navigator.clipboard.readText()).toBe(LINK);
-  });
-
-  it('is hidden from a user with no staff role', async () => {
-    mockSession({ ...coachUser, roles: [] });
-    renderRoutes('/');
-
-    await screen.findByRole('heading', { name: 'Início' });
+    await screen.findByRole('navigation', { name: 'Atalhos' });
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument();
   });
 
@@ -59,7 +47,7 @@ describe('Copy the public enrollment link', () => {
     mockSession(managementUser);
     const person = userEvent.setup();
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
-    renderRoutes('/');
+    renderRoutes('/inscricoes');
 
     await person.click(await screen.findByRole('button', { name: BUTTON }));
 

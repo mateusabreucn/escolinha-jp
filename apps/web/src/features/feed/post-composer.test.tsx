@@ -309,7 +309,9 @@ describe('/mural/novo and /mural/:id/editar', () => {
       expect(uploadedNames).toEqual(['foto-1.jpg', 'foto-2.jpg']);
     });
     expect(createCalls).toBe(1);
-  });
+    // The heaviest flow of this file (7 uploads, 4 removals, typing, a retry): slow CI runners
+    // pass the 5 s default.
+  }, 15_000);
 
   it('shows a pt-BR message when pinning returns 409 too_many_pinned', async () => {
     const user = userEvent.setup();

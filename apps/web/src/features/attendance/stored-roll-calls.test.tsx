@@ -501,7 +501,7 @@ describe('when the signal drops with the panel open', () => {
     const { batches } = mockRollCall();
     comeBackOnline();
 
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
     await waitFor(() => expect(batches.flat().map((mark) => mark.athleteId)).toEqual([ANA]));
   });
 
@@ -539,7 +539,7 @@ describe('the session error screen keeps working', () => {
     mockSession(coachUser);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
   });
 
   it.each([
@@ -563,7 +563,7 @@ describe('the session error screen keeps working', () => {
     mockSession(coachUser);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
   });
 
   it('skips malformed entries and still offers the good one', async () => {

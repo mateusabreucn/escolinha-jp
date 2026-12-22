@@ -43,7 +43,7 @@ goes in `packages/shared` with unit tests.
   requests fail the test. Never mock the generated client or `fetch` directly.
 - Query like a user: `getByRole`, `getByLabelText`, with the visible pt-BR text. Avoid test ids.
 - Cover the loading, empty and error states of any screen that loads data.
-- `apps/web/src/components/api-status/api-status.test.tsx` is the worked example.
+- `apps/web/src/pages/home-page.test.tsx` is the worked example.
 
 ## E2E tests
 

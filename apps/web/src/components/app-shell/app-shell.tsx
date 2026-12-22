@@ -4,29 +4,25 @@ import { Ellipsis, LogOut, UserRound } from 'lucide-react';
 import { can } from '@escolinha/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
-import { NewsBadge, newCommentsLabel } from '@/components/news-badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
 import { signOutWarning } from '@/features/attendance/labels';
 import { forgetSignedOutUser } from '@/features/attendance/offline-db';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
-import { pendingJustificationsLabel } from '@/features/attendance/report-labels';
 import { useDecidableJustifications } from '@/features/attendance/use-pending-justifications';
 import { useWeekNews } from './use-week-news';
 import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
 import { useQueuedMarks } from '@/features/attendance/use-offline-queue';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { authorizationsToReviewLabel } from '@/features/events/labels';
 import { useAuthorizationsToReview } from '@/features/events/use-authorizations-to-review';
-import { unreadPostsLabel } from '@/features/feed/labels';
 import { useUnreadPosts } from '@/features/feed/use-unread-posts';
-import { lowStockBadgeLabel } from '@/features/inventory/labels';
 import { useLowStockCount } from '@/features/inventory/use-low-stock-count';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { cn } from '@/lib/utils';
-import { visibleNavItems, type NavBadge, type NavItem } from './nav-items';
+import { CountBadge, NavCountsContext, hrefOf, type NavCounts } from './nav-badges';
+import { visibleNavItems, type NavItem } from './nav-items';
 
 // A `ghost` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
 const headerActionClass =
@@ -53,53 +49,6 @@ const bottomItemClass = cn(
 
 // On the bottom bar the count sits over the icon; in a list it goes to the end of the line.
 const bottomBadgeClass = 'absolute left-1/2 top-1 ml-1';
-
-/** What each kind of badge counts, and how a screen reader says it. */
-interface NavCounts {
-  unreadComments: number;
-  /** The week "Minha semana" opens on: the first one with news, none for the current week. */
-  firstNewsWeek: string | null;
-  pendingJustifications: number;
-  authorizationsToReview: number;
-  unreadPosts: number;
-  lowStock: number;
-}
-
-const badgeLabels: Record<NavBadge, (count: number) => string> = {
-  unreadComments: newCommentsLabel,
-  pendingJustifications: pendingJustificationsLabel,
-  authorizationsToReview: authorizationsToReviewLabel,
-  unreadPosts: unreadPostsLabel,
-  lowStock: lowStockBadgeLabel,
-};
-
-/** Where an entry leads: "Minha semana" with news opens on the week of the first of them. */
-function hrefOf({ to, badge }: NavItem, counts: NavCounts) {
-  const week = counts.firstNewsWeek;
-  return badge === 'unreadComments' && counts.unreadComments > 0 && week !== null
-    ? `${to}?week=${week}`
-    : to;
-}
-
-/** The count of the badges of `kinds`, added up, with every non-zero one named. */
-function CountBadge({
-  kinds,
-  counts,
-  className,
-}: {
-  kinds: readonly NavBadge[];
-  counts: NavCounts;
-  className: string;
-}) {
-  const named = kinds.filter((kind) => counts[kind] > 0);
-  return (
-    <NewsBadge
-      count={named.reduce((sum, kind) => sum + counts[kind], 0)}
-      label={named.map((kind) => badgeLabels[kind](counts[kind])).join(', ')}
-      className={className}
-    />
-  );
-}
 
 function NavigationLinks({
   items,
@@ -357,7 +306,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <div className="flex flex-1">
         <Navigation orientation="side" items={items} counts={counts} />
-        <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">{children}</main>
+        <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">
+          <NavCountsContext.Provider value={counts}>{children}</NavCountsContext.Provider>
+        </main>
       </div>
       <Navigation orientation="bottom" items={items} counts={counts} />
     </div>

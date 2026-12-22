@@ -48,10 +48,10 @@ apps/web/src/
   mutations for every route. Never call `fetch` or hand-write a URL or a response type.
 
   ```tsx
-  const { data, isPending, isError } = useQuery({ ...getApiHealthOptions() });
+  const { data, isPending, isError } = useQuery({ ...getApiInventorySummaryOptions() });
   ```
 
-  Worked example: `apps/web/src/components/api-status/api-status.tsx`.
+  Worked example: `apps/web/src/features/inventory/low-stock-home-card.tsx`.
 
 - If the hook you need doesn't exist, the route isn't in the contract yet. That is a backend change
   (`api-route-and-contract`), not something to work around.
