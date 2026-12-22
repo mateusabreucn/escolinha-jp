@@ -9,11 +9,12 @@ import {
   can,
 } from '@escolinha/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, ScrollText } from 'lucide-react';
 import { useState } from 'react';
 import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
@@ -224,7 +225,15 @@ function AuditReport() {
       </p>
     );
   } else if (entries.length === 0) {
-    body = !invalidRange && <p className="text-muted-foreground">Nenhum registro encontrado.</p>;
+    body = !invalidRange && (
+      <ListEmptyState
+        icon={ScrollText}
+        title="Nenhum registro de auditoria ainda."
+        description="As ações feitas no painel aparecem aqui."
+        hasActiveFilters={Object.values(filters).some((value) => value !== '')}
+        onClearFilters={() => setFilters(NO_FILTERS)}
+      />
+    );
   } else {
     body = (
       <>

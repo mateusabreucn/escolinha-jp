@@ -219,7 +219,28 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [], nextCursor: null }]);
     renderRoutes('/auditoria');
-    expect(await screen.findByText('Nenhum registro encontrado.')).toBeVisible();
+    expect(await screen.findByText('Nenhum registro de auditoria ainda.')).toBeVisible();
+  });
+
+  it('says nothing matches the filters and "Limpar filtros" resets all of them', async () => {
+    mockSession(adminUser);
+    const urls = mockAudit([{ entries: [], nextCursor: null }]);
+    renderRoutes('/auditoria');
+    await screen.findByText('Nenhum registro de auditoria ainda.');
+
+    await pick(userEvent, screen.getByLabelText('Ação'), 'Papel concedido');
+    await pick(userEvent, screen.getByLabelText('Entidade'), 'Usuário');
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(await screen.findByText('Nenhum registro de auditoria ainda.')).toBeVisible();
+    expect(screen.getByLabelText('Ação')).toHaveValue('');
+    expect(screen.getByLabelText('Entidade')).toHaveValue('');
+    expect(screen.getByLabelText('De')).toHaveValue('');
+    const last = urls.at(-1)!.searchParams;
+    expect([last.get('action'), last.get('entity'), last.get('from')]).toEqual([null, null, null]);
   });
 
   it('shows an error with a retry when the list fails', async () => {

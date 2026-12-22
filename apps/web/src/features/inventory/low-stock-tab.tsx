@@ -1,7 +1,9 @@
 import { getApiInventoryLowStockOptions } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
+import { PackageCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { useIsWide } from '@/lib/use-is-wide';
 import { INVENTORY_LOW_STOCK_ERROR } from './labels';
@@ -24,7 +26,13 @@ export function LowStockTab() {
 
   const items = query.data.items;
   if (items.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nenhum item com estoque baixo.</p>;
+    return (
+      <EmptyState
+        icon={PackageCheck}
+        title="Nenhum item com estoque baixo."
+        description="Os itens abaixo da quantidade mínima aparecem aqui."
+      />
+    );
   }
 
   if (!isWide) {

@@ -12,8 +12,10 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -157,19 +159,34 @@ function Results({ data }: { data: AthleteListResponse }) {
   return <Rows athletes={data.athletes} />;
 }
 
-function Empty({ view, filtering }: { view: AthleteListResponse['view']; filtering: boolean }) {
-  if (filtering) {
-    return <p className="text-muted-foreground">Nenhum atleta encontrado para esta busca.</p>;
+function Empty({
+  view,
+  filtering,
+  onClearFilters,
+}: {
+  view: AthleteListResponse['view'];
+  filtering: boolean;
+  onClearFilters: () => void;
+}) {
+  if (view === 'coach') {
+    return (
+      <ListEmptyState
+        icon={Users}
+        title="Você ainda não tem atletas."
+        description="Aqui aparecem os atletas dos seus grupos e os que têm um treino individual seu marcado de hoje em diante."
+        hasActiveFilters={filtering}
+        onClearFilters={onClearFilters}
+      />
+    );
   }
-  if (view === 'full') return <p className="text-muted-foreground">Nenhum atleta cadastrado.</p>;
   return (
-    <div className="flex flex-col gap-1 text-muted-foreground">
-      <p>Você ainda não tem atletas.</p>
-      <p className="text-sm">
-        Aqui aparecem os atletas dos seus grupos e os que têm um treino individual seu marcado de
-        hoje em diante.
-      </p>
-    </div>
+    <ListEmptyState
+      icon={Users}
+      title="Nenhum atleta cadastrado."
+      description="Os atletas entram aqui quando uma inscrição é aprovada."
+      hasActiveFilters={filtering}
+      onClearFilters={onClearFilters}
+    />
   );
 }
 
@@ -204,6 +221,12 @@ function List() {
     setPage(1);
   }
 
+  function clearFilters() {
+    setSearch('');
+    setFilters(NO_FILTERS);
+    setPage(1);
+  }
+
   let body: ReactNode;
   if (list.isError) {
     const apiError = readApiError(list.error);
@@ -225,7 +248,7 @@ function List() {
       </p>
     );
   } else if (list.data.athletes.length === 0) {
-    body = <Empty view={list.data.view} filtering={filtering} />;
+    body = <Empty view={list.data.view} filtering={filtering} onClearFilters={clearFilters} />;
   } else {
     body = (
       <>
@@ -339,17 +362,10 @@ function List() {
             </option>
           ))}
         </FilterSelect>
-        {filtering && (
+        {/* The empty state offers its own "Limpar filtros" when nothing matches. */}
+        {filtering && list.data?.athletes.length !== 0 && (
           <div className="sm:col-span-2 lg:col-span-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setSearch('');
-                setFilters(NO_FILTERS);
-                setPage(1);
-              }}
-            >
+            <Button type="button" variant="secondary" onClick={clearFilters}>
               Limpar filtros
             </Button>
           </div>

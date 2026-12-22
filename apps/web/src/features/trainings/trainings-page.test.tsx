@@ -114,7 +114,12 @@ describe('Trainings library', () => {
     await user.type(screen.getByLabelText('Buscar pelo título'), ' saída ');
 
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('search')).toBe('saída'));
-    expect(await screen.findByText('Nenhum treino encontrado para esta busca.')).toBeVisible();
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(screen.getByLabelText('Buscar pelo título')).toHaveValue('');
+    expect(await screen.findByText('Você ainda não tem treinos.')).toBeVisible();
   });
 
   it('offers "Novo treino" to a coach and links to the new-training screen', async () => {

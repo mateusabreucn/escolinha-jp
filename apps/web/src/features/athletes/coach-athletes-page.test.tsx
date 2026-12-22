@@ -156,7 +156,7 @@ describe('Athletes list for a coach', () => {
 
     await user.type(screen.getByLabelText('Buscar por nome'), 'Zeca');
 
-    expect(await screen.findByText('Nenhum atleta encontrado para esta busca.')).toBeVisible();
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
     expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
   });
 

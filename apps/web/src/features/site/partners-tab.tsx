@@ -7,9 +7,10 @@ import {
 } from '@escolinha/api-client';
 import { SITE_PARTNER_KINDS, type SitePartnerKind } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, Handshake, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from '@/components/ui/sonner';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
@@ -59,7 +60,13 @@ export function PartnersTab() {
 
   return (
     <div className="flex flex-col gap-6 py-4">
-      {items.length === 0 && <p>Nenhum parceiro cadastrado.</p>}
+      {items.length === 0 && (
+        <EmptyState
+          icon={Handshake}
+          title="Nenhum parceiro cadastrado."
+          description="Os parceiros cadastrados aparecem na página inicial do site."
+        />
+      )}
 
       {SITE_PARTNER_KINDS.map((kind) => {
         const group = items

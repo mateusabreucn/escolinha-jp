@@ -126,7 +126,7 @@ describe('/configuracoes/modalidades', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Desativar Campo' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Desativar Campo?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Desativar' }));
-    await screen.findByText('Nenhuma modalidade cadastrada.');
+    await screen.findByText('Nenhum resultado para os filtros aplicados.');
     expect(calls).toHaveLength(1);
   });
 });

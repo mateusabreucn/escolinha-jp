@@ -5,10 +5,12 @@ import {
 } from '@escolinha/api-client';
 import { can, currentIsoWeek, isValidIsoWeek } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
+import { CalendarX } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { newCommentsLabel } from '@/components/news-badge';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
@@ -142,12 +144,16 @@ export function WeekPage() {
     body = <RetryNote message={WEEK_ERROR} onRetry={() => void query.refetch()} />;
   } else if (query.data.assignments.length === 0) {
     body = (
-      <div className="flex flex-col items-start gap-2">
-        <p>Nenhum treino nesta semana.</p>
-        <Button asChild variant="secondary">
-          <Link to="/treinos">Atribuir um treino</Link>
-        </Button>
-      </div>
+      <EmptyState
+        icon={CalendarX}
+        title="Nenhum treino nesta semana."
+        description="Agende um treino da biblioteca para um grupo ou atleta."
+        action={
+          <Button asChild variant="secondary">
+            <Link to="/treinos">Atribuir um treino</Link>
+          </Button>
+        }
+      />
     );
   } else {
     body = (

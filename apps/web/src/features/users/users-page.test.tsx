@@ -104,11 +104,39 @@ describe('/usuarios list', () => {
     expect(within(await item('Caio Treinador')).getByText('Treinador(a)')).toBeVisible();
   });
 
-  it('shows the empty state when nothing matches', async () => {
+  it('shows the empty state with the invite action when no user exists', async () => {
     mockSession(adminUser);
     mockUsers([]);
     renderRoutes('/usuarios');
-    expect(await screen.findByText('Nenhum usuário encontrado.')).toBeVisible();
+    expect(await screen.findByText('Nenhum usuário ainda.')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Novo usuário' })).toHaveLength(2);
+  });
+
+  it('says nothing matches the filters and "Limpar filtros" resets search, role and status', async () => {
+    mockSession(adminUser);
+    const calls = mockUsers([]);
+    renderRoutes('/usuarios');
+    await screen.findByText('Nenhum usuário ainda.');
+
+    const search = screen.getByLabelText('Buscar por nome ou e-mail');
+    await userEvent.type(search, 'zzz');
+    await pick(userEvent, screen.getByLabelText('Papel'), 'Gestão');
+    await pick(userEvent, screen.getByLabelText('Situação'), 'Convidado');
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+    expect(screen.queryByText('Nenhum usuário ainda.')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(search).toHaveValue('');
+    expect(screen.getByLabelText('Papel')).toHaveValue('');
+    expect(screen.getByLabelText('Situação')).toHaveValue('');
+    expect(await screen.findByText('Nenhum usuário ainda.')).toBeVisible();
+    await waitFor(() => {
+      const last = calls[calls.length - 1]!.url.searchParams;
+      expect(last.get('search')).toBeNull();
+      expect(last.get('role')).toBeNull();
+      expect(last.get('status')).toBeNull();
+    });
   });
 
   it('shows an error state with a retry button', async () => {

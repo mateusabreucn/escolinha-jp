@@ -5,8 +5,10 @@ import {
 } from '@escolinha/api-client';
 import { justificationStatusLabels, type JustificationStatus } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { FileText } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Dialog } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
@@ -158,7 +160,7 @@ export function JustificationList({ athleteId }: { athleteId: string }) {
       <LoadingNote />
     );
   } else if (query.data.justifications.length === 0) {
-    body = <p className="text-sm text-muted-foreground">Nenhuma justificativa enviada.</p>;
+    body = <EmptyState icon={FileText} title="Nenhuma justificativa enviada." />;
   } else {
     body = (
       <ul aria-label="Justificativas do atleta" className="flex flex-col gap-3">

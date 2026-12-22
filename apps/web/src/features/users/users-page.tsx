@@ -5,9 +5,10 @@ import {
 } from '@escolinha/api-client';
 import { STORED_ROLES, can, type Actor, type StoredRole } from '@escolinha/shared';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -91,6 +92,13 @@ function UsersAdmin({ actor }: { actor: Actor }) {
     );
   }
 
+  function clearFilters() {
+    setSearch('');
+    setRole('');
+    setStatus('');
+    setPage(1);
+  }
+
   function changeFilter<T>(set: (value: T) => void) {
     return (value: T) => {
       set(value);
@@ -122,7 +130,23 @@ function UsersAdmin({ actor }: { actor: Actor }) {
       </p>
     );
   } else if (list.data.users.length === 0) {
-    body = <p className="text-muted-foreground">Nenhum usuário encontrado.</p>;
+    body = (
+      <ListEmptyState
+        icon={Users}
+        title="Nenhum usuário ainda."
+        description="Convide a primeira pessoa para dar acesso ao painel."
+        hasActiveFilters={term !== '' || role !== '' || status !== ''}
+        onClearFilters={clearFilters}
+        action={
+          can(actor, 'users.invite') && (
+            <Button onClick={() => setDialog({ kind: 'invite' })}>
+              <Plus aria-hidden="true" className="size-4" />
+              Novo usuário
+            </Button>
+          )
+        }
+      />
+    );
   } else {
     body = (
       <>

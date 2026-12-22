@@ -32,6 +32,18 @@ describe('/configuracoes/niveis', () => {
     expect(await screen.findByText('Nenhum nível técnico cadastrado.')).toBeVisible();
   });
 
+  it('offers "Limpar filtros" when only inactive levels exist and the toggle hides them', async () => {
+    mockSession(adminUser);
+    mockCatalog('technical-levels', () => [retired]);
+    renderRoutes('/configuracoes/niveis');
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(within(await item('Antigo')).getByText('Inativo')).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Mostrar inativos' })).toBeChecked();
+  });
+
   it('creates a level', async () => {
     mockSession(adminUser);
     let rows = [beginner];

@@ -1,7 +1,8 @@
-import { Plus } from 'lucide-react';
+import { Inbox, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { readApiError } from '@/features/auth/api-error';
 import { CatalogList, type CatalogItem, type Column, type Section } from './catalog-list';
 import { NO_ACCESS } from './labels';
@@ -80,7 +81,13 @@ export function CatalogScreen<T extends CatalogItem>({
     );
     body =
       sections.length === 0 ? (
-        <p className="text-muted-foreground">{emptyText}</p>
+        <ListEmptyState
+          icon={Inbox}
+          title={emptyText}
+          description="Use o botão de cadastro acima para incluir o primeiro."
+          hasActiveFilters={!showInactive && items.length > 0}
+          onClearFilters={() => setShowInactive(true)}
+        />
       ) : (
         <CatalogList
           label={title}
