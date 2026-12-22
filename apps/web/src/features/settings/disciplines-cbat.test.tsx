@@ -40,23 +40,23 @@ describe('Provas: CBAt fields (M7-D15)', () => {
     mockSession(adminUser);
     mockLists();
     renderRoutes('/configuracoes/provas');
-    const group = await screen.findByRole('group', { name: 'Corrida › Velocidade' });
-    const row = within(group).getByRole('listitem', { name: '100 m rasos' });
+    const group = await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
+    const row = within(group).getByRole('row', { name: '100 m rasos' });
     expect(within(row).getByText('Individual')).toBeVisible();
     expect(within(row).getByText('100 m')).toBeVisible();
     expect(within(row).getByText('Mede o vento')).toBeVisible();
     expect(within(row).getByText('Oficial CBAt')).toBeVisible();
     expect(within(row).getByText('run_100')).toBeVisible();
-    const relayRow = within(group).getByRole('listitem', { name: 'Revezamento 4x100 m' });
+    const relayRow = within(group).getByRole('row', { name: 'Revezamento 4x100 m' });
     expect(within(relayRow).getByText('Revezamento')).toBeVisible();
-    const extraRow = screen.getByRole('listitem', { name: 'Salto livre' });
+    const extraRow = screen.getByRole('row', { name: 'Salto livre' });
     expect(within(extraRow).queryByText('Oficial CBAt')).not.toBeInTheDocument();
     expect(within(extraRow).getByText('Cadastrada pela gestão')).toBeVisible();
   });
 
   describe('form', () => {
     async function openEdit(name: string) {
-      await screen.findByRole('group', { name: 'Corrida › Velocidade' });
+      await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
       await userEvent.click(screen.getByRole('button', { name: `Editar ${name}` }));
       return screen.findByRole('dialog', { name: 'Editar prova' });
     }
@@ -65,7 +65,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       mockSession(adminUser);
       mockLists();
       renderRoutes('/configuracoes/provas');
-      await screen.findByRole('group', { name: 'Corrida › Velocidade' });
+      await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
       await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
       const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
       // Default measurement is time and kind is individual.
@@ -123,7 +123,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       mockLists();
       const calls = mockWrite('post', 'disciplines', () => ({ status: 201, body: hundred }));
       renderRoutes('/configuracoes/provas');
-      await screen.findByRole('group', { name: 'Corrida › Velocidade' });
+      await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
       await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
       const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
       await userEvent.type(within(dialog).getByLabelText('Nome'), '150 m rasos');
@@ -147,7 +147,7 @@ describe('Provas: CBAt fields (M7-D15)', () => {
       mockLists();
       const calls = mockWrite('post', 'disciplines', () => ({ status: 201, body: hundred }));
       renderRoutes('/configuracoes/provas');
-      await screen.findByRole('group', { name: 'Corrida › Velocidade' });
+      await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
       await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
       const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
       await userEvent.type(within(dialog).getByLabelText('Nome'), 'X');

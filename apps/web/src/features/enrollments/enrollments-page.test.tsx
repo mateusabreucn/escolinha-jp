@@ -132,10 +132,31 @@ describe('Enrollment queue', () => {
     expect(within(card).getByText('Aprovada')).toBeInTheDocument();
   });
 
-  it('says so when a tab has no enrollments', async () => {
+  it('says so when a tab has no enrollments, with a hint and no button to create one', async () => {
     mockList();
     renderRoutes('/inscricoes');
     expect(await screen.findByText('Nenhuma inscrição pendente.')).toBeInTheDocument();
+    expect(screen.getByText(/Novas inscrições aparecem aqui/)).toBeVisible();
+    expect(
+      within(screen.getByRole('tabpanel', { name: 'Pendentes' })).queryByRole('button'),
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('says nothing matches the search and "Limpar filtros" clears it', async () => {
+    const user = userEvent.setup();
+    const urls = mockList();
+    renderRoutes('/inscricoes');
+    await screen.findByText('Nenhuma inscrição pendente.');
+    const search = screen.getByLabelText('Buscar por nome, CPF ou protocolo');
+    await user.type(search, 'zzz');
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+    expect(screen.queryByText('Nenhuma inscrição pendente.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(search).toHaveValue('');
+    expect(await screen.findByText('Nenhuma inscrição pendente.')).toBeVisible();
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get('search')).toBeNull());
   });
 
   it('shows a loading state, then an error with a retry button', async () => {

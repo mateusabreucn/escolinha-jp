@@ -5,12 +5,13 @@ import {
 } from '@escolinha/api-client';
 import { isLowStock } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Package, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -51,22 +52,28 @@ export function ItemsTab() {
   });
 
   const groups = groupByCategory(itemsQuery.data ?? []);
+  const filtering = categoryId !== '' || !onlyActive;
+
+  function clearFilters() {
+    setCategoryId('');
+    setOnlyActive(true);
+  }
+
+  const newItemButton = (
+    <Button type="button" onClick={() => setCreating(true)}>
+      <Plus aria-hidden="true" className="size-4" />
+      Novo item
+    </Button>
+  );
 
   return (
     <div className="flex flex-col gap-4">
-      <HeaderAction>
-        <Button type="button" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" className="size-4" />
-          Novo item
-        </Button>
-      </HeaderAction>
+      <HeaderAction>{newItemButton}</HeaderAction>
 
       <FilterBar
         activeCount={(categoryId !== '' ? 1 : 0) + (onlyActive ? 0 : 1)}
-        onClear={() => {
-          setCategoryId('');
-          setOnlyActive(true);
-        }}
+        hideClear={filtering && !itemsQuery.isPending && !itemsQuery.isError && groups.length === 0}
+        onClear={clearFilters}
       >
         <FilterField
           label="Categoria"
@@ -99,7 +106,14 @@ export function ItemsTab() {
       )}
 
       {!itemsQuery.isPending && !itemsQuery.isError && groups.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhum item encontrado.</p>
+        <ListEmptyState
+          icon={Package}
+          title="Nenhum item cadastrado."
+          description="Cadastre o primeiro item do estoque."
+          hasActiveFilters={filtering}
+          onClearFilters={clearFilters}
+          action={newItemButton}
+        />
       )}
 
       {!itemsQuery.isPending &&

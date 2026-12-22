@@ -1,11 +1,12 @@
 import { getApiGroupsOptions, type Group } from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -133,6 +134,19 @@ function GroupsList({ actor }: { actor: Actor }) {
   });
   const groups = useMemo(() => (list.data ? mineFirst(list.data, actor) : []), [list.data, actor]);
 
+  const canCreate = can(actor, 'groups.create');
+  const filtering = term !== '' || situation !== DEFAULT_SITUATION;
+  const newGroupButton = (
+    <Button onClick={() => setCreating(true)}>
+      <Plus aria-hidden="true" className="size-4" />
+      Novo grupo
+    </Button>
+  );
+  function clearFilters() {
+    setSearch('');
+    setSituation(DEFAULT_SITUATION);
+  }
+
   let body: ReactNode;
   if (list.isError) {
     body = (
@@ -144,7 +158,16 @@ function GroupsList({ actor }: { actor: Actor }) {
   } else if (list.isPending) {
     body = <LoadingNote />;
   } else if (groups.length === 0) {
-    body = <p className="text-muted-foreground">Nenhum grupo encontrado.</p>;
+    body = (
+      <ListEmptyState
+        icon={Users}
+        title="Nenhum grupo ainda."
+        description={canCreate ? 'Crie o primeiro grupo para organizar os atletas.' : undefined}
+        hasActiveFilters={filtering}
+        onClearFilters={clearFilters}
+        action={canCreate && newGroupButton}
+      />
+    );
   } else if (wide) {
     body = <GroupTable groups={groups} actor={actor} />;
   } else {
@@ -162,17 +185,7 @@ function GroupsList({ actor }: { actor: Actor }) {
 
   return (
     <>
-      <PageHeader
-        title={GROUPS_NAV_LABEL}
-        actions={
-          can(actor, 'groups.create') && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus aria-hidden="true" className="size-4" />
-              Novo grupo
-            </Button>
-          )
-        }
-      />
+      <PageHeader title={GROUPS_NAV_LABEL} actions={canCreate && newGroupButton} />
       <FilterBar
         search={
           <FilterField label="Buscar por nome" id="groups-search">
@@ -189,10 +202,8 @@ function GroupsList({ actor }: { actor: Actor }) {
         }
         activeCount={situation !== DEFAULT_SITUATION ? 1 : 0}
         searchActive={search !== ''}
-        onClear={() => {
-          setSearch('');
-          setSituation(DEFAULT_SITUATION);
-        }}
+        hideClear={filtering && list.data !== undefined && groups.length === 0}
+        onClear={clearFilters}
       >
         <FilterField label="Situação" id="groups-situation">
           <Select

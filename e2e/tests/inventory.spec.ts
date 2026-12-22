@@ -152,7 +152,10 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     await openFromNav(page, 'Estoque');
     await expect(page.getByRole('heading', { name: 'Estoque', level: 1 })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Novo item' }).click();
+    await page
+      .getByRole('group', { name: 'Estoque', exact: true })
+      .getByRole('button', { name: 'Novo item' })
+      .click();
     const createDialog = page.getByRole('dialog', { name: 'Novo item' });
     await expect(createDialog).toBeVisible();
 
@@ -312,7 +315,8 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     await lostDialog.getByRole('button', { name: 'Registrar perda', exact: true }).click();
     await expect(lostDialog).toHaveCount(0);
 
-    await expect(page.getByText('Nenhum empréstimo em aberto.')).toBeVisible();
+    // The item filter is still set, so the empty list says nothing matches it.
+    await expect(page.getByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
 
     await choose(page.getByLabel('Situação', { exact: true }), { value: 'all' });
     await expect(page.getByText('Encerrado', { exact: true })).toBeVisible();

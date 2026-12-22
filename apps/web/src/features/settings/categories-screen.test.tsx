@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
@@ -13,7 +13,7 @@ const sub16 = category(ID.c, 'Sub-16', 14, 15, 2);
 const old = category(ID.d, 'Veteranos', 40, null, 3, false);
 
 function item(name: string) {
-  return screen.findByRole('listitem', { name });
+  return screen.findByRole('row', { name });
 }
 
 describe('/configuracoes/categorias list', () => {
@@ -24,7 +24,7 @@ describe('/configuracoes/categorias list', () => {
     expect(await screen.findByRole('heading', { name: 'Categorias' })).toBeVisible();
     expect(within(await item('Iniciação')).getByText('Até 11 anos')).toBeVisible();
     expect(within(await item('Sub-14')).getByText('12 a 13 anos')).toBeVisible();
-    expect(screen.queryByRole('listitem', { name: 'Veteranos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: 'Veteranos' })).not.toBeInTheDocument();
     expect(calls[0]?.url.searchParams.get('includeInactive')).toBe('true');
   });
 
@@ -47,6 +47,16 @@ describe('/configuracoes/categorias list', () => {
     renderRoutes('/configuracoes/categorias');
     expect(screen.getAllByText('Carregando…').length).toBeGreaterThan(0);
     expect(await screen.findByText('Nenhuma categoria cadastrada.')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('keeps "Nova categoria" in the header and in the empty state, without the "botão acima" hint', async () => {
+    mockSession(adminUser);
+    mockCatalog('categories', () => []);
+    renderRoutes('/configuracoes/categorias');
+    await screen.findByText('Nenhuma categoria cadastrada.');
+    expect(screen.getAllByRole('button', { name: 'Nova categoria' })).toHaveLength(2);
+    expect(screen.queryByText(/botão de cadastro acima/)).not.toBeInTheDocument();
   });
 
   it('shows an error with "Tentar novamente" when the list fails', async () => {
@@ -246,7 +256,7 @@ describe('/configuracoes/categorias deactivate and reactivate', () => {
     expect(calls).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Desativar' }));
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: 'Sub-14' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: 'Sub-14' })).not.toBeInTheDocument(),
     );
     expect(calls).toHaveLength(1);
     expect((calls[0]?.body as { confirm?: boolean } | null)?.confirm).not.toBe(true);
@@ -335,26 +345,22 @@ describe('/configuracoes/categorias deactivate and reactivate', () => {
   });
 });
 
-describe('/configuracoes/categorias on a wide screen', () => {
-  it('renders a table from the sm breakpoint up', async () => {
+describe('/configuracoes/categorias as a table', () => {
+  it('is one table with a column per field and the actions in each row, with no second list', async () => {
     mockSession(adminUser);
     mockCatalog('categories', () => [initiation, sub14]);
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
-    try {
-      renderRoutes('/configuracoes/categorias');
-      const table = await screen.findByRole('table', { name: 'Categorias' });
-      expect(within(table).getByRole('columnheader', { name: 'Faixa de idade' })).toBeVisible();
-      const row = within(table).getByRole('row', { name: /Sub-14/ });
-      expect(within(row).getByText('12 a 13 anos')).toBeVisible();
-      expect(within(row).getByRole('button', { name: 'Editar Sub-14' })).toBeVisible();
-      expect(screen.queryByRole('list', { name: 'Categorias' })).not.toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    renderRoutes('/configuracoes/categorias');
+    await item('Sub-14');
+    const table = screen.getByRole('table', { name: 'Categorias' });
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers).toEqual(['Nome', 'Faixa de idade', 'Situação', 'Ações']);
+    const row = within(table).getByRole('row', { name: 'Sub-14' });
+    expect(within(row).getByText('12 a 13 anos')).toBeVisible();
+    expect(within(row).getByRole('button', { name: 'Editar Sub-14' })).toBeVisible();
+    expect(within(row).getByRole('button', { name: 'Desativar Sub-14' })).toBeVisible();
+    expect(screen.getAllByText('Sub-14')).toHaveLength(1);
+    expect(screen.queryByRole('list', { name: 'Categorias' })).not.toBeInTheDocument();
   });
 });

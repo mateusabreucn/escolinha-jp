@@ -16,7 +16,6 @@ import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { cn } from '@/lib/utils';
 import { EditRolesDialog } from './edit-roles-dialog';
 import { EditUserDialog } from './edit-user-dialog';
 import { InviteDialog } from './invite-dialog';
@@ -29,7 +28,7 @@ import {
   type UserStatus,
 } from './labels';
 import { StatusDialog } from './status-dialog';
-import { UserCard, type UserAction } from './user-card';
+import { UserList, UserListSkeleton, type UserAction } from './user-list';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 const PAGE_SIZE = 25;
@@ -118,11 +117,7 @@ function UsersAdmin({ actor }: { actor: Actor }) {
         </div>
       );
   } else if (list.isPending) {
-    body = (
-      <p role="status" className="text-sm text-muted-foreground">
-        Carregando…
-      </p>
-    );
+    body = <UserListSkeleton />;
   } else if (list.data.users.length === 0) {
     body = (
       <ListEmptyState
@@ -144,23 +139,13 @@ function UsersAdmin({ actor }: { actor: Actor }) {
   } else {
     body = (
       <>
-        <ul
-          aria-label="Usuários"
-          className={cn(
-            'grid grid-cols-1 gap-3 md:grid-cols-2',
-            list.isPlaceholderData && 'opacity-60',
-          )}
-        >
-          {list.data.users.map((user) => (
-            <UserCard
-              key={user.id}
-              user={user}
-              actor={actor}
-              onAction={onAction}
-              resending={resend.isPending}
-            />
-          ))}
-        </ul>
+        <UserList
+          users={list.data.users}
+          actor={actor}
+          onAction={onAction}
+          resending={resend.isPending}
+          stale={list.isPlaceholderData}
+        />
         {pages > 1 && (
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
             <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>

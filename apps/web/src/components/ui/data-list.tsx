@@ -1,0 +1,386 @@
+import type { LucideIcon } from 'lucide-react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Button, type ButtonProps } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+/** Where a column's value goes on a phone card; from `md` every column is a table column. */
+export type CardSlot = 'subtitle' | 'badge' | 'body';
+
+export interface DataColumn<T> {
+  /** Stable key of the column. */
+  key: string;
+  /** The header text, sentence case. Also the label on the card when `labelOnCard` is set. */
+  label: string;
+  render: (item: T) => ReactNode;
+  /** The column's track from `md`: a CSS length or `fr` (default `1fr`). Never `auto`. */
+  width?: string;
+  align?: 'start' | 'end';
+  /**
+   * Phone card slot: `subtitle` is a muted line under the name, `badge` sits top right, `body`
+   * (default) is a line of its own. The first column is always the name (the row header).
+   */
+  slot?: CardSlot;
+  /** Show "Label:" before the value on the card (the header row is not there on phones). */
+  labelOnCard?: boolean;
+  /** Wrap long text onto more lines from `md` instead of truncating it (the row grows). */
+  wrap?: boolean;
+  /** Drop the column from the phone card. */
+  hideBelow?: 'md';
+}
+
+/** One row of a section; `depth` indents a nested row (the modalities tree). */
+export interface DataRow<T> {
+  item: T;
+  depth?: number;
+}
+
+/** A group of rows under a heading (disciplines by modality). Without a heading it is just rows. */
+export interface DataSection<T> {
+  id: string;
+  heading?: string;
+  rows: DataRow<T>[];
+}
+
+interface DataListProps<T> {
+  /** Names the table for assistive technology ("Usuários"). */
+  label: string;
+  columns: DataColumn<T>[];
+  /** A flat list. Use `sections` for headings or nesting. */
+  items?: T[];
+  sections?: DataSection<T>[];
+  getKey: (item: T) => string;
+  /** The name of a row and of its card: what a screen reader reads for the whole item. */
+  getLabel: (item: T) => string;
+  /** The last column ("Ações"): one `RowAction` per action the actor may take. */
+  actions?: (item: T) => ReactNode;
+  /** Width of the actions column from `md` (default fits four 32 px icon buttons). */
+  actionsWidth?: string;
+  /** When the item has a detail page, the whole row is a link to it. */
+  rowHref?: (item: T) => string;
+  /** Shown instead of the table when there are no rows: a `ListEmptyState`. */
+  empty?: ReactNode;
+  /** Skeleton rows with the same columns, while the first page loads. */
+  loading?: boolean;
+  skeletonRows?: number;
+  /** Dim the rows while the next page loads (`isPlaceholderData`). */
+  stale?: boolean;
+  className?: string;
+}
+
+const DEFAULT_ACTIONS_WIDTH = '9.5rem';
+
+const slotClass: Record<CardSlot | 'title' | 'actions', string> = {
+  title: 'font-semibold md:font-medium',
+  subtitle: 'col-span-2 text-muted-foreground md:col-span-1 md:text-foreground',
+  badge:
+    'col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto md:justify-self-start',
+  body: 'col-span-2 md:col-span-1',
+  actions:
+    'relative z-10 col-span-2 mt-1 flex flex-wrap gap-2 md:col-span-1 md:mt-0 md:flex-nowrap md:justify-end md:gap-1',
+};
+
+function template<T>(columns: DataColumn<T>[], actionsWidth: string | null): string {
+  const tracks = columns.map((column) => `minmax(0,${column.width ?? '1fr'})`);
+  if (actionsWidth) tracks.push(`minmax(0,${actionsWidth})`);
+  return tracks.join(' ');
+}
+
+/** Phone card: two tracks (name and badge); from `md` the shared `--cols` template. */
+const rowGrid =
+  'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 md:grid-cols-[var(--cols)] md:gap-x-4';
+
+function cellClass<T>(column: DataColumn<T>, content: ReactNode, first: boolean): string {
+  const slot = first ? 'title' : (column.slot ?? 'body');
+  const isText = typeof content === 'string' || typeof content === 'number';
+  return cn(
+    'min-w-0',
+    slotClass[slot],
+    isText && '[overflow-wrap:anywhere]',
+    isText && !column.wrap && 'md:truncate md:[overflow-wrap:normal]',
+    column.align === 'end' && 'md:text-right',
+    column.hideBelow === 'md' && 'hidden md:block',
+  );
+}
+
+function DataRowView<T>({
+  row,
+  columns,
+  cols,
+  getLabel,
+  actions,
+  rowHref,
+  leveled,
+}: {
+  row: DataRow<T>;
+  columns: DataColumn<T>[];
+  cols: string;
+  getLabel: (item: T) => string;
+  actions?: (item: T) => ReactNode;
+  rowHref?: (item: T) => string;
+  leveled: boolean;
+}) {
+  const { item, depth = 0 } = row;
+  const name = getLabel(item);
+  return (
+    <div
+      role="row"
+      aria-label={name}
+      aria-level={leveled ? depth + 1 : undefined}
+      style={{ '--cols': cols } as CSSProperties}
+      className={cn(
+        rowGrid,
+        'relative items-center rounded-md border border-border bg-background p-3 text-base',
+        'md:min-h-12 md:rounded-none md:border-0 md:border-b md:bg-transparent md:px-3 md:py-2 md:text-sm',
+        'md:hover:bg-muted',
+      )}
+    >
+      {columns.map((column, index) => {
+        const content = column.render(item);
+        const first = index === 0;
+        const text = typeof content === 'string' ? content : undefined;
+        const href = first ? rowHref?.(item) : undefined;
+        return (
+          <div
+            key={column.key}
+            role={first ? 'rowheader' : 'cell'}
+            title={text}
+            style={first && depth > 0 ? { paddingInlineStart: `${depth * 1.25}rem` } : undefined}
+            className={cellClass(column, content, first)}
+          >
+            {column.labelOnCard && !first && (
+              <span className="mr-1 text-muted-foreground md:hidden">{column.label}:</span>
+            )}
+            {href ? (
+              <Link
+                to={href}
+                className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {content}
+              </Link>
+            ) : (
+              content
+            )}
+          </div>
+        );
+      })}
+      {actions && (
+        <div role="cell" className={slotClass.actions}>
+          {actions(item)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SkeletonRows<T>({
+  columns,
+  cols,
+  withActions,
+  count,
+}: {
+  columns: DataColumn<T>[];
+  cols: string;
+  withActions: boolean;
+  count: number;
+}) {
+  return (
+    <div role="rowgroup" aria-hidden="true" className="flex flex-col gap-2 md:gap-0">
+      {Array.from({ length: count }, (_, index) => (
+        <div
+          key={index}
+          data-skeleton-row=""
+          style={{ '--cols': cols } as CSSProperties}
+          className={cn(
+            rowGrid,
+            'items-center rounded-md border border-border p-3',
+            'md:min-h-12 md:rounded-none md:border-0 md:border-b md:px-3 md:py-2',
+          )}
+        >
+          {columns.map((column, position) => (
+            <div
+              key={column.key}
+              className={cn(
+                'h-4 rounded bg-muted motion-safe:animate-pulse',
+                slotClass[position === 0 ? 'title' : (column.slot ?? 'body')],
+                position === 0 ? 'w-3/4' : column.slot === 'badge' ? 'w-16' : 'w-2/3',
+                column.hideBelow === 'md' && 'hidden md:block',
+              )}
+            />
+          ))}
+          {withActions && (
+            <div className="col-span-2 h-8 w-28 rounded bg-muted md:col-span-1 md:ml-auto motion-safe:animate-pulse" />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The list of records of a panel screen: a real table on desktop (a header naming every column,
+ * 48 px rows with a hairline divider, no outer card), compact cards on phones. One DOM tree: the
+ * rows are `role="row"` grids, so a screen reader announces columns on desktop, and `md:` classes
+ * turn each row into a card below `md` (8 px radius, 12 px padding, hairline border). Each card is
+ * one row named by `getLabel`.
+ *
+ * - The first column is the name: the row header, semibold on the card, and the link target when
+ *   `rowHref` is set (the link stretches over the whole row; the actions sit above it).
+ * - Other columns pick their phone slot: `subtitle`, `badge` (top right) or `body`.
+ * - `actions` is the last column; build it from `RowAction`s.
+ * - Pass `loading` for skeleton rows and `empty` (a `ListEmptyState`) for the empty branch. The
+ *   screen keeps its own error state.
+ *
+ * ```tsx
+ * <DataList label="Usuários" columns={columns} items={users} getKey={(u) => u.id}
+ *   getLabel={(u) => u.fullName} actions={(u) => <RowAction label="Editar" icon={Pencil} />} />
+ * ```
+ */
+export function DataList<T>({
+  label,
+  columns,
+  items,
+  sections,
+  getKey,
+  getLabel,
+  actions,
+  actionsWidth = DEFAULT_ACTIONS_WIDTH,
+  rowHref,
+  empty,
+  loading = false,
+  skeletonRows = 5,
+  stale = false,
+  className,
+}: DataListProps<T>) {
+  const headingPrefix = useId();
+  const groups: DataSection<T>[] = sections ?? [
+    { id: 'all', rows: (items ?? []).map((item) => ({ item })) },
+  ];
+  const rowCount = groups.reduce((sum, group) => sum + group.rows.length, 0);
+  const leveled = groups.some((group) => group.rows.some((row) => (row.depth ?? 0) > 0));
+  const cols = template(columns, actions ? actionsWidth : null);
+  const span = columns.length + (actions ? 1 : 0);
+
+  if (!loading && rowCount === 0 && empty) return <>{empty}</>;
+
+  return (
+    <>
+      {loading && (
+        <p role="status" className="sr-only">
+          Carregando…
+        </p>
+      )}
+      <div
+        role="table"
+        aria-label={label}
+        aria-busy={loading || undefined}
+        className={cn('flex flex-col gap-6 md:gap-0', stale && 'opacity-60', className)}
+      >
+        <div role="rowgroup" className="hidden md:block">
+          <div
+            role="row"
+            style={{ '--cols': cols } as CSSProperties}
+            className={cn(
+              'hidden items-end border-b border-border px-3 pb-2 text-xs font-semibold text-muted-foreground',
+              'md:grid md:grid-cols-[var(--cols)] md:gap-x-4',
+            )}
+          >
+            {columns.map((column) => (
+              <div
+                key={column.key}
+                role="columnheader"
+                className={cn('min-w-0', column.align === 'end' && 'text-right')}
+              >
+                {column.label}
+              </div>
+            ))}
+            {actions && (
+              <div role="columnheader" className="min-w-0 text-right">
+                Ações
+              </div>
+            )}
+          </div>
+        </div>
+        {loading ? (
+          <SkeletonRows
+            columns={columns}
+            cols={cols}
+            withActions={actions !== undefined}
+            count={skeletonRows}
+          />
+        ) : (
+          groups.map((group) => {
+            const headingId = `${headingPrefix}-${group.id}`;
+            return (
+              <div
+                key={group.id}
+                role="rowgroup"
+                aria-labelledby={group.heading ? headingId : undefined}
+                className="flex flex-col gap-2 md:gap-0"
+              >
+                {group.heading && (
+                  <div role="row">
+                    <div
+                      role="cell"
+                      aria-colspan={span}
+                      className="md:rounded-md md:bg-muted md:px-3 md:py-2"
+                    >
+                      <h2 id={headingId} className="text-lg font-semibold md:text-sm">
+                        {group.heading}
+                      </h2>
+                    </div>
+                  </div>
+                )}
+                {group.rows.map((row) => (
+                  <DataRowView
+                    key={getKey(row.item)}
+                    row={row}
+                    columns={columns}
+                    cols={cols}
+                    getLabel={getLabel}
+                    actions={actions}
+                    rowHref={rowHref}
+                    leveled={leveled}
+                  />
+                ))}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+}
+
+interface RowActionProps extends Pick<ButtonProps, 'onClick' | 'disabled' | 'variant'> {
+  /** The visible text on phones and the tooltip (`title`) on desktop. */
+  label: string;
+  /** The accessible name when it must name the item ("Editar Maria"). Defaults to `label`. */
+  ariaLabel?: string;
+  /** With an icon, desktop shows the icon alone (32 px square) and phones show icon and text. */
+  icon?: LucideIcon;
+}
+
+/** A compact action of a row: 44 px touch target on phones, 32 px from `md`. */
+export function RowAction({
+  label,
+  ariaLabel,
+  icon: Icon,
+  variant = 'secondary',
+  ...props
+}: RowActionProps) {
+  return (
+    <Button
+      type="button"
+      variant={variant}
+      size="sm"
+      aria-label={ariaLabel ?? label}
+      title={label}
+      className={cn('text-sm', Icon && 'md:w-control-sm md:px-0')}
+      {...props}
+    >
+      {Icon && <Icon aria-hidden="true" />}
+      <span className={cn(Icon && 'md:sr-only')}>{label}</span>
+    </Button>
+  );
+}

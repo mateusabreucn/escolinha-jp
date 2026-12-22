@@ -83,11 +83,31 @@ describe('/grupos list', () => {
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('search')).toBe('manhã'));
   });
 
-  it('shows the empty state', async () => {
+  it('shows the empty state with "Novo grupo" in the header and in the empty state', async () => {
     mockSession(managementUser);
     mockGroupList([]);
     renderRoutes('/grupos');
-    expect(await screen.findByText('Nenhum grupo encontrado.')).toBeVisible();
+    expect(await screen.findByText('Nenhum grupo ainda.')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Novo grupo' })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('says nothing matches the filters and "Limpar filtros" resets search and situation', async () => {
+    mockSession(managementUser);
+    const calls = mockGroupList([]);
+    const user = userEvent.setup();
+    renderRoutes('/grupos');
+    await screen.findByText('Nenhum grupo ainda.');
+    const search = screen.getByLabelText('Buscar por nome');
+    await user.type(search, 'zzz');
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Novo grupo' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Limpar filtros' })).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(search).toHaveValue('');
+    expect(await screen.findByText('Nenhum grupo ainda.')).toBeVisible();
+    await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('search')).toBeNull());
   });
 
   it('shows a loading state while the list loads', async () => {

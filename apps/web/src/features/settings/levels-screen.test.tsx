@@ -10,7 +10,7 @@ const advanced = level(ID.b, 'Avançado', 2);
 const retired = level(ID.c, 'Antigo', 5, false);
 
 function item(name: string) {
-  return screen.findByRole('listitem', { name });
+  return screen.findByRole('row', { name });
 }
 
 describe('/configuracoes/niveis', () => {
@@ -20,7 +20,7 @@ describe('/configuracoes/niveis', () => {
     renderRoutes('/configuracoes/niveis');
     expect(await screen.findByRole('heading', { name: 'Níveis técnicos' })).toBeVisible();
     await item('Iniciante');
-    expect(screen.queryByRole('listitem', { name: 'Antigo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: 'Antigo' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar inativos' }));
     expect(within(await item('Antigo')).getByText('Inativo')).toBeVisible();
   });
@@ -101,7 +101,7 @@ describe('/configuracoes/niveis', () => {
     expect(calls).toHaveLength(0);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Desativar' }));
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: 'Avançado' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: 'Avançado' })).not.toBeInTheDocument(),
     );
     expect(calls).toHaveLength(1);
   });

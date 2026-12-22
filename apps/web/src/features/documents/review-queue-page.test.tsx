@@ -156,6 +156,7 @@ describe('Review queue', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(bodies).toEqual([{ note: 'Foto cortada' }]);
     expect(await screen.findByText('Nenhum documento aguardando análise.')).toBeVisible();
+    expect(screen.getByText(/Quando uma família enviar um documento/)).toBeVisible();
   });
 
   it.each([

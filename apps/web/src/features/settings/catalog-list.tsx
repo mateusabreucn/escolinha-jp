@@ -1,8 +1,13 @@
-import { Fragment, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import { useIsWide } from '@/lib/use-is-wide';
+import { Pencil, Power, RotateCcw } from 'lucide-react';
+import type { ReactNode } from 'react';
+import {
+  DataList,
+  RowAction,
+  type DataColumn,
+  type DataRow,
+  type DataSection,
+} from '@/components/ui/data-list';
+import { StatusBadge } from '@/components/ui/status-badge';
 
 export interface CatalogItem {
   id: string;
@@ -14,6 +19,8 @@ export interface CatalogItem {
 export interface Column<T> {
   header: string;
   cell: (item: T) => ReactNode;
+  /** Width from `md` (a CSS length or `fr`); default `1fr`. */
+  width?: string;
 }
 
 /** One row; `children` are the rows nested one level below it (the modalities tree). */
@@ -30,7 +37,7 @@ export interface Section<T> {
 }
 
 export interface ListProps<T extends CatalogItem> {
-  /** Names the list or table for assistive technology. */
+  /** Names the table for assistive technology. */
   label: string;
   sections: Section<T>[];
   columns: Column<T>[];
@@ -38,183 +45,100 @@ export interface ListProps<T extends CatalogItem> {
   onToggle: (item: T) => void;
 }
 
-function InactiveBadge() {
+/** Flattens the nested rows into the depth-tagged rows the `DataList` shows, parent first. */
+function flatten<T>(rows: Row<T>[], depth = 0): DataRow<T>[] {
+  return rows.flatMap(({ item, children }) => [
+    { item, depth },
+    ...(children ? flatten(children, depth + 1) : []),
+  ]);
+}
+
+function toColumns<T extends CatalogItem>(columns: Column<T>[]): DataColumn<T>[] {
+  return [
+    { key: 'name', label: 'Nome', render: (item) => item.name, width: '1.6fr', wrap: true },
+    ...columns.map((column) => ({
+      key: column.header,
+      label: column.header,
+      render: column.cell,
+      width: column.width,
+      labelOnCard: true,
+      wrap: true,
+    })),
+    {
+      key: 'status',
+      label: 'Situação',
+      render: (item) => (
+        <StatusBadge status={item.active ? 'active' : 'inactive'}>
+          {item.active ? 'Ativo' : 'Inativo'}
+        </StatusBadge>
+      ),
+      slot: 'badge',
+      width: '5.5rem',
+    },
+  ];
+}
+
+const ACTIONS_WIDTH = '5.5rem';
+
+/** Skeleton rows with the screen's own columns while the list loads. */
+export function CatalogListSkeleton<T extends CatalogItem>({
+  label,
+  columns,
+}: Pick<ListProps<T>, 'label' | 'columns'>) {
   return (
-    <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-      Inativo
-    </span>
+    <DataList<T>
+      label={label}
+      columns={toColumns(columns)}
+      getKey={(item) => item.id}
+      getLabel={(item) => item.name}
+      actionsWidth={ACTIONS_WIDTH}
+      actions={() => null}
+      loading
+    />
   );
 }
 
-function Actions<T extends CatalogItem>({
-  item,
-  onEdit,
-  onToggle,
-}: Pick<ListProps<T>, 'onEdit' | 'onToggle'> & { item: T }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={`Editar ${item.name}`}
-        onClick={() => onEdit(item)}
-      >
-        Editar
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={`${item.active ? 'Desativar' : 'Reativar'} ${item.name}`}
-        onClick={() => onToggle(item)}
-      >
-        {item.active ? 'Desativar' : 'Reativar'}
-      </Button>
-    </div>
-  );
-}
-
-function CardRows<T extends CatalogItem>({
-  rows,
+/**
+ * A catalog (categories, levels, disciplines…) as a `DataList`: the name, the screen's own
+ * columns, the active/inactive badge and the Editar / Desativar (or Reativar) actions.
+ */
+export function CatalogList<T extends CatalogItem>({
+  label,
+  sections,
   columns,
   onEdit,
   onToggle,
-}: Omit<ListProps<T>, 'label' | 'sections'> & { rows: Row<T>[] }) {
-  return rows.map(({ item, children }) => (
-    <li key={item.id} aria-label={item.name} className="flex flex-col gap-2">
-      <Card className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <p className="min-w-0 break-words font-semibold">{item.name}</p>
-          {!item.active && <InactiveBadge />}
-        </div>
-        {columns.length > 0 && (
-          <dl className="flex flex-col gap-1 text-sm">
-            {columns.map((column) => (
-              <div key={column.header} className="flex flex-wrap gap-x-2">
-                <dt className="text-muted-foreground">{column.header}:</dt>
-                <dd className="min-w-0 break-words">{column.cell(item)}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <Actions item={item} onEdit={onEdit} onToggle={onToggle} />
-      </Card>
-      {children && children.length > 0 && (
-        <ul
-          aria-label={`Dentro de ${item.name}`}
-          className="ml-4 flex flex-col gap-2 border-l-2 border-border pl-3"
-        >
-          <CardRows rows={children} columns={columns} onEdit={onEdit} onToggle={onToggle} />
-        </ul>
-      )}
-    </li>
-  ));
-}
+}: ListProps<T>) {
+  const dataSections: DataSection<T>[] = sections.map((section) => ({
+    id: section.id,
+    heading: section.heading,
+    rows: flatten(section.rows),
+  }));
 
-function Cards<T extends CatalogItem>({ label, sections, ...rest }: ListProps<T>) {
   return (
-    <div className="flex flex-col gap-6">
-      {sections.map((section) => {
-        const headingId = `section-${section.id}`;
-        const list = (
-          <ul aria-label={section.heading ?? label} className="flex flex-col gap-3">
-            <CardRows rows={section.rows} {...rest} />
-          </ul>
-        );
-        return section.heading ? (
-          <div
-            key={section.id}
-            role="group"
-            aria-labelledby={headingId}
-            className="flex flex-col gap-3"
-          >
-            <h2 id={headingId} className="text-lg font-semibold">
-              {section.heading}
-            </h2>
-            {list}
-          </div>
-        ) : (
-          <div key={section.id}>{list}</div>
-        );
-      })}
-    </div>
-  );
-}
-
-function TableRows<T extends CatalogItem>({
-  rows,
-  depth,
-  columns,
-  onEdit,
-  onToggle,
-}: Omit<ListProps<T>, 'label' | 'sections'> & { rows: Row<T>[]; depth: number }) {
-  return rows.map(({ item, children }) => (
-    <Fragment key={item.id}>
-      <tr className="border-t border-border align-top">
-        <th scope="row" className={cn('px-3 py-2 text-left font-medium', depth > 0 && 'pl-8')}>
-          <span className="flex flex-wrap items-center gap-2">
-            {item.name}
-            {!item.active && <InactiveBadge />}
-          </span>
-        </th>
-        {columns.map((column) => (
-          <td key={column.header} className="px-3 py-2">
-            {column.cell(item)}
-          </td>
-        ))}
-        <td className="px-3 py-2">
-          <Actions item={item} onEdit={onEdit} onToggle={onToggle} />
-        </td>
-      </tr>
-      {children && (
-        <TableRows
-          rows={children}
-          depth={depth + 1}
-          columns={columns}
-          onEdit={onEdit}
-          onToggle={onToggle}
-        />
+    <DataList<T>
+      label={label}
+      columns={toColumns(columns)}
+      sections={dataSections}
+      getKey={(item) => item.id}
+      getLabel={(item) => item.name}
+      actionsWidth={ACTIONS_WIDTH}
+      actions={(item) => (
+        <>
+          <RowAction
+            label="Editar"
+            ariaLabel={`Editar ${item.name}`}
+            icon={Pencil}
+            onClick={() => onEdit(item)}
+          />
+          <RowAction
+            label={item.active ? 'Desativar' : 'Reativar'}
+            ariaLabel={`${item.active ? 'Desativar' : 'Reativar'} ${item.name}`}
+            icon={item.active ? Power : RotateCcw}
+            onClick={() => onToggle(item)}
+          />
+        </>
       )}
-    </Fragment>
-  ));
-}
-
-function Table<T extends CatalogItem>({ label, sections, columns, ...rest }: ListProps<T>) {
-  const span = columns.length + 2;
-  return (
-    <table aria-label={label} className="w-full border-collapse text-sm">
-      <thead>
-        <tr className="text-left text-muted-foreground">
-          <th scope="col" className="px-3 py-2 font-medium">
-            Nome
-          </th>
-          {columns.map((column) => (
-            <th key={column.header} scope="col" className="px-3 py-2 font-medium">
-              {column.header}
-            </th>
-          ))}
-          <th scope="col" className="px-3 py-2 font-medium">
-            Ações
-          </th>
-        </tr>
-      </thead>
-      {sections.map((section) => (
-        <tbody key={section.id}>
-          {section.heading && (
-            <tr className="bg-muted">
-              <th scope="colgroup" colSpan={span} className="px-3 py-2 text-left font-semibold">
-                {section.heading}
-              </th>
-            </tr>
-          )}
-          <TableRows rows={section.rows} depth={0} columns={columns} {...rest} />
-        </tbody>
-      ))}
-    </table>
+    />
   );
-}
-
-/** Cards on a phone, a table from the `sm` breakpoint up. Only one of them is in the page. */
-export function CatalogList<T extends CatalogItem>(props: ListProps<T>) {
-  const wide = useIsWide();
-  return wide ? <Table {...props} /> : <Cards {...props} />;
 }
