@@ -1,15 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/sonner';
-import { readApiError } from './api-error';
-import { AuthPage, FormError } from './auth-page';
+import { messageForError, readApiError } from './api-error';
+import { AuthLayout } from './auth-layout';
+import { BackToLogin, FormError } from './auth-page';
 import { firstMissingRequirement, PasswordChecklist } from './password-checklist';
+import { PasswordInput } from './password-input';
 
 const GENERIC_ERROR = 'Não foi possível salvar a senha agora. Tente novamente.';
-const SHOWN_CODES = ['weak_password', 'validation_failed', 'rate_limited'];
+/** About the password itself: shown in the form. Throttling and server errors are toasts. */
+const FIELD_CODES = ['weak_password', 'validation_failed'];
 
 /**
  * Reads `#token=…` (M3-D7) once, then removes the fragment from the address bar so the token
@@ -66,40 +68,34 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
     } catch (caught) {
       const apiError = readApiError(caught);
       if (apiError?.code === 'invalid_token') setInvalidLink(apiError.message);
-      else if (apiError && SHOWN_CODES.includes(apiError.code)) setError(apiError.message);
-      else toast.error(GENERIC_ERROR);
+      else if (apiError && FIELD_CODES.includes(apiError.code)) setError(apiError.message);
+      else toast.error(messageForError(caught, ['rate_limited'], GENERIC_ERROR));
       setPending(false);
     }
   }
 
   if (invalidLink) {
     return (
-      <AuthPage title={title}>
+      <AuthLayout title={title}>
         <div className="flex flex-col gap-4">
           <FormError>{invalidLink}</FormError>
           <Button asChild>
             <Link to="/esqueci-a-senha">Pedir um novo link</Link>
           </Button>
-          <Link
-            to="/entrar"
-            className="flex min-h-11 items-center justify-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Voltar para entrar
-          </Link>
+          <BackToLogin />
         </div>
-      </AuthPage>
+      </AuthLayout>
     );
   }
 
   return (
-    <AuthPage title={title}>
+    <AuthLayout title={title}>
       <form className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
         <p className="text-sm text-muted-foreground">{intro}</p>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-password">Nova senha</Label>
-          <Input
+          <PasswordInput
             id="new-password"
-            type="password"
             autoComplete="new-password"
             required
             aria-describedby="password-requirements"
@@ -113,9 +109,8 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-password">Confirmar nova senha</Label>
-          <Input
+          <PasswordInput
             id="confirm-password"
-            type="password"
             autoComplete="new-password"
             required
             aria-invalid={mismatch}
@@ -130,6 +125,6 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
           {pending ? 'Salvando…' : submitLabel}
         </Button>
       </form>
-    </AuthPage>
+    </AuthLayout>
   );
 }

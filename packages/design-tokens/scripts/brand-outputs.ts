@@ -82,6 +82,13 @@ export const BRAND_OUTPUTS: readonly BrandOutput[] = [
     kind: 'copy',
   },
   {
+    path: 'apps/web/public/brand/emblem.svg',
+    width: 192,
+    height: 204,
+    source: 'emblem',
+    kind: 'copy',
+  },
+  {
     path: 'apps/site/src/app/icon.png',
     width: 32,
     height: 32,

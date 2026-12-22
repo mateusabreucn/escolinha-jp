@@ -74,6 +74,47 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
     );
   });
 
+  it('shows and hides each password field on its own, and sends what was typed', async () => {
+    let body: unknown;
+    server.use(
+      http.post(api, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(errorBody('internal_error', 'boom'), { status: 500 });
+      }),
+    );
+    openLink(`${path}#token=tok123`);
+    await fill('Segredo#123');
+    const [first, second] = screen.getAllByRole('button', { name: 'Mostrar senha' });
+    if (!first || !second) throw new Error('expected one show button per password field');
+    await userEvent.click(first);
+    expect(screen.getByLabelText('Nova senha')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('Confirmar nova senha')).toHaveAttribute('type', 'password');
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    expect(first).toHaveAccessibleName('Ocultar senha');
+    await userEvent.click(second);
+    expect(screen.getByLabelText('Confirmar nova senha')).toHaveAttribute('type', 'text');
+    expect(body).toBeUndefined();
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    await inToasts().findByRole('alert');
+    expect(body).toEqual({ token: 'tok123', password: 'Segredo#123' });
+  });
+
+  it('shows the throttling message (429) as a toast, not inside the form', async () => {
+    server.use(
+      http.post(api, () =>
+        HttpResponse.json(errorBody('rate_limited', 'Muitas tentativas. Tente mais tarde.'), {
+          status: 429,
+        }),
+      ),
+    );
+    openLink(`${path}#token=tok123`);
+    await fill('Segredo#123');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(await inToasts().findByRole('alert')).toHaveTextContent('Muitas tentativas.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+  });
+
   it('starts with every requirement pending', () => {
     openLink(`${path}#token=tok123`);
     for (const label of REQUIREMENTS) expectState(label, 'pendente');
