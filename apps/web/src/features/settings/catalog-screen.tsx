@@ -5,7 +5,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { readApiError } from '@/features/auth/api-error';
-import { CatalogList, type CatalogItem, type Column, type Section } from './catalog-list';
+import {
+  CatalogList,
+  CatalogListSkeleton,
+  type CatalogItem,
+  type Column,
+  type Section,
+} from './catalog-list';
 import { NO_ACCESS } from './labels';
 import type { StatusKind } from './status-dialog';
 
@@ -57,6 +63,14 @@ export function CatalogScreen<T extends CatalogItem>({
   const [open, setOpen] = useState<Open<T> | null>(null);
   const close = () => setOpen(null);
 
+  // The same button as the page header's: catalogs are open only to who manages them.
+  const createButton = (
+    <Button onClick={() => setOpen({ kind: 'form', item: null })}>
+      <Plus aria-hidden="true" className="size-4" />
+      {newLabel}
+    </Button>
+  );
+
   let body: ReactNode;
   if (state.isError) {
     body =
@@ -71,11 +85,7 @@ export function CatalogScreen<T extends CatalogItem>({
         </div>
       );
   } else if (state.isPending || !items) {
-    body = (
-      <p role="status" className="text-sm text-muted-foreground">
-        Carregando…
-      </p>
-    );
+    body = <CatalogListSkeleton<T> label={title} columns={columns} />;
   } else {
     const sections = toSections(items.filter((item) => showInactive || item.active)).filter(
       (section) => section.rows.length > 0,
@@ -85,9 +95,9 @@ export function CatalogScreen<T extends CatalogItem>({
         <ListEmptyState
           icon={Inbox}
           title={emptyText}
-          description="Use o botão de cadastro acima para incluir o primeiro."
           hasActiveFilters={!showInactive && items.length > 0}
           onClearFilters={() => setShowInactive(true)}
+          action={createButton}
         />
       ) : (
         <CatalogList
@@ -104,15 +114,7 @@ export function CatalogScreen<T extends CatalogItem>({
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        title={title}
-        actions={
-          <Button onClick={() => setOpen({ kind: 'form', item: null })}>
-            <Plus aria-hidden="true" className="size-4" />
-            {newLabel}
-          </Button>
-        }
-      />
+      <PageHeader title={title} actions={createButton} />
       <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
         <Checkbox checked={showInactive} onCheckedChange={setShowInactive} />
         Mostrar inativos

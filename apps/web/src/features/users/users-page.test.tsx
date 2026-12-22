@@ -85,7 +85,7 @@ function mockWrite(
 }
 
 function item(name: string) {
-  return screen.findByRole('listitem', { name });
+  return screen.findByRole('row', { name });
 }
 
 describe('/usuarios list', () => {
@@ -102,6 +102,28 @@ describe('/usuarios list', () => {
     expect(within(await item('Ana Administradora')).getByText('Administrador(a)')).toBeVisible();
     expect(within(await item('Davi Inativo')).getByText('Inativo')).toBeVisible();
     expect(within(await item('Caio Treinador')).getByText('Treinador(a)')).toBeVisible();
+  });
+
+  it('is a table with Nome, E-mail, Papéis, Situação and Ações columns', async () => {
+    mockSession(adminUser);
+    mockUsers();
+    renderRoutes('/usuarios');
+    const table = await screen.findByRole('table', { name: 'Usuários' });
+    const names = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(names).toEqual(['Nome', 'E-mail', 'Papéis', 'Situação', 'Ações']);
+  });
+
+  it('keeps the long name and e-mail whole in the title and gives actions a tooltip', async () => {
+    mockSession(adminUser);
+    mockUsers();
+    renderRoutes('/usuarios');
+    const row = await item('Rita Convidada');
+    expect(within(row).getByText('rita@example.com')).toHaveAttribute('title', 'rita@example.com');
+    expect(
+      within(row).getByRole('button', { name: 'Editar dados de Rita Convidada' }),
+    ).toHaveAttribute('title', 'Editar dados');
   });
 
   it('puts "Novo usuário" in the page header and "Limpar filtros" in the filter bar once a filter is set', async () => {
@@ -575,7 +597,7 @@ describe('deactivate and reactivate', () => {
     );
   });
 
-  it('does not offer Desativar on the card of the logged-in admin, only on other cards', async () => {
+  it('does not offer Desativar on the row of the logged-in admin, only on other rows', async () => {
     mockSession({ ...adminUser, id: ID.ana });
     mockUsers();
     renderRoutes('/usuarios');
@@ -673,7 +695,7 @@ describe('closing the status dialog while it saves', () => {
 
     await waitFor(() =>
       expect(
-        within(screen.getByRole('listitem', { name: 'Caio Treinador' })).getByText('Inativo'),
+        within(screen.getByRole('row', { name: 'Caio Treinador' })).getByText('Inativo'),
       ).toBeVisible(),
     );
   });

@@ -283,7 +283,7 @@ export function DisciplinesScreen() {
           },
           { header: 'Vento', cell: (d) => (d.windMeasured ? 'Mede o vento' : 'Sem vento') },
           { header: 'Origem', cell: (d) => disciplineOriginLabel(d) },
-          { header: 'Código', cell: (d) => d.code ?? '—' },
+          { header: 'Código', cell: (d) => d.code ?? '—', width: '7.5rem' },
         ]}
         renderForm={({ item, onClose }) => (
           <DisciplineForm item={item} modalities={modalities.data ?? []} onClose={onClose} />

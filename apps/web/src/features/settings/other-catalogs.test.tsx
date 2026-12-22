@@ -21,10 +21,10 @@ describe('/configuracoes/tipos-de-documento', () => {
     mockCatalog('document-types', () => [identity, medical]);
     renderRoutes('/configuracoes/tipos-de-documento');
     expect(await screen.findByRole('heading', { name: 'Tipos de documento' })).toBeVisible();
-    const row = await screen.findByRole('listitem', { name: 'Atestado médico' });
+    const row = await screen.findByRole('row', { name: 'Atestado médico' });
     expect(within(row).getByText('Competição')).toBeVisible();
     expect(within(row).getByText('Vale 12 meses')).toBeVisible();
-    const other = screen.getByRole('listitem', { name: 'Documento de identidade do atleta' });
+    const other = screen.getByRole('row', { name: 'Documento de identidade do atleta' });
     expect(within(other).getByText('Inscrição')).toBeVisible();
   });
 
@@ -36,7 +36,7 @@ describe('/configuracoes/tipos-de-documento', () => {
       body: documentType(ID.c, 'Autorização de viagem', 'competition', true, 6),
     });
     renderRoutes('/configuracoes/tipos-de-documento');
-    await screen.findByRole('listitem', { name: identity.name });
+    await screen.findByRole('row', { name: identity.name });
     await userEvent.click(screen.getByRole('button', { name: 'Novo tipo de documento' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo tipo de documento' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Autorização de viagem');
@@ -94,12 +94,12 @@ describe('/configuracoes/locais', () => {
     renderRoutes('/configuracoes/locais');
     expect(await screen.findByRole('heading', { name: 'Locais' })).toBeVisible();
     expect(
-      within(await screen.findByRole('listitem', { name: 'Pista da Prefeitura' })).getByText(
+      within(await screen.findByRole('row', { name: 'Pista da Prefeitura' })).getByText(
         'Rua das Flores, 100',
       ),
     ).toBeVisible();
     expect(
-      within(screen.getByRole('listitem', { name: 'Ginásio' })).getByText('Sem endereço'),
+      within(screen.getByRole('row', { name: 'Ginásio' })).getByText('Sem endereço'),
     ).toBeVisible();
   });
 
@@ -120,12 +120,12 @@ describe('/configuracoes/locais', () => {
       return { status: 201, body: created };
     });
     renderRoutes('/configuracoes/locais');
-    await screen.findByRole('listitem', { name: 'Pista da Prefeitura' });
+    await screen.findByRole('row', { name: 'Pista da Prefeitura' });
     await userEvent.click(screen.getByRole('button', { name: 'Novo local' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo local' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Quadra coberta');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByRole('listitem', { name: 'Quadra coberta' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Quadra coberta' })).toBeVisible();
     expect(calls[0]?.body).toEqual({ name: 'Quadra coberta' });
   });
 
@@ -159,8 +159,8 @@ describe('/configuracoes/categorias-de-estoque', () => {
     mockCatalog('inventory-categories', () => [uniforms, training]);
     renderRoutes('/configuracoes/categorias-de-estoque');
     expect(await screen.findByRole('heading', { name: 'Categorias de estoque' })).toBeVisible();
-    expect(await screen.findByRole('listitem', { name: 'Uniformes' })).toBeVisible();
-    expect(screen.getByRole('listitem', { name: 'Material de treino' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Uniformes' })).toBeVisible();
+    expect(screen.getByRole('row', { name: 'Material de treino' })).toBeVisible();
   });
 
   it('creates a stock category', async () => {
@@ -178,12 +178,12 @@ describe('/configuracoes/categorias-de-estoque', () => {
       return { status: 201, body: created };
     });
     renderRoutes('/configuracoes/categorias-de-estoque');
-    await screen.findByRole('listitem', { name: 'Uniformes' });
+    await screen.findByRole('row', { name: 'Uniformes' });
     await userEvent.click(screen.getByRole('button', { name: 'Nova categoria de estoque' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova categoria de estoque' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Equipamentos');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByRole('listitem', { name: 'Equipamentos' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Equipamentos' })).toBeVisible();
     expect(calls[0]?.body).toEqual({ name: 'Equipamentos' });
   });
 

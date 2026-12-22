@@ -12,19 +12,27 @@ const field = modality(ID.c, 'Campo', null);
 const hurdlesOld = modality(ID.d, 'Obstáculos', ID.a, false);
 
 function item(name: string) {
-  return screen.findByRole('listitem', { name });
+  return screen.findByRole('row', { name });
 }
 
 describe('/configuracoes/modalidades', () => {
-  it('shows modalities as a two-level tree, children inside their parent', async () => {
+  it('shows modalities as a two-level tree: a child row sits one level below its parent', async () => {
     mockSession(adminUser);
     mockCatalog('modalities', () => [running, sprint, field, hurdlesOld]);
     renderRoutes('/configuracoes/modalidades');
     expect(await screen.findByRole('heading', { name: 'Modalidades' })).toBeVisible();
-    const parent = await item('Corrida');
-    expect(within(parent).getByRole('listitem', { name: 'Velocidade' })).toBeVisible();
-    expect(within(await item('Campo')).queryByRole('listitem')).not.toBeInTheDocument();
-    expect(within(parent).queryByRole('listitem', { name: 'Obstáculos' })).not.toBeInTheDocument();
+    await item('Velocidade');
+    const rows = within(screen.getByRole('table', { name: 'Modalidades' })).getAllByRole('row');
+    expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
+      null,
+      'Campo',
+      'Corrida',
+      'Velocidade',
+    ]);
+    expect(await item('Corrida')).toHaveAttribute('aria-level', '1');
+    expect(await item('Velocidade')).toHaveAttribute('aria-level', '2');
+    expect(await item('Campo')).toHaveAttribute('aria-level', '1');
+    expect(screen.queryByRole('row', { name: 'Obstáculos' })).not.toBeInTheDocument();
   });
 
   it('shows inactive children under "Mostrar inativos"', async () => {
@@ -33,9 +41,8 @@ describe('/configuracoes/modalidades', () => {
     renderRoutes('/configuracoes/modalidades');
     await item('Corrida');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar inativos' }));
-    const child = await within(await item('Corrida')).findByRole('listitem', {
-      name: 'Obstáculos',
-    });
+    const child = await item('Obstáculos');
+    expect(child).toHaveAttribute('aria-level', '2');
     expect(within(child).getByText('Inativo')).toBeVisible();
   });
 
@@ -70,9 +77,7 @@ describe('/configuracoes/modalidades', () => {
     ]);
     await pick(userEvent, parent, 'Corrida');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
-    expect(
-      await within(await item('Corrida')).findByRole('listitem', { name: 'Meio-fundo' }),
-    ).toBeVisible();
+    expect(await item('Meio-fundo')).toHaveAttribute('aria-level', '2');
     expect(calls[0]?.body).toEqual({ name: 'Meio-fundo', parentId: ID.a });
   });
 
@@ -89,7 +94,7 @@ describe('/configuracoes/modalidades', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Nova modalidade' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Marcha');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
-    await screen.findByRole('listitem', { name: 'Corrida' });
+    await screen.findByRole('row', { name: 'Corrida' });
     expect(calls[0]?.body).toEqual({ name: 'Marcha', parentId: null });
   });
 

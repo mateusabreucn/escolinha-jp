@@ -23,12 +23,12 @@ describe('/configuracoes/provas', () => {
     mockLists();
     renderRoutes('/configuracoes/provas');
     expect(await screen.findByRole('heading', { name: 'Provas' })).toBeVisible();
-    const group = await screen.findByRole('group', { name: 'Corrida › Velocidade' });
-    const row = within(group).getByRole('listitem', { name: '100 m rasos' });
+    const group = await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
+    const row = within(group).getByRole('row', { name: '100 m rasos' });
     expect(within(row).getByText('Tempo')).toBeVisible();
     expect(within(row).getByText('Menor é melhor')).toBeVisible();
-    const other = screen.getByRole('group', { name: 'Saltos' });
-    const jump = within(other).getByRole('listitem', { name: 'Salto em distância' });
+    const other = screen.getByRole('rowgroup', { name: 'Saltos' });
+    const jump = within(other).getByRole('row', { name: 'Salto em distância' });
     expect(within(jump).getByText('Distância')).toBeVisible();
     expect(within(jump).getByText('Maior é melhor')).toBeVisible();
   });
@@ -53,7 +53,7 @@ describe('/configuracoes/provas', () => {
       return { status: 201, body: created };
     });
     renderRoutes('/configuracoes/provas');
-    await screen.findByRole('group', { name: 'Corrida › Velocidade' });
+    await screen.findByRole('rowgroup', { name: 'Corrida › Velocidade' });
     await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Salto triplo');
@@ -61,7 +61,7 @@ describe('/configuracoes/provas', () => {
     await pick(userEvent, within(dialog).getByLabelText('Medida'), 'Distância');
     await pick(userEvent, within(dialog).getByLabelText('Melhor resultado'), 'Maior é melhor');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByRole('listitem', { name: 'Salto triplo' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Salto triplo' })).toBeVisible();
     expect(calls[0]?.body).toEqual({
       name: 'Salto triplo',
       modalityId: ID.c,
@@ -74,7 +74,7 @@ describe('/configuracoes/provas', () => {
     mockSession(adminUser);
     mockLists();
     renderRoutes('/configuracoes/provas');
-    await screen.findByRole('group', { name: 'Saltos' });
+    await screen.findByRole('rowgroup', { name: 'Saltos' });
     await userEvent.click(screen.getByRole('button', { name: 'Nova prova' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova prova' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Salto triplo');
@@ -94,7 +94,7 @@ describe('/configuracoes/provas', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Editar prova' });
     await pick(userEvent, within(dialog).getByLabelText('Melhor resultado'), 'Maior é melhor');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
-    await screen.findByRole('group', { name: 'Saltos' });
+    await screen.findByRole('rowgroup', { name: 'Saltos' });
     expect(calls[0]?.body).toEqual({ better: 'higher' });
   });
 
