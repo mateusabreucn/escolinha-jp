@@ -54,7 +54,7 @@ describe('Athletes list for a coach', () => {
     mockCoachList();
     renderRoutes('/atletas');
 
-    expect(await screen.findByRole('listitem', { name: 'Maria Souza' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Maria Souza' })).toBeVisible();
     expect(screen.queryByText(NO_ACCESS)).not.toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Atletas' })).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Inscrições' })).not.toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('Athletes list for a coach', () => {
     mockCoachList();
     renderRoutes('/atletas');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(within(card).getByRole('img', { name: 'Foto de Maria Souza' })).toHaveAttribute(
       'src',
       expect.stringContaining(`/api/athletes/${ATHLETE_ID}/photo`),
@@ -75,7 +75,6 @@ describe('Athletes list for a coach', () => {
     expect(within(card).getByText('Ativo')).toBeInTheDocument();
     const link = within(card).getByRole('link', { name: 'Maria Souza' });
     expect(link).toHaveAttribute('href', `/atletas/${ATHLETE_ID}`);
-    expect(link).toHaveClass('min-h-11');
     expect(within(card).queryByText(/#\d/)).not.toBeInTheDocument();
   });
 
@@ -85,7 +84,7 @@ describe('Athletes list for a coach', () => {
     ]);
     renderRoutes('/atletas');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(within(card).queryByRole('img')).not.toBeInTheDocument();
     expect(within(card).getByText('MS')).toBeInTheDocument();
     expect(within(card).getByText('Sem categoria')).toBeInTheDocument();
@@ -97,7 +96,7 @@ describe('Athletes list for a coach', () => {
     mockCoachList();
     renderRoutes('/atletas');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     fireEvent.error(within(card).getByRole('img'));
 
     expect(within(card).queryByRole('img')).not.toBeInTheDocument();
@@ -176,7 +175,7 @@ describe('Athletes list for a coach', () => {
     mockCoachList();
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
-    expect(await screen.findByRole('listitem', { name: 'Maria Souza' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Maria Souza' })).toBeVisible();
   });
 
   it('follows the view the API answers, whatever the role of the session', async () => {
@@ -184,7 +183,7 @@ describe('Athletes list for a coach', () => {
     mockCoachList();
     renderRoutes('/atletas');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(within(card).getByText('100 m, Salto em distância')).toBeInTheDocument();
   });
 

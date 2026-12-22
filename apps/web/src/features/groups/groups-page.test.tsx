@@ -30,18 +30,18 @@ describe('/grupos list', () => {
     mockGroupList([sub14, sub16]);
     renderRoutes('/grupos');
     expect(await screen.findByRole('heading', { name: 'Grupos' })).toBeVisible();
-    const card = await screen.findByRole('listitem', { name: 'Sub-14 manhã' });
+    const card = await screen.findByRole('row', { name: 'Sub-14 manhã' });
     expect(within(card).getByRole('link', { name: 'Sub-14 manhã' })).toHaveAttribute(
       'href',
       '/grupos/g-sub14',
     );
-    expect(within(card).getByText(/Sub-14/, { selector: 'p' })).toBeVisible();
+    expect(within(card).getByText('Sub-14 · Iniciante · Corridas')).toBeVisible();
     expect(within(card).getByText(/Iniciante/)).toBeVisible();
     expect(within(card).getByText(/Corridas/)).toBeVisible();
     expect(within(card).getByText('2 atletas')).toBeVisible();
     expect(within(card).getByText(/Caio Treinador/)).toBeVisible();
     expect(
-      within(await screen.findByRole('listitem', { name: 'Sub-16 tarde' })).getByText('5 atletas'),
+      within(await screen.findByRole('row', { name: 'Sub-16 tarde' })).getByText('5 atletas'),
     ).toBeVisible();
   });
 
@@ -49,14 +49,17 @@ describe('/grupos list', () => {
     mockSession(coachUser);
     mockGroupList([sub16, sub14]);
     renderRoutes('/grupos');
-    await screen.findByRole('listitem', { name: 'Sub-14 manhã' });
-    const names = screen.getAllByRole('listitem').map((item) => item.getAttribute('aria-label'));
+    await screen.findByRole('row', { name: 'Sub-14 manhã' });
+    const names = screen
+      .getAllByRole('row')
+      .map((item) => item.getAttribute('aria-label'))
+      .filter((name) => name !== null);
     expect(names).toEqual(['Sub-14 manhã', 'Sub-16 tarde']);
     expect(
-      within(screen.getByRole('listitem', { name: 'Sub-14 manhã' })).getByText('Meu grupo'),
+      within(screen.getByRole('row', { name: 'Sub-14 manhã' })).getByText('Meu grupo'),
     ).toBeVisible();
     expect(
-      within(screen.getByRole('listitem', { name: 'Sub-16 tarde' })).queryByText('Meu grupo'),
+      within(screen.getByRole('row', { name: 'Sub-16 tarde' })).queryByText('Meu grupo'),
     ).toBeNull();
   });
 
@@ -64,7 +67,7 @@ describe('/grupos list', () => {
     mockSession(managementUser);
     const calls = mockGroupList([retired]);
     renderRoutes('/grupos');
-    await screen.findByRole('listitem', { name: 'Grupo antigo' });
+    await screen.findByRole('row', { name: 'Grupo antigo' });
     expect(calls[0]?.url.searchParams.get('active')).toBe('true');
     expect(screen.getByText('Desativado')).toBeVisible();
 
@@ -78,7 +81,7 @@ describe('/grupos list', () => {
     mockSession(managementUser);
     const calls = mockGroupList([sub14]);
     renderRoutes('/grupos');
-    await screen.findByRole('listitem', { name: 'Sub-14 manhã' });
+    await screen.findByRole('row', { name: 'Sub-14 manhã' });
     await userEvent.setup().type(screen.getByLabelText('Buscar por nome'), 'manhã');
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('search')).toBe('manhã'));
   });
@@ -131,7 +134,7 @@ describe('/grupos list', () => {
     expect(await screen.findByText('Não foi possível carregar os grupos.')).toBeVisible();
     fail = false;
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('listitem', { name: 'Sub-14 manhã' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Sub-14 manhã' })).toBeVisible();
   });
 
   it('tells someone without access that they cannot see the page', async () => {
@@ -237,7 +240,7 @@ describe('create group dialog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     answer.release();
 
-    expect(await screen.findByRole('listitem', { name: 'Velocidade' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Velocidade' })).toBeVisible();
     // Opening the new group belonged to the dialog that was left.
     expect(router.state.location.pathname).toBe('/grupos');
   });

@@ -16,14 +16,13 @@ describe('/eventos', () => {
     const urls = mockList([listItem()]);
     renderRoutes('/eventos');
 
-    const card = await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    const card = await screen.findByRole('row', { name: 'Copa Goiás' });
     expect(screen.getByRole('heading', { name: 'Dezembro de 2026' })).toBeVisible();
     expect(urls[0]?.searchParams.get('month')).toBe('2026-12');
     expect(within(card).getByRole('link', { name: 'Copa Goiás' })).toHaveAttribute(
       'href',
       `/eventos/${listItem().id}`,
     );
-    expect(within(card).getByRole('link', { name: 'Copa Goiás' })).toHaveClass('min-h-11');
     expect(within(card).getByText('10/12/2026 08:00 a 12/12/2026 18:00')).toBeVisible();
     expect(within(card).getByText('Competição')).toBeVisible();
     expect(within(card).getByText('Exclusivo')).toBeVisible();
@@ -41,7 +40,7 @@ describe('/eventos', () => {
       }),
     ]);
     renderRoutes('/eventos');
-    const card = await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    const card = await screen.findByRole('row', { name: 'Copa Goiás' });
     expect(within(card).getByText('Aberto')).toBeVisible();
     expect(within(card).getByText('Cancelado')).toBeVisible();
     expect(within(card).getByText('1 participante')).toBeVisible();
@@ -116,7 +115,7 @@ describe('/eventos', () => {
     expect(screen.queryByText('boom')).toBeNull();
     mockList([listItem()]);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('listitem', { name: 'Copa Goiás' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Copa Goiás' })).toBeVisible();
   });
 
   it('keeps "Novo evento" in the page header, with an empty month and with events', async () => {
@@ -138,7 +137,7 @@ describe('/eventos', () => {
     mockSession(managementUser);
     mockList([listItem()]);
     renderRoutes('/eventos');
-    await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    await screen.findByRole('row', { name: 'Copa Goiás' });
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Só competições' }));
@@ -177,7 +176,7 @@ describe('/eventos', () => {
     mockSession(coachUser);
     mockList([listItem()]);
     renderRoutes('/eventos');
-    await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    await screen.findByRole('row', { name: 'Copa Goiás' });
     expect(screen.queryByRole('link', { name: 'Novo evento' })).toBeNull();
   });
 
@@ -216,7 +215,7 @@ describe('/eventos authorizations to review', () => {
     mockSession(managementUser);
     mockList([listItem({ authorizationsToReview: count })]);
     renderRoutes('/eventos');
-    const card = await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    const card = await screen.findByRole('row', { name: 'Copa Goiás' });
     expect(within(card).getByText(text)).toBeVisible();
   });
 
@@ -224,7 +223,7 @@ describe('/eventos authorizations to review', () => {
     mockSession(managementUser);
     mockList([listItem({ authorizationsToReview: count })]);
     renderRoutes('/eventos');
-    const card = await screen.findByRole('listitem', { name: 'Copa Goiás' });
+    const card = await screen.findByRole('row', { name: 'Copa Goiás' });
     expect(within(card).queryByText(/para analisar/)).toBeNull();
   });
 });

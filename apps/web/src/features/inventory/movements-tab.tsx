@@ -1,6 +1,7 @@
 import {
   getApiInventoryItemsOptions,
   getApiInventoryMovementsInfiniteOptions,
+  type StockMovement,
 } from '@escolinha/api-client';
 import {
   STOCK_MOVEMENT_KINDS,
@@ -11,23 +12,106 @@ import {
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowLeftRight } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CellLink, DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
-import { useIsWide } from '@/lib/use-is-wide';
 import { formatSignedDelta, INVENTORY_MOVEMENTS_ERROR } from './labels';
+
+function movementColumns(withItem: boolean): DataColumn<StockMovement>[] {
+  const item: DataColumn<StockMovement>[] = withItem
+    ? [
+        {
+          key: 'item',
+          label: 'Item',
+          width: '1.2fr',
+          slot: 'subtitle',
+          title: (movement) => movement.itemName,
+          render: (movement) => (
+            <CellLink to={`/estoque/itens/${movement.itemId}`} className="font-medium">
+              {movement.itemName}
+            </CellLink>
+          ),
+        },
+      ]
+    : [];
+  return [
+    {
+      key: 'date',
+      label: 'Data',
+      width: '8.5rem',
+      render: (movement) => formatDateTime(movement.createdAt),
+    },
+    ...item,
+    {
+      key: 'variant',
+      label: 'Variação',
+      width: '0.9fr',
+      render: (movement) => movement.variantLabel,
+    },
+    {
+      key: 'kind',
+      label: 'Tipo',
+      width: '5.5rem',
+      slot: 'badge',
+      render: (movement) => (
+        <Badge tone={movement.delta < 0 ? 'danger' : 'neutral'}>
+          {stockMovementKindLabels[movement.kind]}
+        </Badge>
+      ),
+    },
+    {
+      key: 'reason',
+      label: 'Motivo',
+      width: '1.1fr',
+      render: (movement) => stockMovementReasonLabels[movement.reason],
+    },
+    {
+      key: 'delta',
+      label: 'Qtd.',
+      width: '3.5rem',
+      render: (movement) => (
+        <span
+          className={
+            movement.delta < 0 ? 'font-semibold text-danger' : 'font-semibold text-success'
+          }
+        >
+          {formatSignedDelta(movement.delta)}
+        </span>
+      ),
+    },
+    {
+      key: 'balance',
+      label: 'Saldo',
+      width: '3.5rem',
+      labelOnCard: true,
+      render: (movement) => String(movement.quantityAfter),
+    },
+    {
+      key: 'note',
+      label: 'Observação',
+      width: '1.2fr',
+      title: (movement) => movement.note ?? undefined,
+      render: (movement) => movement.note ?? '—',
+    },
+    {
+      key: 'by',
+      label: 'Por',
+      width: '1fr',
+      title: (movement) => movement.createdBy.name,
+      render: (movement) => movement.createdBy.name,
+    },
+  ];
+}
 
 /**
  * Reusable stock movements ledger (M8-D17, §4.2).
  * When `fixedItemId` is provided, hides the item filter and scopes the ledger to that item.
  */
 export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
-  const isWide = useIsWide();
   const [selectedItemId, setSelectedItemId] = useState(fixedItemId ?? '');
   const [kind, setKind] = useState<StockMovementKind | ''>('');
 
@@ -60,6 +144,8 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
     setKind('');
     setSelectedItemId('');
   }
+
+  const columns = movementColumns(fixedItemId === undefined);
 
   return (
     <div className="flex flex-col gap-4">
@@ -123,110 +209,15 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
 
       {!movementsQuery.isPending && !movementsQuery.isError && rows.length > 0 && (
         <>
-          {!isWide ? (
-            <ul className="flex flex-col gap-3">
-              {rows.map((movement) => (
-                <li key={movement.id}>
-                  <Card className="flex flex-col gap-1.5 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Badge tone={movement.delta < 0 ? 'danger' : 'neutral'}>
-                          {stockMovementKindLabels[movement.kind]}
-                        </Badge>
-                        <span className="text-sm font-medium">
-                          {stockMovementReasonLabels[movement.reason]}
-                        </span>
-                      </div>
-                      <span
-                        className={
-                          movement.delta < 0
-                            ? 'text-base font-semibold text-danger'
-                            : 'text-base font-semibold text-success'
-                        }
-                      >
-                        {formatSignedDelta(movement.delta)}
-                      </span>
-                    </div>
-                    <p className="text-sm">
-                      {fixedItemId === undefined ? (
-                        <Link
-                          to={`/estoque/itens/${movement.itemId}`}
-                          className="font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >
-                          {movement.itemName}
-                        </Link>
-                      ) : (
-                        <span className="font-medium">{movement.itemName}</span>
-                      )}
-                      {` · ${movement.variantLabel} · Saldo: ${movement.quantityAfter}`}
-                    </p>
-                    {movement.note && (
-                      <p className="text-sm text-muted-foreground">{movement.note}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      {`${formatDateTime(movement.createdAt)} · ${movement.createdBy.name}`}
-                    </p>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead className="bg-muted text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Data</th>
-                    {fixedItemId === undefined && <th className="px-4 py-3 font-medium">Item</th>}
-                    <th className="px-4 py-3 font-medium">Variação</th>
-                    <th className="px-4 py-3 font-medium">Tipo</th>
-                    <th className="px-4 py-3 font-medium">Motivo</th>
-                    <th className="px-4 py-3 font-medium">Qtd.</th>
-                    <th className="px-4 py-3 font-medium">Saldo</th>
-                    <th className="px-4 py-3 font-medium">Observação</th>
-                    <th className="px-4 py-3 font-medium">Por</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {rows.map((movement) => (
-                    <tr key={movement.id}>
-                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                        {formatDateTime(movement.createdAt)}
-                      </td>
-                      {fixedItemId === undefined && (
-                        <td className="px-4 py-3">
-                          <Link
-                            to={`/estoque/itens/${movement.itemId}`}
-                            className="font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                          >
-                            {movement.itemName}
-                          </Link>
-                        </td>
-                      )}
-                      <td className="px-4 py-3">{movement.variantLabel}</td>
-                      <td className="px-4 py-3">
-                        <Badge tone={movement.delta < 0 ? 'danger' : 'neutral'}>
-                          {stockMovementKindLabels[movement.kind]}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">{stockMovementReasonLabels[movement.reason]}</td>
-                      <td
-                        className={
-                          movement.delta < 0
-                            ? 'px-4 py-3 font-semibold text-danger'
-                            : 'px-4 py-3 font-semibold text-success'
-                        }
-                      >
-                        {formatSignedDelta(movement.delta)}
-                      </td>
-                      <td className="px-4 py-3">{movement.quantityAfter}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{movement.note ?? '—'}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{movement.createdBy.name}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataList
+            label="Movimentações do estoque"
+            columns={columns}
+            items={rows}
+            getKey={(movement) => movement.id}
+            getLabel={(movement) =>
+              `${movement.itemName}, ${movement.variantLabel}, ${formatDateTime(movement.createdAt)}`
+            }
+          />
 
           {movementsQuery.hasNextPage && (
             <div className="flex justify-center">

@@ -35,7 +35,7 @@ const assumed: Group = {
 
 async function open(user: CurrentUser, group: Group = sub14) {
   const rendered = openGroup(user, group, { today: [ana] });
-  await screen.findByRole('list', { name: 'Atletas do grupo' });
+  await screen.findByRole('table', { name: 'Atletas do grupo' });
   return rendered;
 }
 

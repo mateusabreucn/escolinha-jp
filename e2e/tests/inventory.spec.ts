@@ -276,7 +276,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     await expect(page.getByRole('link', { name: athleteName })).toBeVisible();
 
     // Try returning more than what is out (4 > 3): refused in UI and API.
-    await page.getByRole('button', { name: 'Devolver', exact: true }).click();
+    await page.getByRole('button', { name: /^Devolver / }).click();
     const returnDialog = page.getByRole('dialog', { name: 'Devolver uniforme' });
     await expect(returnDialog).toBeVisible();
 
@@ -307,7 +307,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
       .toBe(3);
 
     // Mark the remaining 2 units as lost: closes the loan without changing stock (stays 3).
-    await page.getByRole('button', { name: 'Perdido', exact: true }).click();
+    await page.getByRole('button', { name: /^Marcar como perdido/ }).click();
     const lostDialog = page.getByRole('dialog', { name: 'Registrar perda' });
     await expect(lostDialog).toBeVisible();
     await expect(lostDialog.getByLabel('Quantidade perdida', { exact: true })).toHaveValue('2');
@@ -354,7 +354,7 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
 
     // Variant M has quantity 3 < minQuantity 4 (Falta 1); variant P has 5 >= 2 so only M appears.
     const lowStockEntry = page
-      .locator('li, tr')
+      .getByRole('row')
       .filter({ has: page.getByRole('link', { name: itemName, exact: true }) });
     await expect(lowStockEntry).toHaveCount(1);
     await expect(lowStockEntry).toContainText('M');

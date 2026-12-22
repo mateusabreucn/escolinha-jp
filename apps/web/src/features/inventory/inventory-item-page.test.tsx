@@ -98,8 +98,8 @@ describe('/estoque/itens/:id', () => {
       await screen.findByRole('heading', { name: 'Camiseta oficial', level: 1 }),
     ).toBeVisible();
     expect(screen.getByText('Só empréstimo')).toBeVisible();
-    expect(screen.getByText('M')).toBeVisible();
-    expect(screen.getByText(/Mínimo: 5/)).toBeVisible();
+    const row = screen.getByRole('row', { name: 'M' });
+    expect(row).toHaveTextContent(/Mínimo:\s*5/);
     expect(screen.getByText('Estoque baixo')).toBeVisible();
   });
 
@@ -277,13 +277,15 @@ describe('/estoque/itens/:id', () => {
         }),
       );
       renderRoutes(`/estoque/itens/${ITEM_SHIRT}`);
-      expect(await screen.findByText(/Quantidade: 2/)).toBeVisible();
+      expect(await screen.findByRole('row', { name: 'M' })).toHaveTextContent(/Quantidade:\s*2/);
       await userEvent.click(screen.getByRole('button', { name: 'Registrar movimentação de M' }));
       const dialog = await screen.findByRole('dialog', { name: 'Registrar movimentação' });
       await userEvent.type(within(dialog).getByLabelText('Quantidade'), '5');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
 
-      expect(await screen.findByText(/Quantidade: 7/)).toBeVisible();
+      await waitFor(() =>
+        expect(screen.getByRole('row', { name: 'M' })).toHaveTextContent(/Quantidade:\s*7/),
+      );
     });
   });
 

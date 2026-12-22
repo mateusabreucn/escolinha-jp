@@ -199,7 +199,7 @@ test.describe('competition: from the convocation to the personal record', () => 
 
   test('management finds the authorization waiting and approves it', async ({ browser }) => {
     const page = await signedIn(browser, adminStatePath, '/eventos');
-    const listed = page.getByRole('listitem', { name: eventTitle });
+    const listed = page.getByRole('row', { name: eventTitle });
     await expect(listed).toContainText('1 autorização para analisar');
     await listed.getByRole('link', { name: eventTitle }).click();
 
@@ -228,10 +228,8 @@ test.describe('competition: from the convocation to the personal record', () => 
 
     // Nothing waits for review any more.
     await page.goto(`${panel}/eventos`);
-    await expect(page.getByRole('listitem', { name: eventTitle })).toBeVisible();
-    await expect(page.getByRole('listitem', { name: eventTitle })).not.toContainText(
-      'para analisar',
-    );
+    await expect(page.getByRole('row', { name: eventTitle })).toBeVisible();
+    await expect(page.getByRole('row', { name: eventTitle })).not.toContainText('para analisar');
     await page.context().close();
   });
 

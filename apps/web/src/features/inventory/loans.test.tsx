@@ -707,7 +707,7 @@ describe('Devolver dialog', () => {
     renderRoutes('/estoque?aba=emprestimos');
 
     await screen.findByRole('link', { name: 'Maria Souza' });
-    await user.click(screen.getByRole('button', { name: 'Devolver' }));
+    await user.click(screen.getByRole('button', { name: /^Devolver / }));
     const dialog = await screen.findByRole('dialog', { name: 'Devolver uniforme' });
 
     const qtyInput = within(dialog).getByLabelText('Quantidade a devolver');
@@ -737,7 +737,7 @@ describe('Devolver dialog', () => {
     renderRoutes('/estoque?aba=emprestimos');
 
     await screen.findByRole('link', { name: 'Maria Souza' });
-    await user.click(screen.getByRole('button', { name: 'Devolver' }));
+    await user.click(screen.getByRole('button', { name: /^Devolver / }));
     const dialog = await screen.findByRole('dialog', { name: 'Devolver uniforme' });
     const qtyInput = within(dialog).getByLabelText('Quantidade a devolver');
 
@@ -798,7 +798,7 @@ describe('Perdido dialog', () => {
     renderRoutes('/estoque?aba=emprestimos');
 
     await screen.findByRole('link', { name: 'Maria Souza' });
-    await user.click(screen.getByRole('button', { name: 'Perdido' }));
+    await user.click(screen.getByRole('button', { name: /^Marcar como perdido/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Registrar perda' });
 
     const qtyInput = within(dialog).getByLabelText('Quantidade perdida');

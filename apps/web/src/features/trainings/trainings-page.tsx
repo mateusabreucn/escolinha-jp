@@ -2,86 +2,53 @@ import { getApiTrainingsOptions, type TrainingSummary } from '@escolinha/api-cli
 import { can, trainingModeLabels } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Dumbbell } from 'lucide-react';
+import { Dumbbell, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { useIsWide } from '@/lib/use-is-wide';
-import { cn } from '@/lib/utils';
 import { LIBRARY_ERROR, NO_ACCESS } from './labels';
 import { useDebounced } from './use-debounced';
 
 type Scope = 'mine' | 'all';
 
-const linkClass =
-  'flex min-h-11 min-w-0 items-center break-words font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
-function Badge({ children }: { children: ReactNode }) {
-  return (
-    <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium">
-      {children}
-    </span>
-  );
-}
-
-function TrainingCard({ training }: { training: TrainingSummary }) {
-  return (
-    <li aria-label={training.title}>
-      <Card className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
-          <Link to={`/treinos/${training.id}`} className={linkClass}>
-            {training.title}
-          </Link>
-          {training.inUse && <Badge>Em uso</Badge>}
-        </div>
-        {training.goal && (
-          <p className="line-clamp-2 text-sm text-muted-foreground">{training.goal}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{training.owner.name}</span>
-          <span>{trainingModeLabels[training.mode]}</span>
-        </div>
-      </Card>
-    </li>
-  );
-}
-
-function TrainingTable({ trainings }: { trainings: TrainingSummary[] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table aria-label="Treinos" className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            {['Título', 'Treinador(a)', 'Tipo', 'Situação'].map((name) => (
-              <th key={name} scope="col" className="px-3 py-2 font-semibold">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {trainings.map((training) => (
-            <tr key={training.id} className="border-b border-border">
-              <td className="px-3 py-1">
-                <Link to={`/treinos/${training.id}`} className={cn(linkClass, 'font-medium')}>
-                  {training.title}
-                </Link>
-              </td>
-              <td className="px-3 py-1">{training.owner.name}</td>
-              <td className="px-3 py-1">{trainingModeLabels[training.mode]}</td>
-              <td className="px-3 py-1">{training.inUse ? 'Em uso' : 'Sem uso'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+const columns: DataColumn<TrainingSummary>[] = [
+  { key: 'title', label: 'Título', width: '1.6fr', render: (training) => training.title },
+  {
+    key: 'goal',
+    label: 'Objetivo',
+    width: '1.6fr',
+    slot: 'subtitle',
+    title: (training) => training.goal ?? undefined,
+    render: (training) => training.goal ?? '—',
+  },
+  {
+    key: 'owner',
+    label: 'Treinador(a)',
+    width: '1.1fr',
+    render: (training) => training.owner.name,
+  },
+  {
+    key: 'mode',
+    label: 'Tipo',
+    width: '9rem',
+    render: (training) => trainingModeLabels[training.mode],
+  },
+  {
+    key: 'inUse',
+    label: 'Situação',
+    width: '6rem',
+    slot: 'badge',
+    render: (training) =>
+      training.inUse ? <StatusBadge status="info">Em uso</StatusBadge> : 'Sem uso',
+  },
+];
 
 function ScopeSwitch({ scope, onChange }: { scope: Scope; onChange: (scope: Scope) => void }) {
   return (
@@ -112,7 +79,6 @@ function Library({ canCreate }: { canCreate: boolean }) {
   const [scope, setScope] = useState<Scope>(canCreate ? 'mine' : 'all');
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim(), 300);
-  const wide = useIsWide();
 
   const list = useQuery({
     ...getApiTrainingsOptions({
@@ -160,7 +126,10 @@ function Library({ canCreate }: { canCreate: boolean }) {
           ) : (
             canCreate && (
               <Button asChild>
-                <Link to="/treinos/novo">Novo treino</Link>
+                <Link to="/treinos/novo">
+                  <Plus aria-hidden="true" className="size-4" />
+                  Novo treino
+                </Link>
               </Button>
             )
           )
@@ -169,37 +138,41 @@ function Library({ canCreate }: { canCreate: boolean }) {
     );
   } else {
     body = (
-      <div className={cn(list.isPlaceholderData && 'opacity-60')}>
-        {wide ? (
-          <TrainingTable trainings={list.data} />
-        ) : (
-          <ul aria-label="Treinos" className="grid grid-cols-1 gap-3">
-            {list.data.map((training) => (
-              <TrainingCard key={training.id} training={training} />
-            ))}
-          </ul>
-        )}
-      </div>
+      <DataList
+        label="Treinos"
+        columns={columns}
+        items={list.data}
+        getKey={(training) => training.id}
+        getLabel={(training) => training.title}
+        rowHref={(training) => `/treinos/${training.id}`}
+        stale={list.isPlaceholderData}
+      />
     );
   }
 
   return (
     <>
       <ScopeSwitch scope={scope} onChange={setScope} />
-      <form aria-label="Busca" onSubmit={(event) => event.preventDefault()}>
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="trainings-search">Buscar pelo título</Label>
-          <Input
-            id="trainings-search"
-            type="search"
-            autoComplete="off"
-            maxLength={120}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onClear={() => setSearch('')}
-          />
-        </div>
-      </form>
+      <FilterBar
+        label="Busca"
+        search={
+          <FilterField label="Buscar pelo título" id="trainings-search">
+            <Input
+              id="trainings-search"
+              type="search"
+              autoComplete="off"
+              maxLength={120}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onClear={() => setSearch('')}
+            />
+          </FilterField>
+        }
+        activeCount={0}
+        searchActive={search !== ''}
+        hideClear={term !== '' && list.data?.length === 0}
+        onClear={() => setSearch('')}
+      />
       <div className="flex flex-col gap-4">{body}</div>
     </>
   );
@@ -212,14 +185,19 @@ export function TrainingsPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Treinos</h1>
-        {canCreate && (
-          <Button asChild>
-            <Link to="/treinos/novo">Novo treino</Link>
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Treinos"
+        actions={
+          canCreate && (
+            <Button asChild>
+              <Link to="/treinos/novo">
+                <Plus aria-hidden="true" className="size-4" />
+                Novo treino
+              </Link>
+            </Button>
+          )
+        }
+      />
       {status === 'loading' ? (
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…

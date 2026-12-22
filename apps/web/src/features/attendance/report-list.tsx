@@ -1,9 +1,7 @@
 import type { AttendanceReportRow } from '@escolinha/api-client';
 import { TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router';
-import { Card } from '@/components/ui/card';
+import { DataList, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { Badge } from '@/features/groups/ui-parts';
-import { cn } from '@/lib/utils';
 import { dayCountLabels, EXPECTED_DAYS_LABEL } from './day-count-labels';
 import {
   BELOW_MINIMUM,
@@ -23,9 +21,6 @@ const groupsOf = ({ groups }: AttendanceReportRow) =>
 /** The athlete's month, where the percentage comes from: the month on screen travels along. */
 const monthPath = (row: AttendanceReportRow, month: string) =>
   `/atletas/${row.athlete.id}?aba=frequencia&mes=${month}`;
-
-const linkClass =
-  'flex min-h-11 min-w-0 items-center font-semibold text-primary underline wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** Below the threshold, in words and an icon as well as colour. */
 function BelowMinimum() {
@@ -52,127 +47,89 @@ function Indicators({ row }: { row: AttendanceReportRow }) {
   );
 }
 
-const counts = (row: AttendanceReportRow) =>
-  [
-    [dayCountLabels.present, row.present],
-    [dayCountLabels.absent, row.absent],
-    [dayCountLabels.excused, row.excused],
-    [EXPECTED_DAYS_LABEL, row.expectedDays],
-  ] as const;
+const count = (
+  key: string,
+  label: string,
+  value: (row: AttendanceReportRow) => number,
+): DataColumn<AttendanceReportRow> => ({
+  key,
+  label,
+  width: '5.5rem',
+  labelOnCard: true,
+  render: (row) => String(value(row)),
+});
 
-/** On a phone: one card per athlete. */
-export function ReportCards({
-  rows,
-  month,
-}: {
-  rows: readonly AttendanceReportRow[];
-  month: string;
-}) {
-  return (
-    <ul aria-label={LIST_NAME} className="grid grid-cols-1 gap-3">
-      {rows.map((row) => (
-        <li key={row.athlete.id} aria-label={row.athlete.fullName}>
-          <Card
-            className={cn('flex flex-col gap-2', row.belowThreshold && 'border-2 border-danger')}
+function columnsFor(month: string): DataColumn<AttendanceReportRow>[] {
+  return [
+    {
+      key: 'athlete',
+      label: 'Atleta',
+      width: '1.8fr',
+      render: (row) => (
+        <span className="flex min-w-0 flex-col">
+          <RowLink
+            to={monthPath(row, month)}
+            className="min-w-0 break-words font-medium underline md:truncate"
           >
-            <div className="flex items-start justify-between gap-3">
-              <Link to={monthPath(row, month)} className={linkClass}>
-                {row.athlete.fullName}
-              </Link>
-              <span className="font-display text-3xl font-bold text-primary">
-                {percentageOf(row)}
-              </span>
-            </div>
-            <p className="wrap-anywhere text-sm text-muted-foreground">{groupsOf(row)}</p>
-            {row.belowThreshold && (
-              <span className="self-start">
-                <BelowMinimum />
-              </span>
-            )}
-            <dl
-              role="group"
-              aria-label="Dias no mês"
-              className="grid grid-cols-4 gap-2 text-center"
-            >
-              {counts(row).map(([label, value]) => (
-                <div key={label} className="flex min-w-0 flex-col rounded-md bg-muted px-0.5 py-2">
-                  <dt className="text-xs text-muted-foreground wrap-anywhere">{label}</dt>
-                  <dd className="font-display text-2xl font-bold">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <Indicators row={row} />
-          </Card>
-        </li>
-      ))}
-    </ul>
-  );
+            {row.athlete.fullName}
+          </RowLink>
+          <span className="text-sm text-muted-foreground wrap-anywhere md:truncate">
+            {groupsOf(row)}
+          </span>
+        </span>
+      ),
+      title: (row) => `${row.athlete.fullName}: ${groupsOf(row)}`,
+    },
+    count('present', dayCountLabels.present, (row) => row.present),
+    count('absent', dayCountLabels.absent, (row) => row.absent),
+    count('excused', dayCountLabels.excused, (row) => row.excused),
+    count('expected', EXPECTED_DAYS_LABEL, (row) => row.expectedDays),
+    {
+      key: 'percentage',
+      label: 'Frequência',
+      width: '7.5rem',
+      slot: 'badge',
+      render: (row) => (
+        <span className="flex flex-col items-start gap-1">
+          <span className="font-display text-xl font-bold text-primary md:text-sm md:font-semibold md:text-foreground">
+            {percentageOf(row)}
+          </span>
+          {row.belowThreshold && <BelowMinimum />}
+        </span>
+      ),
+    },
+    {
+      key: 'pending',
+      label: 'Pendências',
+      width: '1.3fr',
+      render: (row) => <Indicators row={row} />,
+    },
+  ];
 }
 
-const HEADERS = [
-  'Atleta',
-  dayCountLabels.present,
-  dayCountLabels.absent,
-  dayCountLabels.excused,
-  EXPECTED_DAYS_LABEL,
-  'Frequência',
-  'Pendências',
-];
-
-/** On a wide screen: one table, a row per athlete. */
-export function ReportTable({
+/** The month's report: a row per athlete, the ones below the minimum marked in words and edge. */
+export function ReportList({
   rows,
   month,
+  stale = false,
 }: {
   rows: readonly AttendanceReportRow[];
   month: string;
+  stale?: boolean;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table aria-label={LIST_NAME} className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-border bg-muted">
-            {HEADERS.map((name) => (
-              <th key={name} scope="col" className="px-3 py-2 font-semibold">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.athlete.id}
-              className={cn(
-                'border-b border-border',
-                row.belowThreshold && 'border-l-4 border-l-danger bg-muted',
-              )}
-            >
-              <td className="px-3 py-1">
-                <div className="flex flex-col">
-                  <Link to={monthPath(row, month)} className={linkClass}>
-                    {row.athlete.fullName}
-                  </Link>
-                  <span className="text-muted-foreground">{groupsOf(row)}</span>
-                </div>
-              </td>
-              <td className="px-3 py-1">{row.present}</td>
-              <td className="px-3 py-1">{row.absent}</td>
-              <td className="px-3 py-1">{row.excused}</td>
-              <td className="px-3 py-1">{row.expectedDays}</td>
-              <td className="px-3 py-1">
-                <div className="flex flex-col items-start gap-1">
-                  <span className="font-semibold">{percentageOf(row)}</span>
-                  {row.belowThreshold && <BelowMinimum />}
-                </div>
-              </td>
-              <td className="px-3 py-1">
-                <Indicators row={row} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataList
+      label={LIST_NAME}
+      columns={columnsFor(month)}
+      items={[...rows]}
+      getKey={(row) => row.athlete.id}
+      getLabel={(row) => row.athlete.fullName}
+      rowClassName={(row) =>
+        row.belowThreshold
+          ? 'border-danger md:border-border md:bg-muted md:shadow-[inset_4px_0_0_0_var(--color-danger)]'
+          : undefined
+      }
+      stale={stale}
+    />
   );
 }

@@ -7,10 +7,9 @@ import { isLowStock } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Package, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
@@ -18,6 +17,58 @@ import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { HeaderAction } from './header-action';
 import { NewItemDialog } from './item-form-dialog';
 import { INVENTORY_LOAD_ERROR } from './labels';
+
+const columns: DataColumn<InventoryItem>[] = [
+  { key: 'name', label: 'Item', width: '1.3fr', render: (item) => item.name },
+  {
+    key: 'description',
+    label: 'Descrição',
+    width: '1.3fr',
+    slot: 'subtitle',
+    title: (item) => item.description ?? undefined,
+    render: (item) => item.description ?? '—',
+  },
+  {
+    key: 'variants',
+    label: 'Variações',
+    width: '2fr',
+    render: (item) => (
+      <ul aria-label={`Variações de ${item.name}`} className="flex flex-wrap gap-2">
+        {item.variants.map((variant) => {
+          const low = isLowStock(variant);
+          return (
+            <li
+              key={variant.id}
+              className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2.5 py-1 text-sm"
+            >
+              <span className="font-medium">{variant.label}</span>
+              <span className={low ? 'font-semibold text-danger' : 'text-foreground'}>
+                {variant.quantity}
+              </span>
+              {low && <Badge tone="danger">Baixo</Badge>}
+              {!variant.active && <Badge>Inativa</Badge>}
+            </li>
+          );
+        })}
+      </ul>
+    ),
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    width: '8.5rem',
+    slot: 'badge',
+    render: (item) =>
+      item.loanable || !item.active ? (
+        <span className="flex flex-wrap gap-1.5">
+          {item.loanable && <Badge tone="accent">Só empréstimo</Badge>}
+          {!item.active && <Badge>Inativo</Badge>}
+        </span>
+      ) : (
+        '—'
+      ),
+  },
+];
 
 function groupByCategory(
   items: InventoryItem[],
@@ -116,57 +167,21 @@ export function ItemsTab() {
         />
       )}
 
-      {!itemsQuery.isPending &&
-        !itemsQuery.isError &&
-        groups.map((group) => (
-          <section key={group.categoryName} className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold text-foreground">{group.categoryName}</h2>
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  <Card className="flex h-full flex-col gap-2 p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <Link
-                        to={`/estoque/itens/${item.id}`}
-                        className="flex min-h-11 items-center text-base font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        {item.name}
-                      </Link>
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.loanable && <Badge tone="accent">Só empréstimo</Badge>}
-                        {!item.active && <Badge>Inativo</Badge>}
-                      </div>
-                    </div>
-                    {item.description && (
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
-                    )}
-                    <ul
-                      aria-label={`Variações de ${item.name}`}
-                      className="mt-1 flex flex-wrap gap-2"
-                    >
-                      {item.variants.map((variant) => {
-                        const low = isLowStock(variant);
-                        return (
-                          <li
-                            key={variant.id}
-                            className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2.5 py-1 text-sm"
-                          >
-                            <span className="font-medium">{variant.label}</span>
-                            <span className={low ? 'font-semibold text-danger' : 'text-foreground'}>
-                              {variant.quantity}
-                            </span>
-                            {low && <Badge tone="danger">Baixo</Badge>}
-                            {!variant.active && <Badge>Inativa</Badge>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+      {!itemsQuery.isPending && !itemsQuery.isError && groups.length > 0 && (
+        <DataList
+          label="Itens do estoque"
+          columns={columns}
+          items={undefined}
+          sections={groups.map((group) => ({
+            id: group.categoryName,
+            heading: group.categoryName,
+            rows: group.items.map((item) => ({ item })),
+          }))}
+          getKey={(item) => item.id}
+          getLabel={(item) => item.name}
+          rowHref={(item) => `/estoque/itens/${item.id}`}
+        />
+      )}
 
       {creating && <NewItemDialog onClose={() => setCreating(false)} />}
     </div>

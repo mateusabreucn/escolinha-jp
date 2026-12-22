@@ -11,10 +11,9 @@ import {
 } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import { Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
@@ -22,10 +21,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { useIsWide } from '@/lib/use-is-wide';
-import { cn } from '@/lib/utils';
 import { canListAthletes } from './access';
-import { CoachAthleteCards, CoachAthleteTable } from './coach-athlete-list';
+import { CoachAthleteList } from './coach-athlete-list';
 import { modalityOptionLabels, useAthleteCatalogs } from './hooks';
 import { NO_ACCESS } from './labels';
 import { StatusBadge } from './status-badge';
@@ -75,88 +72,50 @@ function FilterSelect({
   );
 }
 
-function AthleteCard({ athlete }: { athlete: AthleteSummary }) {
-  return (
-    <li aria-label={athlete.fullName}>
-      <Card className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
-          <Link
-            to={`/atletas/${athlete.id}`}
-            className="flex min-h-11 min-w-0 items-center break-words font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {athlete.fullName}
-          </Link>
-          <StatusBadge status={athlete.status} />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">
-            {formatRegistration(athlete.registrationNumber)}
-          </span>
-          <span>{athlete.category?.name ?? 'Sem categoria'}</span>
-          <span>{athlete.technicalLevel?.name ?? 'Sem nível'}</span>
-        </div>
-      </Card>
-    </li>
-  );
-}
-
-function AthleteTable({ athletes }: { athletes: AthleteSummary[] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table aria-label="Atletas" className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            {['Matrícula', 'Nome', 'Categoria', 'Nível', 'Situação'].map((name) => (
-              <th key={name} scope="col" className="px-3 py-2 font-semibold">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {athletes.map((athlete) => (
-            <tr key={athlete.id} className="border-b border-border">
-              <td className="px-3 py-1">{formatRegistration(athlete.registrationNumber)}</td>
-              <td className="px-3 py-1">
-                <Link
-                  to={`/atletas/${athlete.id}`}
-                  className="flex min-h-11 items-center font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  {athlete.fullName}
-                </Link>
-              </td>
-              <td className="px-3 py-1">{athlete.category?.name ?? 'Sem categoria'}</td>
-              <td className="px-3 py-1">{athlete.technicalLevel?.name ?? 'Sem nível'}</td>
-              <td className="px-3 py-1">
-                <StatusBadge status={athlete.status} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function AthleteCards({ athletes }: { athletes: AthleteSummary[] }) {
-  return (
-    <ul aria-label="Atletas" className="grid grid-cols-1 gap-3">
-      {athletes.map((athlete) => (
-        <AthleteCard key={athlete.id} athlete={athlete} />
-      ))}
-    </ul>
-  );
-}
+const athleteColumns: DataColumn<AthleteSummary>[] = [
+  { key: 'name', label: 'Nome', width: '1.8fr', render: (athlete) => athlete.fullName },
+  {
+    key: 'registration',
+    label: 'Matrícula',
+    width: '6rem',
+    slot: 'subtitle',
+    render: (athlete) => formatRegistration(athlete.registrationNumber),
+  },
+  {
+    key: 'category',
+    label: 'Categoria',
+    width: '1fr',
+    render: (athlete) => athlete.category?.name ?? 'Sem categoria',
+  },
+  {
+    key: 'level',
+    label: 'Nível',
+    width: '1fr',
+    render: (athlete) => athlete.technicalLevel?.name ?? 'Sem nível',
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    width: '6rem',
+    slot: 'badge',
+    render: (athlete) => <StatusBadge status={athlete.status} />,
+  },
+];
 
 /** The two lists `GET /athletes` answers, told apart by `view`: full, or a coach's (M5-D1). */
-function Results({ data }: { data: AthleteListResponse }) {
-  const wide = useIsWide();
-  if (data.view === 'coach') {
-    const Rows = wide ? CoachAthleteTable : CoachAthleteCards;
-    return <Rows athletes={data.athletes} />;
-  }
-  const Rows = wide ? AthleteTable : AthleteCards;
-  return <Rows athletes={data.athletes} />;
+function Results({ data, stale }: { data: AthleteListResponse; stale: boolean }) {
+  if (data.view === 'coach') return <CoachAthleteList athletes={data.athletes} stale={stale} />;
+  return (
+    <DataList
+      label="Atletas"
+      columns={athleteColumns}
+      items={data.athletes}
+      getKey={(athlete) => athlete.id}
+      getLabel={(athlete) => athlete.fullName}
+      rowHref={(athlete) => `/atletas/${athlete.id}`}
+      stale={stale}
+    />
+  );
 }
 
 function Empty({
@@ -253,9 +212,7 @@ function List() {
   } else {
     body = (
       <>
-        <div className={cn(list.isPlaceholderData && 'opacity-60')}>
-          <Results data={list.data} />
-        </div>
+        <Results data={list.data} stale={list.isPlaceholderData} />
         {pages > 1 && (
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
             <Button

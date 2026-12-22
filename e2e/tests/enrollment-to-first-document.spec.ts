@@ -51,8 +51,8 @@ async function signedIn(browser: Browser, session: Session | null) {
  */
 async function approveInQueue(page: Page, documentName: string) {
   await page.goto(`${panel}/documentos`);
-  const list = page.getByRole('list', { name: 'Documentos para análise' });
-  const item = list.getByRole('listitem', { name: documentName });
+  const list = page.getByRole('table', { name: 'Documentos para análise' });
+  const item = list.getByRole('row', { name: documentName });
   const nextPage = page.getByRole('button', { name: 'Próxima' });
   await expect(list).toBeVisible();
   for (let current = 1; ; current++) {

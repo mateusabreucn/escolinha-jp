@@ -149,7 +149,7 @@ describe('leaving the suggestions tab while adding', () => {
     expect(await screen.findByText('Nenhum atleta no grupo hoje.')).toBeVisible();
     answer.release();
 
-    const list = await screen.findByRole('list', { name: 'Atletas do grupo' });
-    expect(within(list).getByRole('listitem', { name: 'Ana Lima' })).toBeVisible();
+    const list = await screen.findByRole('table', { name: 'Atletas do grupo' });
+    expect(within(list).getByRole('row', { name: 'Ana Lima' })).toBeVisible();
   });
 });

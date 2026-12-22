@@ -34,7 +34,7 @@ describe('Trainings library', () => {
     ]);
     renderRoutes('/treinos');
 
-    const card = await screen.findByRole('listitem', { name: 'Velocidade e saída' });
+    const card = await screen.findByRole('row', { name: 'Velocidade e saída' });
     expect(within(card).getByRole('link', { name: 'Velocidade e saída' })).toHaveAttribute(
       'href',
       `/treinos/${TRAINING_ID}`,
@@ -43,40 +43,29 @@ describe('Trainings library', () => {
     expect(within(card).getByText('Montado no sistema')).toBeInTheDocument();
     expect(within(card).getByText('Em uso')).toBeInTheDocument();
 
-    const pdfCard = screen.getByRole('listitem', { name: 'Resistência' });
+    const pdfCard = screen.getByRole('row', { name: 'Resistência' });
     expect(within(pdfCard).getByText('PDF')).toBeInTheDocument();
     expect(within(pdfCard).getByText('Rita Treinadora')).toBeInTheDocument();
     expect(within(pdfCard).queryByText('Em uso')).not.toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('shows a table from the sm breakpoint up', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
+  it('shows the library as one table with a column for each fact', async () => {
     mockLibrary(() => [summary({ inUse: true })]);
     renderRoutes('/treinos');
 
     const table = await screen.findByRole('table', { name: 'Treinos' });
-    for (const name of ['Título', 'Treinador(a)', 'Tipo', 'Situação']) {
-      expect(within(table).getByRole('columnheader', { name })).toBeVisible();
+    for (const name of ['Título', 'Objetivo', 'Treinador(a)', 'Tipo', 'Situação']) {
+      expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
     }
     const row = within(table).getByRole('row', { name: /Velocidade e saída/ });
-    expect(within(row).getByText('Em uso')).toBeVisible();
-    expect(within(row).getByRole('link', { name: 'Velocidade e saída' })).toHaveAttribute(
-      'href',
-      `/treinos/${TRAINING_ID}`,
-    );
+    expect(within(row).getByText('Em uso')).toBeInTheDocument();
   });
 
   it('opens on "Meus" for a coach and asks the API for their own trainings', async () => {
     const urls = mockLibrary(() => [summary()]);
     renderRoutes('/treinos');
 
-    await screen.findByRole('listitem', { name: 'Velocidade e saída' });
+    await screen.findByRole('row', { name: 'Velocidade e saída' });
     expect(urls.at(-1)?.searchParams.get('mine')).toBe('true');
     expect(screen.getByRole('button', { name: 'Meus' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -85,7 +74,7 @@ describe('Trainings library', () => {
     const user = userEvent.setup();
     const urls = mockLibrary(() => [summary()]);
     renderRoutes('/treinos');
-    await screen.findByRole('listitem', { name: 'Velocidade e saída' });
+    await screen.findByRole('row', { name: 'Velocidade e saída' });
 
     await user.click(screen.getByRole('button', { name: 'Todos' }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('mine')).not.toBe('true'));
@@ -100,7 +89,7 @@ describe('Trainings library', () => {
     const urls = mockLibrary(() => [summary()]);
     renderRoutes('/treinos');
 
-    await screen.findByRole('listitem', { name: 'Velocidade e saída' });
+    await screen.findByRole('row', { name: 'Velocidade e saída' });
     expect(urls.at(-1)?.searchParams.get('mine')).not.toBe('true');
     expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -137,7 +126,7 @@ describe('Trainings library', () => {
     mockLibrary(() => [summary()]);
     renderRoutes('/treinos');
 
-    await screen.findByRole('listitem', { name: 'Velocidade e saída' });
+    await screen.findByRole('row', { name: 'Velocidade e saída' });
     expect(screen.queryByRole('link', { name: 'Novo treino' })).not.toBeInTheDocument();
   });
 
@@ -156,7 +145,7 @@ describe('Trainings library', () => {
 
     expect(await screen.findByText('Você ainda não tem treinos.')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Ver todos os treinos' }));
-    expect(await screen.findByRole('listitem', { name: 'Velocidade e saída' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Velocidade e saída' })).toBeVisible();
   });
 
   it('shows a loading line while the library is on its way', async () => {
@@ -186,7 +175,7 @@ describe('Trainings library', () => {
     );
     mockLibrary(() => [summary()]);
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('listitem', { name: 'Velocidade e saída' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Velocidade e saída' })).toBeVisible();
   });
 
   it('tells a guardian, who cannot list trainings, that there is no access', async () => {

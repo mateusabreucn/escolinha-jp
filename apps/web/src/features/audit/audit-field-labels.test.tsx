@@ -86,7 +86,7 @@ describe('Auditoria: pt-BR names of the M7 fields', () => {
       ),
     );
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('listitem', { name: /Papel concedido/ });
+    const item = await screen.findByRole('row', { name: /Papel concedido/ });
     for (const [field, label] of Object.entries(labels)) {
       expect(within(item).getAllByText(label, { selector: 'p' }).length).toBeGreaterThan(0);
       // A field whose raw name equals its label is not a leak.

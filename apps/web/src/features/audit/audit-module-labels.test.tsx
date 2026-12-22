@@ -99,7 +99,7 @@ describe('Auditoria: pt-BR names and values of one entry per module', () => {
         http.get('*/api/audit-logs', () => HttpResponse.json({ entries: [row], nextCursor: null })),
       );
       renderRoutes('/auditoria');
-      const item = await screen.findByRole('listitem', { name });
+      const item = await screen.findByRole('row', { name });
       for (const text of shown) {
         expect(within(item).getAllByText(text).length).toBeGreaterThan(0);
       }

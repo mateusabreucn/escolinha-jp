@@ -5,12 +5,12 @@ import {
 } from '@escolinha/api-client';
 import { athleteStatusLabels } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, UserMinus, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatDay } from '@/lib/format-day';
-import { cn } from '@/lib/utils';
 import { AddMembersDialog } from './add-members-dialog';
 import { LeaveDialog } from './leave-dialog';
 import { Badge, LoadingNote, RetryNote } from './ui-parts';
@@ -21,40 +21,29 @@ function stayText(member: GroupMember): string {
     : `${formatDay(member.joinedAt)} a ${formatDay(member.leftAt)}`;
 }
 
-function MemberCard({
-  member,
-  onLeave,
-}: {
-  member: GroupMember;
-  /** Only open stays of a group the actor manages can be ended. */
-  onLeave: ((member: GroupMember) => void) | null;
-}) {
-  const meta = [member.category?.name, member.technicalLevel?.name].filter(Boolean).join(' · ');
-  return (
-    <li aria-label={member.fullName}>
-      <Card className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="flex flex-wrap items-center gap-2 font-semibold">
-            <span className="min-w-0 break-words">{member.fullName}</span>
-            {member.status !== 'active' && <Badge>{athleteStatusLabels[member.status]}</Badge>}
-          </p>
-          {meta !== '' && <p className="text-sm text-muted-foreground">{meta}</p>}
-          <p className="text-sm text-muted-foreground">{stayText(member)}</p>
-        </div>
-        {onLeave && member.leftAt === null && (
-          <Button
-            variant="secondary"
-            className="shrink-0"
-            aria-label={`Remover ${member.fullName}`}
-            onClick={() => onLeave(member)}
-          >
-            Remover
-          </Button>
-        )}
-      </Card>
-    </li>
-  );
-}
+const columns: DataColumn<GroupMember>[] = [
+  {
+    key: 'name',
+    label: 'Atleta',
+    width: '1.6fr',
+    title: (member) => member.fullName,
+    render: (member) => (
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="min-w-0 break-words md:truncate">{member.fullName}</span>
+        {member.status !== 'active' && <Badge>{athleteStatusLabels[member.status]}</Badge>}
+      </span>
+    ),
+  },
+  {
+    key: 'meta',
+    label: 'Categoria e nível',
+    width: '1.2fr',
+    slot: 'subtitle',
+    render: (member) =>
+      [member.category?.name, member.technicalLevel?.name].filter(Boolean).join(' · ') || '—',
+  },
+  { key: 'stay', label: 'No grupo', width: '1.4fr', render: stayText },
+];
 
 /** The roster: who is in today, or every stay with "Ver histórico"; add and leave when allowed. */
 export function MembersTab({ group, canManage }: { group: Group; canManage: boolean }) {
@@ -82,24 +71,39 @@ export function MembersTab({ group, canManage }: { group: Group; canManage: bool
     body = <LoadingNote />;
   } else if (query.data.members.length === 0) {
     body = (
-      <p className="text-muted-foreground">
-        {history ? 'Nenhum atleta passou pelo grupo ainda.' : 'Nenhum atleta no grupo hoje.'}
-      </p>
+      <EmptyState
+        icon={Users}
+        title={history ? 'Nenhum atleta passou pelo grupo ainda.' : 'Nenhum atleta no grupo hoje.'}
+        description={
+          canManage && !history ? 'Adicione os atletas que treinam neste grupo.' : undefined
+        }
+      />
     );
   } else {
     body = (
-      <ul
-        aria-label="Atletas do grupo"
-        className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', query.isFetching && 'opacity-60')}
-      >
-        {query.data.members.map((member) => (
-          <MemberCard
-            key={`${member.athleteId}-${member.joinedAt}`}
-            member={member}
-            onLeave={canManage ? setLeaving : null}
-          />
-        ))}
-      </ul>
+      <DataList
+        label="Atletas do grupo"
+        columns={columns}
+        items={query.data.members}
+        getKey={(member) => `${member.athleteId}-${member.joinedAt}`}
+        getLabel={(member) => member.fullName}
+        // Only open stays of a group the actor manages can be ended.
+        actions={
+          canManage
+            ? (member) =>
+                member.leftAt === null && (
+                  <RowAction
+                    label="Remover"
+                    ariaLabel={`Remover ${member.fullName}`}
+                    icon={UserMinus}
+                    onClick={() => setLeaving(member)}
+                  />
+                )
+            : undefined
+        }
+        actionsWidth="5rem"
+        stale={query.isFetching}
+      />
     );
   }
 

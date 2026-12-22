@@ -23,8 +23,8 @@ import { dayName, enabledRange, shown } from '@/test/date-field';
 useFixedToday();
 
 async function rosterItem(name: string) {
-  const list = await screen.findByRole('list', { name: 'Atletas do grupo' });
-  return within(list).findByRole('listitem', { name });
+  const list = await screen.findByRole('table', { name: 'Atletas do grupo' });
+  return within(list).findByRole('row', { name });
 }
 
 describe('roster today', () => {
@@ -396,7 +396,7 @@ describe('closing a dialog while it saves', () => {
     answer.release();
 
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: 'Ana Lima' })).not.toBeInTheDocument(),
     );
     expect(await rosterItem('Bruno Souza')).toBeVisible();
   });

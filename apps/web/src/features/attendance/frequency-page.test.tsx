@@ -29,8 +29,8 @@ beforeEach(() => {
 const UNKNOWN_GROUP_ID = '0198c7a0-0000-7000-8000-00000000ffff';
 
 const page = () => screen.findByRole('heading', { level: 1, name: 'Frequência' });
-const rows = () => screen.findByRole('list', { name: 'Frequência dos atletas' });
-const row = async (name: string) => within(await rows()).getByRole('listitem', { name });
+const rows = () => screen.findByRole('table', { name: 'Frequência dos atletas' });
+const row = async (name: string) => within(await rows()).getByRole('row', { name });
 
 describe('/frequencia: who opens it', () => {
   it.each([
@@ -137,7 +137,9 @@ describe('/frequencia: the report on a phone', () => {
     mockReport();
     renderRoutes('/frequencia');
 
-    const items = within(await rows()).getAllByRole('listitem');
+    const items = within(await rows())
+      .getAllByRole('row')
+      .slice(1);
     expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
       'Bruno Alves',
       'Ana Lima',
@@ -145,14 +147,13 @@ describe('/frequencia: the report on a phone', () => {
     ]);
     const bruno = await row('Bruno Alves');
     expect(within(bruno).getByText('Abaixo do mínimo')).toBeVisible();
-    expect(bruno.firstElementChild).toHaveClass('border-danger');
+    expect(bruno).toHaveClass('border-danger');
     expect(await row('Ana Lima')).not.toHaveTextContent('Abaixo do mínimo');
     expect(
       screen.getByText(
         'Abaixo do mínimo: menos de 60% de frequência, com pelo menos 3 dias esperados.',
       ),
     ).toBeVisible();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('shows every column of the report and the groups of the athlete', async () => {
@@ -161,11 +162,10 @@ describe('/frequencia: the report on a phone', () => {
 
     const bruno = await row('Bruno Alves');
     expect(bruno).toHaveTextContent('25%');
-    const counts = within(bruno).getByRole('group', { name: 'Dias no mês' });
-    expect(counts).toHaveTextContent('Presenças1');
-    expect(counts).toHaveTextContent('Faltas3');
-    expect(counts).toHaveTextContent('Faltas justificadas2');
-    expect(counts).toHaveTextContent('Dias esperados6');
+    expect(bruno).toHaveTextContent('Presenças:1');
+    expect(bruno).toHaveTextContent('Faltas:3');
+    expect(bruno).toHaveTextContent('Faltas justificadas:2');
+    expect(bruno).toHaveTextContent('Dias esperados:6');
     expect(await row('Ana Lima')).toHaveTextContent('Saltos, Sub-14 manhã');
     const caio = await row('Caio Dias');
     expect(caio).toHaveTextContent('—');
@@ -193,7 +193,6 @@ describe('/frequencia: the report on a phone', () => {
 
     const link = within(await row('Bruno Alves')).getByRole('link', { name: 'Bruno Alves' });
     expect(link).toHaveAttribute('href', `/atletas/${BRUNO_ID}?aba=frequencia&mes=2026-11`);
-    expect(link).toHaveClass('min-h-11');
   });
 });
 
@@ -230,7 +229,6 @@ describe('/frequencia on a wide screen', () => {
       `/atletas/${BRUNO_ID}?aba=frequencia&mes=2026-12`,
     );
     expect(within(table).getByRole('row', { name: /Ana Lima/ })).toHaveTextContent('89%');
-    expect(screen.queryByRole('list', { name: 'Frequência dos atletas' })).not.toBeInTheDocument();
   });
 });
 
@@ -253,7 +251,10 @@ describe('/frequencia: states of the report', () => {
     await inList(user, filter, (list) => within(list).findByRole('option', { name: 'Saltos' }));
     await pick(user, filter, JUMPS_ID);
 
-    expect(await screen.findByText('Nenhum atleta deste grupo neste mês.')).toBeVisible();
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(await screen.findByText('Nenhum atleta neste mês.')).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveValue('');
   });
 
   it('offers to try again after an error', async () => {
@@ -468,8 +469,8 @@ describe('/frequencia: the "Justificativas" tab', () => {
     expect(screen.getByRole('tab', { name: 'Relatório' })).toHaveAttribute('aria-selected', 'true');
     await user.click(tab);
 
-    const queue = await screen.findByRole('list', { name: 'Justificativas pendentes' });
-    expect(within(queue).getByRole('listitem', { name: 'Ana Lima' })).toBeVisible();
+    const queue = await screen.findByRole('table', { name: 'Justificativas pendentes' });
+    expect(within(queue).getByRole('row', { name: 'Ana Lima' })).toBeVisible();
     expect(router.state.location.search).toBe('?mes=2026-11&aba=justificativas');
     expect(tab).toHaveAttribute('aria-selected', 'true');
 
@@ -483,6 +484,6 @@ describe('/frequencia: the "Justificativas" tab', () => {
     mockQueue(() => [pending]);
     renderRoutes('/frequencia?aba=justificativas');
 
-    expect(await screen.findByRole('list', { name: 'Justificativas pendentes' })).toBeVisible();
+    expect(await screen.findByRole('table', { name: 'Justificativas pendentes' })).toBeVisible();
   });
 });

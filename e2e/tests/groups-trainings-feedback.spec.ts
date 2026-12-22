@@ -140,9 +140,9 @@ test.describe('group, training, answer and comment', () => {
     await expect(outcome.getByRole('listitem', { name: athleteName })).toContainText('Adicionado');
     await picker.getByRole('button', { name: 'Concluir' }).click();
 
-    const roster = page.getByRole('list', { name: 'Atletas do grupo' });
-    await expect(roster.getByRole('listitem', { name: athleteName })).toBeVisible();
-    await expect(roster.getByRole('listitem', { name: excludedName })).toBeVisible();
+    const roster = page.getByRole('table', { name: 'Atletas do grupo' });
+    await expect(roster.getByRole('row', { name: athleteName })).toBeVisible();
+    await expect(roster.getByRole('row', { name: excludedName })).toBeVisible();
     await page.context().close();
   });
 

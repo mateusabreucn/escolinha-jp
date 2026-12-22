@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Inbox } from 'lucide-react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { DataList, RowAction, type DataColumn } from './data-list';
+import { CellLink, DataList, RowAction, RowLink, type DataColumn } from './data-list';
 import { EmptyState } from './empty-state';
 import { StatusBadge } from './status-badge';
 
@@ -289,5 +289,57 @@ describe('DataList: wrapping', () => {
       columns: columns.map((c) => (c.key === 'email' ? { ...c, wrap: true } : c)),
     });
     expect(screen.getByText('maria@example.org')).not.toHaveClass('md:truncate');
+  });
+});
+
+describe('DataList: custom cells', () => {
+  it('lets a custom first column stretch its link over the whole row with RowLink', () => {
+    renderList({
+      columns: columns.map((c) =>
+        c.key === 'name'
+          ? {
+              ...c,
+              render: (p: Person) => (
+                <span>
+                  <RowLink to={`/pessoas/${p.id}`}>{p.name}</RowLink>
+                </span>
+              ),
+            }
+          : c,
+      ),
+    });
+    const link = screen.getByRole('link', { name: 'Maria Souza' });
+    expect(link).toHaveAttribute('href', '/pessoas/1');
+    expect(link).toHaveClass('after:absolute', 'after:inset-0');
+  });
+
+  it('keeps a CellLink above the row link and 44 px tall on phones', () => {
+    renderList({
+      columns: columns.map((c) =>
+        c.key === 'email'
+          ? { ...c, render: (p: Person) => <CellLink to={`/contato/${p.id}`}>{p.email}</CellLink> }
+          : c,
+      ),
+    });
+    const link = screen.getByRole('link', { name: 'maria@example.org' });
+    expect(link).toHaveAttribute('href', '/contato/1');
+    expect(link).toHaveClass('relative', 'z-10', 'min-h-11', 'md:min-h-0');
+  });
+
+  it('puts the full text in title for a custom cell that names it', () => {
+    renderList({
+      columns: columns.map((c) =>
+        c.key === 'email'
+          ? { ...c, render: (p: Person) => <span>{p.email}</span>, title: (p: Person) => p.email }
+          : c,
+      ),
+    });
+    expect(screen.getAllByTitle('maria@example.org').length).toBeGreaterThan(0);
+  });
+
+  it('adds the class a screen asks for on one row', () => {
+    renderList({ rowClassName: (p: Person) => (p.active ? undefined : 'border-l-4') });
+    expect(screen.getByRole('row', { name: 'João Lima' })).toHaveClass('border-l-4');
+    expect(screen.getByRole('row', { name: 'Maria Souza' })).not.toHaveClass('border-l-4');
   });
 });
