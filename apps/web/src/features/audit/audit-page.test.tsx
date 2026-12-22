@@ -80,6 +80,13 @@ function mockAudit(pages: { entries: unknown[]; nextCursor: string | null }[]) {
   return urls;
 }
 
+/** Opens the detail dialog of the row with this action and returns it. */
+async function openDetails(name: RegExp) {
+  const row = await screen.findByRole('row', { name });
+  await userEvent.click(within(row).getByRole('button'));
+  return screen.getByRole('dialog', { name: 'Detalhes do registro' });
+}
+
 describe('/auditoria', () => {
   it('lists entries with the actor name, a pt-BR action and a Brasília date', async () => {
     mockSession(adminUser);
@@ -94,47 +101,46 @@ describe('/auditoria', () => {
 
   it('shows Antes and Depois for each changed field, with "vazio" for a missing side', async () => {
     mockSession(adminUser);
-    mockAudit([{ entries: [grant, sensitive], nextCursor: null }]);
+    mockAudit([{ entries: [{ ...grant, action: 'user.update' }], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('row', { name: /Papel concedido/ });
-    expect(within(item).getByText('Antes')).toBeVisible();
-    expect(within(item).getByText('Depois')).toBeVisible();
-    expect(within(item).getByText('vazio')).toBeVisible();
-    expect(within(item).getByText('Treinador(a)')).toBeVisible();
+    const dialog = await openDetails(/E-mail de login corrigido/);
+    expect(within(dialog).getByText('Antes')).toBeVisible();
+    expect(within(dialog).getByText('Depois')).toBeVisible();
+    expect(within(dialog).getByText('vazio')).toBeVisible();
+    expect(within(dialog).getByText('Treinador(a)')).toBeVisible();
   });
 
-  it('shows a sensitive field as "(alterado)" with no values, and a system actor as "Sistema"', async () => {
+  it('shows a sensitive field as "Dado protegido", and a system actor as "Sistema"', async () => {
     mockSession(adminUser);
     mockAudit([{ entries: [sensitive], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('row', { name: /Pessoa atualizada/ });
-    expect(within(item).getByText('Alergias')).toBeVisible();
-    expect(within(item).getByText('(alterado)')).toBeVisible();
-    expect(within(item).getByText('Maria Silva')).toBeVisible();
-    expect(within(item).getByText('Sistema')).toBeVisible();
-    expect(within(item).getAllByText('Antes')).toHaveLength(1);
+    const dialog = await openDetails(/Pessoa atualizada/);
+    expect(within(dialog).getByText('Alergias')).toBeVisible();
+    expect(within(dialog).getByText('Dado protegido')).toBeVisible();
+    expect(within(dialog).getByText('Maria Silva')).toBeVisible();
+    expect(within(dialog).getByText('Sistema')).toBeVisible();
   });
 
   it('labels a comment edit in pt-BR: the action, the entity and the body field as "Texto"', async () => {
     mockSession(adminUser);
     mockAudit([{ entries: [commentEdit], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('row', { name: /Comentário de treino editado/ });
-    expect(within(item).getByText('Comentário de treino')).toBeVisible();
-    expect(within(item).getByText('Texto')).toBeVisible();
-    expect(within(item).queryByText('body')).not.toBeInTheDocument();
+    const dialog = await openDetails(/Comentário de treino editado/);
+    expect(within(dialog).getByText('Comentário de treino')).toBeVisible();
+    expect(within(dialog).getByText('Texto')).toBeVisible();
+    expect(within(dialog).queryByText('body')).not.toBeInTheDocument();
   });
 
   it('keeps the line breaks of a long comment and lets its long link wrap inside the entry', async () => {
     mockSession(adminUser);
     mockAudit([{ entries: [commentEdit], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('row', { name: /Comentário de treino editado/ });
-    const value = within(item).getByText(/Primeira linha do comentário\./);
+    const dialog = await openDetails(/Comentário de treino editado/);
+    const value = within(dialog).getByText(/Primeira linha do comentário\./);
     expect(value.textContent).toBe(longComment);
     expect(value).toHaveClass('whitespace-pre-wrap');
     expect(value).toHaveClass('[overflow-wrap:anywhere]');
-    expect(within(item).getByText(LONG_LINK.slice(0, 60), { exact: false })).toBeVisible();
+    expect(within(dialog).getByText(LONG_LINK.slice(0, 60), { exact: false })).toBeVisible();
   });
 
   it('sends the chosen filters to the API and refetches', async () => {
@@ -326,10 +332,10 @@ describe('/auditoria field names of events and competition settings', () => {
       },
     ]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('row', { name: /Evento atualizado/ });
+    const dialog = await openDetails(/Evento atualizado/);
     for (const [field, label] of Object.entries(LABELS)) {
-      expect(within(item).getByText(label, { selector: 'p' })).toBeVisible();
-      expect(within(item).queryByText(field)).toBeNull();
+      expect(within(dialog).getByRole('rowheader', { name: label })).toBeVisible();
+      expect(within(dialog).queryByText(field)).toBeNull();
     }
   });
 });

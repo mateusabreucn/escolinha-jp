@@ -343,3 +343,34 @@ describe('DataList: custom cells', () => {
     expect(screen.getByRole('row', { name: 'Maria Souza' })).not.toHaveClass('border-l-4');
   });
 });
+
+describe('DataList: rows that open something', () => {
+  const rowButton = {
+    label: (p: Person) => `Ver detalhes de ${p.name}`,
+    onClick: vi.fn(),
+  };
+
+  it('makes the name cell a named button stretched over the row', async () => {
+    renderList({ rowButton });
+    const button = screen.getByRole('button', { name: 'Ver detalhes de Maria Souza' });
+    expect(button).toHaveTextContent('Maria Souza');
+    expect(button).toHaveClass('after:absolute', 'after:inset-0');
+    await userEvent.click(button);
+    expect(rowButton.onClick).toHaveBeenCalledWith(people[0]);
+    expect(button).toHaveFocus();
+  });
+
+  it('hides a column below lg in the header and the rows, with its track only from lg', () => {
+    renderList({
+      columns: [...columns, { key: 'ip', label: 'IP', render: () => '::1', hideBelow: 'lg' }],
+    });
+    const header = screen.getByRole('columnheader', { name: 'IP' });
+    expect(header).toHaveClass('hidden', 'lg:block');
+    const row = screen.getByRole('row', { name: 'Maria Souza' });
+    expect(within(row).getByText('::1')).toHaveClass('hidden', 'lg:block');
+    const tracks = (name: string) => row.style.getPropertyValue(name).split(' ').length;
+    expect(tracks('--cols')).toBe(4);
+    expect(tracks('--cols-lg')).toBe(5);
+    expect(row).toHaveClass('lg:grid-cols-[var(--cols-lg)]');
+  });
+});

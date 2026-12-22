@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, mockSession } from '@/test/api-mocks';
@@ -99,11 +100,12 @@ describe('Auditoria: pt-BR names and values of one entry per module', () => {
         http.get('*/api/audit-logs', () => HttpResponse.json({ entries: [row], nextCursor: null })),
       );
       renderRoutes('/auditoria');
-      const item = await screen.findByRole('row', { name });
+      await userEvent.click(await screen.findByRole('button', { name }));
+      const dialog = screen.getByRole('dialog');
       for (const text of shown) {
-        expect(within(item).getAllByText(text).length).toBeGreaterThan(0);
+        expect(within(dialog).getAllByText(text).length).toBeGreaterThan(0);
       }
-      for (const text of hidden) expect(within(item).queryByText(text)).not.toBeInTheDocument();
+      for (const text of hidden) expect(within(dialog).queryByText(text)).not.toBeInTheDocument();
     },
   );
 });
