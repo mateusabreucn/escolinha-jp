@@ -2,9 +2,11 @@ import { getApiTrainingsOptions, type TrainingSummary } from '@escolinha/api-cli
 import { can, trainingModeLabels } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { Dumbbell } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readApiError } from '@/features/auth/api-error';
@@ -143,19 +145,28 @@ function Library({ canCreate }: { canCreate: boolean }) {
       </p>
     );
   } else if (list.data.length === 0) {
-    body =
-      term !== '' ? (
-        <p className="text-muted-foreground">Nenhum treino encontrado para esta busca.</p>
-      ) : scope === 'mine' ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-muted-foreground">Você ainda não tem treinos.</p>
-          <Button type="button" variant="secondary" onClick={() => setScope('all')}>
-            Ver todos os treinos
-          </Button>
-        </div>
-      ) : (
-        <p className="text-muted-foreground">Nenhum treino cadastrado.</p>
-      );
+    body = (
+      <ListEmptyState
+        icon={Dumbbell}
+        title={scope === 'mine' ? 'Você ainda não tem treinos.' : 'Nenhum treino cadastrado.'}
+        description="Os treinos da biblioteca podem ser agendados para grupos e atletas."
+        hasActiveFilters={term !== ''}
+        onClearFilters={() => setSearch('')}
+        action={
+          scope === 'mine' ? (
+            <Button type="button" variant="secondary" onClick={() => setScope('all')}>
+              Ver todos os treinos
+            </Button>
+          ) : (
+            canCreate && (
+              <Button asChild>
+                <Link to="/treinos/novo">Novo treino</Link>
+              </Button>
+            )
+          )
+        }
+      />
+    );
   } else {
     body = (
       <div className={cn(list.isPlaceholderData && 'opacity-60')}>

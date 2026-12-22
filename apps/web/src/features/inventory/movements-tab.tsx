@@ -9,10 +9,12 @@ import {
   type StockMovementKind,
 } from '@escolinha/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ArrowLeftRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -98,7 +100,16 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
       )}
 
       {!movementsQuery.isPending && !movementsQuery.isError && rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhuma movimentação registrada.</p>
+        <ListEmptyState
+          icon={ArrowLeftRight}
+          title="Nenhuma movimentação registrada."
+          description="Entradas, saídas, devoluções e ajustes do estoque aparecem aqui."
+          hasActiveFilters={kind !== '' || (fixedItemId === undefined && selectedItemId !== '')}
+          onClearFilters={() => {
+            setKind('');
+            setSelectedItemId('');
+          }}
+        />
       )}
 
       {!movementsQuery.isPending && !movementsQuery.isError && rows.length > 0 && (

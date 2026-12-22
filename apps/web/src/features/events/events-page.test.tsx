@@ -90,11 +90,18 @@ describe('/eventos', () => {
     expect(await screen.findByText('Nenhum evento neste mês.')).toBeVisible();
   });
 
-  it('says it is the filters when they find nothing', async () => {
+  it('says it is the filters when they find nothing, and clears them in the URL', async () => {
+    const user = userEvent.setup();
     mockSession(managementUser);
-    mockList([]);
-    renderRoutes('/eventos?tipo=meeting');
-    expect(await screen.findByText('Nenhum evento encontrado com estes filtros.')).toBeVisible();
+    const urls = mockList([]);
+    renderRoutes('/eventos?tipo=meeting&competicoes=1');
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+    expect(screen.queryByText('Nenhum evento neste mês.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(await screen.findByText('Nenhum evento neste mês.')).toBeVisible();
+    await waitFor(() => expect(urls.at(-1)?.searchParams.has('type')).toBe(false));
   });
 
   it('shows an error that can be tried again', async () => {
@@ -114,12 +121,28 @@ describe('/eventos', () => {
 
   it('offers "Novo evento" to management', async () => {
     mockSession(managementUser);
-    mockList([]);
+    mockList([listItem()]);
     renderRoutes('/eventos');
     expect(await screen.findByRole('link', { name: 'Novo evento' })).toHaveAttribute(
       'href',
       '/eventos/novo',
     );
+  });
+
+  it('offers the create action in the empty state only to who may manage events', async () => {
+    mockSession(managementUser);
+    mockList([]);
+    renderRoutes('/eventos');
+    await screen.findByText('Nenhum evento neste mês.');
+    expect(screen.getAllByRole('link', { name: 'Novo evento' })).toHaveLength(2);
+  });
+
+  it('shows the empty state without an action to a coach', async () => {
+    mockSession(coachUser);
+    mockList([]);
+    renderRoutes('/eventos');
+    await screen.findByText('Nenhum evento neste mês.');
+    expect(screen.queryByRole('link', { name: 'Novo evento' })).toBeNull();
   });
 
   it('offers a coach no management action', async () => {

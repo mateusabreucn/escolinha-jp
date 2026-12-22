@@ -104,7 +104,13 @@ describe('Athletes list', () => {
     await user.type(screen.getByLabelText('Buscar por nome, CPF ou matrícula'), ' Maria ');
 
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('search')).toBe('Maria'));
-    expect(await screen.findByText('Nenhum atleta encontrado para esta busca.')).toBeVisible();
+    expect(await screen.findByText('Nenhum resultado para os filtros aplicados.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(screen.getByLabelText('Buscar por nome, CPF ou matrícula')).toHaveValue('');
+    expect(await screen.findByText('Nenhum atleta cadastrado.')).toBeVisible();
+    await waitFor(() => expect(urls.at(-1)?.searchParams.has('search')).toBe(false));
   });
 
   it('sends the modality, level, category and status filters, and clears them', async () => {

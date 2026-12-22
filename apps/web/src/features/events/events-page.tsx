@@ -8,12 +8,13 @@ import {
   type EventType,
 } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { CalendarX, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { currentMonth, monthTitle, shiftMonth } from '@/features/attendance/month-labels';
@@ -123,9 +124,33 @@ function EventsList() {
     body = <LoadingNote />;
   } else if (list.data.length === 0) {
     body = (
-      <p className="text-muted-foreground">
-        {filter ? 'Nenhum evento encontrado com estes filtros.' : 'Nenhum evento neste mês.'}
-      </p>
+      <ListEmptyState
+        icon={CalendarX}
+        title="Nenhum evento neste mês."
+        description="Os eventos marcados para o mês escolhido aparecem aqui."
+        hasActiveFilters={filter !== undefined}
+        action={
+          can(actor, 'events.manage') && (
+            <Button asChild>
+              <Link to="/eventos/novo">
+                <Plus aria-hidden className="size-4" />
+                Novo evento
+              </Link>
+            </Button>
+          )
+        }
+        onClearFilters={() =>
+          setParams(
+            (current) => {
+              const next = new URLSearchParams(current);
+              next.delete('tipo');
+              next.delete('competicoes');
+              return next;
+            },
+            { replace: true },
+          )
+        }
+      />
     );
   } else {
     body = (

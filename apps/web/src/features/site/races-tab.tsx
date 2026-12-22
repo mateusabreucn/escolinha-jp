@@ -5,9 +5,10 @@ import {
   type SiteRace,
 } from '@escolinha/api-client';
 import { useMutation, useQuery, keepPreviousData } from '@tanstack/react-query';
-import { CalendarDays, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarX, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
@@ -184,9 +185,11 @@ export function RacesTab() {
       {switching ? (
         <LoadingNote />
       ) : data.items.length === 0 ? (
-        <div className="flex flex-col items-start gap-3">
-          <p>Nenhuma corrida neste ano.</p>
-        </div>
+        <EmptyState
+          icon={CalendarX}
+          title="Nenhuma corrida neste ano."
+          description="As corridas cadastradas aparecem no calendário do site."
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {data.items.map((race) => (
