@@ -14,6 +14,9 @@ const REQUIREMENT_TEXTS: { key: keyof PasswordRequirements; label: string; sente
   },
 ];
 
+/** A password among the last five the user had (the API's 422 `password_reused`). */
+export const REUSED_PASSWORD_MESSAGE = 'Use uma senha diferente das últimas cinco.';
+
 /** pt-BR sentence for the first unmet requirement, or null when the password passes them all. */
 export function firstMissingRequirement(password: string): string | null {
   const met = passwordRequirements(password);

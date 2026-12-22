@@ -19,6 +19,7 @@ import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDateTime } from '@/lib/format-date-time';
 import { CalendarFeedSection } from './calendar-feed-section';
+import { ChangePasswordSection } from './change-password-section';
 import { deviceLabel } from './device-label';
 
 const GENERIC_ERROR = 'Não foi possível encerrar a sessão. Tente novamente.';
@@ -182,7 +183,7 @@ function Sessions({ actor }: { actor: Actor }) {
   );
 }
 
-/** "Minha conta": the signed-in user's name and email (read-only) and their own sessions. */
+/** "Minha conta": name and email (read-only), the password and the user's own sessions. */
 export function AccountPage() {
   const { actor, user, status } = useCurrentActor();
 
@@ -196,6 +197,7 @@ export function AccountPage() {
       ) : (
         <>
           <Profile user={user} />
+          <ChangePasswordSection expiresAt={user.passwordExpiresAt} />
           {can(actor, 'calendarFeed.manage') && <CalendarFeedSection />}
           <Sessions actor={actor} />
         </>

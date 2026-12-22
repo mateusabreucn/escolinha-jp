@@ -6,7 +6,11 @@ import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from './api-error';
 import { AuthLayout } from './auth-layout';
 import { BackToLogin, FormError } from './auth-page';
-import { firstMissingRequirement, PasswordChecklist } from './password-checklist';
+import {
+  firstMissingRequirement,
+  PasswordChecklist,
+  REUSED_PASSWORD_MESSAGE,
+} from './password-checklist';
 import { PasswordInput } from './password-input';
 
 const GENERIC_ERROR = 'Não foi possível salvar a senha agora. Tente novamente.';
@@ -41,33 +45,39 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
   const token = useFragmentToken();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [mismatch, setMismatch] = useState(false);
+  const [confirmationError, setConfirmationError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidLink, setInvalidLink] = useState<string | null>(
     token ? null : 'Este link não é válido.',
   );
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token) return;
-    setError(null);
-    const missing = firstMissingRequirement(password);
-    if (missing) {
-      setError(missing);
+    const missing = password ? firstMissingRequirement(password) : 'Informe a nova senha.';
+    // A mismatch is only worth saying once the password itself passes.
+    const unconfirmed = !confirmation
+      ? 'Confirme a nova senha.'
+      : !missing && confirmation !== password
+        ? 'As senhas não são iguais.'
+        : null;
+    setError(missing);
+    setConfirmationError(unconfirmed);
+    if (missing || unconfirmed) {
+      const invalid = event.currentTarget.elements.namedItem(
+        missing ? 'new-password' : 'confirm-password',
+      );
+      (invalid as HTMLInputElement).focus();
       return;
     }
-    if (password !== confirmation) {
-      setMismatch(true);
-      return;
-    }
-    setMismatch(false);
     setPending(true);
     try {
       await submit({ token, password });
     } catch (caught) {
       const apiError = readApiError(caught);
       if (apiError?.code === 'invalid_token') setInvalidLink(apiError.message);
+      else if (apiError?.code === 'password_reused') setError(REUSED_PASSWORD_MESSAGE);
       else if (apiError && FIELD_CODES.includes(apiError.code)) setError(apiError.message);
       else toast.error(messageForError(caught, ['rate_limited'], GENERIC_ERROR));
       setPending(false);
@@ -90,37 +100,48 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
 
   return (
     <AuthLayout title={title}>
-      <form className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
+      {/* `noValidate`: the messages under the fields are ours, not the browser's. */}
+      <form className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)} noValidate>
         <p className="text-sm text-muted-foreground">{intro}</p>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-password">Nova senha</Label>
           <PasswordInput
             id="new-password"
+            name="new-password"
             autoComplete="new-password"
             required
-            aria-describedby="password-requirements"
+            aria-invalid={Boolean(error)}
+            aria-describedby={
+              error ? 'password-requirements new-password-error' : 'password-requirements'
+            }
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
               setError(null);
             }}
           />
+          {error && <FormError id="new-password-error">{error}</FormError>}
           <PasswordChecklist id="password-requirements" password={password} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-password">Confirmar nova senha</Label>
           <PasswordInput
             id="confirm-password"
+            name="confirm-password"
             autoComplete="new-password"
             required
-            aria-invalid={mismatch}
-            aria-describedby={mismatch ? 'confirm-password-error' : undefined}
+            aria-invalid={Boolean(confirmationError)}
+            aria-describedby={confirmationError ? 'confirm-password-error' : undefined}
             value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)}
+            onChange={(event) => {
+              setConfirmation(event.target.value);
+              setConfirmationError(null);
+            }}
           />
-          {mismatch && <FormError id="confirm-password-error">As senhas não são iguais.</FormError>}
+          {confirmationError && (
+            <FormError id="confirm-password-error">{confirmationError}</FormError>
+          )}
         </div>
-        {error && <FormError>{error}</FormError>}
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando…' : submitLabel}
         </Button>

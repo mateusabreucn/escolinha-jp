@@ -49,6 +49,21 @@ describe('installUnauthorizedHandler', () => {
     expect(router.state.location.search).toBe('');
   });
 
+  it('does not redirect when the password change answers 401 (wrong current password)', async () => {
+    mockSession(adminUser);
+    server.use(
+      http.post('*/api/auth/password/change', () =>
+        HttpResponse.json(errorBody('invalid_credentials', 'E-mail ou senha incorretos.'), {
+          status: 401,
+        }),
+      ),
+    );
+    const { router } = setup('/minha-conta');
+    await client.post({ url: '/api/auth/password/change', body: {} });
+    expect(router.state.location.pathname).toBe('/minha-conta');
+    expect(router.state.location.search).toBe('');
+  });
+
   it.each(['/entrar', '/esqueci-a-senha', '/convite', '/redefinir-senha'])(
     'does not redirect from the public page %s',
     async (path) => {

@@ -1,20 +1,16 @@
-import { getApiSettingsFoundationOptions, postApiAuthLogoutMutation } from '@escolinha/api-client';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { getApiSettingsFoundationOptions } from '@escolinha/api-client';
+import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, LogOut, UserRound } from 'lucide-react';
 import { can } from '@escolinha/shared';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { toast } from '@/components/ui/sonner';
-import { signOutWarning } from '@/features/attendance/labels';
-import { forgetSignedOutUser } from '@/features/attendance/offline-db';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
 import { useDecidableJustifications } from '@/features/attendance/use-pending-justifications';
 import { useWeekNews } from './use-week-news';
 import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
-import { useQueuedMarks } from '@/features/attendance/use-offline-queue';
-import { readApiError } from '@/features/auth/api-error';
+import { PasswordExpiryBanner } from '@/features/auth/password-expiry-banner';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { useAuthorizationsToReview } from '@/features/events/use-authorizations-to-review';
 import { useUnreadPosts } from '@/features/feed/use-unread-posts';
@@ -23,6 +19,7 @@ import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { cn } from '@/lib/utils';
 import { CountBadge, NavCountsContext, hrefOf, type NavCounts } from './nav-badges';
 import { visibleNavItems, type NavItem } from './nav-items';
+import { useSignOut } from './use-sign-out';
 
 // A `ghost` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
 const headerActionClass =
@@ -200,33 +197,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
   });
   const foundationName = foundation.data?.name?.trim() || null;
-  const navigate = useNavigate();
   const userId = user?.id ?? null;
   // Only a session the API confirmed sends roll call marks, never the user cached offline.
   useAttendanceSync(offline ? null : userId);
-  const unsent = useQueuedMarks(userId)?.length ?? 0;
-  const [confirmSignOut, setConfirmSignOut] = useState(false);
-  const logout = useMutation({
-    ...postApiAuthLogoutMutation(),
-    onSuccess: leave,
-    // A 401 means the session is already gone, which is what logging out wanted.
-    onError: (error) => {
-      if (readApiError(error)?.code === 'unauthorized') void leave();
-      else toast.error('Não foi possível sair agora. Tente novamente.');
-    },
-  });
-
-  // The public layout drops the cached data once the protected screens are gone. On a shared
-  // phone, the user cached for the offline roll call goes too; unsent marks stay (M6-D6).
-  async function leave() {
-    if (userId !== null) await forgetSignedOutUser(userId).catch(() => undefined);
-    return navigate('/entrar', { replace: true });
-  }
-
-  function signOut() {
-    if (unsent > 0) setConfirmSignOut(true);
-    else logout.mutate({});
-  }
+  const { signOut, signingOut, confirmation } = useSignOut(userId);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -271,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             variant="ghost"
             aria-label="Sair"
             onClick={signOut}
-            disabled={logout.isPending}
+            disabled={signingOut}
             className={cn(headerActionClass, 'min-w-11 px-2 sm:px-4')}
           >
             <LogOut aria-hidden />
@@ -279,31 +253,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
         </div>
       </header>
+      <PasswordExpiryBanner />
       <ContextSwitcher />
       <PendingMarksBanner userId={userId} />
-      {confirmSignOut && (
-        <Dialog
-          title="Sair com marcações pendentes?"
-          role="alertdialog"
-          onClose={() => setConfirmSignOut(false)}
-        >
-          <p className="mb-4">{signOutWarning(unsent)}</p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" onClick={() => setConfirmSignOut(false)}>
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                setConfirmSignOut(false);
-                logout.mutate({});
-              }}
-            >
-              Sair mesmo assim
-            </Button>
-          </div>
-        </Dialog>
-      )}
+      {confirmation}
       <div className="flex flex-1">
         <Navigation orientation="side" items={items} counts={counts} />
         <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">

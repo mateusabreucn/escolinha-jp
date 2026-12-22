@@ -255,6 +255,59 @@ describe.each(pages)('$name', ({ path, api, heading, button }) => {
     },
   );
 
+  it('shows a reused password under the new password field', async () => {
+    server.use(
+      http.post(api, () =>
+        HttpResponse.json(errorBody('password_reused', 'A nova senha não pode ser igual.'), {
+          status: 422,
+        }),
+      ),
+    );
+    openLink(`${path}#token=tok123`);
+    await fill('Segredo#123');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Use uma senha diferente das últimas cinco.',
+    );
+    const field = screen.getByLabelText('Nova senha');
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription(/Use uma senha diferente das últimas cinco\./);
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+  });
+
+  it('shows our message under each empty field, not the browser bubble', async () => {
+    let called = false;
+    server.use(
+      http.post(api, () => {
+        called = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    openLink(`${path}#token=tok123`);
+    const password = screen.getByLabelText('Nova senha');
+    const confirmation = screen.getByLabelText('Confirmar nova senha');
+    // The browser's own validation, and its bubble, is off.
+    expect(password.closest('form')).toHaveAttribute('novalidate');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription(/Informe a nova senha\./);
+    expect(confirmation).toBeInvalid();
+    expect(confirmation).toHaveAccessibleDescription('Confirme a nova senha.');
+    expect(password).toHaveFocus();
+    expect(called).toBe(false);
+  });
+
+  it('asks only for the empty confirmation, and drops the message on typing', async () => {
+    openLink(`${path}#token=tok123`);
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'Segredo#123');
+    await userEvent.click(screen.getByRole('button', { name: button }));
+    const confirmation = screen.getByLabelText('Confirmar nova senha');
+    expect(screen.getByRole('alert')).toHaveTextContent('Confirme a nova senha.');
+    expect(confirmation).toHaveFocus();
+    await userEvent.type(confirmation, 'S');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('offers a new link when the token is invalid or expired', async () => {
     server.use(
       http.post(api, () =>

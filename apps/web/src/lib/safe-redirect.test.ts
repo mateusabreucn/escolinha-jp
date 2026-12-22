@@ -20,6 +20,7 @@ describe('safeInternalPath', () => {
     ['a relative path', 'usuarios'],
     ['an empty string', ''],
     ['the login page itself', '/entrar'],
+    ['the expired password screen', '/senha-expirada'],
     ['a public page', '/esqueci-a-senha'],
     ['the public enrollment form', '/inscricao'],
     ['the public enrollment form in upper case with a slash', '/Inscricao/'],

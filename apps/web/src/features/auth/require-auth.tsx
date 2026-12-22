@@ -1,4 +1,5 @@
 import { client } from '@escolinha/api-client';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -8,8 +9,10 @@ import {
   type CachedUser,
 } from '@/features/attendance/offline-db';
 import { StoredRollCalls } from '@/features/attendance/stored-roll-calls';
-import { loginPathFor } from '@/lib/safe-redirect';
+import { EXPIRED_PASSWORD_PATH, loginPathFor } from '@/lib/safe-redirect';
+import { readApiError } from './api-error';
 import { OfflineUserProvider } from './offline-user';
+import { flagPasswordExpired } from './password-session';
 import { useCurrentActor } from './use-current-actor';
 
 /** While on the cached user, `/auth/me` is asked again this often (M6-D6). */
@@ -56,15 +59,37 @@ function gotNoAnswer(error: unknown): boolean {
 /**
  * A 401 to any request of a screen below ends the remembered user too: the global handler goes to
  * `/entrar` before `/auth/me` is asked again, and nothing may open offline after a 401 (M6-D6).
+ * The password change is left out: its 401 is a wrong current password, and an ended session is
+ * confirmed by the `/auth/me` its form asks for next.
  */
 function useForgetOnUnauthorized() {
   useEffect(() => {
-    const id = client.interceptors.response.use((response) => {
-      if (response.status === 401) void forgetCachedUserUnless(null).catch(() => undefined);
+    const id = client.interceptors.response.use((response, request) => {
+      if (response.status !== 401) return response;
+      if (new URL(request.url).pathname === '/api/auth/password/change') return response;
+      void forgetCachedUserUnless(null).catch(() => undefined);
       return response;
     });
     return () => client.interceptors.response.eject(id);
   }, []);
+}
+
+/** A 403 `password_expired` to any request of a screen below opens the change screen (DEV-339). */
+function useFlagExpiredPassword() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const id = client.interceptors.response.use(async (response) => {
+      if (response.status !== 403) return response;
+      // A copy is read: the caller still gets the body.
+      const body: unknown = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      if (readApiError(body)?.code === 'password_expired') await flagPasswordExpired(queryClient);
+      return response;
+    });
+    return () => client.interceptors.response.eject(id);
+  }, [queryClient]);
 }
 
 /**
@@ -79,17 +104,25 @@ function useForgetOnUnauthorized() {
  *
  * The other routes never render without a confirmed session: when `/auth/me` gets no answer, their
  * error screen only links to the roll calls kept on this phone.
+ *
+ * With an expired password every route goes to `/senha-expirada`, the one with `expiredScreen`,
+ * which in turn goes home once the password is current. Nothing below an ordinary route mounts
+ * meanwhile, so nothing else is asked for or shown.
  */
 export function RequireAuth({
   children,
   allowOffline = false,
+  expiredScreen = false,
 }: {
   children: ReactNode;
   allowOffline?: boolean;
+  expiredScreen?: boolean;
 }) {
   const { status, error, refetch, user } = useCurrentActor();
   const location = useLocation();
-  const confirmedUserId = status === 'authenticated' ? (user?.id ?? null) : null;
+  const expired = status === 'authenticated' && user?.passwordExpired === true;
+  // With an expired password nothing may open offline either, so the cached user goes.
+  const confirmedUserId = status === 'authenticated' && !expired ? (user?.id ?? null) : null;
 
   // The user cached for the offline roll call is the last `/auth/me` answer: once the API confirms
   // someone else, or answers 401, the earlier one must open nothing (M6-D6).
@@ -98,6 +131,7 @@ export function RequireAuth({
     void forgetCachedUserUnless(confirmedUserId).catch(() => undefined);
   }, [status, confirmedUserId]);
   useForgetOnUnauthorized();
+  useFlagExpiredPassword();
   const networkDown = allowOffline && status === 'error' && gotNoAnswer(error);
   // Once fallen back, stay there while `/auth/me` is asked again (a retry with no data is
   // `loading`): unmounting the screen would ask again on mount, and so on.
@@ -147,6 +181,9 @@ export function RequireAuth({
         {!allowOffline && gotNoAnswer(error) && <StoredRollCalls />}
       </div>
     );
+  }
+  if (status === 'authenticated' && expired !== expiredScreen) {
+    return <Navigate to={expired ? EXPIRED_PASSWORD_PATH : '/'} replace />;
   }
   // The provider stays in the tree when the session comes back, so the screen is not remounted.
   return <OfflineUserProvider user={offlineUser}>{children}</OfflineUserProvider>;

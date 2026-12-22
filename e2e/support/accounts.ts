@@ -27,6 +27,21 @@ export async function inviteToken(email: string): Promise<string | null> {
   }
 }
 
+/**
+ * Puts the user's password expiry date in the past. No route does this (a password expires a year
+ * after it is set), so it is the one row the tests write behind the API's back.
+ */
+export async function expirePassword(email: string): Promise<void> {
+  const sql = postgres(databaseUrl, { max: 1 });
+  try {
+    const updated = await sql`
+      update users set password_expires_at = now() - interval '1 day' where email = ${email}`;
+    if (updated.count !== 1) throw new Error(`No user to expire the password of: ${email}.`);
+  } finally {
+    await sql.end();
+  }
+}
+
 /** A valid CPF (both check digits) from nine random digits, so every run registers new people. */
 export function randomCpf(): string {
   const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));

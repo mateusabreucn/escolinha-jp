@@ -5,6 +5,7 @@ import { AthleteProfilePage } from '@/features/athletes/athlete-profile-page';
 import { AthletesPage } from '@/features/athletes/athletes-page';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { PublicLayout } from '@/features/auth/auth-page';
+import { ExpiredPasswordPage } from '@/features/auth/expired-password-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
 import { InvitePage } from '@/features/auth/invite-page';
 import { LoginPage } from '@/features/auth/login-page';
@@ -75,6 +76,15 @@ export const routes: RouteObject[] = [
       { path: '/convite', element: <InvitePage /> },
       { path: '/redefinir-senha', element: <ResetPasswordPage /> },
     ],
+  },
+  {
+    // Signed in but outside the app shell: with an expired password this is the only screen.
+    path: '/senha-expirada',
+    element: (
+      <RequireAuth expiredScreen>
+        <ExpiredPasswordPage />
+      </RequireAuth>
+    ),
   },
   {
     // The roll calls work offline once opened (M6-D6, M7-D34): the only routes that may fall back
