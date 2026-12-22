@@ -9,8 +9,9 @@ import { Plus, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/ui/empty-state';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
@@ -43,15 +44,6 @@ function useDebounced<T>(value: T, delayMs: number): T {
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return debounced;
-}
-
-function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-    </div>
-  );
 }
 
 function UsersAdmin({ actor }: { actor: Actor }) {
@@ -106,6 +98,8 @@ function UsersAdmin({ actor }: { actor: Actor }) {
     };
   }
 
+  const filtering = term !== '' || role !== '' || status !== '';
+  const noResults = filtering && list.data?.users.length === 0;
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -135,7 +129,7 @@ function UsersAdmin({ actor }: { actor: Actor }) {
         icon={Users}
         title="Nenhum usuário ainda."
         description="Convide a primeira pessoa para dar acesso ao painel."
-        hasActiveFilters={term !== '' || role !== '' || status !== ''}
+        hasActiveFilters={filtering}
         onClearFilters={clearFilters}
         action={
           can(actor, 'users.invite') && (
@@ -186,38 +180,43 @@ function UsersAdmin({ actor }: { actor: Actor }) {
 
   return (
     <>
-      {can(actor, 'users.invite') && (
-        <Button
-          className="w-full sm:w-auto sm:self-start"
-          onClick={() => setDialog({ kind: 'invite' })}
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          Novo usuário
-        </Button>
-      )}
-      <form
-        aria-label="Filtros"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-        onSubmit={(event) => event.preventDefault()}
+      <PageHeader
+        title="Usuários"
+        actions={
+          can(actor, 'users.invite') && (
+            <Button onClick={() => setDialog({ kind: 'invite' })}>
+              <Plus aria-hidden="true" className="size-4" />
+              Novo usuário
+            </Button>
+          )
+        }
+      />
+      <FilterBar
+        search={
+          <FilterField label="Buscar por nome ou e-mail" id="users-search">
+            <Input
+              id="users-search"
+              type="search"
+              autoComplete="off"
+              maxLength={254}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              onClear={() => {
+                setSearch('');
+                setPage(1);
+              }}
+            />
+          </FilterField>
+        }
+        activeCount={(role !== '' ? 1 : 0) + (status !== '' ? 1 : 0)}
+        searchActive={search !== ''}
+        hideClear={noResults}
+        onClear={clearFilters}
       >
-        <Field label="Buscar por nome ou e-mail" id="users-search">
-          <Input
-            id="users-search"
-            type="search"
-            autoComplete="off"
-            maxLength={254}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            onClear={() => {
-              setSearch('');
-              setPage(1);
-            }}
-          />
-        </Field>
-        <Field label="Papel" id="users-role">
+        <FilterField label="Papel" id="users-role">
           <Select
             id="users-role"
             value={role}
@@ -230,8 +229,8 @@ function UsersAdmin({ actor }: { actor: Actor }) {
               </option>
             ))}
           </Select>
-        </Field>
-        <Field label="Situação" id="users-status">
+        </FilterField>
+        <FilterField label="Situação" id="users-status">
           <Select
             id="users-status"
             value={status}
@@ -244,8 +243,8 @@ function UsersAdmin({ actor }: { actor: Actor }) {
               </option>
             ))}
           </Select>
-        </Field>
-      </form>
+        </FilterField>
+      </FilterBar>
       {body}
       {dialog?.kind === 'invite' && <InviteDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'edit' && (
@@ -267,15 +266,20 @@ export function UsersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Usuários</h1>
       {status === 'loading' ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          Carregando…
-        </p>
+        <>
+          <PageHeader title="Usuários" />
+          <p role="status" className="text-sm text-muted-foreground">
+            Carregando…
+          </p>
+        </>
       ) : allowed ? (
         <UsersAdmin actor={actor} />
       ) : (
-        <p>{NO_ACCESS}</p>
+        <>
+          <PageHeader title="Usuários" />
+          <p>{NO_ACCESS}</p>
+        </>
       )}
     </div>
   );

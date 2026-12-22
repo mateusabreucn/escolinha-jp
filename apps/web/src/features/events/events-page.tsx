@@ -15,7 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ListEmptyState } from '@/components/ui/empty-state';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { currentMonth, monthTitle, shiftMonth } from '@/features/attendance/month-labels';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -117,6 +118,20 @@ function EventsList() {
     );
   }
 
+  function clearFilters() {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('tipo');
+        next.delete('competicoes');
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
+  const noResults = filter !== undefined && list.data?.length === 0;
+
   let body: ReactNode;
   if (list.isError) {
     body = <RetryNote message={LIST_ERROR} onRetry={() => void list.refetch()} />;
@@ -139,17 +154,7 @@ function EventsList() {
             </Button>
           )
         }
-        onClearFilters={() =>
-          setParams(
-            (current) => {
-              const next = new URLSearchParams(current);
-              next.delete('tipo');
-              next.delete('competicoes');
-              return next;
-            },
-            { replace: true },
-          )
-        }
+        onClearFilters={clearFilters}
       />
     );
   } else {
@@ -164,22 +169,26 @@ function EventsList() {
 
   return (
     <>
-      {can(actor, 'events.manage') && (
-        <Button asChild className="w-full sm:w-auto sm:self-start">
-          <Link to="/eventos/novo">
-            <Plus aria-hidden className="size-4" />
-            Novo evento
-          </Link>
-        </Button>
-      )}
+      <PageHeader
+        title={EVENTS_TITLE}
+        actions={
+          can(actor, 'events.manage') && (
+            <Button asChild>
+              <Link to="/eventos/novo">
+                <Plus aria-hidden className="size-4" />
+                Novo evento
+              </Link>
+            </Button>
+          )
+        }
+      />
       <MonthNavigator month={month} onChange={(next) => change('mes', next)} />
-      <form
-        aria-label="Filtros"
-        className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2"
-        onSubmit={(event) => event.preventDefault()}
+      <FilterBar
+        activeCount={(type !== undefined ? 1 : 0) + (competitionsOnly ? 1 : 0)}
+        hideClear={noResults}
+        onClear={clearFilters}
       >
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="events-type">Tipo</Label>
+        <FilterField label="Tipo" id="events-type" className="md:w-64 md:flex-none">
           <Select
             id="events-type"
             disabled={competitionsOnly}
@@ -193,15 +202,15 @@ function EventsList() {
               </option>
             ))}
           </Select>
-        </div>
-        <label className="flex min-h-11 items-center gap-3 text-base">
+        </FilterField>
+        <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
           <Checkbox
             checked={competitionsOnly}
             onCheckedChange={(checked) => change('competicoes', checked ? '1' : '')}
           />
           Só competições
         </label>
-      </form>
+      </FilterBar>
       {body}
     </>
   );
@@ -212,13 +221,18 @@ export function EventsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{EVENTS_TITLE}</h1>
       {status === 'loading' ? (
-        <LoadingNote />
+        <>
+          <PageHeader title={EVENTS_TITLE} />
+          <LoadingNote />
+        </>
       ) : canSeeEvents(actor) ? (
         <EventsList />
       ) : (
-        <p>{NO_ACCESS}</p>
+        <>
+          <PageHeader title={EVENTS_TITLE} />
+          <p>{NO_ACCESS}</p>
+        </>
       )}
     </div>
   );

@@ -1,0 +1,34 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Button } from './button';
+import { PageHeader } from './page-header';
+
+describe('PageHeader', () => {
+  it('renders the title as the one level-1 heading', () => {
+    render(<PageHeader title="Usuários" />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Usuários' })).toBeInTheDocument();
+  });
+
+  it('shows the description under the title when there is one', () => {
+    render(<PageHeader title="Usuários" description="Quem acessa o painel." />);
+    expect(screen.getByText('Quem acessa o painel.')).toBeInTheDocument();
+  });
+
+  it('puts the actions in the header group, named by the title', () => {
+    render(<PageHeader title="Eventos" actions={<Button>Novo evento</Button>} />);
+    const header = screen.getByRole('group', { name: 'Eventos' });
+    expect(within(header).getByRole('button', { name: 'Novo evento' })).toBeInTheDocument();
+  });
+
+  it('renders no actions area when there are no actions', () => {
+    render(<PageHeader title="Eventos" />);
+    expect(screen.queryByTestId('page-header-actions')).not.toBeInTheDocument();
+  });
+
+  it('lets the action fill the width below md and sit at its size from md', () => {
+    render(<PageHeader title="Eventos" actions={<Button>Novo evento</Button>} />);
+    const actions = screen.getByTestId('page-header-actions');
+    expect(actions).toHaveClass('w-full', 'md:w-auto');
+  });
+});

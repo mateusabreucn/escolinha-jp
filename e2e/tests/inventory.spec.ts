@@ -263,6 +263,10 @@ test.describe('inventory and loans: catalog, stock, loans, family view, low stoc
     const page = await signedIn(browser, adminStatePath, '/estoque?aba=emprestimos');
     await expect(page.getByRole('heading', { name: 'Estoque', level: 1 })).toBeVisible();
 
+    // On a phone the filters beyond the search sit in the "Filtros" disclosure.
+    const filtersToggle = page.getByRole('button', { name: 'Filtros', exact: true });
+    if (await filtersToggle.isVisible()) await filtersToggle.click();
+
     const itemFilter = page.getByLabel('Item', { exact: true });
     await choose(itemFilter, { label: itemName });
 

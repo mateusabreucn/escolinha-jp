@@ -12,7 +12,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDay } from '@/lib/format-day';
@@ -23,6 +23,7 @@ import {
   loanProgressText,
   loanStatusInfo,
 } from './labels';
+import { HeaderAction } from './header-action';
 import { LendDialog, MarkLostLoanDialog, ReturnLoanDialog } from './loan-dialogs';
 
 type LoanStatusFilter = 'open' | 'all';
@@ -96,22 +97,16 @@ export function LoansTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-          <div className="flex flex-col gap-1 sm:w-40">
-            <Label htmlFor="loans-status-filter">Situação</Label>
-            <Select
-              id="loans-status-filter"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as LoanStatusFilter)}
-            >
-              <option value="open">Em aberto</option>
-              <option value="all">Todos</option>
-            </Select>
-          </div>
+      <HeaderAction>
+        <Button type="button" onClick={() => setLendOpen(true)}>
+          <Plus aria-hidden="true" className="size-4" />
+          Emprestar
+        </Button>
+      </HeaderAction>
 
-          <div className="flex flex-col gap-1 sm:w-52">
-            <Label htmlFor="loans-athlete-search">Buscar atleta por nome</Label>
+      <FilterBar
+        search={
+          <FilterField label="Buscar atleta por nome" id="loans-athlete-search">
             <Input
               id="loans-athlete-search"
               type="search"
@@ -122,50 +117,58 @@ export function LoansTab() {
               onChange={(e) => setAthleteSearch(e.target.value)}
               onClear={() => setAthleteSearch('')}
             />
-          </div>
-
-          <div className="flex flex-col gap-1 sm:w-56">
-            <Label htmlFor="loans-athlete-filter">Atleta</Label>
-            <Select
-              id="loans-athlete-filter"
-              value={athleteId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                const found = athletes.find((a) => a.id === nextId);
-                setSelectedAthlete(found ? { id: found.id, fullName: found.fullName } : null);
-              }}
-            >
-              <option value="">Todos os atletas</option>
-              {athletes.map((athlete) => (
-                <option key={athlete.id} value={athlete.id}>
-                  {athlete.fullName}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1 sm:w-56">
-            <Label htmlFor="loans-item-filter">Item</Label>
-            <Select
-              id="loans-item-filter"
-              value={itemId}
-              onChange={(e) => setItemId(e.target.value)}
-            >
-              <option value="">Todos os itens</option>
-              {loanableItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-
-        <Button type="button" onClick={() => setLendOpen(true)}>
-          <Plus aria-hidden="true" className="size-4" />
-          Emprestar
-        </Button>
-      </div>
+          </FilterField>
+        }
+        activeCount={
+          (status !== 'open' ? 1 : 0) + (athleteId !== '' ? 1 : 0) + (itemId !== '' ? 1 : 0)
+        }
+        searchActive={athleteSearch !== ''}
+        onClear={() => {
+          setStatus('open');
+          setAthleteSearch('');
+          setSelectedAthlete(null);
+          setItemId('');
+        }}
+      >
+        <FilterField label="Situação" id="loans-status-filter">
+          <Select
+            id="loans-status-filter"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as LoanStatusFilter)}
+          >
+            <option value="open">Em aberto</option>
+            <option value="all">Todos</option>
+          </Select>
+        </FilterField>
+        <FilterField label="Atleta" id="loans-athlete-filter">
+          <Select
+            id="loans-athlete-filter"
+            value={athleteId}
+            onChange={(e) => {
+              const nextId = e.target.value;
+              const found = athletes.find((a) => a.id === nextId);
+              setSelectedAthlete(found ? { id: found.id, fullName: found.fullName } : null);
+            }}
+          >
+            <option value="">Todos os atletas</option>
+            {athletes.map((athlete) => (
+              <option key={athlete.id} value={athlete.id}>
+                {athlete.fullName}
+              </option>
+            ))}
+          </Select>
+        </FilterField>
+        <FilterField label="Item" id="loans-item-filter">
+          <Select id="loans-item-filter" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+            <option value="">Todos os itens</option>
+            {loanableItems.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+        </FilterField>
+      </FilterBar>
 
       {loansQuery.isPending && <LoadingNote />}
 

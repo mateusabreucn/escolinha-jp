@@ -3,8 +3,9 @@ import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
@@ -142,26 +143,36 @@ function Queue() {
           </button>
         ))}
       </div>
-      <form aria-label="Busca" onSubmit={(event) => event.preventDefault()}>
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="enrollments-search">Buscar por nome, CPF ou protocolo</Label>
-          <Input
-            id="enrollments-search"
-            type="search"
-            autoComplete="off"
-            maxLength={120}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            onClear={() => {
-              setSearch('');
-              setPage(1);
-            }}
-          />
-        </div>
-      </form>
+      <FilterBar
+        label="Busca"
+        search={
+          <FilterField label="Buscar por nome, CPF ou protocolo" id="enrollments-search">
+            <Input
+              id="enrollments-search"
+              type="search"
+              autoComplete="off"
+              maxLength={120}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              onClear={() => {
+                setSearch('');
+                setPage(1);
+              }}
+            />
+          </FilterField>
+        }
+        activeCount={0}
+        searchActive={search !== ''}
+        // The search field has its own clear button, and the tabs are not filters to reset.
+        hideClear
+        onClear={() => {
+          setSearch('');
+          setPage(1);
+        }}
+      />
       <div role="tabpanel" aria-label={tabLabels[status]} className="flex flex-col gap-4">
         {body}
       </div>
@@ -175,7 +186,7 @@ export function EnrollmentsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Inscrições</h1>
+      <PageHeader title="Inscrições" />
       {status === 'loading' ? (
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…

@@ -16,8 +16,9 @@ import { Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ListEmptyState } from '@/components/ui/empty-state';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -65,13 +66,12 @@ function FilterSelect({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+    <FilterField label={label} id={id}>
       <Select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{allLabel}</option>
         {children}
       </Select>
-    </div>
+    </FilterField>
   );
 }
 
@@ -214,6 +214,7 @@ function List() {
   });
 
   const filtering = term !== '' || Object.values(filters).some((value) => value !== '');
+  const noResults = filtering && list.data?.athletes.length === 0;
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
 
   function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
@@ -284,32 +285,38 @@ function List() {
 
   return (
     <>
-      <form
-        aria-label="Busca e filtros"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-4">
-          <Label htmlFor="athletes-search">
-            {/* A coach's list is searched by name only (M5-D1). */}
-            {list.data?.view === 'coach' ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'}
-          </Label>
-          <Input
+      <FilterBar
+        label="Busca e filtros"
+        search={
+          <FilterField
+            // A coach's list is searched by name only (M5-D1).
+            label={
+              list.data?.view === 'coach' ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'
+            }
             id="athletes-search"
-            type="search"
-            autoComplete="off"
-            maxLength={120}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            onClear={() => {
-              setSearch('');
-              setPage(1);
-            }}
-          />
-        </div>
+          >
+            <Input
+              id="athletes-search"
+              type="search"
+              autoComplete="off"
+              maxLength={120}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              onClear={() => {
+                setSearch('');
+                setPage(1);
+              }}
+            />
+          </FilterField>
+        }
+        activeCount={Object.values(filters).filter((value) => value !== '').length}
+        searchActive={term !== ''}
+        hideClear={noResults}
+        onClear={clearFilters}
+      >
         <FilterSelect
           id="athletes-modality"
           label="Modalidade"
@@ -362,15 +369,7 @@ function List() {
             </option>
           ))}
         </FilterSelect>
-        {/* The empty state offers its own "Limpar filtros" when nothing matches. */}
-        {filtering && list.data?.athletes.length !== 0 && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Button type="button" variant="secondary" onClick={clearFilters}>
-              Limpar filtros
-            </Button>
-          </div>
-        )}
-      </form>
+      </FilterBar>
       <div className="flex flex-col gap-4">{body}</div>
     </>
   );
@@ -382,7 +381,7 @@ export function AthletesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Atletas</h1>
+      <PageHeader title="Atletas" />
       {status === 'loading' ? (
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…

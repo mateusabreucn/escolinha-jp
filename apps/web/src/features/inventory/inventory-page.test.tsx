@@ -104,6 +104,17 @@ describe('/estoque', () => {
     expect(requested).toBe(false);
   });
 
+  it('puts the open tab action in the page header', async () => {
+    mockSession(managementUser);
+    server.use(
+      http.get('*/api/catalogs/inventory-categories', () => HttpResponse.json(categories)),
+      http.get('*/api/inventory/items', () => HttpResponse.json([shirtItem])),
+    );
+    renderRoutes('/estoque');
+    const header = await screen.findByRole('group', { name: 'Estoque' });
+    expect(await within(header).findByRole('button', { name: 'Novo item' })).toBeVisible();
+  });
+
   it('groups items by category with variants and quantities and supports filters', async () => {
     mockSession(managementUser);
     const queries: string[] = [];

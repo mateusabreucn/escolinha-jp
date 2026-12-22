@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/utils';
+import { HeaderActionSlot } from './header-action';
 import { InventoryGate } from './inventory-gate';
 import { ItemsTab } from './items-tab';
 import { INVENTORY_TITLE } from './labels';
@@ -64,12 +67,24 @@ function InventoryContent() {
 
 /** `/estoque` — staff-only stock management screen with tabs controlled by `?aba=`. */
 export function InventoryPage() {
+  // The open tab puts its primary action in the header (see `HeaderAction`).
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{INVENTORY_TITLE}</h1>
-      <InventoryGate>
-        <InventoryContent />
-      </InventoryGate>
+      <PageHeader
+        title={INVENTORY_TITLE}
+        actions={
+          <div
+            ref={setActionSlot}
+            className="flex w-full flex-col gap-2 empty:hidden md:w-auto md:flex-row [&>*]:w-full md:[&>*]:w-auto"
+          />
+        }
+      />
+      <HeaderActionSlot value={actionSlot}>
+        <InventoryGate>
+          <InventoryContent />
+        </InventoryGate>
+      </HeaderActionSlot>
     </div>
   );
 }

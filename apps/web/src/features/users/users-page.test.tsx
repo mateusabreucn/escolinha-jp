@@ -104,6 +104,22 @@ describe('/usuarios list', () => {
     expect(within(await item('Caio Treinador')).getByText('Treinador(a)')).toBeVisible();
   });
 
+  it('puts "Novo usuário" in the page header and "Limpar filtros" in the filter bar once a filter is set', async () => {
+    mockSession(adminUser);
+    mockUsers();
+    renderRoutes('/usuarios');
+    await item('Ana Administradora');
+    const header = screen.getByRole('group', { name: 'Usuários' });
+    expect(within(header).getByRole('button', { name: 'Novo usuário' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+
+    const search = screen.getByLabelText('Buscar por nome ou e-mail');
+    await userEvent.type(search, 'ana');
+    await userEvent.click(await screen.findByRole('button', { name: 'Limpar filtros' }));
+    expect(search).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
   it('shows the empty state with the invite action when no user exists', async () => {
     mockSession(adminUser);
     mockUsers([]);

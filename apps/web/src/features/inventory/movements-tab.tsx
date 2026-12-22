@@ -15,7 +15,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ListEmptyState } from '@/components/ui/empty-state';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -52,13 +52,26 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
   });
 
   const rows = movementsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const filtering = kind !== '' || (fixedItemId === undefined && selectedItemId !== '');
+  const noResults =
+    filtering && !movementsQuery.isPending && !movementsQuery.isError && rows.length === 0;
+
+  function clearFilters() {
+    setKind('');
+    setSelectedItemId('');
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <FilterBar
+        activeCount={
+          (kind !== '' ? 1 : 0) + (fixedItemId === undefined && selectedItemId !== '' ? 1 : 0)
+        }
+        hideClear={noResults}
+        onClear={clearFilters}
+      >
         {fixedItemId === undefined && (
-          <div className="flex flex-col gap-1 sm:w-64">
-            <Label htmlFor="movements-item-filter">Item</Label>
+          <FilterField label="Item" id="movements-item-filter">
             <Select
               id="movements-item-filter"
               value={selectedItemId}
@@ -71,10 +84,9 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
                 </option>
               ))}
             </Select>
-          </div>
+          </FilterField>
         )}
-        <div className="flex flex-col gap-1 sm:w-48">
-          <Label htmlFor="movements-kind-filter">Tipo</Label>
+        <FilterField label="Tipo" id="movements-kind-filter">
           <Select
             id="movements-kind-filter"
             value={kind}
@@ -87,8 +99,8 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
               </option>
             ))}
           </Select>
-        </div>
-      </div>
+        </FilterField>
+      </FilterBar>
 
       {movementsQuery.isPending && <LoadingNote />}
 
@@ -104,11 +116,8 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
           icon={ArrowLeftRight}
           title="Nenhuma movimentação registrada."
           description="Entradas, saídas, devoluções e ajustes do estoque aparecem aqui."
-          hasActiveFilters={kind !== '' || (fixedItemId === undefined && selectedItemId !== '')}
-          onClearFilters={() => {
-            setKind('');
-            setSelectedItemId('');
-          }}
+          hasActiveFilters={filtering}
+          onClearFilters={clearFilters}
         />
       )}
 

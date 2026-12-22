@@ -102,7 +102,11 @@ test.describe('competition: from the convocation to the personal record', () => 
   }) => {
     const page = await signedIn(browser, adminStatePath);
     await openFromNav(page, 'Eventos');
-    await page.getByRole('link', { name: 'Novo evento' }).click();
+    // Scoped to the page header: an empty month also offers "Novo evento" in its empty state.
+    await page
+      .getByRole('group', { name: 'Eventos', exact: true })
+      .getByRole('link', { name: 'Novo evento' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Novo evento', level: 1 })).toBeVisible();
 
     await page.getByLabel('Título', { exact: true }).fill(eventTitle);
