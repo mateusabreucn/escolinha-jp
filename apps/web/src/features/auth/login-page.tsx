@@ -14,7 +14,10 @@ import { toast } from '@/components/ui/sonner';
 import { safeInternalPath } from '@/lib/safe-redirect';
 import { forgetCachedUserUnless } from '@/features/attendance/offline-db';
 import { messageForError } from './api-error';
-import { AuthPage } from './auth-page';
+import { AuthLayout } from './auth-layout';
+import { FormError } from './auth-page';
+import { emailError } from './email-error';
+import { PasswordInput } from './password-input';
 
 const GENERIC_ERROR = 'Não foi possível entrar agora. Tente novamente.';
 const SHOWN_CODES = ['invalid_credentials', 'rate_limited'];
@@ -53,6 +56,7 @@ export function LoginPage() {
   const session = useExistingSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<{ email?: string | null; password?: string | null }>({});
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -77,53 +81,80 @@ export function LoginPage() {
     void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [notice, navigate, location.pathname, location.search]);
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const { elements } = event.currentTarget;
+    const emailField = elements.namedItem('email') as HTMLInputElement;
+    const passwordField = elements.namedItem('password') as HTMLInputElement;
+    const found = {
+      email: emailError(emailField),
+      password: passwordField.validity.valueMissing ? 'Informe a sua senha.' : null,
+    };
+    setErrors(found);
+    if (found.email) return emailField.focus();
+    if (found.password) return passwordField.focus();
     login.mutate({ body: { email: email.trim(), password } });
   }
 
   if (session.checking) {
     return (
-      <p role="status" className="p-4 text-sm text-muted-foreground">
-        Carregando…
-      </p>
+      <main className="p-4">
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando…
+        </p>
+      </main>
     );
   }
   if (session.user) return <Navigate to={returnPath} replace />;
 
   return (
-    <AuthPage title="Entrar">
-      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <AuthLayout title="Entrar">
+      {/* `noValidate`: the browser's own rules still decide, the messages are ours. */}
+      <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">E-mail</Label>
           <Input
             id="email"
+            name="email"
             type="email"
             inputMode="email"
             autoComplete="username"
+            autoFocus
             required
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'email-error' : undefined}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setErrors((current) => ({ ...current, email: null }));
+            }}
           />
+          {errors.email && <FormError id="email-error">{errors.email}</FormError>}
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="password">Senha</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
+            name="password"
             autoComplete="current-password"
             required
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? 'password-error' : undefined}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setErrors((current) => ({ ...current, password: null }));
+            }}
           />
+          {errors.password && <FormError id="password-error">{errors.password}</FormError>}
+          <Button asChild variant="link" size="sm" className="self-end">
+            <Link to="/esqueci-a-senha">Esqueci minha senha</Link>
+          </Button>
         </div>
         <Button type="submit" disabled={login.isPending}>
           {login.isPending ? 'Entrando…' : 'Entrar'}
         </Button>
-        <Button asChild variant="link">
-          <Link to="/esqueci-a-senha">Esqueci minha senha</Link>
-        </Button>
       </form>
-    </AuthPage>
+    </AuthLayout>
   );
 }

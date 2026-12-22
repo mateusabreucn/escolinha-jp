@@ -57,14 +57,102 @@ describe('LoginPage', () => {
     );
   });
 
-  it('shows the original shield above the heading at its 1:1 ratio', async () => {
+  it('shows the shield above the heading at its 1:1 ratio, the emblem from tablet width up', async () => {
     renderRoutes('/entrar');
-    const shield = await screen.findByRole('img', { name: 'Escolinha JP' });
-    expect(shield).toHaveAttribute('src', '/brand/shield.svg');
-    expect(shield).toHaveAttribute('width', '96');
-    expect(shield).toHaveAttribute('height', '96');
+    const logo = await screen.findByRole('img', { name: 'Escolinha JP' });
+    expect(logo).toHaveAttribute('src', '/brand/shield.svg');
+    expect(logo).toHaveAttribute('width', '80');
+    expect(logo).toHaveAttribute('height', '80');
+    const source = logo.parentElement?.querySelector('source');
+    expect(source).toHaveAttribute('srcset', '/brand/emblem.svg');
+    expect(source).toHaveAttribute('media', '(min-width: 48rem)');
+    expect(source).toHaveAttribute('width', '192');
+    expect(source).toHaveAttribute('height', '204');
     const heading = screen.getByRole('heading', { name: 'Entrar' });
-    expect(shield.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(logo.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('focuses the e-mail field and names what a password manager should fill', async () => {
+    renderRoutes('/entrar');
+    const email = await screen.findByLabelText('E-mail');
+    expect(email).toHaveFocus();
+    expect(email).toHaveAttribute('autocomplete', 'username');
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('autocomplete', 'current-password');
+  });
+
+  it('keeps "Esqueci minha senha" as a button-like link under the password, without underline', async () => {
+    renderRoutes('/entrar');
+    const link = await screen.findByRole('link', { name: 'Esqueci minha senha' });
+    expect(link).toHaveAttribute('href', '/esqueci-a-senha');
+    expect(link).toHaveAttribute('data-slot', 'button');
+    expect(link).toHaveClass('cursor-pointer', 'self-end');
+    expect(link).not.toHaveClass('underline');
+    const password = screen.getByLabelText('Senha');
+    expect(password.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('moves the focus from e-mail to password, show button, forgot link and submit', async () => {
+    renderRoutes('/entrar');
+    await screen.findByLabelText('E-mail');
+    for (const next of [
+      () => screen.getByLabelText('Senha'),
+      () => screen.getByRole('button', { name: 'Mostrar senha' }),
+      () => screen.getByRole('link', { name: 'Esqueci minha senha' }),
+      () => screen.getByRole('button', { name: 'Entrar' }),
+    ]) {
+      await userEvent.tab();
+      expect(next()).toHaveFocus();
+    }
+  });
+
+  it('shows and hides the password without sending the form, and still sends what was typed', async () => {
+    const sent = mockLogin(loginFailure(401, 'invalid_credentials', 'E-mail ou senha incorretos.'));
+    renderRoutes('/entrar');
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com');
+    const password = screen.getByLabelText('Senha');
+    await userEvent.type(password, 'Segredo');
+    const show = screen.getByRole('button', { name: 'Mostrar senha' });
+    expect(show).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(show);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveAttribute('spellcheck', 'false');
+    expect(password).toHaveAttribute('autocapitalize', 'none');
+    const hide = screen.getByRole('button', { name: 'Ocultar senha' });
+    expect(hide).toHaveAttribute('aria-pressed', 'true');
+    expect(sent()).toBeUndefined();
+    await userEvent.type(password, '#123');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await inToasts().findByRole('alert');
+    expect(sent()).toEqual({ email: 'ana@example.com', password: 'Segredo#123' });
+    await userEvent.click(hide);
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('puts an error under each empty field, focuses the first and calls nothing', async () => {
+    const sent = mockLogin(Response.json(adminUser));
+    renderRoutes('/entrar');
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }));
+    const email = screen.getByLabelText('E-mail');
+    const password = screen.getByLabelText('Senha');
+    expect(email).toBeInvalid();
+    expect(email).toHaveAccessibleDescription('Informe o seu e-mail.');
+    expect(email).toHaveFocus();
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription('Informe a sua senha.');
+    expect(inToasts().queryByRole('alert')).not.toBeInTheDocument();
+    expect(sent()).toBeUndefined();
+  });
+
+  it('refuses an invalid e-mail under the field and clears the message when it is edited', async () => {
+    const sent = mockLogin(Response.json(adminUser));
+    renderRoutes('/entrar');
+    await fillAndSubmit('ana', 'Segredo#123');
+    const email = screen.getByLabelText('E-mail');
+    expect(email).toHaveAccessibleDescription('Informe um e-mail válido.');
+    expect(sent()).toBeUndefined();
+    await userEvent.type(email, '@example.com');
+    expect(email).not.toBeInvalid();
+    expect(screen.queryByText('Informe um e-mail válido.')).not.toBeInTheDocument();
   });
 
   it('renders an enabled, labelled form with a link to "Esqueci minha senha"', async () => {

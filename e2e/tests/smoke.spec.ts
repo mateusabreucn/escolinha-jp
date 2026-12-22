@@ -20,7 +20,7 @@ test.describe('panel', () => {
   test('login page shows the form, the forgot-password link and the shield', async ({ page }) => {
     await page.goto(`${panel}/entrar`);
     await expect(page.getByLabel('E-mail')).toBeEnabled();
-    await expect(page.getByLabel('Senha')).toBeEnabled();
+    await expect(page.getByLabel('Senha', { exact: true })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Esqueci minha senha' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Escolinha JP' })).toBeVisible();

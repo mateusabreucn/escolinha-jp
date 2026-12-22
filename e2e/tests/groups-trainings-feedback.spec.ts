@@ -224,7 +224,7 @@ test.describe('group, training, answer and comment', () => {
     const page = await newPage(browser);
     await page.goto(`${panel}/entrar`);
     await page.getByLabel('E-mail').fill(athleteEmail);
-    await page.getByLabel('Senha').fill(athletePassword);
+    await page.getByLabel('Senha', { exact: true }).fill(athletePassword);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(new RegExp(`/minha-area/${athleteId}`));
 

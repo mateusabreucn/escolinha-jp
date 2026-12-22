@@ -25,6 +25,34 @@ describe('ForgotPasswordPage', () => {
     );
   });
 
+  it('keeps the back link button-like, without underline', () => {
+    renderRoutes('/esqueci-a-senha');
+    const link = screen.getByRole('link', { name: 'Voltar para entrar' });
+    expect(link).toHaveAttribute('data-slot', 'button');
+    expect(link).not.toHaveClass('underline');
+  });
+
+  it.each([
+    ['', 'Informe o seu e-mail.'],
+    ['maria', 'Informe um e-mail válido.'],
+  ])('refuses the e-mail "%s" under the field, without calling the API', async (typed, message) => {
+    let called = false;
+    server.use(
+      http.post('*/api/auth/password/forgot', () => {
+        called = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderRoutes('/esqueci-a-senha');
+    const email = screen.getByLabelText('E-mail');
+    if (typed) await userEvent.type(email, typed);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+    expect(email).toHaveAccessibleDescription(message);
+    expect(email).toBeInvalid();
+    expect(email).toHaveFocus();
+    expect(called).toBe(false);
+  });
+
   it('posts the email and shows the success message', async () => {
     let body: unknown;
     server.use(
