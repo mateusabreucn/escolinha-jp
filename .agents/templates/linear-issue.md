@@ -4,7 +4,7 @@ Every Escolinha JP issue is a self-contained work order. Copy the block below in
 description and fill every line. Title: short and imperative, in English.
 
 ```markdown
-**Recommended model:** <Opus | Sonnet | Haiku> — <one-line reason>
+**Recommended model:** <Opus 5.6 | Sonnet 5.6 | Haiku 5.5> (effort: <low | medium | high>) — <one-line reason>
 **Parallel-safe:** <yes — which paths it stays in | no — why>
 **Blocked by:** <DEV-NN, … | —>
 **Spec:** <spec name and section, e.g. M3 spec §2.1>
@@ -36,8 +36,9 @@ description and fill every line. Title: short and imperative, in English.
 ## Fields
 
 - **Recommended model:** Opus for permissions, security and complex domain logic; Sonnet for
-  features with a clear scope; Haiku for mechanical work. It is a recommendation: a session on
-  another model warns and continues.
+  features with a clear scope; Haiku for mechanical work. The effort is the reasoning level to run
+  that model at: higher for harder work. It is a recommendation: a session on another model warns
+  and continues.
 - **Security level:** `sensitive` adds the `security` label, which triggers `security-checklist`
   and the `security-diff` skill before merge.
 - Follow-up issues from a review may replace Spec/Plan with `**Source:** <review and finding>` and
