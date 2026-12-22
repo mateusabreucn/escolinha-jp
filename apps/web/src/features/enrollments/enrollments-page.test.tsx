@@ -37,7 +37,7 @@ describe('Enrollment queue', () => {
     const urls = mockList(() => ({ enrollments: [summary()] }));
     renderRoutes('/inscricoes');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(within(card).getByText('INS-2026-0001')).toBeInTheDocument();
     expect(within(card).getByText('20/11/2026')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: /Maria Souza/ })).toHaveAttribute(
@@ -57,9 +57,9 @@ describe('Enrollment queue', () => {
     }));
     renderRoutes('/inscricoes');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(await within(card).findByText('100 m, Salto em distância')).toBeInTheDocument();
-    const other = screen.getByRole('listitem', { name: 'Pedro Lima' });
+    const other = screen.getByRole('row', { name: 'Pedro Lima' });
     expect(within(other).getByText('Sem modalidade escolhida')).toBeInTheDocument();
   });
 
@@ -82,7 +82,7 @@ describe('Enrollment queue', () => {
     const user = userEvent.setup();
     const urls = mockList(() => ({ enrollments: [summary()], total: 60 }));
     renderRoutes('/inscricoes');
-    await screen.findByRole('listitem', { name: 'Maria Souza' });
+    await screen.findByRole('row', { name: 'Maria Souza' });
 
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('page')).toBe('2'));
@@ -113,9 +113,9 @@ describe('Enrollment queue', () => {
     }));
     renderRoutes('/inscricoes');
 
-    const duplicate = await screen.findByRole('listitem', { name: 'Ana Dupla' });
+    const duplicate = await screen.findByRole('row', { name: 'Ana Dupla' });
     expect(within(duplicate).getByText('Possível duplicata')).toBeInTheDocument();
-    const single = screen.getByRole('listitem', { name: 'Bia Única' });
+    const single = screen.getByRole('row', { name: 'Bia Única' });
     expect(within(single).queryByText('Possível duplicata')).not.toBeInTheDocument();
   });
 
@@ -128,7 +128,7 @@ describe('Enrollment queue', () => {
     renderRoutes('/inscricoes');
     await user.click(await screen.findByRole('tab', { name: 'Aprovadas' }));
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(within(card).getByText('Aprovada')).toBeInTheDocument();
   });
 

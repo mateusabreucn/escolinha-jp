@@ -13,7 +13,7 @@ import { Download, ScrollText } from 'lucide-react';
 import { useState } from 'react';
 import { DateField } from '@/components/ui/date-field';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
@@ -143,37 +143,55 @@ function ChangeRow({ entity, change }: { entity: string; change: AuditEntry['cha
   );
 }
 
-function EntryItem({ entry }: { entry: AuditEntry }) {
-  const when = formatDateTime(entry.createdAt);
-  const action = auditActionLabel(entry.action);
-  return (
-    <li aria-label={`${action}, ${when}`}>
-      <Card className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <p className="font-semibold">{action}</p>
-          <time dateTime={entry.createdAt} className="text-sm text-muted-foreground">
-            {when}
-          </time>
-        </div>
-        <p className="text-sm">
-          <span className="text-muted-foreground">Por </span>
-          <span className="font-medium">{entry.actor?.fullName ?? 'Sistema'}</span>
-        </p>
-        <p className="text-sm text-muted-foreground break-all">
-          <span>{auditEntityLabel(entry.entity)}</span>
-          {entry.entityId && <span className="ml-2 text-xs">{entry.entityId}</span>}
-        </p>
-        {entry.changes.length > 0 && (
-          <div className="flex flex-col gap-2">
-            {entry.changes.map((change) => (
-              <ChangeRow key={change.field} entity={entry.entity} change={change} />
-            ))}
-          </div>
-        )}
-      </Card>
-    </li>
-  );
-}
+const entryColumns: DataColumn<AuditEntry>[] = [
+  {
+    key: 'action',
+    label: 'Ação',
+    width: '1.2fr',
+    render: (entry) => auditActionLabel(entry.action),
+  },
+  {
+    key: 'when',
+    label: 'Quando',
+    width: '8.5rem',
+    slot: 'subtitle',
+    render: (entry) => <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>,
+  },
+  {
+    key: 'actor',
+    label: 'Por',
+    width: '1fr',
+    labelOnCard: true,
+    title: (entry) => entry.actor?.fullName ?? 'Sistema',
+    render: (entry) => entry.actor?.fullName ?? 'Sistema',
+  },
+  {
+    key: 'entity',
+    label: 'Entidade',
+    width: '1.2fr',
+    render: (entry) => (
+      <span className="break-all">
+        {auditEntityLabel(entry.entity)}
+        {entry.entityId && <span className="ml-2 text-xs">{entry.entityId}</span>}
+      </span>
+    ),
+  },
+  {
+    key: 'changes',
+    label: 'Alterações',
+    width: '2fr',
+    render: (entry) =>
+      entry.changes.length > 0 ? (
+        <span className="flex flex-col gap-2">
+          {entry.changes.map((change) => (
+            <ChangeRow key={change.field} entity={entry.entity} change={change} />
+          ))}
+        </span>
+      ) : (
+        '—'
+      ),
+  },
+];
 
 function AuditReport() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -225,11 +243,15 @@ function AuditReport() {
   } else {
     body = (
       <>
-        <ul className="flex flex-col gap-3">
-          {entries.map((entry) => (
-            <EntryItem key={entry.id} entry={entry} />
-          ))}
-        </ul>
+        <DataList
+          label="Registros de auditoria"
+          columns={entryColumns}
+          items={entries}
+          getKey={(entry) => String(entry.id)}
+          getLabel={(entry) =>
+            `${auditActionLabel(entry.action)}, ${formatDateTime(entry.createdAt)}`
+          }
+        />
         {report.hasNextPage && (
           <Button
             variant="secondary"

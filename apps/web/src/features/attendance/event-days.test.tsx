@@ -231,11 +231,11 @@ describe('/frequencia: athletes whose days include events', () => {
     );
     renderRoutes('/frequencia');
 
-    const list = await screen.findByRole('list', { name: 'Frequência dos atletas' });
-    const rows = within(list).getAllByRole('listitem');
+    const list = await screen.findByRole('table', { name: 'Frequência dos atletas' });
+    const rows = within(list).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent('Ana Lima');
     expect(rows[0]).toHaveTextContent('100%');
-    expect(rows[0]).toHaveTextContent('Dias esperados2');
+    expect(rows[0]).toHaveTextContent('Dias esperados:2');
   });
 });

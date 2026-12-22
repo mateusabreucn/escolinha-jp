@@ -124,7 +124,7 @@ describe('the "Frequência" menu entry', () => {
       screen.getByRole('tab', { name: 'Justificativas 2 justificativas pendentes' }),
     ).toBeVisible();
 
-    const item = await screen.findByRole('listitem', { name: 'Atleta one' });
+    const item = await screen.findByRole('row', { name: /Atleta one/ });
     await user.click(within(item).getByRole('button', { name: /^Aceitar/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aceitar' }));
 

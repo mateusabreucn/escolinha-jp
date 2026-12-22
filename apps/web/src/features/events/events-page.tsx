@@ -12,8 +12,8 @@ import { CalendarX, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
@@ -64,33 +64,50 @@ function MonthNavigator({ month, onChange }: { month: string; onChange: (month: 
   );
 }
 
-function EventCard({ event }: { event: EventListItem }) {
-  const place = eventPlace(event);
-  return (
-    <li aria-label={event.title} className="min-w-0">
-      <Card className="flex h-full flex-col gap-1">
-        <p className="text-sm font-medium">{eventPeriod(event.startsAt, event.endsAt)}</p>
-        <Link
-          to={`/eventos/${event.id}`}
-          className="flex min-h-11 min-w-0 items-center font-semibold text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {event.title}
-        </Link>
-        <EventBadges event={event} />
-        {place && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{place}</p>}
-        {event.participantCount !== null && (
-          <p className="text-sm">{participantsLabel(event.participantCount)}</p>
-        )}
-        {/* Null for who does not review: the server decides who reads the number. */}
-        {!!event.authorizationsToReview && (
-          <p className="text-sm font-semibold">
-            {authorizationsToReviewLabel(event.authorizationsToReview)}
-          </p>
-        )}
-      </Card>
-    </li>
-  );
-}
+const eventColumns: DataColumn<EventListItem>[] = [
+  {
+    key: 'title',
+    label: 'Evento',
+    width: '1.6fr',
+    render: (event) => event.title,
+  },
+  {
+    key: 'when',
+    label: 'Quando',
+    width: '1.4fr',
+    slot: 'subtitle',
+    wrap: true,
+    render: (event) => eventPeriod(event.startsAt, event.endsAt),
+  },
+  {
+    key: 'kind',
+    label: 'Tipo',
+    width: '1.3fr',
+    render: (event) => <EventBadges event={event} />,
+  },
+  {
+    key: 'place',
+    label: 'Local',
+    width: '1.2fr',
+    render: (event) => eventPlace(event) ?? '—',
+  },
+  {
+    key: 'participants',
+    label: 'Participantes',
+    width: '7.5rem',
+    render: (event) =>
+      event.participantCount === null ? '—' : participantsLabel(event.participantCount),
+  },
+];
+
+/** Null for who does not review: the server decides who reads the number. */
+const authorizationsColumn: DataColumn<EventListItem> = {
+  key: 'authorizations',
+  label: 'Autorizações',
+  width: '8rem',
+  render: (event) =>
+    event.authorizationsToReview ? authorizationsToReviewLabel(event.authorizationsToReview) : '—',
+};
 
 function EventsList() {
   const { actor } = useCurrentActor();
@@ -158,12 +175,16 @@ function EventsList() {
       />
     );
   } else {
+    const reviewer = list.data.some((event) => event.authorizationsToReview !== null);
     body = (
-      <ul aria-label={EVENTS_TITLE} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {list.data.map((event) => (
-          <EventCard key={event.id} event={event} />
-        ))}
-      </ul>
+      <DataList
+        label={EVENTS_TITLE}
+        columns={reviewer ? [...eventColumns, authorizationsColumn] : eventColumns}
+        items={list.data}
+        getKey={(event) => event.id}
+        getLabel={(event) => event.title}
+        rowHref={(event) => `/eventos/${event.id}`}
+      />
     );
   }
 

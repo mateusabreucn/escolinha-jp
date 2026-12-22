@@ -1,93 +1,74 @@
 import type { CoachAthleteSummary } from '@escolinha/api-client';
-import { Link } from 'react-router';
-import { Card } from '@/components/ui/card';
+import { DataList, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { AthleteAvatar } from './athlete-photo';
 import { StatusBadge } from './status-badge';
 
 const modalityNames = (athlete: CoachAthleteSummary) =>
   athlete.modalities.map((modality) => modality.name).join(', ') || 'Sem modalidade';
 
-function ProfileLink({ athlete }: { athlete: CoachAthleteSummary }) {
-  return (
-    <Link
-      to={`/atletas/${athlete.id}`}
-      className="flex min-h-11 min-w-0 items-center break-words font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {athlete.fullName}
-    </Link>
-  );
-}
+const columns: DataColumn<CoachAthleteSummary>[] = [
+  {
+    key: 'name',
+    label: 'Nome',
+    width: '1.6fr',
+    title: (athlete) => athlete.fullName,
+    render: (athlete) => (
+      <span className="flex min-w-0 items-center gap-3">
+        <AthleteAvatar
+          athleteId={athlete.id}
+          name={athlete.fullName}
+          hasPhoto={athlete.hasPhoto}
+          className="size-10 shrink-0 text-sm"
+        />
+        <RowLink to={`/atletas/${athlete.id}`} className="min-w-0 truncate font-medium underline">
+          {athlete.fullName}
+        </RowLink>
+      </span>
+    ),
+  },
+  {
+    key: 'category',
+    label: 'Categoria',
+    width: '1fr',
+    render: (athlete) => athlete.category?.name ?? 'Sem categoria',
+  },
+  {
+    key: 'level',
+    label: 'Nível',
+    width: '1fr',
+    render: (athlete) => athlete.technicalLevel?.name ?? 'Sem nível',
+  },
+  {
+    key: 'modalities',
+    label: 'Modalidades',
+    width: '1.4fr',
+    render: modalityNames,
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    width: '6rem',
+    slot: 'badge',
+    render: (athlete) => <StatusBadge status={athlete.status} />,
+  },
+];
 
-function Avatar({ athlete }: { athlete: CoachAthleteSummary }) {
+/** The coach's list (`view: coach`, M5-D1): the athletes they coach, with photo and modalities. */
+export function CoachAthleteList({
+  athletes,
+  stale,
+}: {
+  athletes: CoachAthleteSummary[];
+  stale: boolean;
+}) {
   return (
-    <AthleteAvatar
-      athleteId={athlete.id}
-      name={athlete.fullName}
-      hasPhoto={athlete.hasPhoto}
-      className="size-12 text-base"
+    <DataList
+      label="Atletas"
+      columns={columns}
+      items={athletes}
+      getKey={(athlete) => athlete.id}
+      getLabel={(athlete) => athlete.fullName}
+      stale={stale}
     />
-  );
-}
-
-/** The coach's list on a phone (`view: coach`, M5-D1): one card per coached athlete. */
-export function CoachAthleteCards({ athletes }: { athletes: CoachAthleteSummary[] }) {
-  return (
-    <ul aria-label="Atletas" className="grid grid-cols-1 gap-3">
-      {athletes.map((athlete) => (
-        <li key={athlete.id} aria-label={athlete.fullName}>
-          <Card className="flex items-start gap-3">
-            <Avatar athlete={athlete} />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex items-start justify-between gap-3">
-                <ProfileLink athlete={athlete} />
-                <StatusBadge status={athlete.status} />
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span>{athlete.category?.name ?? 'Sem categoria'}</span>
-                <span>{athlete.technicalLevel?.name ?? 'Sem nível'}</span>
-              </div>
-              <p className="break-words text-sm text-muted-foreground">{modalityNames(athlete)}</p>
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The coach's list on a wide screen. */
-export function CoachAthleteTable({ athletes }: { athletes: CoachAthleteSummary[] }) {
-  return (
-    <div className="overflow-x-auto">
-      <table aria-label="Atletas" className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            {['Nome', 'Categoria', 'Nível', 'Modalidades', 'Situação'].map((name) => (
-              <th key={name} scope="col" className="px-3 py-2 font-semibold">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {athletes.map((athlete) => (
-            <tr key={athlete.id} className="border-b border-border">
-              <td className="px-3 py-1">
-                <div className="flex items-center gap-3">
-                  <Avatar athlete={athlete} />
-                  <ProfileLink athlete={athlete} />
-                </div>
-              </td>
-              <td className="px-3 py-1">{athlete.category?.name ?? 'Sem categoria'}</td>
-              <td className="px-3 py-1">{athlete.technicalLevel?.name ?? 'Sem nível'}</td>
-              <td className="px-3 py-1">{modalityNames(athlete)}</td>
-              <td className="px-3 py-1">
-                <StatusBadge status={athlete.status} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }

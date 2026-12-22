@@ -6,18 +6,17 @@ import {
 } from '@escolinha/api-client';
 import { loanClosed, localDay } from '@escolinha/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Plus, Shirt } from 'lucide-react';
+import { PackageX, Plus, Shirt, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CellLink, DataList, RowAction, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Select } from '@/components/ui/select';
+import { StatusBadge, type BadgeStatus } from '@/components/ui/status-badge';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDay } from '@/lib/format-day';
-import { useIsWide } from '@/lib/use-is-wide';
 import {
   INVENTORY_LOANS_ERROR,
   formatDaysSinceLent,
@@ -38,13 +37,79 @@ function useDebounced(value: string, delayMs: number): string {
   return debounced;
 }
 
+const statusBadge: Record<ReturnType<typeof loanStatusInfo>['tone'], BadgeStatus> = {
+  accent: 'attention',
+  danger: 'danger',
+  neutral: 'inactive',
+};
+
+const columns: DataColumn<UniformLoan>[] = [
+  {
+    key: 'athlete',
+    label: 'Atleta',
+    width: '1.3fr',
+    title: (loan) => loan.athleteName,
+    render: (loan) => (
+      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <RowLink
+          to={`/atletas/${loan.athleteId}`}
+          className="min-w-0 break-words font-medium underline md:truncate"
+        >
+          {loan.athleteName}
+        </RowLink>
+        {loan.athleteInactive && <Badge tone="danger">Atleta inativo</Badge>}
+      </span>
+    ),
+  },
+  {
+    key: 'item',
+    label: 'Item / tamanho',
+    width: '1.5fr',
+    slot: 'subtitle',
+    render: (loan) => (
+      <span className="flex min-w-0 flex-col">
+        <span>
+          <CellLink to={`/estoque/itens/${loan.itemId}`} className="font-medium">
+            {loan.itemName}
+          </CellLink>
+          {` · ${loan.variantLabel}`}
+        </span>
+        {loan.note && <span className="text-xs text-muted-foreground">{loan.note}</span>}
+      </span>
+    ),
+  },
+  {
+    key: 'quantity',
+    label: 'Quantidade',
+    width: '1fr',
+    render: (loan) => loanProgressText(loan),
+  },
+  {
+    key: 'lentAt',
+    label: 'Entrega',
+    width: '1.1fr',
+    render: (loan) =>
+      `${formatDay(localDay(new Date(loan.lentAt)))} · ${formatDaysSinceLent(loan.lentAt)}`,
+    wrap: true,
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    width: '6.5rem',
+    slot: 'badge',
+    render: (loan) => {
+      const info = loanStatusInfo(loan);
+      return <StatusBadge status={statusBadge[info.tone]}>{info.label}</StatusBadge>;
+    },
+  },
+];
+
 /**
  * `/estoque?aba=emprestimos` — staff uniform loans list (M8-D18, §4.2).
  * Lists open loans first, oldest first, with filters by status, athlete, and item,
  * plus "Emprestar", "Devolver", and "Perdido" actions.
  */
 export function LoansTab() {
-  const isWide = useIsWide();
   const [status, setStatus] = useState<LoanStatusFilter>('open');
   const [athleteSearch, setAthleteSearch] = useState('');
   const athleteTerm = useDebounced(athleteSearch.trim(), 200);
@@ -198,137 +263,33 @@ export function LoansTab() {
 
       {!loansQuery.isPending && !loansQuery.isError && rows.length > 0 && (
         <>
-          {!isWide ? (
-            <ul className="flex flex-col gap-3">
-              {rows.map((loan) => {
-                const closed = loanClosed(loan);
-                const statusInfo = loanStatusInfo(loan);
-                return (
-                  <li key={loan.id}>
-                    <Card className="flex flex-col gap-2.5 p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Link
-                            to={`/atletas/${loan.athleteId}`}
-                            className="font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                          >
-                            {loan.athleteName}
-                          </Link>
-                          {loan.athleteInactive && <Badge tone="danger">Atleta inativo</Badge>}
-                        </div>
-                        <Badge tone={statusInfo.tone}>{statusInfo.label}</Badge>
-                      </div>
-
-                      <p className="text-sm">
-                        <Link
-                          to={`/estoque/itens/${loan.itemId}`}
-                          className="font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >
-                          {loan.itemName}
-                        </Link>
-                        {` · ${loan.variantLabel} · ${loanProgressText(loan)}`}
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">
-                        {`Entregue em ${formatDay(localDay(new Date(loan.lentAt)))} · ${formatDaysSinceLent(loan.lentAt)}`}
-                      </p>
-
-                      {loan.note && <p className="text-sm text-muted-foreground">{loan.note}</p>}
-
-                      {!closed && (
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          <Button type="button" onClick={() => setReturningLoan(loan)}>
-                            Devolver
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setLostLoan(loan)}
-                          >
-                            Perdido
-                          </Button>
-                        </div>
-                      )}
-                    </Card>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead className="bg-muted text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Atleta</th>
-                    <th className="px-4 py-3 font-medium">Item / tamanho</th>
-                    <th className="px-4 py-3 font-medium">Quantidade</th>
-                    <th className="px-4 py-3 font-medium">Entrega</th>
-                    <th className="px-4 py-3 font-medium">Situação</th>
-                    <th className="px-4 py-3 font-medium">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {rows.map((loan) => {
-                    const closed = loanClosed(loan);
-                    const statusInfo = loanStatusInfo(loan);
-                    return (
-                      <tr key={loan.id}>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Link
-                              to={`/atletas/${loan.athleteId}`}
-                              className="font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                            >
-                              {loan.athleteName}
-                            </Link>
-                            {loan.athleteInactive && <Badge tone="danger">Atleta inativo</Badge>}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Link
-                            to={`/estoque/itens/${loan.itemId}`}
-                            className="font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                          >
-                            {loan.itemName}
-                          </Link>
-                          {` · ${loan.variantLabel}`}
-                          {loan.note && (
-                            <p className="text-xs text-muted-foreground">{loan.note}</p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">{loanProgressText(loan)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                          <div>{formatDay(localDay(new Date(loan.lentAt)))}</div>
-                          <div className="text-xs">{formatDaysSinceLent(loan.lentAt)}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge tone={statusInfo.tone}>{statusInfo.label}</Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          {!closed ? (
-                            <div className="flex flex-wrap gap-2">
-                              <Button type="button" onClick={() => setReturningLoan(loan)}>
-                                Devolver
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                onClick={() => setLostLoan(loan)}
-                              >
-                                Perdido
-                              </Button>
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataList
+            label="Empréstimos"
+            columns={columns}
+            items={rows}
+            getKey={(loan) => loan.id}
+            getLabel={(loan) => `${loan.athleteName}: ${loan.itemName}, ${loan.variantLabel}`}
+            actions={(loan) =>
+              loanClosed(loan) ? null : (
+                <>
+                  <RowAction
+                    label="Devolver"
+                    ariaLabel={`Devolver ${loan.itemName} de ${loan.athleteName}`}
+                    icon={Undo2}
+                    variant="primary"
+                    onClick={() => setReturningLoan(loan)}
+                  />
+                  <RowAction
+                    label="Perdido"
+                    ariaLabel={`Marcar como perdido: ${loan.itemName} de ${loan.athleteName}`}
+                    icon={PackageX}
+                    onClick={() => setLostLoan(loan)}
+                  />
+                </>
+              )
+            }
+            actionsWidth="6rem"
+          />
 
           {loansQuery.hasNextPage && (
             <div className="flex justify-center">

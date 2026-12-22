@@ -84,7 +84,7 @@ function mockPending() {
   return { pending, calls };
 }
 
-const item = (name: string) => screen.findByRole('listitem', { name });
+const item = (name: string) => screen.findByRole('row', { name });
 
 async function open(user: ReturnType<typeof userEvent.setup>, name: string, action: string) {
   await user.click(
@@ -132,7 +132,7 @@ describe('the decider queue', () => {
 
     expect(await inToasts().findByText('Justificativa aceita.')).toBeVisible();
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: 'Ana Lima' })).not.toBeInTheDocument(),
     );
     expect(await item('Davi Rocha')).toBeVisible();
     expect(sent).toEqual([{ id: ANA.id, body: { decision: 'accepted' } }]);
@@ -197,7 +197,7 @@ describe('the decider queue', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Aceitar' }));
 
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: 'Ana Lima' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: 'Ana Lima' })).not.toBeInTheDocument(),
     );
     expect(await item('Davi Rocha')).toBeVisible();
   });
@@ -243,7 +243,7 @@ describe('the decider queue', () => {
       await within(dialog).findByText('Não foi possível salvar a decisão. Tente novamente.'),
     ).toBeVisible();
     expect(within(dialog).queryByText('boom')).not.toBeInTheDocument();
-    expect(screen.getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Ana Lima' })).toBeInTheDocument();
   });
 
   it('offers neither decision on an item the viewer cannot decide', async () => {
@@ -332,7 +332,7 @@ describe('a decision dialog closed before the API answered', () => {
   }
 
   const gone = (name: string) =>
-    waitFor(() => expect(screen.queryByRole('listitem', { name })).not.toBeInTheDocument());
+    waitFor(() => expect(screen.queryByRole('row', { name })).not.toBeInTheDocument());
 
   it.each(['Cancelar', 'Escape'] as const)(
     'closed with %s: the item still leaves and the month and roll call are read again',
@@ -390,7 +390,7 @@ describe('a decision dialog closed before the API answered', () => {
 
     expect(await inToasts().findByRole('alert')).toHaveTextContent(ANA_NOT_SAVED);
     expect(screen.queryByText('boom')).not.toBeInTheDocument();
-    expect(screen.getByRole('listitem', { name: 'Ana Lima' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Ana Lima' })).toBeInTheDocument();
   });
 
   it('names both days of a longer period', async () => {
@@ -445,7 +445,7 @@ describe('a decision dialog closed before the API answered', () => {
     );
     expect(within(other).getByLabelText('Observação (opcional)')).toHaveValue('Sem comprovante.');
     expect(within(other).getByRole('button', { name: 'Recusar' })).toBeEnabled();
-    expect(screen.getByRole('listitem', { name: 'Davi Rocha', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'Davi Rocha', hidden: true })).toBeInTheDocument();
     expect(asked).toEqual([ANA.id]);
   });
 

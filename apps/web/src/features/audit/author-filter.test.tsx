@@ -76,7 +76,7 @@ function mockApi() {
 async function openAuditPage() {
   mockSession(adminUser);
   renderRoutes('/auditoria');
-  await screen.findByRole('listitem', { name: /Papel concedido/ });
+  await screen.findByRole('row', { name: /Papel concedido/ });
   return screen.getByRole('combobox', { name: 'Autor' });
 }
 
@@ -94,7 +94,7 @@ describe('/auditoria "Autor" filter', () => {
     await userEvent.click(option);
     const chosen = screen.getByRole('group', { name: 'Autor selecionado' });
     expect(within(chosen).getByText('Zélia Quirino')).toBeVisible();
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     expect(auditUrls.at(-1)!.searchParams.get('actor')).toBe('user-120');
   });
 
@@ -183,12 +183,12 @@ describe('/auditoria "Autor" filter', () => {
     const input = await openAuditPage();
     await userEvent.type(input, 'quirino');
     await userEvent.click(await screen.findByRole('option', { name: /Zélia Quirino/ }));
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     expect(auditUrls.at(-1)!.searchParams.get('actor')).toBe('user-120');
 
     await userEvent.click(screen.getByRole('button', { name: 'Limpar autor: Zélia Quirino' }));
     expect(screen.queryByRole('group', { name: 'Autor selecionado' })).not.toBeInTheDocument();
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     expect(auditUrls.at(-1)!.searchParams.get('actor')).toBeNull();
   });
 
@@ -207,7 +207,7 @@ describe('/auditoria "Autor" filter', () => {
     await userEvent.keyboard('{Enter}');
     const chosen = screen.getByRole('group', { name: 'Autor selecionado' });
     expect(within(chosen).getByText('Usuário 002')).toBeVisible();
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     expect(auditUrls.at(-1)!.searchParams.get('actor')).toBe('user-002');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 

@@ -64,17 +64,14 @@ export function ExportCsvButton({ month, groupId }: Filters) {
   });
 
   return (
-    <div className="flex flex-col gap-2">
-      <Button
-        type="button"
-        variant="secondary"
-        className="w-full sm:w-auto"
-        disabled={download.isPending}
-        onClick={() => download.mutate({ month, groupId })}
-      >
-        <Download aria-hidden className="size-4" />
-        {download.isPending ? 'Exportando…' : EXPORT_CSV}
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="secondary"
+      disabled={download.isPending}
+      onClick={() => download.mutate({ month, groupId })}
+    >
+      <Download aria-hidden className="size-4" />
+      {download.isPending ? 'Exportando…' : EXPORT_CSV}
+    </Button>
   );
 }

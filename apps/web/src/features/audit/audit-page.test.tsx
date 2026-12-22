@@ -86,7 +86,7 @@ describe('/auditoria', () => {
     mockAudit([{ entries: [grant], nextCursor: null }]);
     renderRoutes('/auditoria');
     expect(await screen.findByRole('heading', { name: 'Auditoria' })).toBeVisible();
-    const item = await screen.findByRole('listitem', { name: /Papel concedido/ });
+    const item = await screen.findByRole('row', { name: /Papel concedido/ });
     expect(within(item).getByText('Ana Administradora')).toBeVisible();
     expect(within(item).getByText('10/05/2026 09:00')).toBeVisible();
     expect(within(item).getByText('Usuário')).toBeVisible();
@@ -96,7 +96,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [grant, sensitive], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('listitem', { name: /Papel concedido/ });
+    const item = await screen.findByRole('row', { name: /Papel concedido/ });
     expect(within(item).getByText('Antes')).toBeVisible();
     expect(within(item).getByText('Depois')).toBeVisible();
     expect(within(item).getByText('vazio')).toBeVisible();
@@ -107,7 +107,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [sensitive], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('listitem', { name: /Pessoa atualizada/ });
+    const item = await screen.findByRole('row', { name: /Pessoa atualizada/ });
     expect(within(item).getByText('Alergias')).toBeVisible();
     expect(within(item).getByText('(alterado)')).toBeVisible();
     expect(within(item).getByText('Maria Silva')).toBeVisible();
@@ -119,7 +119,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [commentEdit], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('listitem', { name: /Comentário de treino editado/ });
+    const item = await screen.findByRole('row', { name: /Comentário de treino editado/ });
     expect(within(item).getByText('Comentário de treino')).toBeVisible();
     expect(within(item).getByText('Texto')).toBeVisible();
     expect(within(item).queryByText('body')).not.toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [commentEdit], nextCursor: null }]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('listitem', { name: /Comentário de treino editado/ });
+    const item = await screen.findByRole('row', { name: /Comentário de treino editado/ });
     const value = within(item).getByText(/Primeira linha do comentário\./);
     expect(value.textContent).toBe(longComment);
     expect(value).toHaveClass('whitespace-pre-wrap');
@@ -141,7 +141,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     const urls = mockAudit([{ entries: [grant], nextCursor: null }]);
     renderRoutes('/auditoria');
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     expect(urls[0]!.searchParams.get('action')).toBeNull();
 
     await pick(userEvent, screen.getByLabelText('Ação'), 'Papel concedido');
@@ -151,7 +151,7 @@ describe('/auditoria', () => {
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-01' } });
     fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-05-31' } });
 
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     const last = urls[urls.length - 1]!;
     expect(last.searchParams.get('action')).toBe('role.grant');
     expect(last.searchParams.get('entity')).toBe('user');
@@ -167,10 +167,10 @@ describe('/auditoria', () => {
       { entries: [sensitive], nextCursor: null },
     ]);
     renderRoutes('/auditoria');
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }));
-    expect(await screen.findByRole('listitem', { name: /Pessoa atualizada/ })).toBeVisible();
-    expect(screen.getByRole('listitem', { name: /Papel concedido/ })).toBeVisible();
+    expect(await screen.findByRole('row', { name: /Pessoa atualizada/ })).toBeVisible();
+    expect(screen.getByRole('row', { name: /Papel concedido/ })).toBeVisible();
     expect(urls[1]!.searchParams.get('cursor')).toBe('MTE');
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument();
   });
@@ -179,7 +179,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [grant], nextCursor: null }]);
     renderRoutes('/auditoria');
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
     const link = screen.getByRole('link', { name: 'Baixar CSV' });
     expect(link).toHaveAttribute('href', '/api/audit-logs/export');
     expect(link).toHaveAttribute('download');
@@ -197,7 +197,7 @@ describe('/auditoria', () => {
     mockSession(adminUser);
     mockAudit([{ entries: [grant], nextCursor: null }]);
     renderRoutes('/auditoria');
-    await screen.findByRole('listitem', { name: /Papel concedido/ });
+    await screen.findByRole('row', { name: /Papel concedido/ });
 
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-05-31' } });
     fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-05-01' } });
@@ -257,7 +257,7 @@ describe('/auditoria', () => {
     );
     mockAudit([{ entries: [grant], nextCursor: null }]);
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('listitem', { name: /Papel concedido/ })).toBeVisible();
+    expect(await screen.findByRole('row', { name: /Papel concedido/ })).toBeVisible();
   });
 
   it('tells a non-admin they have no access and never asks for the report', async () => {
@@ -326,7 +326,7 @@ describe('/auditoria field names of events and competition settings', () => {
       },
     ]);
     renderRoutes('/auditoria');
-    const item = await screen.findByRole('listitem', { name: /Evento atualizado/ });
+    const item = await screen.findByRole('row', { name: /Evento atualizado/ });
     for (const [field, label] of Object.entries(LABELS)) {
       expect(within(item).getByText(label, { selector: 'p' })).toBeVisible();
       expect(within(item).queryByText(field)).toBeNull();

@@ -132,7 +132,7 @@ describe('what each person may do on a group', () => {
     await screen.findByRole('heading', { name: /Sub-14|Saltos|Grupo antigo/ });
     const has = (name: string) => screen.queryByRole('button', { name }) !== null;
     // The roster has loaded once its list shows.
-    await screen.findByRole('list', { name: 'Atletas do grupo' });
+    await screen.findByRole('table', { name: 'Atletas do grupo' });
     return {
       edit: has('Editar grupo'),
       deactivate: has('Desativar grupo'),

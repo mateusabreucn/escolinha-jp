@@ -6,8 +6,9 @@ import {
 } from '@escolinha/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import { Button } from '@/components/ui/button';
+import { Check, ClipboardCheck, X } from 'lucide-react';
+import { DataList, RowAction, RowLink, type DataColumn } from '@/components/ui/data-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from '@/components/ui/sonner';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
@@ -28,46 +29,39 @@ import { JustificationBody } from './justification-parts';
 import { PENDING_QUEUE_QUERY } from './query-keys';
 import { useInvalidateAttendance } from './use-invalidate-attendance';
 
-function QueueItem({
-  justification,
-  onDecide,
-}: {
-  justification: AttendanceJustification;
-  onDecide: (decision: Decision) => void;
-}) {
-  const { athlete } = justification;
-  const period = periodLabel(justification);
-  return (
-    <li
-      aria-label={athlete.fullName}
-      className="flex flex-col gap-2 rounded-lg border border-border p-3"
-    >
-      <Link
+const queueColumns: DataColumn<AttendanceJustification>[] = [
+  {
+    key: 'athlete',
+    label: 'Atleta',
+    width: '1.2fr',
+    title: (justification) => justification.athlete.fullName,
+    render: ({ athlete }) => (
+      <RowLink
         to={`/atletas/${athlete.id}?aba=frequencia`}
-        className="flex min-h-11 items-center self-start text-base font-semibold text-primary underline wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="min-w-0 break-words font-medium underline md:truncate"
       >
         {athlete.fullName}
-      </Link>
-      <p className="font-medium">{period}</p>
-      <JustificationBody justification={justification} />
-      {justification.canDecide && (
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          {(['accepted', 'refused'] as const).map((decision) => (
-            <Button
-              key={decision}
-              type="button"
-              variant={decision === 'accepted' ? 'primary' : 'secondary'}
-              aria-label={`${decisionLabels[decision].action} a justificativa de ${athlete.fullName}, ${period}`}
-              onClick={() => onDecide(decision)}
-            >
-              {decisionLabels[decision].action}
-            </Button>
-          ))}
-        </div>
-      )}
-    </li>
-  );
-}
+      </RowLink>
+    ),
+  },
+  {
+    key: 'period',
+    label: 'Período',
+    width: '1fr',
+    slot: 'subtitle',
+    render: (justification) => periodLabel(justification),
+  },
+  {
+    key: 'reason',
+    label: 'Justificativa',
+    width: '2.2fr',
+    render: (justification) => (
+      <span className="flex min-w-0 flex-col gap-1">
+        <JustificationBody justification={justification} />
+      </span>
+    ),
+  },
+];
 
 /**
  * The decider's queue (M6-D14, D19): the pending justifications the viewer may decide, oldest
@@ -110,20 +104,30 @@ export function JustificationQueue() {
       <LoadingNote />
     );
   } else if (query.data.justifications.length === 0) {
-    body = <p>{QUEUE_EMPTY}</p>;
+    body = <EmptyState icon={ClipboardCheck} title={QUEUE_EMPTY} />;
   } else {
     body = (
-      <ul aria-label="Justificativas pendentes" className="flex flex-col gap-3">
-        {query.data.justifications.map((justification) => (
-          <QueueItem
-            key={justification.id}
-            justification={justification}
-            onDecide={(decision) => {
-              setDeciding({ justification, decision });
-            }}
-          />
-        ))}
-      </ul>
+      <DataList
+        label="Justificativas pendentes"
+        columns={queueColumns}
+        items={query.data.justifications}
+        getKey={(justification) => justification.id}
+        getLabel={(justification) => justification.athlete.fullName}
+        actions={(justification) =>
+          justification.canDecide &&
+          (['accepted', 'refused'] as const).map((decision) => (
+            <RowAction
+              key={decision}
+              label={decisionLabels[decision].action}
+              ariaLabel={`${decisionLabels[decision].action} a justificativa de ${justification.athlete.fullName}, ${periodLabel(justification)}`}
+              icon={decision === 'accepted' ? Check : X}
+              variant={decision === 'accepted' ? 'primary' : 'secondary'}
+              onClick={() => setDeciding({ justification, decision })}
+            />
+          ))
+        }
+        actionsWidth="6rem"
+      />
     );
   }
 

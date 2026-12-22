@@ -45,43 +45,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Athletes list', () => {
-  it('shows each athlete as a card on a phone, with #001, category, level, status and a link', async () => {
-    mockList(() => ({ athletes: [summary()] }));
-    renderRoutes('/atletas');
-
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
-    expect(within(card).getByText('#001')).toBeInTheDocument();
-    expect(within(card).getByText('Sub-14')).toBeInTheDocument();
-    expect(within(card).getByText('Iniciante')).toBeInTheDocument();
-    expect(within(card).getByText('Ativo')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /Maria Souza/ })).toHaveAttribute(
-      'href',
-      `/atletas/${ATHLETE_ID}`,
-    );
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('shows a table from the sm breakpoint up', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: true,
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
+  it('shows the athletes as one table: name link, registration, category, level and status', async () => {
     mockList(() => ({ athletes: [summary({ registrationNumber: 12 })] }));
     renderRoutes('/atletas');
 
     const table = await screen.findByRole('table', { name: 'Atletas' });
-    for (const name of ['Matrícula', 'Nome', 'Categoria', 'Nível', 'Situação']) {
-      expect(within(table).getByRole('columnheader', { name })).toBeVisible();
+    for (const name of ['Nome', 'Matrícula', 'Categoria', 'Nível', 'Situação']) {
+      expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
     }
-    const row = within(table).getByRole('row', { name: /Maria Souza/ });
-    expect(within(row).getByText('#012')).toBeVisible();
+    const row = within(table).getByRole('row', { name: 'Maria Souza' });
+    expect(within(row).getByText('#012')).toBeInTheDocument();
+    expect(within(row).getByText('Sub-14')).toBeInTheDocument();
+    expect(within(row).getByText('Iniciante')).toBeInTheDocument();
+    expect(within(row).getByText('Ativo')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'Maria Souza' })).toHaveAttribute(
       'href',
       `/atletas/${ATHLETE_ID}`,
     );
-    expect(screen.queryByRole('list', { name: 'Atletas' })).not.toBeInTheDocument();
   });
 
   it('shows a dash for an athlete with no category or level', async () => {
@@ -90,7 +70,7 @@ describe('Athletes list', () => {
     }));
     renderRoutes('/atletas');
 
-    const card = await screen.findByRole('listitem', { name: 'Maria Souza' });
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
     expect(within(card).getByText('Sem categoria')).toBeInTheDocument();
     expect(within(card).getByText('Sem nível')).toBeInTheDocument();
   });
@@ -167,7 +147,7 @@ describe('Athletes list', () => {
     );
     mockList(() => ({ athletes: [summary()] }));
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('listitem', { name: 'Maria Souza' })).toBeVisible();
+    expect(await screen.findByRole('row', { name: 'Maria Souza' })).toBeVisible();
   });
 
   it('tells someone who cannot list athletes that there is no access, and hides the nav item', async () => {

@@ -1,4 +1,4 @@
-import { getApiDocumentsReviewQueueOptions } from '@escolinha/api-client';
+import { getApiDocumentsReviewQueueOptions, type ReviewQueueItem } from '@escolinha/api-client';
 import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FileCheck } from 'lucide-react';
@@ -9,13 +9,14 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { NO_ACCESS } from '@/features/athletes/labels';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { cn } from '@/lib/utils';
-import { ReviewItem } from './review-item';
+import { ResubmissionDialog } from './resubmission-dialog';
+import { ReviewList } from './review-list';
 
 const PAGE_SIZE = 25;
 
 function Queue() {
   const [page, setPage] = useState(1);
+  const [asking, setAsking] = useState<ReviewQueueItem | null>(null);
   const list = useQuery({
     ...getApiDocumentsReviewQueueOptions({ query: { page, pageSize: PAGE_SIZE } }),
     placeholderData: keepPreviousData,
@@ -50,14 +51,11 @@ function Queue() {
           onClearFilters={() => undefined}
         />
       ) : (
-        <ul
-          aria-label="Documentos para análise"
-          className={cn('flex flex-col gap-3', list.isPlaceholderData && 'opacity-60')}
-        >
-          {list.data.documents.map((document) => (
-            <ReviewItem key={document.id} document={document} />
-          ))}
-        </ul>
+        <ReviewList
+          documents={list.data.documents}
+          stale={list.isPlaceholderData}
+          onAskResubmission={setAsking}
+        />
       )}
       {pages > 1 && (
         <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
@@ -81,6 +79,13 @@ function Queue() {
             Próxima
           </Button>
         </nav>
+      )}
+      {asking && (
+        <ResubmissionDialog
+          documentId={asking.id}
+          athleteName={asking.athlete.fullName}
+          onClose={() => setAsking(null)}
+        />
       )}
     </div>
   );

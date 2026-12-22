@@ -51,8 +51,8 @@ describe('Review queue', () => {
     mockQueue(() => queue([queueItem(), second()]));
     renderRoutes('/documentos');
 
-    const list = await screen.findByRole('list', { name: 'Documentos para análise' });
-    const rows = within(list).getAllByRole('listitem');
+    const list = await screen.findByRole('table', { name: 'Documentos para análise' });
+    const rows = within(list).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByRole('link', { name: 'Maria Souza' })).toHaveAttribute(
       'href',
@@ -67,7 +67,7 @@ describe('Review queue', () => {
   it('asks for the first page of 25', async () => {
     const queries = mockQueue(() => queue([queueItem()]));
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await screen.findByRole('table', { name: 'Documentos para análise' });
     expect(queries[0]?.get('page')).toBe('1');
     expect(queries[0]?.get('pageSize')).toBe('25');
   });
@@ -75,15 +75,15 @@ describe('Review queue', () => {
   it('previews an image inline from the API file route and opens a PDF in a new tab', async () => {
     mockQueue(() => queue([queueItem(), second()]));
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await screen.findByRole('table', { name: 'Documentos para análise' });
 
-    const photo = within(screen.getByRole('listitem', { name: /Pedro Lima/ })).getByRole('img', {
+    const photo = within(screen.getByRole('row', { name: /Pedro Lima/ })).getByRole('img', {
       name: 'Pré-visualização de conta-de-luz.jpg',
     });
     expect(photo.getAttribute('src')).toContain(`/api/documents/${SECOND}/file`);
     expect(photo.getAttribute('src')).not.toMatch(/^blob:/);
 
-    const pdfRow = screen.getByRole('listitem', { name: /Maria Souza/ });
+    const pdfRow = screen.getByRole('row', { name: /Maria Souza/ });
     expect(within(pdfRow).queryByRole('img')).not.toBeInTheDocument();
     const link = within(pdfRow).getByRole('link', { name: /Abrir rg-maria\.pdf/ });
     expect(link).toHaveAttribute('href', expect.stringContaining(`/api/documents/${FIRST}/file`));
@@ -93,7 +93,7 @@ describe('Review queue', () => {
   it('shows the file name as plain text', async () => {
     mockQueue(() => queue([queueItem({ originalName: '<b>x</b>.pdf' })]));
     renderRoutes('/documentos');
-    const row = await screen.findByRole('listitem', { name: /Maria Souza/ });
+    const row = await screen.findByRole('row', { name: /Maria Souza/ });
     expect(within(row).getByText(/<b>x<\/b>\.pdf/)).toBeVisible();
     expect(row.querySelector('b')).toBeNull();
   });
@@ -111,19 +111,19 @@ describe('Review queue', () => {
     );
     const user = userEvent.setup();
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await screen.findByRole('table', { name: 'Documentos para análise' });
 
     await user.click(
-      within(screen.getByRole('listitem', { name: /Maria Souza/ })).getByRole('button', {
-        name: 'Aprovar',
+      within(screen.getByRole('row', { name: /Maria Souza/ })).getByRole('button', {
+        name: /^Aprovar/,
       }),
     );
 
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: /Maria Souza/ })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: /Maria Souza/ })).not.toBeInTheDocument(),
     );
     expect(approved).toEqual([FIRST]);
-    expect(screen.getByRole('listitem', { name: /Pedro Lima/ })).toBeVisible();
+    expect(screen.getByRole('row', { name: /Pedro Lima/ })).toBeVisible();
   });
 
   it('requires a note to request a resubmission, then sends it and drops the item', async () => {
@@ -139,9 +139,9 @@ describe('Review queue', () => {
     );
     const user = userEvent.setup();
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await screen.findByRole('table', { name: 'Documentos para análise' });
 
-    await user.click(screen.getByRole('button', { name: 'Pedir reenvio' }));
+    await user.click(screen.getByRole('button', { name: /^Pedir reenvio de/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Pedir reenvio' });
     await user.click(within(dialog).getByRole('button', { name: 'Pedir reenvio' }));
     expect(within(dialog).getByText('Explique o que precisa ser corrigido.')).toBeVisible();
@@ -176,19 +176,19 @@ describe('Review queue', () => {
     );
     const user = userEvent.setup();
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await screen.findByRole('table', { name: 'Documentos para análise' });
     const before = queries.length;
 
     await user.click(
-      within(screen.getByRole('listitem', { name: /Maria Souza/ })).getByRole('button', {
-        name: 'Aprovar',
+      within(screen.getByRole('row', { name: /Maria Souza/ })).getByRole('button', {
+        name: /^Aprovar/,
       }),
     );
 
     expect(await inToasts().findByRole('alert')).toHaveTextContent(message);
     await waitFor(() => expect(queries.length).toBeGreaterThan(before));
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: /Maria Souza/ })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('row', { name: /Maria Souza/ })).not.toBeInTheDocument(),
     );
   });
 
@@ -203,10 +203,10 @@ describe('Review queue', () => {
     );
     const user = userEvent.setup();
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
+    await screen.findByRole('table', { name: 'Documentos para análise' });
     const before = queries.length;
 
-    await user.click(screen.getByRole('button', { name: 'Pedir reenvio' }));
+    await user.click(screen.getByRole('button', { name: /^Pedir reenvio de/ }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('O que precisa ser corrigido'), 'Foto cortada');
     await user.click(within(dialog).getByRole('button', { name: 'Pedir reenvio' }));
@@ -227,8 +227,8 @@ describe('Review queue', () => {
     );
     const user = userEvent.setup();
     renderRoutes('/documentos');
-    await screen.findByRole('list', { name: 'Documentos para análise' });
-    await user.click(screen.getByRole('button', { name: 'Aprovar' }));
+    await screen.findByRole('table', { name: 'Documentos para análise' });
+    await user.click(screen.getByRole('button', { name: /^Aprovar/ }));
     expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível concluir a ação. Tente novamente.',
     );
@@ -254,7 +254,7 @@ describe('Review queue', () => {
     renderRoutes('/documentos');
     expect(await screen.findByText('Não foi possível carregar os documentos.')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('list', { name: 'Documentos para análise' })).toBeVisible();
+    expect(await screen.findByRole('table', { name: 'Documentos para análise' })).toBeVisible();
   });
 
   it('pages through the queue 25 at a time', async () => {
@@ -318,8 +318,8 @@ describe('Review queue: leaving a control while it saves', () => {
   }
 
   async function askForResubmission(user: ReturnType<typeof userEvent.setup>) {
-    await screen.findByRole('list', { name: 'Documentos para análise' });
-    await user.click(screen.getByRole('button', { name: 'Pedir reenvio' }));
+    await screen.findByRole('table', { name: 'Documentos para análise' });
+    await user.click(screen.getByRole('button', { name: /^Pedir reenvio de/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Pedir reenvio' });
     await user.type(within(dialog).getByLabelText('O que precisa ser corrigido'), 'Foto cortada');
     await user.click(within(dialog).getByRole('button', { name: 'Pedir reenvio' }));
@@ -357,8 +357,8 @@ describe('Review queue: leaving a control while it saves', () => {
     const user = userEvent.setup();
     const { router, queryClient } = renderRoutes('/documentos');
     queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
-    await screen.findByRole('list', { name: 'Documentos para análise' });
-    await user.click(screen.getByRole('button', { name: 'Aprovar' }));
+    await screen.findByRole('table', { name: 'Documentos para análise' });
+    await user.click(screen.getByRole('button', { name: /^Aprovar/ }));
     await screen.findByRole('button', { name: 'Aprovando…' });
     await router.navigate('/');
     await waitFor(() => expect(screen.queryByRole('list')).not.toBeInTheDocument());

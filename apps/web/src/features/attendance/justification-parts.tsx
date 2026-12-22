@@ -13,7 +13,7 @@ function AttachmentLink({ justification }: { justification: AttendanceJustificat
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Abrir ${file.originalName} (abre em uma nova aba)`}
-      className="inline-flex min-h-11 max-w-full items-center gap-2 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="relative z-10 inline-flex min-h-11 max-w-full items-center gap-2 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="break-all">{file.originalName}</span>
       <ExternalLink aria-hidden="true" className="size-4 shrink-0" />

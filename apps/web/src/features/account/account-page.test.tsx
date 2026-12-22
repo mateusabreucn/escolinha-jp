@@ -79,13 +79,13 @@ describe('/minha-conta', () => {
     mockSession(adminUser);
     mockSessions();
     renderRoutes('/minha-conta');
-    const current = await screen.findByRole('listitem', { name: /Chrome em Android/ });
+    const current = await screen.findByRole('row', { name: /Chrome em Android/ });
     expect(within(current).getByText('Este dispositivo')).toBeVisible();
     expect(within(current).getByText('203.0.113.9')).toBeVisible();
     expect(within(current).getByText('10/05/2026 09:00')).toBeVisible();
     expect(within(current).queryByRole('button', { name: /Encerrar/ })).not.toBeInTheDocument();
 
-    const other = screen.getByRole('listitem', { name: /Dispositivo desconhecido/ });
+    const other = screen.getByRole('row', { name: /Dispositivo desconhecido/ });
     expect(within(other).queryByText('Este dispositivo')).not.toBeInTheDocument();
     expect(within(other).getAllByText('Não informado').length).toBeGreaterThan(0);
   });
@@ -113,7 +113,7 @@ describe('/minha-conta', () => {
     mockSession(adminUser);
     const calls = mockSessions();
     renderRoutes('/minha-conta');
-    const other = await screen.findByRole('listitem', { name: /Dispositivo desconhecido/ });
+    const other = await screen.findByRole('row', { name: /Dispositivo desconhecido/ });
     await userEvent.click(within(other).getByRole('button', { name: /Encerrar/ }));
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'DELETE' && c.url.pathname.endsWith(`/${OTHER}`))).toBe(
@@ -121,9 +121,9 @@ describe('/minha-conta', () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: /Dispositivo desconhecido/ })).toBeNull(),
+      expect(screen.queryByRole('row', { name: /Dispositivo desconhecido/ })).toBeNull(),
     );
-    expect(screen.getByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+    expect(screen.getByRole('row', { name: /Chrome em Android/ })).toBeVisible();
     expect(await inToasts().findByRole('status')).toHaveTextContent('Sessão encerrada.');
   });
 
@@ -136,7 +136,7 @@ describe('/minha-conta', () => {
       ),
     );
     renderRoutes('/minha-conta');
-    const other = await screen.findByRole('listitem', { name: /Dispositivo desconhecido/ });
+    const other = await screen.findByRole('row', { name: /Dispositivo desconhecido/ });
     await userEvent.click(within(other).getByRole('button', { name: /Encerrar/ }));
     expect(await inToasts().findByRole('alert')).toHaveTextContent(
       'Não foi possível encerrar a sessão. Tente novamente.',
@@ -147,7 +147,7 @@ describe('/minha-conta', () => {
     mockSession(adminUser);
     const calls = mockSessions();
     renderRoutes('/minha-conta');
-    await screen.findByRole('listitem', { name: /Dispositivo desconhecido/ });
+    await screen.findByRole('row', { name: /Dispositivo desconhecido/ });
     await userEvent.click(
       screen.getByRole('button', { name: 'Sair de todos os outros dispositivos' }),
     );
@@ -157,9 +157,9 @@ describe('/minha-conta', () => {
       ).toBe(true),
     );
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: /Dispositivo desconhecido/ })).toBeNull(),
+      expect(screen.queryByRole('row', { name: /Dispositivo desconhecido/ })).toBeNull(),
     );
-    expect(screen.getByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+    expect(screen.getByRole('row', { name: /Chrome em Android/ })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Sair de todos os outros dispositivos' }),
     ).toBeDisabled();
@@ -179,13 +179,13 @@ describe('/minha-conta', () => {
     expect(await screen.findByText('Não foi possível carregar suas sessões.')).toBeVisible();
     mockSessions();
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+    expect(await screen.findByRole('row', { name: /Chrome em Android/ })).toBeVisible();
   });
 });
 
 describe('/minha-conta: leaving the page while a session is ended', () => {
   it.each([
-    ['one session', /Encerrar/, 'listitem'],
+    ['one session', /Encerrar/, 'row'],
     ['the other sessions', /Sair de todos os outros dispositivos/, 'page'],
   ])('does not list again what ended while the page was left (%s)', async (_name, button, from) => {
     mockSession(adminUser);
@@ -195,9 +195,9 @@ describe('/minha-conta: leaving the page while a session is ended', () => {
     const { router, queryClient } = renderRoutes('/minha-conta');
     // Cached data stays fresh, so only the refresh after the write can replace it.
     queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } });
-    const other = await screen.findByRole('listitem', { name: /Dispositivo desconhecido/ });
+    const other = await screen.findByRole('row', { name: /Dispositivo desconhecido/ });
     await user.click(
-      within(from === 'listitem' ? other : document.body).getByRole('button', { name: button }),
+      within(from === 'row' ? other : document.body).getByRole('button', { name: button }),
     );
     await router.navigate('/');
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Minha conta' })).toBeNull());
@@ -206,9 +206,9 @@ describe('/minha-conta: leaving the page while a session is ended', () => {
     await router.navigate('/minha-conta');
 
     // The cached list shows first, then the refetch replaces it.
-    expect(await screen.findByRole('listitem', { name: /Chrome em Android/ })).toBeVisible();
+    expect(await screen.findByRole('row', { name: /Chrome em Android/ })).toBeVisible();
     await waitFor(() =>
-      expect(screen.queryByRole('listitem', { name: /Dispositivo desconhecido/ })).toBeNull(),
+      expect(screen.queryByRole('row', { name: /Dispositivo desconhecido/ })).toBeNull(),
     );
   });
 });

@@ -3,17 +3,15 @@ import { can, type Actor } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus, Users } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { DataList, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { useIsWide } from '@/lib/use-is-wide';
-import { cn } from '@/lib/utils';
 import { GroupFormDialog } from './group-form-dialog';
 import { isMyGroup } from './group-ref';
 import {
@@ -53,73 +51,49 @@ function GroupName({ group, actor }: { group: Group; actor: Actor }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2">
       <GroupSwatch color={group.color} />
-      <Link
-        to={`/grupos/${group.id}`}
-        className="flex min-h-11 min-w-0 items-center break-words font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
+      <RowLink to={`/grupos/${group.id}`} className="min-w-0 break-words font-semibold underline">
         {group.name}
-      </Link>
+      </RowLink>
       {isMyGroup(actor, group) && <Badge tone="accent">Meu grupo</Badge>}
       {!group.active && <Badge>Desativado</Badge>}
     </span>
   );
 }
 
-function GroupCard({ group, actor }: { group: Group; actor: Actor }) {
-  const hints = hintsLine(group);
-  return (
-    <li aria-label={group.name}>
-      <Card className="flex flex-col gap-1">
-        <GroupName group={group} actor={actor} />
-        {hints && <p className="text-sm text-muted-foreground">{hints}</p>}
-        <p className="text-sm">{athleteCount(group.memberCount)}</p>
-        <p className="text-sm text-muted-foreground">Treinadores: {coachNames(group)}</p>
-      </Card>
-    </li>
-  );
-}
-
-function GroupTable({ groups, actor }: { groups: readonly Group[]; actor: Actor }) {
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">Grupos</caption>
-        <thead className="bg-muted text-muted-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Grupo
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Dicas
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Treinadores
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Atletas
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {groups.map((group) => (
-            <tr key={group.id} className="border-t border-border align-middle">
-              <td className="px-3 py-1">
-                <GroupName group={group} actor={actor} />
-              </td>
-              <td className="px-3 py-1 text-muted-foreground">{hintsLine(group) ?? '—'}</td>
-              <td className="px-3 py-1">{coachNames(group)}</td>
-              <td className="px-3 py-1">{group.memberCount}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+function groupColumns(actor: Actor): DataColumn<Group>[] {
+  return [
+    {
+      key: 'name',
+      label: 'Grupo',
+      width: '1.4fr',
+      render: (group) => <GroupName group={group} actor={actor} />,
+    },
+    {
+      key: 'hints',
+      label: 'Dicas',
+      width: '1.4fr',
+      slot: 'subtitle',
+      render: (group) => hintsLine(group) ?? '—',
+    },
+    {
+      key: 'coaches',
+      label: 'Treinadores',
+      width: '1.2fr',
+      labelOnCard: true,
+      render: coachNames,
+    },
+    {
+      key: 'athletes',
+      label: 'Atletas',
+      width: '6.5rem',
+      render: (group) => athleteCount(group.memberCount),
+    },
+  ];
 }
 
 function GroupsList({ actor }: { actor: Actor }) {
   const navigate = useNavigate();
-  const wide = useIsWide();
+  const columns = useMemo(() => groupColumns(actor), [actor]);
   const [search, setSearch] = useState('');
   const [situation, setSituation] = useState<GroupSituation>(DEFAULT_SITUATION);
   const [creating, setCreating] = useState(false);
@@ -168,18 +142,16 @@ function GroupsList({ actor }: { actor: Actor }) {
         action={canCreate && newGroupButton}
       />
     );
-  } else if (wide) {
-    body = <GroupTable groups={groups} actor={actor} />;
   } else {
     body = (
-      <ul
-        aria-label="Grupos"
-        className={cn('grid grid-cols-1 gap-3', list.isPlaceholderData && 'opacity-60')}
-      >
-        {groups.map((group) => (
-          <GroupCard key={group.id} group={group} actor={actor} />
-        ))}
-      </ul>
+      <DataList
+        label="Grupos"
+        columns={columns}
+        items={groups}
+        getKey={(group) => group.id}
+        getLabel={(group) => group.name}
+        stale={list.isPlaceholderData}
+      />
     );
   }
 

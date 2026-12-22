@@ -3,11 +3,17 @@ import {
   deleteApiAuthSessionsMutation,
   getApiAuthSessionsOptions,
   type CurrentUser,
+  type GetApiAuthSessionsResponses,
 } from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LogOut, MonitorOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -35,6 +41,43 @@ function Profile({ user }: { user: CurrentUser }) {
     </Card>
   );
 }
+
+type AuthSession = GetApiAuthSessionsResponses[200]['sessions'][number];
+
+const sessionColumns: DataColumn<AuthSession>[] = [
+  {
+    key: 'device',
+    label: 'Dispositivo',
+    width: '1.6fr',
+    title: (session) => deviceLabel(session.userAgent),
+    render: (session) => (
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="min-w-0 break-words font-semibold md:font-medium">
+          {deviceLabel(session.userAgent)}
+        </span>
+        {session.current && (
+          <StatusBadge status="active" className="whitespace-normal">
+            Este dispositivo
+          </StatusBadge>
+        )}
+      </span>
+    ),
+  },
+  {
+    key: 'ip',
+    label: 'IP',
+    width: '1fr',
+    labelOnCard: true,
+    render: (session) => session.ip ?? NOT_INFORMED,
+  },
+  {
+    key: 'lastUse',
+    label: 'Último uso',
+    width: '1.2fr',
+    labelOnCard: true,
+    render: (session) => (session.lastUsedAt ? formatDateTime(session.lastUsedAt) : NOT_INFORMED),
+  },
+];
 
 function Sessions({ actor }: { actor: Actor }) {
   const queryClient = useQueryClient();
@@ -91,52 +134,32 @@ function Sessions({ actor }: { actor: Actor }) {
       </p>
     );
   } else if (sessions.data.sessions.length === 0) {
-    body = <p className="text-muted-foreground">Nenhuma sessão ativa.</p>;
+    body = <EmptyState icon={MonitorOff} title="Nenhuma sessão ativa." />;
   } else {
     const hasOthers = sessions.data.sessions.some((s) => !s.current);
     body = (
       <>
-        <ul className="flex flex-col gap-3">
-          {sessions.data.sessions.map((session) => {
-            const device = deviceLabel(session.userAgent);
-            const lastUse = session.lastUsedAt
-              ? formatDateTime(session.lastUsedAt)
-              : 'não informado';
-            return (
-              <li key={session.id} aria-label={device}>
-                <Card className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 break-words font-semibold">{device}</p>
-                    {session.current && (
-                      <span className="shrink-0 rounded-full border border-success px-2 py-0.5 text-xs font-medium text-success">
-                        Este dispositivo
-                      </span>
-                    )}
-                  </div>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                    <dt className="text-muted-foreground">IP</dt>
-                    <dd className="break-all">{session.ip ?? NOT_INFORMED}</dd>
-                    <dt className="text-muted-foreground">Último uso</dt>
-                    <dd>
-                      {session.lastUsedAt ? formatDateTime(session.lastUsedAt) : NOT_INFORMED}
-                    </dd>
-                  </dl>
-                  {!session.current && (
-                    <Button
-                      variant="secondary"
-                      className="self-start"
-                      aria-label={`Encerrar sessão: ${device}, último uso ${lastUse}`}
-                      disabled={busy}
-                      onClick={() => endOne(session.id)}
-                    >
-                      Encerrar
-                    </Button>
-                  )}
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+        <DataList
+          label="Sessões"
+          columns={sessionColumns}
+          items={sessions.data.sessions}
+          getKey={(session) => session.id}
+          getLabel={(session) => deviceLabel(session.userAgent)}
+          actions={(session) =>
+            !session.current && (
+              <RowAction
+                label="Encerrar"
+                ariaLabel={`Encerrar sessão: ${deviceLabel(session.userAgent)}, último uso ${
+                  session.lastUsedAt ? formatDateTime(session.lastUsedAt) : 'não informado'
+                }`}
+                icon={LogOut}
+                disabled={busy}
+                onClick={() => endOne(session.id)}
+              />
+            )
+          }
+          actionsWidth="6rem"
+        />
         <Button
           variant="secondary"
           className="w-full sm:w-auto sm:self-start"
@@ -165,7 +188,7 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Minha conta</h1>
+      <PageHeader title="Minha conta" />
       {status === 'loading' || !user || !actor ? (
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…

@@ -75,8 +75,8 @@ describe('/frequencia: what is read again when the screen is opened again', () =
     const state = { rows: [reportRow()] };
     const { asked } = mockReport(() => report({ rows: state.rows }));
     const { router } = renderWithFreshData('/frequencia');
-    const list = await screen.findByRole('list', { name: 'Frequência dos atletas' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    const list = await screen.findByRole('table', { name: 'Frequência dos atletas' });
+    expect(within(list).getAllByRole('row').slice(1)).toHaveLength(1);
     expect(asked).toHaveLength(1);
 
     // A roll call was taken while this screen was away.
@@ -89,7 +89,7 @@ describe('/frequencia: what is read again when the screen is opened again', () =
     await leaveAndComeBack(router, '/frequencia');
 
     await waitFor(() => expect(asked).toHaveLength(2));
-    const again = await screen.findByRole('list', { name: 'Frequência dos atletas' });
-    expect(await within(again).findByRole('listitem', { name: 'Duda Rocha' })).toBeVisible();
+    const again = await screen.findByRole('table', { name: 'Frequência dos atletas' });
+    expect(await within(again).findByRole('row', { name: 'Duda Rocha' })).toBeVisible();
   });
 });

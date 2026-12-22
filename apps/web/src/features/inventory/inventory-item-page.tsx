@@ -11,15 +11,14 @@ import {
 } from '@escolinha/api-client';
 import { isLowStock } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
 import { Dialog } from '@/components/ui/dialog';
 import { readApiError } from '@/features/auth/api-error';
 import { Badge, FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
-import { useIsWide } from '@/lib/use-is-wide';
 import { InventoryGate } from './inventory-gate';
 import { EditItemDialog } from './item-form-dialog';
 import {
@@ -91,8 +90,44 @@ function ConfirmActionDialog({
   );
 }
 
+const variantColumns: DataColumn<InventoryVariant>[] = [
+  { key: 'label', label: 'Variação', width: '1.4fr', render: (variant) => variant.label },
+  {
+    key: 'quantity',
+    label: 'Quantidade',
+    width: '1fr',
+    labelOnCard: true,
+    render: (variant) => (
+      <span className={isLowStock(variant) ? 'font-semibold text-danger' : 'font-semibold'}>
+        {variant.quantity}
+      </span>
+    ),
+  },
+  {
+    key: 'min',
+    label: 'Mínimo',
+    width: '1fr',
+    labelOnCard: true,
+    render: (variant) => String(variant.minQuantity),
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    width: '9rem',
+    slot: 'badge',
+    render: (variant) => {
+      const low = isLowStock(variant);
+      return (
+        <span className="flex flex-wrap gap-1.5">
+          {low && <Badge tone="danger">Estoque baixo</Badge>}
+          {!variant.active ? <Badge>Inativa</Badge> : !low && <span>Ativa</span>}
+        </span>
+      );
+    },
+  },
+];
+
 function ItemDetailScreen({ item }: { item: InventoryItem }) {
-  const isWide = useIsWide();
   const navigate = useNavigate();
   const invalidate = useInvalidateInventory();
 
@@ -176,149 +211,49 @@ function ItemDetailScreen({ item }: { item: InventoryItem }) {
           </Button>
         </div>
 
-        {!isWide ? (
-          <ul className="flex flex-col gap-3">
-            {item.variants.map((variant) => {
-              const low = isLowStock(variant);
-              return (
-                <li key={variant.id}>
-                  <Card className="flex flex-col gap-3 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-base font-semibold">{variant.label}</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {low && <Badge tone="danger">Estoque baixo</Badge>}
-                        {!variant.active && <Badge>Inativa</Badge>}
-                      </div>
-                    </div>
-                    <p className="text-sm">
-                      {`Quantidade: ${variant.quantity} · Mínimo: ${variant.minQuantity}`}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {variant.active && (
-                        <Button
-                          type="button"
-                          aria-label={`Registrar movimentação de ${variant.label}`}
-                          onClick={() => setMovementVariant(variant)}
-                        >
-                          Registrar movimentação
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        aria-label={`Editar variação ${variant.label}`}
-                        onClick={() => setVariantDialog({ mode: 'edit', variant })}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        aria-label={`${variant.active ? 'Desativar' : 'Reativar'} variação ${variant.label}`}
-                        onClick={() =>
-                          setConfirmVariantAction({
-                            action: variant.active ? 'deactivate' : 'reactivate',
-                            variant,
-                          })
-                        }
-                      >
-                        {variant.active ? 'Desativar' : 'Reativar'}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        aria-label={`Excluir variação ${variant.label}`}
-                        onClick={() => setConfirmVariantAction({ action: 'delete', variant })}
-                      >
-                        Excluir
-                      </Button>
-                    </div>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-muted text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Variação</th>
-                  <th className="px-4 py-3 font-medium">Quantidade</th>
-                  <th className="px-4 py-3 font-medium">Mínimo</th>
-                  <th className="px-4 py-3 font-medium">Situação</th>
-                  <th className="px-4 py-3 font-medium">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {item.variants.map((variant) => {
-                  const low = isLowStock(variant);
-                  return (
-                    <tr key={variant.id}>
-                      <td className="px-4 py-3 font-medium">{variant.label}</td>
-                      <td
-                        className={
-                          low ? 'px-4 py-3 font-semibold text-danger' : 'px-4 py-3 font-semibold'
-                        }
-                      >
-                        {variant.quantity}
-                      </td>
-                      <td className="px-4 py-3">{`Mínimo: ${variant.minQuantity}`}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {low && <Badge tone="danger">Estoque baixo</Badge>}
-                          {!variant.active ? <Badge>Inativa</Badge> : !low && <span>Ativa</span>}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          {variant.active && (
-                            <Button
-                              type="button"
-                              aria-label={`Registrar movimentação de ${variant.label}`}
-                              onClick={() => setMovementVariant(variant)}
-                            >
-                              Registrar movimentação
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            aria-label={`Editar variação ${variant.label}`}
-                            onClick={() => setVariantDialog({ mode: 'edit', variant })}
-                          >
-                            Editar
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            aria-label={`${variant.active ? 'Desativar' : 'Reativar'} variação ${variant.label}`}
-                            onClick={() =>
-                              setConfirmVariantAction({
-                                action: variant.active ? 'deactivate' : 'reactivate',
-                                variant,
-                              })
-                            }
-                          >
-                            {variant.active ? 'Desativar' : 'Reativar'}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            aria-label={`Excluir variação ${variant.label}`}
-                            onClick={() => setConfirmVariantAction({ action: 'delete', variant })}
-                          >
-                            Excluir
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataList
+          label="Variações"
+          columns={variantColumns}
+          items={item.variants}
+          getKey={(variant) => variant.id}
+          getLabel={(variant) => variant.label}
+          actions={(variant) => (
+            <>
+              {variant.active && (
+                <RowAction
+                  label="Registrar movimentação"
+                  ariaLabel={`Registrar movimentação de ${variant.label}`}
+                  icon={ArrowLeftRight}
+                  variant="primary"
+                  onClick={() => setMovementVariant(variant)}
+                />
+              )}
+              <RowAction
+                label="Editar"
+                ariaLabel={`Editar variação ${variant.label}`}
+                icon={Pencil}
+                onClick={() => setVariantDialog({ mode: 'edit', variant })}
+              />
+              <RowAction
+                label={variant.active ? 'Desativar' : 'Reativar'}
+                ariaLabel={`${variant.active ? 'Desativar' : 'Reativar'} variação ${variant.label}`}
+                icon={variant.active ? PowerOff : Power}
+                onClick={() =>
+                  setConfirmVariantAction({
+                    action: variant.active ? 'deactivate' : 'reactivate',
+                    variant,
+                  })
+                }
+              />
+              <RowAction
+                label="Excluir"
+                ariaLabel={`Excluir variação ${variant.label}`}
+                icon={Trash2}
+                onClick={() => setConfirmVariantAction({ action: 'delete', variant })}
+              />
+            </>
+          )}
+        />
       </section>
 
       <section aria-labelledby="item-movements-heading" className="flex flex-col gap-3">

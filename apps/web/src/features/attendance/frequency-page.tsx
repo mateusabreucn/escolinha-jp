@@ -1,14 +1,16 @@
 import { getApiAttendanceReportOptions, getApiGroupsOptions } from '@escolinha/api-client';
 import { can } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
+import { Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { NewsBadge } from '@/components/news-badge';
-import { Label } from '@/components/ui/label';
+import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageHeader } from '@/components/ui/page-header';
+import { ListEmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
-import { useIsWide } from '@/lib/use-is-wide';
 import { cn } from '@/lib/utils';
 import { isDenied } from './denied';
 import { ExportCsvButton } from './export-csv-button';
@@ -16,7 +18,7 @@ import { JustificationQueue } from './justification-queue';
 import { MonthNavigator } from './month-navigator';
 import { currentMonth, monthFromAddress } from './month-labels';
 import { MonthStatus } from './month-status';
-import { ReportCards, ReportTable } from './report-list';
+import { ReportList } from './report-list';
 import { reportQuery } from './report-query';
 import {
   ALL_GROUPS,
@@ -25,7 +27,6 @@ import {
   pendingJustificationsLabel,
   REPORT_DENIED,
   REPORT_EMPTY,
-  REPORT_EMPTY_GROUP,
   REPORT_ERROR,
   REPORT_NO_ACCESS,
   REPORT_TAB,
@@ -55,8 +56,7 @@ function GroupFilter({
     retry: false,
   });
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor="frequency-group">Grupo</Label>
+    <FilterField label="Grupo" id="frequency-group">
       <Select
         id="frequency-group"
         value={value ?? ''}
@@ -84,19 +84,21 @@ function GroupFilter({
           </button>
         </p>
       )}
-    </div>
+    </FilterField>
   );
 }
 
-function ReportBody({ month, groupId }: { month: string; groupId: string | undefined }) {
-  const wide = useIsWide('64rem');
-  const query = useQuery({
-    ...getApiAttendanceReportOptions({ query: reportQuery(month, groupId) }),
-    retry: false,
-    // A roll call may have been taken since this screen was last open.
-    refetchOnMount: 'always',
-  });
-
+function ReportBody({
+  query,
+  month,
+  groupId,
+  onClearGroup,
+}: {
+  query: ReportQuery;
+  month: string;
+  groupId: string | undefined;
+  onClearGroup: () => void;
+}) {
   if (query.isError && isDenied(query.error)) return <p role="alert">{REPORT_DENIED}</p>;
   if (query.data === undefined) {
     return query.isError ? (
@@ -106,17 +108,37 @@ function ReportBody({ month, groupId }: { month: string; groupId: string | undef
     );
   }
   const { rows, threshold, minDays } = query.data;
-  if (rows.length === 0) return <p>{groupId ? REPORT_EMPTY_GROUP : REPORT_EMPTY}</p>;
-  const List = wide ? ReportTable : ReportCards;
+  if (rows.length === 0) {
+    return (
+      <ListEmptyState
+        icon={Users}
+        title={REPORT_EMPTY}
+        hasActiveFilters={groupId !== undefined}
+        onClearFilters={onClearGroup}
+      />
+    );
+  }
   return (
     <>
       <p className="text-sm text-muted-foreground">{thresholdNote(threshold, minDays)}</p>
-      <List rows={rows} month={month} />
+      <ReportList rows={rows} month={month} />
     </>
   );
 }
 
-function ReportTab({ canReopen, canClose }: { canReopen: boolean; canClose: boolean }) {
+function useReport(month: string, groupId: string | undefined) {
+  return useQuery({
+    ...getApiAttendanceReportOptions({ query: reportQuery(month, groupId) }),
+    retry: false,
+    // A roll call may have been taken since this screen was last open.
+    refetchOnMount: 'always',
+  });
+}
+
+type ReportQuery = ReturnType<typeof useReport>;
+
+/** The month and the group of the report, read from the address (and changed in it). */
+function useReportAddress() {
   const [params, setParams] = useSearchParams();
   const current = currentMonth();
   const month = monthFromAddress(params.get('mes'), current);
@@ -130,17 +152,36 @@ function ReportTab({ canReopen, canClose }: { canReopen: boolean; canClose: bool
     setParams(next, { replace: true });
   }
 
+  return { current, month, groupId, change };
+}
+
+type ReportAddress = ReturnType<typeof useReportAddress>;
+
+function ReportTab({
+  address,
+  canReopen,
+  canClose,
+}: {
+  address: ReportAddress;
+  canReopen: boolean;
+  canClose: boolean;
+}) {
+  const { current, month, groupId, change } = address;
+  const query = useReport(month, groupId);
+  const clearGroup = () => change('grupo', undefined);
+
   return (
     <div className="flex flex-col gap-4">
       <MonthNavigator month={month} current={current} onChange={(value) => change('mes', value)} />
       <MonthStatus month={month} canReopen={canReopen} canClose={canClose} />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="sm:w-72">
-          <GroupFilter value={groupId} onChange={(value) => change('grupo', value)} />
-        </div>
-        <ExportCsvButton month={month} groupId={groupId} />
-      </div>
-      <ReportBody month={month} groupId={groupId} />
+      <FilterBar
+        activeCount={groupId !== undefined ? 1 : 0}
+        hideClear={groupId !== undefined && query.data?.rows.length === 0}
+        onClear={clearGroup}
+      >
+        <GroupFilter value={groupId} onChange={(value) => change('grupo', value)} />
+      </FilterBar>
+      <ReportBody query={query} month={month} groupId={groupId} onClearGroup={clearGroup} />
     </div>
   );
 }
@@ -162,12 +203,14 @@ export function FrequencyPage() {
   const { actor, status } = useCurrentActor();
   const [params, setParams] = useSearchParams();
   const pending = useDecidableJustifications(actor);
+  const address = useReportAddress();
+  const tab = params.get('aba') === QUEUE_TAB ? QUEUE_TAB : 'relatorio';
+  const open = status !== 'loading' && canOpenFrequency(actor);
 
   let body: ReactNode;
   if (status === 'loading') body = <LoadingNote />;
   else if (!canOpenFrequency(actor)) body = <p>{REPORT_NO_ACCESS}</p>;
   else {
-    const tab = params.get('aba') === QUEUE_TAB ? QUEUE_TAB : 'relatorio';
     const select = (next: string) => {
       const copy = new URLSearchParams(params);
       if (next === QUEUE_TAB) copy.set('aba', QUEUE_TAB);
@@ -210,6 +253,7 @@ export function FrequencyPage() {
             <JustificationQueue />
           ) : (
             <ReportTab
+              address={address}
               canReopen={can(actor, 'attendanceMonths.reopen')}
               canClose={can(actor, 'attendanceMonths.close')}
             />
@@ -221,7 +265,13 @@ export function FrequencyPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{FREQUENCY_TITLE}</h1>
+      <PageHeader
+        title={FREQUENCY_TITLE}
+        actions={
+          open &&
+          tab === 'relatorio' && <ExportCsvButton month={address.month} groupId={address.groupId} />
+        }
+      />
       {body}
     </div>
   );

@@ -12,7 +12,7 @@ import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { cn } from '@/lib/utils';
 import { CopyEnrollmentLink } from './copy-enrollment-link';
-import { EnrollmentCard } from './enrollment-card';
+import { EnrollmentList } from './enrollment-list';
 import { useModalityOptions } from './use-modality-options';
 import { ENROLLMENT_STATUSES, emptyLabels, tabLabels, type EnrollmentStatus } from './labels';
 
@@ -84,25 +84,15 @@ function Queue() {
   } else {
     body = (
       <>
-        <ul
-          aria-label="Inscrições"
-          className={cn(
-            'grid grid-cols-1 gap-3 md:grid-cols-2',
-            list.isPlaceholderData && 'opacity-60',
-          )}
-        >
-          {list.data.enrollments.map((enrollment) => (
-            <EnrollmentCard
-              key={enrollment.id}
-              enrollment={enrollment}
-              modalityNames={
-                catalog.query.isSuccess
-                  ? enrollment.modalityIds.flatMap((id) => names.get(id) ?? [])
-                  : null
-              }
-            />
-          ))}
-        </ul>
+        <EnrollmentList
+          enrollments={list.data.enrollments}
+          stale={list.isPlaceholderData}
+          modalityNames={(enrollment) =>
+            catalog.query.isSuccess
+              ? enrollment.modalityIds.flatMap((id) => names.get(id) ?? [])
+              : null
+          }
+        />
         {pages > 1 && (
           <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
             <Button

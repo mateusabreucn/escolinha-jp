@@ -17,7 +17,7 @@ import { ReviewSection } from '@/features/enrollment-form/review-section';
 import { ApprovalPreviewDialog } from './approval-preview-dialog';
 import { EnrollmentEditForm, toFormValues } from './enrollment-edit-form';
 import { EnrollmentFiles } from './enrollment-files';
-import { StatusBadge } from './enrollment-card';
+import { StatusBadge } from './status-badge';
 import { ENROLLMENT_ERROR_CODES, GENERIC_ENROLLMENT_ERROR, formatSubmittedDate } from './labels';
 import { RejectDialog } from './reject-dialog';
 import { useInvalidateEnrollments } from './use-invalidate-enrollments';
