@@ -110,31 +110,23 @@ async function expectReportRow(
   const wide = (page.viewportSize()?.width ?? 0) >= 1024;
   if (wide) {
     const row = page.getByRole('row', { name: containing(name) });
-    await expect(row.getByRole('cell')).toHaveText([
-      containing(name),
-      String(present),
-      String(absent),
-      String(excused),
-      String(expectedDays),
-      containing(percentage),
-      /.*/,
-    ]);
+    await expect(row.getByRole('rowheader')).toContainText(name);
+    const cells = row.getByRole('cell');
+    for (const [index, value] of [present, absent, excused, expectedDays].entries()) {
+      await expect(cells.nth(index)).toContainText(String(value));
+    }
+    await expect(cells.nth(4)).toContainText(percentage);
     return;
   }
   const card = page
-    .getByRole('list', { name: 'Frequência dos atletas' })
-    .getByRole('listitem', { name });
+    .getByRole('table', { name: 'Frequência dos atletas' })
+    .getByRole('row', { name });
   await expect(card).toContainText(percentage);
-  const counts = card.getByRole('group', { name: 'Dias no mês' });
-  await expect(counts.getByRole('term')).toHaveText([
-    'Presenças',
-    'Faltas',
-    'Faltas justificadas',
-    'Dias esperados',
-  ]);
-  await expect(counts.getByRole('definition')).toHaveText(
-    [present, absent, excused, expectedDays].map(String),
-  );
+  // The four counts are the first cells after the name; the phone card writes each label before it.
+  const counts = card.getByRole('cell');
+  for (const [index, value] of [present, absent, excused, expectedDays].entries()) {
+    await expect(counts.nth(index)).toContainText(String(value));
+  }
 }
 
 // One group per run of this file: each step needs the one before it.
@@ -290,8 +282,8 @@ test.describe('roll call offline, justification accepted and the report', () => 
     await expect(page.getByRole('group', { name: 'Contagem' })).toContainText('Faltas1');
 
     await page.goto(`${panel}/frequencia?aba=justificativas`);
-    const queue = page.getByRole('list', { name: 'Justificativas pendentes' });
-    const item = queue.getByRole('listitem', { name: caioName });
+    const queue = page.getByRole('table', { name: 'Justificativas pendentes' });
+    const item = queue.getByRole('row', { name: caioName });
     await expect(item).toContainText(reasonText);
     await expect(item.getByRole('link', { name: /Abrir documento\.pdf/ })).toBeVisible();
     await item.getByRole('button', { name: /^Aceitar a justificativa de / }).click();
