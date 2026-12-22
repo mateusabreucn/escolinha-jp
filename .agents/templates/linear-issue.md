@@ -38,7 +38,8 @@ description and fill every line. Title: short and imperative, in English.
 - **Recommended model:** Opus for permissions, security and complex domain logic; Sonnet for
   features with a clear scope; Haiku for mechanical work. The effort is the reasoning level to run
   that model at: higher for harder work. It is a recommendation: a session on another model warns
-  and continues.
+  and continues. When an issue states no effort, use `medium`. When delegating, always pass both
+  model and effort explicitly. "Sonnet 5.5" or "Opus 5.5" written in an older issue runs on 5.6.
 - **Security level:** `sensitive` adds the `security` label, which triggers `security-checklist`
   and the `security-diff` skill before merge.
 - Follow-up issues from a review may replace Spec/Plan with `**Source:** <review and finding>` and
