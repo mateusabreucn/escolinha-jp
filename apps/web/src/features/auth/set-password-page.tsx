@@ -45,27 +45,32 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
   const token = useFragmentToken();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [mismatch, setMismatch] = useState(false);
+  const [confirmationError, setConfirmationError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidLink, setInvalidLink] = useState<string | null>(
     token ? null : 'Este link não é válido.',
   );
 
-  async function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token) return;
-    setError(null);
-    const missing = firstMissingRequirement(password);
-    if (missing) {
-      setError(missing);
+    const missing = password ? firstMissingRequirement(password) : 'Informe a nova senha.';
+    // A mismatch is only worth saying once the password itself passes.
+    const unconfirmed = !confirmation
+      ? 'Confirme a nova senha.'
+      : !missing && confirmation !== password
+        ? 'As senhas não são iguais.'
+        : null;
+    setError(missing);
+    setConfirmationError(unconfirmed);
+    if (missing || unconfirmed) {
+      const invalid = event.currentTarget.elements.namedItem(
+        missing ? 'new-password' : 'confirm-password',
+      );
+      (invalid as HTMLInputElement).focus();
       return;
     }
-    if (password !== confirmation) {
-      setMismatch(true);
-      return;
-    }
-    setMismatch(false);
     setPending(true);
     try {
       await submit({ token, password });
@@ -95,12 +100,14 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
 
   return (
     <AuthLayout title={title}>
-      <form className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
+      {/* `noValidate`: the messages under the fields are ours, not the browser's. */}
+      <form className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)} noValidate>
         <p className="text-sm text-muted-foreground">{intro}</p>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-password">Nova senha</Label>
           <PasswordInput
             id="new-password"
+            name="new-password"
             autoComplete="new-password"
             required
             aria-invalid={Boolean(error)}
@@ -120,14 +127,20 @@ export function SetPasswordPage({ title, intro, submitLabel, submit }: SetPasswo
           <Label htmlFor="confirm-password">Confirmar nova senha</Label>
           <PasswordInput
             id="confirm-password"
+            name="confirm-password"
             autoComplete="new-password"
             required
-            aria-invalid={mismatch}
-            aria-describedby={mismatch ? 'confirm-password-error' : undefined}
+            aria-invalid={Boolean(confirmationError)}
+            aria-describedby={confirmationError ? 'confirm-password-error' : undefined}
             value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)}
+            onChange={(event) => {
+              setConfirmation(event.target.value);
+              setConfirmationError(null);
+            }}
           />
-          {mismatch && <FormError id="confirm-password-error">As senhas não são iguais.</FormError>}
+          {confirmationError && (
+            <FormError id="confirm-password-error">{confirmationError}</FormError>
+          )}
         </div>
         <Button type="submit" disabled={pending}>
           {pending ? 'Salvando…' : submitLabel}
