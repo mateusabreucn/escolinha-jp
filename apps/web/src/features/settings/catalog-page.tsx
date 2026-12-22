@@ -34,7 +34,7 @@ export function CatalogPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       {isSlug(catalog) ? (
         <>
-          <Button asChild variant="link" className="self-start">
+          <Button asChild variant="ghost" className="self-start">
             <Link to="/configuracoes">
               <ArrowLeft aria-hidden="true" />
               Configurações
@@ -46,7 +46,7 @@ export function CatalogPage() {
         <>
           <h1 className="text-2xl font-semibold">Cadastro não encontrado</h1>
           <p className="text-sm text-muted-foreground">Esse cadastro não existe.</p>
-          <Button asChild variant="link" className="self-start">
+          <Button asChild variant="ghost" className="self-start">
             <Link to="/configuracoes">Voltar às configurações</Link>
           </Button>
         </>

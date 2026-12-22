@@ -203,7 +203,7 @@ export function CompetitionSettingsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <Button asChild variant="link" className="self-start">
+      <Button asChild variant="ghost" className="self-start">
         <Link to="/configuracoes">
           <ArrowLeft aria-hidden="true" />
           Configurações
