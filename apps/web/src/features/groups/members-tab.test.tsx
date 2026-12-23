@@ -13,6 +13,8 @@ import {
   member,
   mockGroupWrite,
   MODALITY,
+  outsiderCoachUser,
+  retired,
   pickerItem,
   sub14,
 } from './test-fixtures';
@@ -42,6 +44,50 @@ describe('roster today', () => {
     openGroup(managementUser, sub14, { today: [] });
     expect(await screen.findByText('Nenhum atleta no grupo hoje.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Adicionar atletas' })).toBeVisible();
+  });
+});
+
+describe('links from the roster to the athlete profile', () => {
+  const gone = member({ athleteId: 'athlete-gone', fullName: 'Ivo Ramos', status: 'inactive' });
+
+  async function expectLink(name: string, athleteId: string) {
+    const link = within(await rosterItem(name)).getByRole('link', { name });
+    expect(link).toHaveAttribute('href', `/atletas/${athleteId}`);
+  }
+
+  async function expectNoLink(name: string) {
+    expect(within(await rosterItem(name)).queryByRole('link')).not.toBeInTheDocument();
+  }
+
+  it('links every name for management, the inactive athlete included', async () => {
+    openGroup(managementUser, sub14, { today: [ana, gone] });
+    await expectLink('Ana Lima', 'athlete-ana');
+    await expectLink('Ivo Ramos', 'athlete-gone');
+  });
+
+  it('links a coach of the group to its current athletes, but not to an inactive one', async () => {
+    openGroup(coachUser, sub14, { today: [ana, bruno, gone] });
+    await expectLink('Ana Lima', 'athlete-ana');
+    await expectLink('Bruno Souza', 'athlete-bruno');
+    await expectNoLink('Ivo Ramos');
+  });
+
+  it('does not link a coach to a stay that ended', async () => {
+    openGroup(coachUser, sub14, { today: [ana], history: [ana, carla] });
+    await rosterItem('Ana Lima');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ver histórico' }));
+    await expectNoLink('Carla Dias');
+    await expectLink('Ana Lima', 'athlete-ana');
+  });
+
+  it('does not link a coach who is not on the group', async () => {
+    openGroup(outsiderCoachUser, sub14, { today: [ana] });
+    await expectNoLink('Ana Lima');
+  });
+
+  it('does not link a coach on a deactivated group', async () => {
+    openGroup(coachUser, retired, { today: [ana] });
+    await expectNoLink('Ana Lima');
   });
 });
 

@@ -1,10 +1,6 @@
 import type { CoachGuardian } from '@escolinha/api-client';
 import { guardianRelationshipLabels } from '@escolinha/shared';
-import { Phone } from 'lucide-react';
-import { maskPhone } from '@/lib/masks';
-
-/** Stored phones are Brazilian, digits only with the area code, so the link adds the country. */
-const callHref = (digits: string) => `tel:+55${digits}`;
+import { CallLink } from './call-link';
 
 /** The guardians as a coach sees them (M5-D1): name, relationship and phone, to call the family. */
 export function CoachGuardianList({ guardians }: { guardians: CoachGuardian[] }) {
@@ -26,14 +22,7 @@ export function CoachGuardianList({ guardians }: { guardians: CoachGuardian[] })
             </p>
           </div>
           {guardian.phone ? (
-            <a
-              href={callHref(guardian.phone)}
-              aria-label={`Ligar para ${guardian.fullName}, ${maskPhone(guardian.phone)}`}
-              className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-primary px-4 text-sm font-medium text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <Phone aria-hidden className="size-4" />
-              {maskPhone(guardian.phone)}
-            </a>
+            <CallLink digits={guardian.phone} name={guardian.fullName} />
           ) : (
             <p className="text-sm text-muted-foreground">Telefone não informado</p>
           )}
