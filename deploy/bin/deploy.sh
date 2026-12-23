@@ -2,12 +2,23 @@
 # Deploys one commit to one environment. Runs as root through a single sudoers rule:
 #   deploy ALL=(root) NOPASSWD: /opt/escolinha/bin/deploy.sh
 # Usage: deploy.sh <staging|prod> <40-char sha>
+#
+# The work runs in a detached worker (own session, output to a log file) and this process only
+# streams that log. If the SSH session drops, the deploy still finishes; read the result in
+# /opt/escolinha/<environment>/logs/.
 set -euo pipefail
 
 usage_error() {
   echo "usage: deploy.sh <staging|prod> <40-char lowercase sha>" >&2
   exit 2
 }
+
+# Internal: how this script calls itself for the detached part. The SSH gate never passes it.
+worker=false
+if [[ "${1:-}" == "--worker" ]]; then
+  worker=true
+  shift
+fi
 
 [[ $# -eq 2 ]] || usage_error
 environment="$1"
@@ -23,15 +34,39 @@ export IMAGE_TAG="$sha"
 # Overridable only for tests: sudo resets the environment, so the real deploy always uses these defaults.
 base="${ESCOLINHA_BASE:-/opt/escolinha}"
 stack_dir="$base/$environment"
+self="$(realpath "${BASH_SOURCE[0]}")"
 health_timeout_seconds="${DEPLOY_HEALTH_TIMEOUT:-90}"
 
 cd "$stack_dir"
 compose=(docker compose -f compose.yml)
 
 # One deploy at a time per environment. The lock lives in the root-owned stack dir, not in
-# world-writable /var/lock, so no other local user can hold or pre-create it.
-exec 9>"$stack_dir/.deploy.lock"
-flock -n 9 || { echo "another deploy is running for $environment" >&2; exit 1; }
+# world-writable /var/lock, so no other local user can hold or pre-create it. The worker inherits the
+# locked descriptor, so the lock lasts exactly as long as the work, even when this process is gone.
+if [[ "$worker" == false ]]; then
+  exec 9>"$stack_dir/.deploy.lock"
+  flock -n 9 || { echo "another deploy is running for $environment (see $stack_dir/logs/)" >&2; exit 1; }
+
+  log_dir="$stack_dir/logs"
+  log="$log_dir/$(date -u +%Y%m%dT%H%M%SZ)-$sha.log"
+  mkdir -p "$log_dir"
+  (umask 077 && : > "$log")
+  logs=("$log_dir"/*.log)
+  if ((${#logs[@]} > 20)); then rm -f -- "${logs[@]:0:${#logs[@]}-20}"; fi
+
+  setsid bash "$self" --worker "$environment" "$sha" </dev/null >>"$log" 2>&1 &
+  worker_pid=$!
+  exec 9>&-
+
+  # tail ends with the worker, or earlier if the client is gone; only the worker decides the result.
+  echo "deploy log: $log" || true
+  tail -n +1 -f --pid="$worker_pid" "$log" || true
+  worker_status=0
+  wait "$worker_pid" || worker_status=$?
+  exit "$worker_status"
+fi
+# Fails when the worker is started by hand, without the inherited lock.
+flock -n 9 || { echo "--worker is internal; run: deploy.sh $environment $sha" >&2; exit 1; }
 
 services=(api web site)
 
