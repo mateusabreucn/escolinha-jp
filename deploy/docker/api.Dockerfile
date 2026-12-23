@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context: repository root.
-FROM node:24-slim AS build
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
@@ -12,7 +12,7 @@ RUN pnpm --filter "@escolinha/api..." build \
  && rm -rf /out/dist /out/drizzle /out/seed-assets \
  && cp -r apps/api/dist apps/api/drizzle apps/api/seed-assets /out/
 
-FROM node:24-slim AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 ARG APP_COMMIT=dev
 ENV NODE_ENV=production APP_COMMIT=$APP_COMMIT PORT=3000
 WORKDIR /app

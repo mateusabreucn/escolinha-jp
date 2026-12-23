@@ -11,7 +11,8 @@ x-defaults: &defaults
 services:
   postgres:
     <<: *defaults
-    image: postgres:18-alpine
+    # Pinned by digest: a deploy never changes the database image by itself (docs/operations/vps-deploy-user.md).
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
       POSTGRES_USER: escolinha
       POSTGRES_DB: escolinha

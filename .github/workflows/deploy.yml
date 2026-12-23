@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Only commits already on the target branch can be deployed
@@ -66,7 +66,7 @@ jobs:
       matrix:
         app: [api, web, site]
     steps:
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -84,13 +84,13 @@ jobs:
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.existing.outputs.found != 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha || github.sha }}
       - if: steps.existing.outputs.found != 'true'
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - if: steps.existing.outputs.found != 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/${{ matrix.app }}.Dockerfile
@@ -120,7 +120,14 @@ jobs:
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          output="$(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            "deploy@$VPS_HOST" "deploy $TARGET $SHA" 2>&1)" || { echo "$output"; exit 1; }
-          echo "$output"
-          grep -Eq "^(deployed|already deployed) $TARGET $SHA$" <<<"$output"
+          # The deploy runs detached on the VPS: losing this connection fails the job, not the deploy.
+          status=0
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            "deploy@$VPS_HOST" "deploy $TARGET $SHA" 2>&1 | tee "$RUNNER_TEMP/deploy.log" || status=$?
+          if ((status == 255)); then
+            echo "::error::SSH failed or dropped. If a deploy log path is shown above, the deploy goes on" \
+              "on the VPS: wait a few minutes and re-run this job. It prints 'already deployed' if it finished."
+          fi
+          ((status == 0)) || exit "$status"
+          grep -Eq "^(deployed|already deployed) $TARGET $SHA$" "$RUNNER_TEMP/deploy.log"
