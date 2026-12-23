@@ -19,7 +19,7 @@ Three environments, three long-lived branches, promoted by fast-forward only.
 
 - `dev` is the default branch. Every PR merges here and runs CI; nothing deploys from it.
 - A manual "promote" workflow fast-forwards `staging` from `dev`, and `prod` from `staging`. It refuses when the target has diverged. Nobody commits to `staging` or `prod` directly; hotfixes go to `dev` and are promoted.
-- CI builds images tagged with the commit SHA, pushes them to GHCR, then connects over SSH as a restricted `deploy` user. Its key can only run one forced command (`deploy.sh`), with a single `sudoers` rule and no `docker` group membership.
+- CI builds images tagged with the commit SHA, pushes them to GHCR, then connects over SSH as a restricted `deploy` user. Its key can only run one forced command (`deploy.sh`), with a single `sudoers` rule and no `docker` group membership. Each environment has its own key (0005).
 - Every container has memory and CPU limits and publishes no ports; the shared Caddy routes by host.
 - Each environment has its own database, credentials and buckets. Real data never reaches staging.
 
