@@ -3,6 +3,7 @@ import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ClipboardList } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { parsePage, useKeptSearch } from '@/lib/list-view';
 import { cn } from '@/lib/utils';
 import { CopyEnrollmentLink } from './copy-enrollment-link';
 import { EnrollmentList } from './enrollment-list';
@@ -28,10 +30,12 @@ function useDebounced<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-function Queue() {
-  const [status, setStatus] = useState<EnrollmentStatus>('pending');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+function Queue({ userId }: { userId: string | null }) {
+  // The tab and the page live in the address, so that going back shows the same view.
+  const [params, setParams] = useSearchParams();
+  const status = ENROLLMENT_STATUSES.find((value) => value === params.get('situacao')) ?? 'pending';
+  const page = parsePage(params.get('pagina'));
+  const [search, setSearch] = useKeptSearch('enrollments', userId);
   const term = useDebounced(search.trim(), 300);
   const catalog = useModalityOptions();
   const names = new Map(catalog.rows.map((row) => [row.id, row.name]));
@@ -45,11 +49,31 @@ function Queue() {
   });
 
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
+  const pastTheEnd = list.data !== undefined && !list.isPlaceholderData && page > pages;
 
-  function clearSearch() {
-    setSearch('');
-    setPage(1);
+  function show(view: { status?: EnrollmentStatus; page?: number }) {
+    const next = { status, page: 1, ...view };
+    if (next.status === status && next.page === page) return;
+    // Replaced, so that "back" leaves the list instead of walking through its pages.
+    setParams(
+      {
+        ...(next.status !== 'pending' && { situacao: next.status }),
+        ...(next.page > 1 && { pagina: String(next.page) }),
+      },
+      { replace: true },
+    );
   }
+
+  useEffect(() => {
+    if (pastTheEnd) show({ page: 1 });
+  });
+
+  function changeSearch(value: string) {
+    setSearch(value);
+    show({ page: 1 });
+  }
+
+  const clearSearch = () => changeSearch('');
 
   let body: ReactNode;
   if (list.isError) {
@@ -99,7 +123,7 @@ function Queue() {
               type="button"
               variant="secondary"
               disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
+              onClick={() => show({ page: page - 1 })}
             >
               Anterior
             </Button>
@@ -110,7 +134,7 @@ function Queue() {
               type="button"
               variant="secondary"
               disabled={page >= pages}
-              onClick={() => setPage(page + 1)}
+              onClick={() => show({ page: page + 1 })}
             >
               Próxima
             </Button>
@@ -135,10 +159,7 @@ function Queue() {
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-background hover:bg-muted',
             )}
-            onClick={() => {
-              setStatus(value);
-              setPage(1);
-            }}
+            onClick={() => show({ status: value })}
           >
             {tabLabels[value]}
           </button>
@@ -154,10 +175,7 @@ function Queue() {
               autoComplete="off"
               maxLength={120}
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
+              onChange={(event) => changeSearch(event.target.value)}
               onClear={clearSearch}
             />
           </FilterField>
@@ -176,7 +194,7 @@ function Queue() {
 }
 
 export function EnrollmentsPage() {
-  const { actor, status } = useCurrentActor();
+  const { actor, status, user } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'enrollments.list');
 
   return (
@@ -189,7 +207,7 @@ export function EnrollmentsPage() {
       ) : allowed ? (
         <>
           <CopyEnrollmentLink />
-          <Queue />
+          <Queue userId={user?.id ?? null} />
         </>
       ) : (
         <p>{NO_ACCESS}</p>

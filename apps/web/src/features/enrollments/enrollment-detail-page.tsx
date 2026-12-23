@@ -14,6 +14,7 @@ import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { ReviewSection } from '@/features/enrollment-form/review-section';
+import { useListBackLink } from '@/lib/list-view';
 import { ApprovalPreviewDialog } from './approval-preview-dialog';
 import { EnrollmentEditForm, toFormValues } from './enrollment-edit-form';
 import { EnrollmentFiles } from './enrollment-files';
@@ -215,8 +216,9 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
 
 export function EnrollmentDetailPage() {
   const { id } = useParams();
-  const { actor, status } = useCurrentActor();
+  const { actor, status, user } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'enrollments.read');
+  const back = useListBackLink('enrollments', '/inscricoes', user?.id ?? null);
 
   let content: ReactNode;
   if (status === 'loading') {
@@ -234,7 +236,7 @@ export function EnrollmentDetailPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <Link
-        to="/inscricoes"
+        {...back}
         className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
