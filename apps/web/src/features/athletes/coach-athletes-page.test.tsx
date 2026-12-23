@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
+import { optionTexts } from '@/test/select';
 import {
   ATHLETE_ID,
   coachSummary,
@@ -132,6 +133,57 @@ describe('Athletes list for a coach', () => {
 
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('search')).toBe('Maria'));
     expect(screen.queryByLabelText('Buscar por nome, CPF ou matrícula')).not.toBeInTheDocument();
+  });
+
+  it('never shows the CPF and registration label, while loading or after an error', async () => {
+    server.use(
+      http.get('*/api/athletes', () =>
+        HttpResponse.json(errorBody('internal', 'x'), { status: 500 }),
+      ),
+    );
+    renderRoutes('/atletas');
+
+    expect(await screen.findByRole('searchbox')).toHaveAccessibleName('Buscar por nome');
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.getByRole('searchbox')).toHaveAccessibleName('Buscar por nome');
+  });
+
+  it('keeps the full search label for an admin who is also a coach', async () => {
+    mockSession({ ...coachUser, roles: ['coach', 'admin'] });
+    server.use(
+      http.get('*/api/athletes', () =>
+        HttpResponse.json(errorBody('internal', 'x'), { status: 500 }),
+      ),
+    );
+    renderRoutes('/atletas');
+
+    expect(await screen.findByRole('searchbox')).toHaveAccessibleName(
+      'Buscar por nome, CPF ou matrícula',
+    );
+  });
+
+  it.each([
+    ['a coach', coachUser, ['Todas', 'Ativo', 'Afastado']],
+    ['management', managementUser, ['Todas', 'Ativo', 'Afastado', 'Inativo']],
+  ])('offers %s the statuses that can return athletes', async (_, user, expected) => {
+    mockSession(user);
+    mockCoachList();
+    renderRoutes('/atletas');
+
+    await screen.findByRole('row', { name: 'Maria Souza' });
+    const field = screen.getByLabelText('Situação');
+    expect(await optionTexts(userEvent.setup(), field)).toEqual(expected);
+  });
+
+  it('loads the list photos lazily', async () => {
+    mockCoachList();
+    renderRoutes('/atletas');
+
+    const card = await screen.findByRole('row', { name: 'Maria Souza' });
+    expect(within(card).getByRole('img', { name: 'Foto de Maria Souza' })).toHaveAttribute(
+      'loading',
+      'lazy',
+    );
   });
 
   it('shows the empty state to a coach with no coached athlete', async () => {

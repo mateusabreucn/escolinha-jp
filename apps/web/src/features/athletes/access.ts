@@ -7,3 +7,9 @@ import { can, type Actor } from '@escolinha/shared';
  */
 export const canListAthletes = (actor: Actor | null): boolean =>
   can(actor, 'athletes.list') || can(actor, 'athletes.pick');
+
+/**
+ * The same choice `GET /athletes` makes: without `athletes.list` it answers the coach view. Known
+ * from the session, so the screen is right before the list arrives, and when it fails.
+ */
+export const listsAsCoach = (actor: Actor | null): boolean => !can(actor, 'athletes.list');

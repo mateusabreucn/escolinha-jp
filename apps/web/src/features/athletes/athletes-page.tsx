@@ -21,7 +21,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { canListAthletes } from './access';
+import { canListAthletes, listsAsCoach } from './access';
 import { CoachAthleteList } from './coach-athlete-list';
 import { modalityOptionLabels, useAthleteCatalogs } from './hooks';
 import { NO_ACCESS } from './labels';
@@ -149,7 +149,7 @@ function Empty({
   );
 }
 
-function List() {
+function List({ asCoach }: { asCoach: boolean }) {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
@@ -247,9 +247,7 @@ function List() {
         search={
           <FilterField
             // A coach's list is searched by name only (M5-D1).
-            label={
-              list.data?.view === 'coach' ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'
-            }
+            label={asCoach ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'}
             id="athletes-search"
           >
             <Input
@@ -320,7 +318,8 @@ function List() {
           value={filters.status}
           onChange={(value) => setFilter('status', value as Filters['status'])}
         >
-          {ATHLETE_STATUSES.map((status) => (
+          {/* A coach never gets an inactive athlete (M5-D1): the filter would find no one. */}
+          {ATHLETE_STATUSES.filter((status) => !asCoach || status !== 'inactive').map((status) => (
             <option key={status} value={status}>
               {athleteStatusLabels[status]}
             </option>
@@ -344,7 +343,7 @@ export function AthletesPage() {
           Carregando…
         </p>
       ) : allowed ? (
-        <List />
+        <List asCoach={listsAsCoach(actor)} />
       ) : (
         <p>{NO_ACCESS}</p>
       )}

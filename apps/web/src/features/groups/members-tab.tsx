@@ -3,15 +3,17 @@ import {
   type Group,
   type GroupMember,
 } from '@escolinha/api-client';
-import { athleteStatusLabels } from '@escolinha/shared';
+import { athleteStatusLabels, can, type Actor } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, UserMinus, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
+import { DataList, RowAction, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDay } from '@/lib/format-day';
 import { AddMembersDialog } from './add-members-dialog';
+import { isMyGroup } from './group-ref';
 import { LeaveDialog } from './leave-dialog';
 import { Badge, LoadingNote, RetryNote } from './ui-parts';
 
@@ -21,7 +23,7 @@ function stayText(member: GroupMember): string {
     : `${formatDay(member.joinedAt)} a ${formatDay(member.leftAt)}`;
 }
 
-const columns: DataColumn<GroupMember>[] = [
+const columns = (opens: (member: GroupMember) => boolean): DataColumn<GroupMember>[] => [
   {
     key: 'name',
     label: 'Atleta',
@@ -29,7 +31,16 @@ const columns: DataColumn<GroupMember>[] = [
     title: (member) => member.fullName,
     render: (member) => (
       <span className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="min-w-0 break-words md:truncate">{member.fullName}</span>
+        {opens(member) ? (
+          <RowLink
+            to={`/atletas/${member.athleteId}`}
+            className="min-w-0 break-words font-medium underline md:truncate"
+          >
+            {member.fullName}
+          </RowLink>
+        ) : (
+          <span className="min-w-0 break-words md:truncate">{member.fullName}</span>
+        )}
         {member.status !== 'active' && <Badge>{athleteStatusLabels[member.status]}</Badge>}
       </span>
     ),
@@ -45,8 +56,24 @@ const columns: DataColumn<GroupMember>[] = [
   { key: 'stay', label: 'No grupo', width: '1.4fr', render: stayText },
 ];
 
+/**
+ * Whether the name opens the profile. The panel is not told whom a coach coaches (M5 spec §5), so a
+ * coach gets a link only where it is certain (M5-D1): a current member, not inactive, of an active
+ * group of theirs.
+ */
+function opensProfile(actor: Actor | null, group: Group, member: GroupMember): boolean {
+  if (can(actor, 'athletes.read', { athleteId: member.athleteId })) return true;
+  return (
+    group.active &&
+    isMyGroup(actor, group) &&
+    member.leftAt === null &&
+    member.status !== 'inactive'
+  );
+}
+
 /** The roster: who is in today, or every stay with "Ver histórico"; add and leave when allowed. */
 export function MembersTab({ group, canManage }: { group: Group; canManage: boolean }) {
+  const { actor } = useCurrentActor();
   const [history, setHistory] = useState(false);
   const [adding, setAdding] = useState(false);
   const [leaving, setLeaving] = useState<GroupMember | null>(null);
@@ -83,7 +110,7 @@ export function MembersTab({ group, canManage }: { group: Group; canManage: bool
     body = (
       <DataList
         label="Atletas do grupo"
-        columns={columns}
+        columns={columns((member) => opensProfile(actor, group, member))}
         items={query.data.members}
         getKey={(member) => `${member.athleteId}-${member.joinedAt}`}
         getLabel={(member) => member.fullName}

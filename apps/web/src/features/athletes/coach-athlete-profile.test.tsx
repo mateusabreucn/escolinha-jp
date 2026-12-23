@@ -110,6 +110,29 @@ describe('Athlete profile for a coach', () => {
     expectReadOnly(panel);
   });
 
+  it('calls the emergency contact with one tap from "Saúde"', async () => {
+    const user = userEvent.setup();
+    renderRoutes(PATH);
+
+    const panel = await openTab(user, 'Saúde');
+    const link = await within(panel).findByRole('link', {
+      name: 'Ligar para Joana Souza, (64) 98888-7777',
+    });
+    expect(link).toHaveAttribute('href', 'tel:+5564988887777');
+    expect(link).toHaveClass('min-h-11');
+  });
+
+  it('offers no call link when there is no emergency phone', async () => {
+    mockHealth(health({ emergencyContactPhone: null }));
+    const user = userEvent.setup();
+    renderRoutes(PATH);
+
+    const panel = await openTab(user, 'Saúde');
+    await within(panel).findByText('Amendoim');
+    expect(valueOf(panel, 'Telefone de emergência')).toHaveTextContent('Não informado');
+    expect(within(panel).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('shows the health data in "Saúde", read only', async () => {
     const user = userEvent.setup();
     renderRoutes(PATH);

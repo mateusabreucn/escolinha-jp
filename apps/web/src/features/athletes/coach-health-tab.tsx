@@ -1,12 +1,12 @@
 import { getApiAthletesByIdHealthOptions } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { maskPhone } from '@/lib/masks';
+import { CallLink } from './call-link';
 import { Detail, Details } from './details';
 import { TabError, TabLoading } from './tab-states';
 
 /**
- * "Saúde" in the coach profile: the same health tier everyone reads (M5-D1), as plain text. A
- * coach changes nothing, so there is no form. Loaded only after the tab is opened (M4-D15).
+ * "Saúde" in the coach profile: the same health tier everyone reads (M5-D1), read only: a
+ * coach changes nothing, so there is no form. The emergency phone can be called. Loaded only after the tab is opened (M4-D15).
  */
 export function CoachHealthTab({ athleteId }: { athleteId: string }) {
   const health = useQuery({
@@ -33,7 +33,14 @@ export function CoachHealthTab({ athleteId }: { athleteId: string }) {
       <Detail term="Observações médicas">{medicalNotes}</Detail>
       <Detail term="Contato de emergência">{emergencyContactName}</Detail>
       <Detail term="Telefone de emergência">
-        {emergencyContactPhone && maskPhone(emergencyContactPhone)}
+        {emergencyContactPhone && (
+          <span className="mt-1 flex">
+            <CallLink
+              digits={emergencyContactPhone}
+              name={emergencyContactName ?? 'o contato de emergência'}
+            />
+          </span>
+        )}
       </Detail>
     </Details>
   );
