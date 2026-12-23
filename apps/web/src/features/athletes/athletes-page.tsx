@@ -12,6 +12,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Users } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
@@ -21,6 +22,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { parsePage, useKeptSearch } from '@/lib/list-view';
 import { canListAthletes, listsAsCoach } from './access';
 import { CoachAthleteList } from './coach-athlete-list';
 import { modalityOptionLabels, useAthleteCatalogs } from './hooks';
@@ -37,6 +39,26 @@ interface Filters {
 }
 
 const NO_FILTERS: Filters = { modalityId: '', technicalLevelId: '', categoryId: '', status: '' };
+
+/** What the API takes as an id: it answers anything else with an error. */
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** The name of each filter in the address. */
+const PARAMS = {
+  modalityId: 'modalidade',
+  technicalLevelId: 'nivel',
+  categoryId: 'categoria',
+  status: 'situacao',
+} as const satisfies Record<keyof Filters, string>;
+
+/**
+ * An id filter read from the address: empty unless it is an id and, once the catalog is loaded,
+ * one that the catalog offers.
+ */
+function knownId(value: string | null, catalog: readonly { id: string }[] | undefined): string {
+  if (value === null || !ID.test(value)) return '';
+  return catalog === undefined || catalog.some((row) => row.id === value) ? value : '';
+}
 
 function useDebounced<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -149,12 +171,21 @@ function Empty({
   );
 }
 
-function List({ asCoach }: { asCoach: boolean }) {
-  const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [page, setPage] = useState(1);
+function List({ asCoach, userId }: { asCoach: boolean; userId: string | null }) {
+  const [search, setSearch] = useKeptSearch('athletes', userId);
   const term = useDebounced(search.trim(), 300);
   const catalogs = useAthleteCatalogs();
+  // A coach never gets an inactive athlete (M5-D1): the filter would find no one.
+  const statuses = ATHLETE_STATUSES.filter((status) => !asCoach || status !== 'inactive');
+  // The filters and the page live in the address, so that going back shows the same view.
+  const [params, setParams] = useSearchParams();
+  const page = parsePage(params.get('pagina'));
+  const filters: Filters = {
+    modalityId: knownId(params.get(PARAMS.modalityId), catalogs.modalities.data),
+    technicalLevelId: knownId(params.get(PARAMS.technicalLevelId), catalogs.levels.data),
+    categoryId: knownId(params.get(PARAMS.categoryId), catalogs.categories.data),
+    status: statuses.find((status) => status === params.get(PARAMS.status)) ?? '',
+  };
 
   const list = useQuery({
     ...getApiAthletesOptions({
@@ -176,15 +207,36 @@ function List({ asCoach }: { asCoach: boolean }) {
   const noResults = filtering && list.data?.athletes.length === 0;
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
 
+  const pastTheEnd = list.data !== undefined && !list.isPlaceholderData && page > pages;
+
+  function show(nextFilters: Filters, nextPage = 1) {
+    const next = new URLSearchParams();
+    for (const [key, name] of Object.entries(PARAMS)) {
+      const value = nextFilters[key as keyof Filters];
+      if (value !== '') next.set(name, value);
+    }
+    if (nextPage > 1) next.set('pagina', String(nextPage));
+    if (next.toString() === params.toString()) return;
+    // Replaced, so that "back" leaves the list instead of walking through its filters.
+    setParams(next, { replace: true });
+  }
+
+  useEffect(() => {
+    if (pastTheEnd) show(filters);
+  });
+
   function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
-    setFilters({ ...filters, [key]: value });
-    setPage(1);
+    show({ ...filters, [key]: value });
+  }
+
+  function changeSearch(value: string) {
+    setSearch(value);
+    show(filters);
   }
 
   function clearFilters() {
     setSearch('');
-    setFilters(NO_FILTERS);
-    setPage(1);
+    show(NO_FILTERS);
   }
 
   let body: ReactNode;
@@ -219,7 +271,7 @@ function List({ asCoach }: { asCoach: boolean }) {
               type="button"
               variant="secondary"
               disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
+              onClick={() => show(filters, page - 1)}
             >
               Anterior
             </Button>
@@ -230,7 +282,7 @@ function List({ asCoach }: { asCoach: boolean }) {
               type="button"
               variant="secondary"
               disabled={page >= pages}
-              onClick={() => setPage(page + 1)}
+              onClick={() => show(filters, page + 1)}
             >
               Próxima
             </Button>
@@ -256,14 +308,8 @@ function List({ asCoach }: { asCoach: boolean }) {
               autoComplete="off"
               maxLength={120}
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              onClear={() => {
-                setSearch('');
-                setPage(1);
-              }}
+              onChange={(event) => changeSearch(event.target.value)}
+              onClear={() => changeSearch('')}
             />
           </FilterField>
         }
@@ -318,8 +364,7 @@ function List({ asCoach }: { asCoach: boolean }) {
           value={filters.status}
           onChange={(value) => setFilter('status', value as Filters['status'])}
         >
-          {/* A coach never gets an inactive athlete (M5-D1): the filter would find no one. */}
-          {ATHLETE_STATUSES.filter((status) => !asCoach || status !== 'inactive').map((status) => (
+          {statuses.map((status) => (
             <option key={status} value={status}>
               {athleteStatusLabels[status]}
             </option>
@@ -332,7 +377,7 @@ function List({ asCoach }: { asCoach: boolean }) {
 }
 
 export function AthletesPage() {
-  const { actor, status } = useCurrentActor();
+  const { actor, status, user } = useCurrentActor();
   const allowed = canListAthletes(actor);
 
   return (
@@ -343,7 +388,7 @@ export function AthletesPage() {
           Carregando…
         </p>
       ) : allowed ? (
-        <List asCoach={listsAsCoach(actor)} />
+        <List asCoach={listsAsCoach(actor)} userId={user?.id ?? null} />
       ) : (
         <p>{NO_ACCESS}</p>
       )}
