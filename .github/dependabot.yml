@@ -15,3 +15,22 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # Base images (tag and digest) in deploy/docker/*.Dockerfile. Major Node versions follow .nvmrc.
+  - package-ecosystem: docker
+    directory: /deploy/docker
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        patterns: ['*']
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+  # Postgres in deploy/compose.*.yml. A major version needs a data migration, never a plain bump.
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']

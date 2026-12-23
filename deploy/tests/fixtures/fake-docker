@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # Fake docker for deploy-flow.test.sh. State dir: $FAKE_DOCKER_STATE.
 #   <service> file = "<health> <image>"; fail_health file => new containers stay "starting".
+#   hold_pull file => `pull` blocks until it is removed (and creates pull_started).
 st="${FAKE_DOCKER_STATE:?}"
 if [[ "$1" == compose ]]; then
   shift 3 # -f compose.yml
   [[ "$1" == --profile ]] && shift 2
   case "$1" in
     ps) [[ -f "$st/$3" ]] && echo "cid-$3"; exit 0 ;;
-    pull | run) exit 0 ;;
+    pull)
+      touch "$st/pull_started"
+      while [[ -f "$st/hold_pull" ]]; do sleep 0.05; done
+      echo "pulled $IMAGE_TAG"
+      exit 0
+      ;;
+    run) exit 0 ;;
     up)
       health=healthy
       [[ -f "$st/fail_health" ]] && health=starting
