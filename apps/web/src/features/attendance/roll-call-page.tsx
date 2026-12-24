@@ -271,7 +271,7 @@ function RollCallScreen({
       back={backTo(target, header.date)}
       description={
         <div className="flex flex-col gap-0.5">
-          <p className="text-lg font-semibold text-primary [overflow-wrap:anywhere] md:text-base">
+          <p className="text-lg font-semibold text-link [overflow-wrap:anywhere] md:text-base">
             {header.title}
           </p>
           <div className="flex flex-col md:flex-row md:flex-wrap md:gap-x-3">

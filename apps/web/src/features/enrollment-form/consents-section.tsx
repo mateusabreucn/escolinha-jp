@@ -3,7 +3,7 @@ import { CheckboxField } from './fields';
 import { FoundationContact } from './foundation-contact';
 
 const LINK_CLASS =
-  'font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** Single required agreement covering terms of use, privacy policy and emails. */
 export function ConsentsSection() {

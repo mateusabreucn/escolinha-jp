@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const TEXTAREA_CLASS =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger';
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger';
 
 /** A visible label, the control and its error, linked with `aria-describedby`. */
 export function FormField({

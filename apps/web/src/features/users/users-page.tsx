@@ -12,6 +12,7 @@ import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
 import { Page } from '@/components/ui/page';
+import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
@@ -142,22 +143,7 @@ function UsersAdmin({ actor }: { actor: Actor }) {
           resending={resend.isPending}
           stale={list.isPlaceholderData}
         />
-        {pages > 1 && (
-          <nav
-            aria-label="Páginas"
-            className="flex items-center justify-between gap-3 md:justify-end"
-          >
-            <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              Anterior
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Página {page} de {pages}
-            </p>
-            <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-              Próxima
-            </Button>
-          </nav>
-        )}
+        <Pagination page={page} pages={pages} onChange={setPage} />
       </>
     );
   }

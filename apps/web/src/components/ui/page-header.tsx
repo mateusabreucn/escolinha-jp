@@ -47,7 +47,7 @@ export function PageHeader({ title, titleId, description, actions, back, media }
             <Link
               to={back.to}
               state={back.state as unknown}
-              className="-mt-2 flex min-h-11 items-center gap-1 text-sm font-medium text-primary md:absolute md:top-0.5 md:right-full md:mt-0 md:min-h-0 md:size-8 md:justify-center md:rounded-md md:text-muted-foreground md:hover:bg-muted md:hover:text-foreground"
+              className="-mt-2 flex min-h-11 items-center gap-1 text-sm font-medium text-link md:absolute md:top-0.5 md:right-full md:mt-0 md:min-h-0 md:size-8 md:justify-center md:rounded-md md:text-muted-foreground md:hover:bg-muted md:hover:text-foreground"
             >
               <ArrowLeft aria-hidden="true" className="size-4 md:size-5" />
               <span className="md:sr-only">{back.label}</span>

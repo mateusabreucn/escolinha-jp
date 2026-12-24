@@ -69,11 +69,11 @@ function columnsFor(month: string): DataColumn<AttendanceReportRow>[] {
         <span className="flex min-w-0 flex-col">
           <RowLink
             to={monthPath(row, month)}
-            className="min-w-0 break-words font-medium underline md:truncate"
+            className="min-w-0 break-words font-medium underline cut-cells:truncate"
           >
             {row.athlete.fullName}
           </RowLink>
-          <span className="text-sm text-muted-foreground wrap-anywhere md:truncate">
+          <span className="text-sm text-muted-foreground wrap-anywhere cut-cells:truncate">
             {groupsOf(row)}
           </span>
         </span>
@@ -91,7 +91,7 @@ function columnsFor(month: string): DataColumn<AttendanceReportRow>[] {
       slot: 'badge',
       render: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <span className="font-display text-xl font-bold text-primary md:text-sm md:font-semibold md:text-foreground">
+          <span className="font-display text-xl font-bold text-link md:text-sm md:font-semibold md:text-foreground">
             {percentageOf(row)}
           </span>
           {row.belowThreshold && <BelowMinimum />}

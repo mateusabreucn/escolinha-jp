@@ -31,7 +31,7 @@ import { TargetLabel } from './target-label';
 const BACK_TO_WEEK: BackLink = { to: '/semana', label: 'Voltar à semana' };
 
 const linkClass =
-  'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (

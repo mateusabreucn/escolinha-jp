@@ -59,7 +59,7 @@ export function RollCallTab({ event }: { event: StaffEvent }) {
             ) : (
               <Link
                 to={targetPath({ kind: 'event', eventId: event.id, date })}
-                className="flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-11 items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {session ? rollCallProgress(session.marked, session.expected) : START_ROLL_CALL}
               </Link>

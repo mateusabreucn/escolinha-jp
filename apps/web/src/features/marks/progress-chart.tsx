@@ -85,11 +85,17 @@ function Marker({ placed }: { placed: Placed }) {
           width={12}
           height={12}
           transform={`rotate(45 ${x} ${y})`}
-          className="fill-accent stroke-foreground"
+          className="fill-chart-competition stroke-foreground"
           strokeWidth={2}
         />
       ) : (
-        <circle {...shared} cx={x} cy={y} r={5} className="fill-primary stroke-primary" />
+        <circle
+          {...shared}
+          cx={x}
+          cy={y}
+          r={5}
+          className="fill-chart-training stroke-chart-training"
+        />
       )}
     </g>
   );
@@ -100,7 +106,7 @@ function Legend() {
     <ul aria-label="Legenda do gráfico" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <li className="flex min-h-6 items-center gap-2">
         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 14 14">
-          <circle cx={7} cy={7} r={5} className="fill-primary" />
+          <circle cx={7} cy={7} r={5} className="fill-chart-training" />
         </svg>
         <span>Treino</span>
       </li>
@@ -112,7 +118,7 @@ function Legend() {
             width={8}
             height={8}
             transform="rotate(45 7 7)"
-            className="fill-accent stroke-foreground"
+            className="fill-chart-competition stroke-foreground"
             strokeWidth={1.5}
           />
         </svg>

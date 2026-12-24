@@ -216,7 +216,7 @@ export function PostPollBlock({ postId, poll }: { postId: string; poll: PostPoll
                     className="h-2 w-full overflow-hidden rounded-full bg-muted"
                   >
                     <div
-                      className="h-full rounded-full bg-primary transition-all"
+                      className="h-full rounded-full bg-link transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

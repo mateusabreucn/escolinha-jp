@@ -740,8 +740,10 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
                       >
                         <span
                           className={cn(
-                            'size-4 rounded-full bg-background transition-transform',
-                            values.isPublic && 'translate-x-5',
+                            'size-4 rounded-full transition-transform',
+                            values.isPublic
+                              ? 'translate-x-5 bg-primary-foreground'
+                              : 'bg-muted-foreground',
                           )}
                         />
                       </span>

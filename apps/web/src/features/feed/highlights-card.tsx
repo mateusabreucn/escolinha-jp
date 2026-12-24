@@ -88,7 +88,7 @@ export function HighlightsCard({ showMuralLink = true }: { showMuralLink?: boole
           {showMuralLink && (
             <Link
               to="/mural"
-              className="flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="flex min-h-11 items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {VIEW_ALL_MURAL_LABEL}
             </Link>
@@ -113,7 +113,7 @@ export function HighlightsCard({ showMuralLink = true }: { showMuralLink?: boole
                     )}
                     <HighlightBadge>{postTypeLabels[post.type]}</HighlightBadge>
                   </span>
-                  <span className="min-w-0 text-base font-semibold text-primary [overflow-wrap:anywhere]">
+                  <span className="min-w-0 text-base font-semibold text-link [overflow-wrap:anywhere]">
                     {post.title}
                   </span>
                   {preview && (

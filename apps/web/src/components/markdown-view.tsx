@@ -78,7 +78,7 @@ function renderInlines(nodes: readonly MarkdownInline[], keyPrefix: string): Rea
             href={node.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="text-link underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {content}
             {disclosedHost !== null ? ` (${disclosedHost})` : null}

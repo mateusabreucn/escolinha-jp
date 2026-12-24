@@ -240,7 +240,7 @@ function FoundationReadOnly({
 
       <Link
         to="/configuracoes/fundacao"
-        className="inline-flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         Ir para Configurações
       </Link>

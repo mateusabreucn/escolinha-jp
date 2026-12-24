@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Pagination } from '@/components/ui/pagination';
 import { athleteCount } from '@/features/groups/labels';
 import { DialogActions, FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { useDebounced } from '@/features/groups/use-groups';
@@ -140,29 +141,7 @@ function Athletes({
             />
           ))}
         </ul>
-        {pages > 1 && (
-          <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Anterior
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Página {page} de {pages}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page >= pages}
-              onClick={() => setPage(page + 1)}
-            >
-              Próxima
-            </Button>
-          </nav>
-        )}
+        <Pagination page={page} pages={pages} onChange={setPage} className="md:justify-between" />
       </>
     );
   }

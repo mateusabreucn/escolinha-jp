@@ -230,7 +230,7 @@ function GuardianItem({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 break-words font-semibold">{guardian.fullName}</p>
         {guardian.isPrimary && (
-          <span className="shrink-0 rounded-full border border-primary px-2 py-0.5 text-xs font-medium text-primary">
+          <span className="shrink-0 rounded-full border border-link px-2 py-0.5 text-xs font-medium text-link">
             Principal
           </span>
         )}

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -287,7 +288,7 @@ describe('/mural', () => {
     // Leave /mural to "Início" and come back within the same QueryClient.
     const homeLinks = screen.getAllByRole('link', { name: 'Início' });
     await user.click(homeLinks[0]!);
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
 
     const muralLinks = screen.getAllByRole('link', { name: 'Mural' });
     await user.click(muralLinks[0]!);

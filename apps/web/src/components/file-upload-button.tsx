@@ -26,7 +26,7 @@ export function FileUploadButton({
   return (
     <label
       htmlFor={id}
-      className="inline-flex min-h-11 cursor-pointer items-center self-start rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+      className="inline-flex min-h-11 cursor-pointer items-center self-start rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
     >
       <input
         id={id}

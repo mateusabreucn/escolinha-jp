@@ -21,12 +21,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         /** Azul JP. One per screen. */
-        primary: 'bg-primary text-primary-foreground hover:bg-surface-inverse',
+        primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
         secondary: 'border border-border bg-background text-foreground hover:bg-muted',
         ghost: 'text-foreground hover:bg-muted',
-        danger: 'bg-danger text-primary-foreground hover:bg-danger hover:brightness-90',
+        danger: 'bg-danger-fill text-primary-foreground hover:bg-danger-fill hover:brightness-90',
         /** Replaces underlined text links that act as buttons: no underline, an icon if wanted. */
-        link: 'text-primary hover:bg-muted',
+        link: 'text-link hover:bg-muted',
       },
       size: {
         default: 'min-h-11 px-4 md:min-h-control',

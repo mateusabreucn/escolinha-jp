@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import {
@@ -32,7 +33,7 @@ describe('Context switcher', () => {
   it('is hidden when the user has no athlete to act for', async () => {
     mockSession(staffUser());
     renderRoutes('/');
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     expect(screen.queryByRole('combobox', { name: 'Área' })).not.toBeInTheDocument();
   });
 
@@ -48,7 +49,7 @@ describe('Context switcher', () => {
   it('shows the switcher to staff who also act for an athlete, and keeps their home', async () => {
     mockSession(staffUser([pedro]));
     const { router } = renderRoutes('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
     expect(await switcher()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });

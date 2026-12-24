@@ -58,9 +58,9 @@ export function EventNoticesBlock({ athleteId, week }: { athleteId: string; week
             <Link
               to={`/eventos/${event.id}`}
               state={state}
-              className="flex min-h-11 flex-col gap-1 rounded-lg border border-primary p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="flex min-h-11 flex-col gap-1 rounded-lg border border-link p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <span className="min-w-0 wrap-anywhere text-base font-semibold text-primary">
+              <span className="min-w-0 wrap-anywhere text-base font-semibold text-link">
                 {event.title}
               </span>{' '}
               <span className="text-muted-foreground">

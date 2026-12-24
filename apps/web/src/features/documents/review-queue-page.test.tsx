@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { inToasts, renderRoutes } from '@/test/render-routes';
 import { guardianUser, managementUser, trackRequests } from '@/features/athletes/test-fixtures';
@@ -290,7 +291,7 @@ describe('Review queue: permission', () => {
   ])('never shows the "Documentos" nav item to %s', async (_who, actor) => {
     mockSession(actor);
     renderRoutes('/');
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     expect(screen.queryByRole('link', { name: 'Documentos' })).not.toBeInTheDocument();
   });
 

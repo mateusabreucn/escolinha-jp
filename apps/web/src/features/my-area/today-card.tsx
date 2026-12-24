@@ -24,7 +24,7 @@ export function TodayCard({ athletes }: { athletes: readonly AthleteNotices[] })
                 state={{ athleteId: athlete.athleteId }}
                 className="flex min-h-11 flex-col gap-1 rounded-lg border border-border p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span className="min-w-0 wrap-anywhere text-base font-semibold text-primary">
+                <span className="min-w-0 wrap-anywhere text-base font-semibold text-link">
                   {event.title}
                 </span>{' '}
                 <span className="text-muted-foreground">

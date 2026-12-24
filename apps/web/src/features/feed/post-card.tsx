@@ -64,7 +64,7 @@ export function PostCard({ post, isNew }: { post: PostListItem; isNew: boolean }
 
         <Link
           to={`/mural/${post.id}`}
-          className="flex min-h-11 min-w-0 items-center text-base font-semibold text-primary underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-h-11 min-w-0 items-center text-base font-semibold text-link underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {post.title}
         </Link>

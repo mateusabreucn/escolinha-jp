@@ -79,7 +79,7 @@ function Completed({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm font-medium has-checked:border-primary has-checked:bg-muted has-checked:font-semibold"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm font-medium has-checked:border-link has-checked:bg-muted has-checked:font-semibold"
           >
             <input
               type="radio"

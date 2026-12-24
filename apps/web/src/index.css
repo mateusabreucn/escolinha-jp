@@ -15,6 +15,34 @@
 }
 
 /*
+ * A `DataList` is a table from `md` and cards below it. Media queries do not see the text size, so
+ * with a large text (`data-large-text`, from 125%) it is a table only where the main area has room
+ * for one, and cards otherwise.
+ */
+@custom-variant as-table {
+  @media (width >= 48rem) {
+    :root:not([data-large-text]) & {
+      @slot;
+    }
+    @container main (width >= 48rem) {
+      @slot;
+    }
+  }
+}
+
+/* Any other layout that needs another shape from 125% on: fields side by side go one per line. */
+@custom-variant large-text (:root[data-large-text] &);
+
+/* A cell that keeps to one line and cuts the rest (a tooltip shows it). With a large text it wraps. */
+@custom-variant cut-cells {
+  @media (width >= 48rem) {
+    :root:not([data-large-text]) & {
+      @slot;
+    }
+  }
+}
+
+/*
  * Where the toasts sit (`ui/sonner.tsx`). Nothing is at the bottom by default; the signed-in shell
  * sets `data-tab-bar` on the page while its bottom bar (below md, 768 px) is shown.
  */
@@ -88,6 +116,11 @@
   :focus-visible {
     outline: var(--focus-ring-width) solid var(--color-ring);
     outline-offset: var(--focus-ring-offset);
+  }
+
+  /* While the theme changes (`applyPreferences`): every colour at once, no fade of its own. */
+  :root[data-recolouring] * {
+    transition: none !important;
   }
 
   /* One icon stroke for the whole panel (lucide's default is 2). */

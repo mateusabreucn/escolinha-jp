@@ -9,7 +9,7 @@ export function DocumentFileLink({ id, name }: { id: string; name: string }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Abrir ${name} (abre em uma nova aba)`}
-      className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="break-all">{name}</span>
       <ExternalLink aria-hidden="true" className="size-4 shrink-0" />

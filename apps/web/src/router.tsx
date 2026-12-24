@@ -57,7 +57,7 @@ function NotFoundPage() {
       <p className="text-sm text-muted-foreground">O endereço que você abriu não existe.</p>
       <Link
         to="/"
-        className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         Voltar ao início
       </Link>

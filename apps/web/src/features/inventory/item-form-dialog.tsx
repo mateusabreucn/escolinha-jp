@@ -193,7 +193,7 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
             maxLength={INVENTORY_ITEM_DESCRIPTION_MAX_LENGTH}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </div>
 
@@ -203,7 +203,7 @@ export function NewItemDialog({ onClose }: { onClose: () => void }) {
         </label>
 
         <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold">Variações</span>
             <Button type="button" variant="secondary" onClick={addVariant}>
               <Plus aria-hidden="true" className="size-4" />
@@ -395,7 +395,7 @@ export function EditItemDialog({ item, onClose }: { item: InventoryItem; onClose
             maxLength={INVENTORY_ITEM_DESCRIPTION_MAX_LENGTH}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </div>
 

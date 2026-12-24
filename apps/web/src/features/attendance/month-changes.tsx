@@ -26,7 +26,7 @@ function ChangeList({
 }) {
   return (
     <details className="flex flex-col gap-2">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         {summary}
       </summary>
       <ul aria-label={name} className="flex flex-col gap-2">

@@ -10,7 +10,7 @@ export function CallLink({ digits, name }: { digits: string; name: string }) {
     <a
       href={`tel:+55${digits}`}
       aria-label={`Ligar para ${name}, ${maskPhone(digits)}`}
-      className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-primary px-4 text-sm font-medium text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-link px-4 text-sm font-medium text-link hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Phone aria-hidden className="size-4" />
       {maskPhone(digits)}

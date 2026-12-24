@@ -9,6 +9,7 @@ import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
 import { Page } from '@/components/ui/page';
+import { Pagination } from '@/components/ui/pagination';
 import { TabBar } from '@/components/ui/tab-bar';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -119,32 +120,7 @@ function Queue({ userId }: { userId: string | null }) {
               : null
           }
         />
-        {pages > 1 && (
-          <nav
-            aria-label="Páginas"
-            className="flex items-center justify-between gap-3 md:justify-end"
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => show({ page: page - 1 })}
-            >
-              Anterior
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Página {page} de {pages}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page >= pages}
-              onClick={() => show({ page: page + 1 })}
-            >
-              Próxima
-            </Button>
-          </nav>
-        )}
+        <Pagination page={page} pages={pages} onChange={(next) => show({ page: next })} />
       </>
     );
   }

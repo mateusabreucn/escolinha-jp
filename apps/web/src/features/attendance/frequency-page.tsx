@@ -77,7 +77,7 @@ function GroupFilter({
           {GROUPS_ERROR}{' '}
           <button
             type="button"
-            className="min-h-11 font-medium text-primary underline"
+            className="min-h-11 font-medium text-link underline"
             onClick={() => void groups.refetch()}
           >
             Tentar novamente

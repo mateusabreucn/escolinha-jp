@@ -57,7 +57,7 @@ export function RollCallRow({
       {record.overridden && !pending && (
         <p className="text-sm text-muted-foreground">{OVERRIDDEN}</p>
       )}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={`Marcação de ${record.fullName}`} className="flex gap-2">
           {BUTTONS.map(({ status, letter }) => {
             const pressed = shown === status;
@@ -86,7 +86,7 @@ export function RollCallRow({
             type="button"
             onClick={onRemove}
             disabled={locked}
-            className="ml-auto flex min-h-11 items-center px-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto flex min-h-11 items-center px-2 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             Remover da chamada
           </button>

@@ -24,7 +24,7 @@ const EVENTS_ERROR = 'Não foi possível carregar os eventos.';
 const NOTHING = 'Nada na agenda desta semana.';
 
 const linkClass =
-  'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 const searchFor = (week: string, assignmentId?: string) =>
   `?aba=agenda&week=${week}${assignmentId ? `&treino=${assignmentId}` : ''}`;
@@ -37,7 +37,7 @@ function TrainingCard({ week, assignment }: { week: string; assignment: WeekTrai
         className="flex min-h-11 flex-col gap-1 rounded-lg border border-border p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0 wrap-anywhere text-base font-semibold text-primary">
+          <span className="min-w-0 wrap-anywhere text-base font-semibold text-link">
             {assignment.training.title}
           </span>{' '}
           {!assignment.seen && <Badge tone="accent">Novo</Badge>}

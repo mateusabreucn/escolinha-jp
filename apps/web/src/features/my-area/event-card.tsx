@@ -32,7 +32,7 @@ export function EventCard({
         className="flex min-h-11 flex-col gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0 wrap-anywhere text-base font-semibold text-primary">
+          <span className="min-w-0 wrap-anywhere text-base font-semibold text-link">
             {event.title}
           </span>{' '}
           {event.isNew && <Badge tone="accent">Nova</Badge>}
