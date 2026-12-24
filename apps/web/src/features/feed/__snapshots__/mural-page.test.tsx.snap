@@ -13,7 +13,7 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
       data-slot="page-top"
     >
       <div
-        aria-labelledby="_r_74_"
+        aria-labelledby="_r_8e_"
         class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4"
         role="group"
       >
@@ -28,7 +28,7 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
             >
               <h1
                 class="text-2xl leading-tight font-bold [overflow-wrap:anywhere] md:leading-9"
-                id="_r_74_"
+                id="_r_8e_"
               >
                 Mural
               </h1>
@@ -97,7 +97,7 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
       </div>
     </div>
     <div
-      aria-labelledby="_r_74_"
+      aria-labelledby="_r_8e_"
       class="relative flex flex-1 flex-col shell-fixed:min-h-48 shell-fixed:overflow-y-auto shell-fixed:overscroll-contain shell-fixed:[scrollbar-gutter:stable] shell-fixed:scroll-pt-12 shell-fixed:scroll-pb-4"
       data-slot="page-content"
       role="region"

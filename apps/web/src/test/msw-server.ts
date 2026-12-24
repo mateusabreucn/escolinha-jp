@@ -72,6 +72,9 @@ export const server = setupServer(
   // The unread counter behind the badge on "Mural": nothing unread.
   http.get('*/api/posts/unread-count', () => HttpResponse.json({ count: 0 })),
   http.post('*/api/posts/seen', () => new HttpResponse(null, { status: 204 })),
+  // The count on the chat button of every signed-in screen, and its list: nothing yet.
+  http.get('*/api/chat/unread-count', () => HttpResponse.json({ count: 0 })),
+  http.get('*/api/chat/conversations', () => HttpResponse.json({ items: [], nextCursor: null })),
   // The "Avisos em destaque" card on Início: no highlights.
   http.get('*/api/posts/highlights', () => HttpResponse.json({ items: [] })),
   // The "Estoque baixo" card on Início: nothing low.
