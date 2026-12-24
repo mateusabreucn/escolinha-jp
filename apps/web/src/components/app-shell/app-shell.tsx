@@ -10,6 +10,7 @@ import { useWeekNews } from './use-week-news';
 import { useAttendanceSync } from '@/features/attendance/use-attendance-sync';
 import { PasswordExpiryBanner } from '@/features/auth/password-expiry-banner';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { ChatDock } from '@/features/chat/chat-dock';
 import { useAuthorizationsToReview } from '@/features/events/use-authorizations-to-review';
 import { useUnreadPosts } from '@/features/feed/use-unread-posts';
 import { useLowStockCount } from '@/features/inventory/use-low-stock-count';
@@ -263,6 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <Navigation orientation="bottom" items={items} counts={counts} />
+      <ChatDock />
     </div>
   );
 }

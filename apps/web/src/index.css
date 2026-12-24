@@ -64,6 +64,45 @@
   }
 }
 
+/*
+ * The chat button (`features/chat`, 3.5rem) floats in the corner of every screen that has it. The
+ * toasts sit above it, and the last row of a page scrolls clear of it. With its window open from md
+ * the toasts move to its left; on a phone, where it covers the screen, above the text field.
+ */
+:root[data-chat-button] {
+  --toast-bottom: 5.75rem;
+  --toast-bottom-mobile: calc(var(--tab-bar-space, 0px) + 5rem);
+}
+/* A page that ends in an `EmptyState` has nothing to cover, and the state stays in the middle. */
+:root[data-chat-button]
+  [data-slot='page-body']:not(
+    :has(
+      > [data-slot='empty-state']:last-child,
+      > :last-child > [data-slot='empty-state']:last-child,
+      > :last-child > :last-child > [data-slot='empty-state']:last-child,
+      > :last-child > :last-child > :last-child > [data-slot='empty-state']:last-child
+    )
+  ) {
+  padding-bottom: 6rem;
+}
+@media (max-width: 47.9375rem) {
+  :root[data-chat-button] {
+    --toast-bottom: calc(var(--tab-bar-space, 0px) + 5rem);
+    scroll-padding-bottom: calc(var(--tab-bar-space, 0px) + 5rem);
+  }
+  :root[data-chat-open] {
+    overflow: hidden;
+  }
+}
+@media (min-width: 48rem) {
+  :root[data-chat-open] {
+    --toast-bottom: 1.5rem;
+  }
+  :root[data-chat-open] [data-sonner-toaster] {
+    right: min(25.5rem, 100vw - 24rem) !important;
+  }
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);

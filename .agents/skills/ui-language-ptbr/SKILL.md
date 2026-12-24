@@ -135,6 +135,7 @@ Use one term per concept, everywhere.
 | phase / heat / lane        | Fase / Série / Raia                   | Result sheet _(provisional)_               |
 | position / bib             | Colocação / Número de peito           | Result sheet _(provisional)_               |
 | attempt                    | Tentativa                             | Field events                               |
+| chat of one athlete        | Conversa                              | "Conversas" for the list _(provisional)_   |
 
 Terms marked _(provisional)_ are not confirmed by the client. Keep each in a single label map or
 constant so it can change in one place. When you need a term that isn't here, pick the plainest

@@ -31,4 +31,9 @@ describe('PageHeader', () => {
     const actions = screen.getByTestId('page-header-actions');
     expect(actions).toHaveClass('w-full', 'md:w-auto');
   });
+
+  it('keeps each action at its own height beside a taller one from md', () => {
+    render(<PageHeader title="Eventos" actions={<Button>Novo evento</Button>} />);
+    expect(screen.getByTestId('page-header-actions')).toHaveClass('md:flex-row', 'md:items-start');
+  });
 });
