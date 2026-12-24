@@ -1,6 +1,7 @@
 import { getApiEventsByIdAttendanceOptions } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import {
   EVENT_DAYS_ERROR,
   EVENT_NOT_OPEN_YET,
@@ -57,12 +58,11 @@ export function RollCallTab({ event }: { event: StaffEvent }) {
             {unavailable !== null ? (
               <span className="text-sm text-muted-foreground">{unavailable}</span>
             ) : (
-              <Link
-                to={targetPath({ kind: 'event', eventId: event.id, date })}
-                className="flex min-h-11 items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {session ? rollCallProgress(session.marked, session.expected) : START_ROLL_CALL}
-              </Link>
+              <Button asChild variant="link" size="flush">
+                <Link to={targetPath({ kind: 'event', eventId: event.id, date })}>
+                  {session ? rollCallProgress(session.marked, session.expected) : START_ROLL_CALL}
+                </Link>
+              </Button>
             )}
           </li>
         );

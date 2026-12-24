@@ -36,9 +36,7 @@ export function EnrollmentFiles({
                 className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className="break-words font-medium text-link underline">
-                    {file.originalName}
-                  </span>
+                  <span className="break-words font-medium text-link">{file.originalName}</span>
                   <span className="text-muted-foreground">
                     {file.documentTypeName} · {formatFileSize(file.sizeBytes)}
                   </span>

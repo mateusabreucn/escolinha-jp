@@ -468,13 +468,15 @@ export function DataList<T>({
 }
 
 const linkFocus = 'focus-visible:outline-2 focus-visible:outline-ring';
+// A linked name: weight and colour at rest, the underline only under the pointer (on the row too).
+const nameLink = cn('font-medium text-link hover:underline', linkFocus);
 
 /**
  * A link for the name cell when it holds more than text (a photo, a badge): it stretches over the
  * whole row like `rowHref`. The actions and `CellLink`s sit above it.
  */
 export function RowLink({ className, ...props }: ComponentProps<typeof Link>) {
-  return <Link className={cn('after:absolute after:inset-0', linkFocus, className)} {...props} />;
+  return <Link className={cn(nameLink, 'after:absolute after:inset-0', className)} {...props} />;
 }
 
 /** A link inside another cell (an athlete, an item): 44 px tall on phones, above the row link. */
@@ -482,8 +484,8 @@ export function CellLink({ className, ...props }: ComponentProps<typeof Link>) {
   return (
     <Link
       className={cn(
-        'relative z-10 inline-flex min-h-11 items-center text-link underline as-table:min-h-0',
-        linkFocus,
+        nameLink,
+        'relative z-10 inline-flex min-h-11 items-center as-table:min-h-0',
         className,
       )}
       {...props}

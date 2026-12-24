@@ -63,7 +63,7 @@ function AssignmentCard({ assignment }: { assignment: WeekAssignment }) {
         assignmentId={assignment.id}
         date={assignment.date}
         progress={assignment.attendance}
-        className="self-stretch rounded-none rounded-b-md border-t border-border px-3 hover:bg-muted focus-visible:-outline-offset-2"
+        className="mx-0 max-w-none justify-start self-stretch rounded-none rounded-b-md border-t border-border focus-visible:-outline-offset-2 md:min-h-11"
       />
     </li>
   );

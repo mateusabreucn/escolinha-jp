@@ -142,14 +142,11 @@ function TemplateSection({ settings }: { settings: CompetitionSettings }) {
           <p className="break-words">
             Modelo atual: {template.name} (enviado em {formatDateTime(template.uploadedAt)})
           </p>
-          <a
-            href={templateUrl()}
-            target="_blank"
-            rel="noreferrer"
-            className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Ver modelo atual
-          </a>
+          <Button asChild variant="link" size="flush" className="self-start">
+            <a href={templateUrl()} target="_blank" rel="noreferrer">
+              Ver modelo atual
+            </a>
+          </Button>
         </>
       ) : (
         <p className="text-muted-foreground">Nenhum modelo enviado.</p>

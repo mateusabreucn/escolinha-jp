@@ -2,6 +2,7 @@ import { currentIsoWeek, eventFirstDay, isoWeekRange, isValidIsoWeek } from '@es
 import { CalendarX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { NewsBadge, newCommentsLabel, newsLabel } from '@/components/news-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageToolbar } from '@/components/ui/page';
@@ -22,9 +23,6 @@ import { eventNewsCount, useEventNotices } from './use-event-notices';
 const LOAD_ERROR = 'Não foi possível carregar os treinos.';
 const EVENTS_ERROR = 'Não foi possível carregar os eventos.';
 const NOTHING = 'Nada na agenda desta semana.';
-
-const linkClass =
-  'flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 const searchFor = (week: string, assignmentId?: string) =>
   `?aba=agenda&week=${week}${assignmentId ? `&treino=${assignmentId}` : ''}`;
@@ -169,9 +167,9 @@ export function AgendaTab({ athleteId }: { athleteId: string }) {
           <EventNoticesBlock athleteId={athleteId} week={week} />
         </>
       ) : (
-        <Link to={{ search: searchFor(week) }} className={linkClass}>
-          Voltar à semana
-        </Link>
+        <Button asChild variant="link" size="flush" className="self-start">
+          <Link to={{ search: searchFor(week) }}>Voltar à semana</Link>
+        </Button>
       )}
       {body}
     </div>

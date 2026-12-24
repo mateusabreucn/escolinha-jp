@@ -20,7 +20,7 @@ const columns: DataColumn<CoachAthleteSummary>[] = [
           hasPhoto={athlete.hasPhoto}
           className="size-10 shrink-0 text-sm"
         />
-        <RowLink to={`/atletas/${athlete.id}`} className="min-w-0 truncate font-medium underline">
+        <RowLink to={`/atletas/${athlete.id}`} className="min-w-0 truncate">
           {athlete.fullName}
         </RowLink>
       </span>

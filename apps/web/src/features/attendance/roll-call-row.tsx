@@ -1,4 +1,5 @@
 import { attendanceStatusLabels, type AttendanceStatus } from '@escolinha/shared';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/features/groups/ui-parts';
 import { CUSTOMIZED_LABEL } from '@/features/trainings/assignment-labels';
 import { cn } from '@/lib/utils';
@@ -82,14 +83,16 @@ export function RollCallRow({
           })}
         </div>
         {canRemove && (
-          <button
+          <Button
             type="button"
             onClick={onRemove}
             disabled={locked}
-            className="ml-auto flex min-h-11 items-center px-2 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+            variant="link"
+            size="flush"
+            className="ml-auto"
           >
             Remover da chamada
-          </button>
+          </Button>
         )}
       </div>
     </li>

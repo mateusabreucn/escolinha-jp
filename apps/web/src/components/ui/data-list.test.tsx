@@ -318,6 +318,27 @@ describe('DataList: custom cells', () => {
     expect(link).toHaveClass('after:absolute', 'after:inset-0');
   });
 
+  it('tells a linked name by weight and colour, with the underline only under the pointer', () => {
+    renderList({
+      columns: columns.map((c) =>
+        c.key === 'name'
+          ? { ...c, render: (p: Person) => <RowLink to={`/pessoas/${p.id}`}>{p.name}</RowLink> }
+          : c.key === 'email'
+            ? {
+                ...c,
+                render: (p: Person) => <CellLink to={`/contato/${p.id}`}>{p.email}</CellLink>,
+              }
+            : c,
+      ),
+    });
+    for (const name of ['Maria Souza', 'maria@example.org']) {
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveClass('font-medium', 'text-link', 'hover:underline');
+      expect(link).toHaveClass('focus-visible:outline-2');
+      expect(link).not.toHaveClass('underline');
+    }
+  });
+
   it('keeps a CellLink above the row link and 44 px tall on phones', () => {
     renderList({
       columns: columns.map((c) =>

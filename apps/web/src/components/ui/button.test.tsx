@@ -39,6 +39,23 @@ describe('Button variants', () => {
 });
 
 describe('Button sizes', () => {
+  it('flush is `sm` with its text on the edge of the column, and wraps instead of leaving it', () => {
+    render(
+      <Button variant="link" size="flush">
+        Ver o treino
+      </Button>,
+    );
+    expect(screen.getByRole('button')).toHaveClass(
+      'min-h-11',
+      'md:min-h-control-sm',
+      'px-3',
+      '-mx-3',
+      'shrink',
+      'max-w-[calc(100%+1.5rem)]',
+    );
+    expect(screen.getByRole('button')).not.toHaveClass('shrink-0');
+  });
+
   it('default is 44 px high below md and 36 px from md, 16 px text then 14 px', () => {
     render(<Button>Salvar</Button>);
     expect(screen.getByRole('button')).toHaveClass('min-h-11', 'md:min-h-control');

@@ -1,4 +1,7 @@
 import type { AttendanceMonthChange, AttendanceMonthReopening } from '@escolinha/api-client';
+import { ChevronDown } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { changeDetail, changesSummary, decidedAfterCloseSummary, moment } from './report-labels';
 
 function ChangeLine({ change }: { change: AttendanceMonthChange }) {
@@ -25,9 +28,13 @@ function ChangeList({
   changes: readonly AttendanceMonthChange[];
 }) {
   return (
-    <details className="flex flex-col gap-2">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <details className="group flex flex-col gap-2">
+      <summary className={cn(buttonVariants({ variant: 'link', size: 'flush' }), 'list-none')}>
         {summary}
+        <ChevronDown
+          aria-hidden
+          className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       <ul aria-label={name} className="flex flex-col gap-2">
         {changes.map((change, index) => (

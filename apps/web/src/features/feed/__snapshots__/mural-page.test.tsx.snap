@@ -13,12 +13,12 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
       data-slot="page-top"
     >
       <div
-        aria-labelledby="_r_8e_"
-        class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4"
+        aria-labelledby="_r_9u_"
+        class="flex flex-col gap-3"
         role="group"
       >
         <div
-          class="relative flex min-w-0 flex-col items-start md:flex-row md:gap-3"
+          class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4"
         >
           <div
             class="flex min-w-0 items-start gap-3"
@@ -28,21 +28,21 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
             >
               <h1
                 class="text-2xl leading-tight font-bold [overflow-wrap:anywhere] md:leading-9"
-                id="_r_8e_"
+                id="_r_9u_"
               >
                 Mural
               </h1>
             </div>
           </div>
-        </div>
-        <div
-          class="flex w-full flex-col gap-2 md:w-auto md:shrink-0 md:flex-row md:flex-wrap md:items-start md:justify-end has-[>[data-slot=page-actions-outlet]:only-child:empty]:hidden [&>*]:w-full md:[&>*]:w-auto"
-          data-testid="page-header-actions"
-        >
           <div
-            class="contents [&>*]:w-full md:[&>*]:w-auto"
-            data-slot="page-actions-outlet"
-          />
+            class="flex w-full flex-col gap-2 md:w-auto md:shrink-0 md:flex-row md:flex-wrap md:items-start md:justify-end has-[>[data-slot=page-actions-outlet]:only-child:empty]:hidden [&>*]:w-full md:[&>*]:w-auto"
+            data-testid="page-header-actions"
+          >
+            <div
+              class="contents [&>*]:w-full md:[&>*]:w-auto"
+              data-slot="page-actions-outlet"
+            />
+          </div>
         </div>
       </div>
       <div
@@ -97,7 +97,7 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
       </div>
     </div>
     <div
-      aria-labelledby="_r_8e_"
+      aria-labelledby="_r_9u_"
       class="relative flex flex-1 flex-col shell-fixed:min-h-48 shell-fixed:overflow-y-auto shell-fixed:overscroll-contain shell-fixed:[scrollbar-gutter:stable] shell-fixed:scroll-pt-12 shell-fixed:scroll-pb-4"
       data-slot="page-content"
       role="region"
@@ -151,7 +151,7 @@ exports[`/mural > matches the 360px mobile list structure snapshot 1`] = `
                     </span>
                   </div>
                   <a
-                    class="flex min-h-11 min-w-0 items-center text-base font-semibold text-link underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    class="flex min-h-11 min-w-0 items-center text-base font-semibold text-link hover:underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     data-discover="true"
                     href="/mural/post-snap"
                   >

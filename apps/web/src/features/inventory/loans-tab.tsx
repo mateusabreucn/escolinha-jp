@@ -53,7 +53,7 @@ const columns: DataColumn<UniformLoan>[] = [
       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
         <RowLink
           to={`/atletas/${loan.athleteId}`}
-          className="min-w-0 break-words font-medium underline cut-cells:truncate"
+          className="min-w-0 break-words cut-cells:truncate"
         >
           {loan.athleteName}
         </RowLink>
@@ -69,9 +69,7 @@ const columns: DataColumn<UniformLoan>[] = [
     render: (loan) => (
       <span className="flex min-w-0 flex-col">
         <span>
-          <CellLink to={`/estoque/itens/${loan.itemId}`} className="font-medium">
-            {loan.itemName}
-          </CellLink>
+          <CellLink to={`/estoque/itens/${loan.itemId}`}>{loan.itemName}</CellLink>
           {` · ${loan.variantLabel}`}
         </span>
         {loan.note && <span className="text-xs text-muted-foreground">{loan.note}</span>}
