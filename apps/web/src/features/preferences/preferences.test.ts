@@ -7,6 +7,7 @@ import {
   applyPreferences,
   getPreferences,
   parsePreferences,
+  reloadPreferences,
   setPreferences,
   startPreferences,
   subscribeToPreferences,
@@ -19,13 +20,19 @@ const barColor = () => document.querySelector('meta[name="theme-color"]')?.getAt
 beforeEach(resetPreferences);
 afterEach(() => {
   vi.restoreAllMocks();
+  Reflect.deleteProperty(window, 'matchMedia');
   resetPreferences();
 });
 
 describe('parsePreferences', () => {
-  it('starts light, at 100%, with the standard colours', () => {
-    expect(DEFAULT_PREFERENCES).toEqual({ theme: 'light', textSize: 100, colors: 'standard' });
+  it('starts with no theme chosen, at 100%, with the standard colours', () => {
+    expect(DEFAULT_PREFERENCES).toEqual({ theme: null, textSize: 100, colors: 'standard' });
     expect(parsePreferences(null)).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it('reads the "system" an earlier version saved as no choice yet, and keeps the rest', () => {
+    const saved = { theme: 'system', textSize: 125, colors: 'red-green' };
+    expect(parsePreferences(JSON.stringify(saved))).toEqual({ ...saved, theme: null });
   });
 
   it('reads back what was saved', () => {
@@ -151,20 +158,26 @@ describe('applyPreferences', () => {
     expect(flagged).toEqual([125, 150]);
   });
 
-  it('follows the device while the choice is "Usar o do aparelho", and only then', () => {
+  it.each([
+    ['nothing was saved', null],
+    ['an earlier version saved "system"', '{"theme":"system","textSize":100,"colors":"standard"}'],
+  ])('follows the device until a theme is chosen, when %s', (_, raw) => {
     const device = mockDeviceTheme('dark');
+    if (raw !== null) localStorage.setItem(PREFERENCES_KEY, raw);
+    reloadPreferences();
     const stop = startPreferences();
-    expect(root.dataset.theme).toBe('light');
-
-    setPreferences({ theme: 'system' });
     expect(root.dataset.theme).toBe('dark');
     device.change('light');
     expect(root.dataset.theme).toBe('light');
     device.change('dark');
     expect(root.dataset.theme).toBe('dark');
 
-    setPreferences({ theme: 'light' });
+    // Another preference is not a choice of theme.
+    setPreferences({ textSize: 110 });
     device.change('light');
+    expect(root.dataset.theme).toBe('light');
+
+    setPreferences({ theme: 'light' });
     device.change('dark');
     expect(root.dataset.theme).toBe('light');
     stop();

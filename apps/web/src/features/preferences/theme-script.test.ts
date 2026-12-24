@@ -1,14 +1,8 @@
-import { COLOR_OPTIONS } from '@escolinha/design-tokens/panel-colors';
+import { COLOR_OPTIONS, THEMES } from '@escolinha/design-tokens/panel-colors';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  PREFERENCES_KEY,
-  TEXT_SIZES,
-  THEME_CHOICES,
-  applyPreferences,
-  parsePreferences,
-} from './preferences';
+import { PREFERENCES_KEY, TEXT_SIZES, applyPreferences, parsePreferences } from './preferences';
 import { mockDeviceTheme, resetPreferences } from './test-device';
 
 /*
@@ -36,6 +30,7 @@ function look() {
 beforeEach(resetPreferences);
 afterEach(() => {
   vi.restoreAllMocks();
+  Reflect.deleteProperty(window, 'matchMedia');
   resetPreferences();
 });
 
@@ -50,7 +45,8 @@ function expectSameLook(raw: string | null) {
   expect(look()).toEqual(expected);
 }
 
-const combinations = THEME_CHOICES.flatMap((theme) =>
+/** `null` is no choice yet, and `system` is how an earlier version saved the same. */
+const combinations = [...THEMES, null, 'system'].flatMap((theme) =>
   TEXT_SIZES.flatMap((textSize) => COLOR_OPTIONS.map((colors) => ({ theme, textSize, colors }))),
 );
 
@@ -75,10 +71,27 @@ describe('theme.js', () => {
     '{"theme":"dark","textSize":"150","colors":"blue-yellow"}',
     '{"textSize":151,"colors":{"a":1}}',
     '{"theme":["dark"],"colors":["red-green"],"textSize":[150]}',
+    '{"textSize":125}',
+    '{"theme":["light"]}',
   ])('agrees with the app about %j', (raw) => {
-    mockDeviceTheme('light');
-    expectSameLook(raw);
+    for (const device of ['light', 'dark'] as const) {
+      mockDeviceTheme(device);
+      expectSameLook(raw);
+    }
   });
+
+  it.each([null, '{"theme":"system"}', '{"theme":null,"textSize":125}'])(
+    'opens %j in the theme of the device, so there is no flash before the first choice',
+    (raw) => {
+      for (const device of ['light', 'dark'] as const) {
+        mockDeviceTheme(device);
+        resetPreferences();
+        if (raw !== null) localStorage.setItem(PREFERENCES_KEY, raw);
+        runScript();
+        expect(look().theme).toBe(device);
+      }
+    },
+  );
 
   it('starts with the defaults, and no error, when the storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {

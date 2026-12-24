@@ -7,33 +7,18 @@ import {
   Maximize,
   Minimize,
   Minus,
-  MonitorSmartphone,
-  Moon,
   Plus,
   RotateCcw,
-  Sun,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import {
-  DEFAULT_PREFERENCES,
-  TEXT_SIZES,
-  setPreferences,
-  usePreferences,
-  type ThemeChoice,
-} from './preferences';
+import { DEFAULT_PREFERENCES, TEXT_SIZES, setPreferences, usePreferences } from './preferences';
 import { useFullscreen } from './use-fullscreen';
 
 const LABEL = 'Acessibilidade';
-
-const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
-  { value: 'light', label: 'Claro', icon: Sun },
-  { value: 'dark', label: 'Escuro', icon: Moon },
-  { value: 'system', label: 'Usar o do aparelho', icon: MonitorSmartphone },
-];
 
 const COLORS: { value: ColorOption; label: string; detail?: string }[] = [
   { value: 'standard', label: 'Padrão' },
@@ -171,30 +156,17 @@ function StatusColors({ option }: { option: ColorOption }) {
 }
 
 function MenuBody() {
-  const { theme, colors } = usePreferences();
+  const { colors } = usePreferences();
   const { supported, active, toggle } = useFullscreen();
   const name = useId();
   return (
     <>
       <TextSize />
-      <ChoiceGroup title="Tema">
-        {THEMES.map(({ value, label, icon: Icon }) => (
-          <Choice
-            key={value}
-            name={`${name}-theme`}
-            checked={theme === value}
-            onChoose={() => setPreferences({ theme: value })}
-            picture={<Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
-          >
-            {label}
-          </Choice>
-        ))}
-      </ChoiceGroup>
       <ChoiceGroup title="Cores">
         {COLORS.map(({ value, label, detail }) => (
           <Choice
             key={value}
-            name={`${name}-colors`}
+            name={name}
             checked={colors === value}
             onChoose={() => setPreferences({ colors: value })}
             picture={<StatusColors option={value} />}
@@ -229,7 +201,7 @@ function MenuBody() {
 }
 
 /**
- * The header's "Acessibilidade" menu: text size, theme, colours and full screen. Each choice is
+ * The header's "Acessibilidade" menu: text size, colours and full screen. Each choice is
  * applied at once and the menu stays open, so the person sees it on the screen they are on.
  */
 export function AccessibilityMenu({ className }: { className?: string }) {
