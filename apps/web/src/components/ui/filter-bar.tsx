@@ -17,7 +17,7 @@ export function FilterField({
   className?: string;
 }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 md:min-w-32 md:flex-1', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1 md:min-w-32 md:max-w-64 md:flex-1', className)}>
       <Label htmlFor={id}>{label}</Label>
       {children}
     </div>
@@ -42,15 +42,16 @@ interface FilterBarProps {
 }
 
 /**
- * The quiet band between the page header and the list. From `md` it is one row in a `muted` band
- * (8 px radius, 12 px padding, 12 px gaps): the search first and widest, then the other filters,
- * then a ghost "Limpar filtros" that shows only while something is set. Below `md` the bar stacks:
- * the search on top, the other filters inside a "Filtros" disclosure that shows the active count
- * (a keyboard-operable button with `aria-expanded`), and the clear button last. The filters stay
- * mounted while the disclosure is closed, so their state is never lost.
+ * The search and the filters of a page, in the `toolbar` of its `Page`. From `md` it is one row that
+ * starts under the title: the search first and widest, then the other filters, then a ghost "Limpar
+ * filtros" that shows only while something is set. The fields stop growing at a comfortable width,
+ * so a wide screen gets space, not wider fields. Below `md` the bar stacks: the search on top, the
+ * other filters inside a "Filtros" disclosure that shows the active count (a keyboard-operable
+ * button with `aria-expanded`), and the clear button last. The filters stay mounted while the
+ * disclosure is closed, so their state is never lost.
  *
  * Use it on every list page that has a search or filters, with the page's own state: the bar holds
- * none. Put it 24 px under a `PageHeader` and 16 px over the list (the page stack's gap).
+ * none.
  */
 export function FilterBar({
   search,
@@ -69,10 +70,12 @@ export function FilterBar({
   return (
     <form
       aria-label={label}
-      className="flex flex-col gap-3 rounded-md bg-muted p-3 md:flex-row md:flex-wrap md:items-end"
+      className="flex min-w-0 flex-col gap-3 md:in-data-[slot=page-toolbar]:flex-[1_1_24rem] md:flex-row md:flex-wrap md:items-end"
       onSubmit={(event) => event.preventDefault()}
     >
-      {search && <div className="min-w-0 md:flex-[2_1_10rem]">{search}</div>}
+      {search && (
+        <div className="min-w-0 md:max-w-96 md:flex-[2_1_10rem] md:*:max-w-none">{search}</div>
+      )}
       {hasFilters && (
         <>
           <Button
@@ -102,12 +105,7 @@ export function FilterBar({
         </>
       )}
       {showClear && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full hover:bg-background md:w-auto"
-          onClick={onClear}
-        >
+        <Button type="button" variant="ghost" className="w-full md:w-auto" onClick={onClear}>
           Limpar filtros
         </Button>
       )}

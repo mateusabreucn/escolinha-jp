@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
-import { useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button, type ButtonProps } from '@/components/ui/button';
+import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 /** Where a column's value goes on a phone card; from `md` every column is a table column. */
@@ -27,7 +28,7 @@ export interface DataColumn<T> {
   wrap?: boolean;
   /** Drop the column from the phone card (`md`), or also from the table below `lg`. */
   hideBelow?: 'md' | 'lg';
-  /** The full text for the `title` tooltip when `render` returns more than a plain string. */
+  /** The full text for the tooltip of a cut cell, when it is not the text that was cut. */
   title?: (item: T) => string | undefined;
 }
 
@@ -127,6 +128,65 @@ function cellClass<T>(column: DataColumn<T>, content: ReactNode, first: boolean)
   );
 }
 
+/** The text of a cell that did not fit, and how far from the row's left edge it starts. */
+interface CutText {
+  text: string;
+  offset: number;
+}
+
+/** What `cell` had to cut with an ellipsis, itself or inside it; `null` when everything fits. */
+function cutTextOf(cell: Element, row: Element): CutText | null {
+  const cut = [cell, ...cell.querySelectorAll('[class*="truncate"]')].find(
+    (element) =>
+      element.matches('[class*="truncate"]') && element.scrollWidth > element.clientWidth,
+  );
+  if (!cut) return null;
+  // The name of the field shows on the phone card only: from `md` it is not part of the text.
+  const label = cut === cell ? (cell.querySelector('[data-card-label]')?.textContent ?? '') : '';
+  const text = cell.getAttribute('data-text') ?? cut.textContent.slice(label.length);
+  if (!text) return null;
+  return { text, offset: cut.getBoundingClientRect().x - row.getBoundingClientRect().x };
+}
+
+/**
+ * The tooltip of a row's cut texts. It hangs on the row and not on each cell because the link of a
+ * row lies over all of its cells: the cell is the one under the pointer, or the one with the focus.
+ */
+function CutTextTooltip({ children, ...props }: ComponentProps<'div'>) {
+  const [cut, setCut] = useState<CutText | null>(null);
+  const show = (next: CutText | null) =>
+    setCut((shown) =>
+      shown?.text === next?.text && shown?.offset === next?.offset ? shown : next,
+    );
+  return (
+    <Tooltip label={cut?.text ?? null} align="start" alignOffset={cut?.offset}>
+      <div
+        {...props}
+        onPointerMove={(event) => {
+          const row = event.currentTarget;
+          const cell = [...row.children].find((child) => {
+            const { left, right } = child.getBoundingClientRect();
+            return event.clientX >= left && event.clientX <= right;
+          });
+          const next = cell ? cutTextOf(cell, row) : null;
+          show(next);
+          // Handled: the wait for the tooltip only starts over a cut text.
+          if (!next) event.preventDefault();
+        }}
+        onFocus={(event) => {
+          const row = event.currentTarget;
+          const cell = event.target.closest('[role="rowheader"], [role="cell"]');
+          const next = cell ? cutTextOf(cell, row) : null;
+          show(next);
+          if (!next) event.preventDefault();
+        }}
+      >
+        {children}
+      </div>
+    </Tooltip>
+  );
+}
+
 function DataRowView<T>({
   row,
   columns,
@@ -151,7 +211,7 @@ function DataRowView<T>({
   const { item, depth = 0 } = row;
   const name = getLabel(item);
   return (
-    <div
+    <CutTextTooltip
       role="row"
       aria-label={name}
       aria-level={leveled ? depth + 1 : undefined}
@@ -167,18 +227,19 @@ function DataRowView<T>({
       {columns.map((column, index) => {
         const content = column.render(item);
         const first = index === 0;
-        const text = column.title?.(item) ?? (typeof content === 'string' ? content : undefined);
         const href = first ? rowHref?.(item) : undefined;
         return (
           <div
             key={column.key}
             role={first ? 'rowheader' : 'cell'}
-            title={text}
+            data-text={column.title?.(item)}
             style={first && depth > 0 ? { paddingInlineStart: `${depth * 1.25}rem` } : undefined}
             className={cellClass(column, content, first)}
           >
             {column.labelOnCard && !first && (
-              <span className="mr-1 text-muted-foreground md:hidden">{column.label}:</span>
+              <span data-card-label className="mr-1 text-muted-foreground md:hidden">
+                {column.label}:
+              </span>
             )}
             {href ? (
               <RowLink to={href}>{content}</RowLink>
@@ -206,7 +267,7 @@ function DataRowView<T>({
           {actions(item)}
         </div>
       )}
-    </div>
+    </CutTextTooltip>
   );
 }
 
@@ -314,14 +375,15 @@ export function DataList<T>({
         role="table"
         aria-label={label}
         aria-busy={loading || undefined}
-        className={cn('flex flex-col gap-6 md:gap-0', stale && 'opacity-60', className)}
+        // The 12 px a row has at each side hang out from md, so its text lines up with the title.
+        className={cn('flex flex-col gap-6 md:-mx-3 md:gap-0', stale && 'opacity-60', className)}
       >
-        <div role="rowgroup" className="hidden md:block">
+        <div role="rowgroup" className="hidden bg-background md:sticky md:top-0 md:z-20 md:block">
           <div
             role="row"
             style={cols}
             className={cn(
-              'hidden items-end border-b border-border px-3 pb-2 text-xs font-semibold text-muted-foreground',
+              'hidden items-end border-b border-border px-3 pt-1 pb-2 text-xs font-semibold text-muted-foreground',
               'md:grid md:grid-cols-[var(--cols)] md:gap-x-4 lg:grid-cols-[var(--cols-lg)]',
             )}
           >
@@ -423,7 +485,7 @@ export function CellLink({ className, ...props }: ComponentProps<typeof Link>) {
 }
 
 interface RowActionProps extends Pick<ButtonProps, 'onClick' | 'disabled' | 'variant'> {
-  /** The visible text on phones and the tooltip (`title`) on desktop. */
+  /** The visible text on phones and the tooltip on desktop. */
   label: string;
   /** The accessible name when it must name the item ("Editar Maria"). Defaults to `label`. */
   ariaLabel?: string;
@@ -439,13 +501,12 @@ export function RowAction({
   variant = 'secondary',
   ...props
 }: RowActionProps) {
-  return (
+  const button = (
     <Button
       type="button"
       variant={variant}
       size="sm"
       aria-label={ariaLabel ?? label}
-      title={label}
       className={cn('text-sm', Icon && 'md:w-control-sm md:px-0')}
       {...props}
     >
@@ -453,4 +514,6 @@ export function RowAction({
       <span className={cn(Icon && 'md:sr-only')}>{label}</span>
     </Button>
   );
+  // A button that shows its text has nothing to add.
+  return Icon ? <Tooltip label={label}>{button}</Tooltip> : button;
 }
