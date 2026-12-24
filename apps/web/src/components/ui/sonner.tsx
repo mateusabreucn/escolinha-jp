@@ -1,6 +1,9 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Toaster as Sonner, toast as sonnerToast, type ExternalToast } from 'sonner';
+// Sonner also adds these rules in a `<style>` of its own, which the panel's `style-src 'self'` refuses:
+// without this file a toast is drawn below the page, where nobody sees it.
+import 'sonner/dist/styles.css';
 import { cn } from '@/lib/utils';
 
 /** How long a toast stays (the card's own timer): an error is read more slowly than a confirmation. */
@@ -19,7 +22,7 @@ const KINDS: Record<ToastKind, { icon: ReactNode; role: 'status' | 'alert' }> = 
     role: 'alert',
   },
   info: {
-    icon: <Info aria-hidden="true" className="size-5 shrink-0 text-primary" />,
+    icon: <Info aria-hidden="true" className="size-5 shrink-0 text-info" />,
     role: 'status',
   },
 };
@@ -63,7 +66,7 @@ function ToastCard({
       onBlur={() => setFocused(false)}
       className={cn(
         'pointer-events-auto flex w-full items-center gap-3 rounded-md border border-border',
-        'bg-background p-3 text-base text-foreground shadow-md md:text-sm',
+        'surface-raised p-3 font-sans text-base text-foreground shadow-md md:text-sm',
       )}
     >
       {icon}
