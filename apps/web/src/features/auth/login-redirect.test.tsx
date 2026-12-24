@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { chooseSignOut } from '@/test/account-menu';
 import { adminUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
 import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
@@ -95,7 +96,7 @@ describe('LoginPage after the session ends', () => {
       }),
     );
     const { router } = renderRoutes('/');
-    await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+    await chooseSignOut(userEvent);
     expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
     await settle();
     expect(router.state.location.pathname).toBe('/entrar');

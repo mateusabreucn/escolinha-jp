@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { queryAccountButton } from '@/test/account-menu';
 import { installUnauthorizedHandler } from '@/features/auth/unauthorized-handler';
 import { REQUEST_TIMEOUT_MS } from '@/lib/request-timeout';
 import { adminUser, coachUser, mockNoSession, mockSession } from '@/test/api-mocks';
@@ -411,7 +412,7 @@ describe('following the offered roll call', () => {
 
     expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Minha semana' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument();
+    expect(queryAccountButton()).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: OFFER })).toBeVisible();
   });
 
@@ -452,7 +453,7 @@ describe('leaving the offline roll call', () => {
 
     expect(await screen.findByText(SESSION_ERROR)).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Minha semana' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument();
+    expect(queryAccountButton()).not.toBeInTheDocument();
   });
 });
 

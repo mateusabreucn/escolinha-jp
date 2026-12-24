@@ -1,9 +1,7 @@
-import { Ellipsis, LogOut, UserRound } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Tooltip } from '@/components/ui/tooltip';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
 import { useDecidableJustifications } from '@/features/attendance/use-pending-justifications';
 import { useWeekNews } from './use-week-news';
@@ -18,15 +16,22 @@ import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { AccessibilityMenu } from '@/features/preferences/accessibility-menu';
 import { isLargeText, usePreferences } from '@/features/preferences/preferences';
 import { recordArea } from '@/features/preferences/recent-areas';
+import { ThemeToggle } from '@/features/preferences/theme-toggle';
 import { cn } from '@/lib/utils';
+import { AccountMenu } from './account-menu';
 import { CountBadge, NavCountsContext, hrefOf, type NavCounts } from './nav-badges';
 import { visibleNavItems, type NavItem } from './nav-items';
 import { useScrollAreas } from './use-scroll-areas';
 import { useSignOut } from './use-sign-out';
 
 // A `ghost` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
-const headerActionClass =
-  'text-primary-foreground hover:bg-header-hover focus-visible:outline-accent';
+// 44 px on every width: the header has the room. In px: a small text keeps the touch area, and a
+// large one leaves the room to the name of the panel.
+const headerActionClass = cn(
+  'min-h-[44px] min-w-[44px] px-0 md:min-h-[44px] md:min-w-[44px]',
+  'text-primary-foreground hover:bg-header-hover focus-visible:outline-accent',
+  'active:bg-header-hover data-[state=open]:bg-header-hover',
+);
 
 // The active entry: full-strength indigo on yellow, semibold, and a slightly larger icon.
 const activeLinkClass = 'bg-accent font-semibold text-accent-foreground';
@@ -175,6 +180,32 @@ function Navigation({
 }
 
 /**
+ * The shield and the name of the panel, one link to the home. 8 px (10 px from md) above and below
+ * the shield, and it starts where the menu does. On a phone the name keeps to one line while it
+ * fits beside the three buttons; in less room, or with a large text, it goes on two, and on the
+ * narrowest phones with a large text the shield stands for it. It is never cut.
+ */
+function BrandLink() {
+  return (
+    <Link
+      to="/"
+      className="flex min-h-11 items-center gap-2 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-accent md:gap-3 md:px-3"
+    >
+      <img
+        src="/brand/shield.svg"
+        alt=""
+        width={52}
+        height={52}
+        className="size-10 shrink-0 large-text:max-md:size-[48px] md:size-13"
+      />
+      <span className="text-[length:min(1rem,4.2vw)] leading-tight font-semibold whitespace-nowrap max-[360px]:flex max-[360px]:flex-col large-text:max-md:flex large-text:max-md:flex-col large-text:max-[360px]:sr-only md:text-xl">
+        <span>Hub</span> <span>Escolinha JP</span>
+      </span>
+    </Link>
+  );
+}
+
+/**
  * The frame of every signed-in screen. From `md` it is exactly the window: the header, the notices
  * and the side menu stay, and the space left (`main`) belongs to the `Page` on screen, which
  * scrolls its own content (or, in a short window, `main` scrolls; see `shell-fixed` in index.css).
@@ -214,43 +245,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden">
       {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
       <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center justify-between gap-2 bg-header pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] text-primary-foreground md:min-h-18 md:pr-4 md:pl-3">
-        {/* 8 px (10 px from md) above and below the shield; its link starts where the menu does. */}
-        <Link
-          to="/"
-          className="flex min-h-11 items-center rounded-md px-2 focus-visible:outline-accent md:px-3"
-        >
-          <img
-            src="/brand/shield.svg"
-            alt="Escolinha JP"
-            width={52}
-            height={52}
-            className="size-10 shrink-0 md:size-13"
-          />
-        </Link>
+        <BrandLink />
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <ThemeToggle className={headerActionClass} />
           <AccessibilityMenu className={headerActionClass} />
-          <Button
-            asChild
-            variant="ghost"
-            className={cn(headerActionClass, 'min-w-11 px-2 sm:px-4')}
-          >
-            <Link to="/minha-conta" aria-label="Minha conta">
-              <UserRound aria-hidden />
-              <span className="hidden sm:inline">Minha conta</span>
-            </Link>
-          </Button>
-          <Tooltip label="Sair" side="bottom" align="end">
-            <Button
-              type="button"
-              variant="ghost"
-              aria-label="Sair"
-              onClick={signOut}
-              disabled={signingOut}
-              className={cn(headerActionClass, 'min-w-11 px-2 md:min-w-control')}
-            >
-              <LogOut aria-hidden />
-            </Button>
-          </Tooltip>
+          <AccountMenu
+            user={user}
+            signOut={signOut}
+            signingOut={signingOut}
+            className={cn(headerActionClass, 'md:px-2')}
+          />
         </div>
       </header>
       <PasswordExpiryBanner />

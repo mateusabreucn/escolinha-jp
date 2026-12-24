@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setPreferences } from '@/features/preferences/preferences';
 import { resetPreferences } from '@/features/preferences/test-device';
+import { chooseSignOut, findAccountButton } from '@/test/account-menu';
 import { adminUser, coachUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
 import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
@@ -61,29 +62,31 @@ describe('AppShell', () => {
   describe('header', () => {
     const header = () => screen.getByRole('banner');
 
-    it('shows the shield alone, linking to the home', () => {
+    it('writes the name of the panel beside the shield, both one link to the home', () => {
       renderShell();
-      const home = within(header()).getByRole('link', { name: 'Escolinha JP' });
+      const home = within(header()).getByRole('link', { name: 'Hub Escolinha JP' });
       expect(home).toHaveAttribute('href', '/');
-      const mark = within(home).getByRole('img', { name: 'Escolinha JP' });
+      expect(within(header()).getAllByRole('link')).toEqual([home]);
+      const mark = home.querySelector('img');
       expect(mark).toHaveAttribute('src', '/brand/shield.svg');
+      // Named by the text beside it: read once.
+      expect(mark).toHaveAttribute('alt', '');
       expect(mark).toHaveAttribute('width', '52');
       expect(mark).toHaveAttribute('height', '52');
       // 40 px in the compact 56 px header of phones, 52 px in the 72 px header from md.
       expect(mark).toHaveClass('size-10', 'md:size-13');
-      // The brand is the mark: no lettering of ours beside it.
-      expect(header()).not.toHaveTextContent('Escolinha JP');
+      expect(home).toHaveClass('min-h-11');
+    });
+
+    it('never cuts the name of the panel with an ellipsis', () => {
+      renderShell();
+      const home = within(header()).getByRole('link', { name: 'Hub Escolinha JP' });
+      expect(home.outerHTML).not.toMatch(/truncate|text-ellipsis|line-clamp/);
     });
 
     it('is compact on phones, where it stays at the top, and 72 px tall from md', () => {
       renderShell();
       expect(header()).toHaveClass('min-h-14', 'md:min-h-18', 'justify-between', 'sticky', 'top-0');
-    });
-
-    it('does not show the name of the signed-in person', async () => {
-      const { queryClient } = renderShell();
-      await signedIn(queryClient);
-      expect(within(header()).queryByText('Ana Administradora')).not.toBeInTheDocument();
     });
 
     it('does not ask for the foundation settings: nothing in the header uses the name', async () => {
@@ -100,30 +103,6 @@ describe('AppShell', () => {
       expect(asked).toBe(false);
     });
 
-    it('has "Minha conta" as a ghost button link with an accessible name, icon-only on phones', async () => {
-      renderShell();
-      const link = await screen.findByRole('link', { name: 'Minha conta' });
-      expect(link).toHaveAttribute('href', '/minha-conta');
-      expect(link).toHaveAttribute('aria-label', 'Minha conta');
-      expect(link).toHaveAttribute('data-slot', 'button');
-      expect(link).toHaveClass('min-h-11', 'min-w-11', 'cursor-pointer');
-      expect(link).not.toHaveClass('underline');
-      expect(link.querySelector('span')).toHaveClass('hidden', 'sm:inline');
-    });
-
-    it('has "Sair" as an icon with an accessible name and our tooltip', async () => {
-      renderShell();
-      const button = screen.getByRole('button', { name: 'Sair' });
-      expect(button).toHaveAttribute('aria-label', 'Sair');
-      expect(button).toHaveAttribute('data-slot', 'button');
-      expect(button).toHaveClass('min-h-11', 'min-w-11', 'cursor-pointer');
-      expect(button).toHaveTextContent('');
-      expect(button).not.toHaveAttribute('title');
-      const user = userEvent.setup();
-      while (document.activeElement !== button) await user.tab();
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Sair');
-    });
-
     it('has the accessibility menu', async () => {
       renderShell();
       await userEvent
@@ -132,11 +111,15 @@ describe('AppShell', () => {
       expect(await screen.findByRole('dialog', { name: 'Acessibilidade' })).toBeInTheDocument();
     });
 
-    it('keeps the three buttons together at the right edge, apart from the logo', () => {
+    it('keeps theme, accessibility and account together at the right edge, in this order', async () => {
       renderShell();
-      const actions = screen.getByRole('button', { name: 'Sair' }).parentElement!;
-      expect(actions).toContainElement(screen.getByRole('button', { name: 'Acessibilidade' }));
-      expect(actions).toContainElement(screen.getByRole('link', { name: 'Minha conta' }));
+      const account = await findAccountButton();
+      const actions = account.parentElement!;
+      expect(
+        within(actions)
+          .getAllByRole('button')
+          .map((button) => button.getAttribute('aria-label')),
+      ).toEqual(['Usar tema escuro', 'Acessibilidade', 'Conta de Ana Administradora']);
       expect(actions).toHaveClass('ml-auto', 'gap-1');
     });
   });
@@ -534,7 +517,7 @@ describe('AppShell', () => {
         health(),
       );
       const { router, queryClient } = renderRoutes('/');
-      await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+      await chooseSignOut(userEvent);
       expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
       expect(called).toBe(true);
       expect(router.state.location.pathname).toBe('/entrar');
@@ -552,7 +535,7 @@ describe('AppShell', () => {
         health(),
       );
       renderRoutes('/');
-      await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+      await chooseSignOut(userEvent);
       expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     });
 
@@ -564,7 +547,7 @@ describe('AppShell', () => {
         health(),
       );
       renderRoutes('/');
-      await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+      await chooseSignOut(userEvent);
       expect(await inToasts().findByRole('alert')).toHaveTextContent(
         'Não foi possível sair agora. Tente novamente.',
       );

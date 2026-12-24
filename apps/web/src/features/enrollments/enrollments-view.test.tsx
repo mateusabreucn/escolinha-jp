@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { chooseSignOut } from '@/test/account-menu';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
@@ -171,7 +172,7 @@ describe('Enrollment queue view', () => {
       );
     expect(kept()).toContain('list-view');
 
-    await user.click(screen.getAllByRole('button', { name: 'Sair' })[0]!);
+    await chooseSignOut(user);
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
 
     await waitFor(() => expect(kept()).not.toContain(TERM));
