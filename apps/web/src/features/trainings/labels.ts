@@ -96,3 +96,5 @@ export function formatFileSize(bytes: number): string {
 export function trainingPdfUrl(trainingId: string): string {
   return client.buildUrl({ url: '/api/trainings/{id}/pdf', path: { id: trainingId } });
 }
+
+export const BACK_TO_TRAININGS = { to: '/treinos', label: 'Voltar aos treinos' };

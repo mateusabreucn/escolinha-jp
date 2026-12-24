@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataList, RowAction, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageActions, PageToolbar } from '@/components/ui/page';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { formatDay } from '@/lib/format-day';
 import { AddMembersDialog } from './add-members-dialog';
@@ -102,7 +103,9 @@ export function MembersTab({ group, canManage }: { group: Group; canManage: bool
         icon={Users}
         title={history ? 'Nenhum atleta passou pelo grupo ainda.' : 'Nenhum atleta no grupo hoje.'}
         description={
-          canManage && !history ? 'Adicione os atletas que treinam neste grupo.' : undefined
+          canManage && !history
+            ? 'Use “Adicionar atletas” para incluir quem treina neste grupo.'
+            : undefined
         }
       />
     );
@@ -135,14 +138,16 @@ export function MembersTab({ group, canManage }: { group: Group; canManage: bool
   }
 
   return (
-    <div className="flex flex-col gap-3 pt-3">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {canManage && (
+    <>
+      {canManage && (
+        <PageActions>
           <Button onClick={() => setAdding(true)}>
             <Plus aria-hidden="true" className="size-4" />
             Adicionar atletas
           </Button>
-        )}
+        </PageActions>
+      )}
+      <PageToolbar>
         <Button
           variant="secondary"
           aria-pressed={history}
@@ -150,10 +155,10 @@ export function MembersTab({ group, canManage }: { group: Group; canManage: bool
         >
           Ver histórico
         </Button>
-      </div>
+      </PageToolbar>
       {body}
       {adding && <AddMembersDialog group={group} onClose={() => setAdding(false)} />}
       {leaving && <LeaveDialog group={group} member={leaving} onClose={() => setLeaving(null)} />}
-    </div>
+    </>
   );
 }

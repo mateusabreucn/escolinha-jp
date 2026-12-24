@@ -106,17 +106,17 @@ describe('Minha semana', () => {
     await waitFor(() => expect(calls[0]?.url.searchParams.get('week')).toBe(WEEK));
   });
 
-  it('says an empty week is empty and points to the trainings', async () => {
+  it('says an empty week is empty and how to schedule, with no button in it', async () => {
     mockSession(coachUser);
     mockWeek();
 
     renderRoutes('/semana');
 
     expect(await screen.findByText('Nenhum treino nesta semana.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Atribuir um treino' })).toHaveAttribute(
-      'href',
-      '/treinos',
-    );
+    expect(
+      screen.getByText('Abra um treino em “Treinos” e use “Atribuir” para agendar.'),
+    ).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Atribuir um treino' })).not.toBeInTheDocument();
   });
 
   it('shows loading, then an error with a retry', async () => {

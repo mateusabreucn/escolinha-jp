@@ -9,9 +9,9 @@ import { CalendarX } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { newCommentsLabel } from '@/components/news-badge';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
+import { Page } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -73,7 +73,7 @@ function GroupFilter({ value, onChange }: { value: string; onChange: (id: string
   const id = useId();
   const groups = useQuery({ ...getApiGroupsOptions({ query: { active: 'all' } }), retry: false });
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 md:w-64">
       <Label htmlFor={id}>Grupo</Label>
       <Select
         id={id}
@@ -131,10 +131,18 @@ export function WeekPage() {
   }
 
   if (status === 'loading') {
-    return <LoadingNote />;
+    return (
+      <Page title={WEEK_NAV_LABEL}>
+        <LoadingNote />
+      </Page>
+    );
   }
   if (!allowed || readApiError(query.error)?.code === 'forbidden') {
-    return <p>{NO_ACCESS}</p>;
+    return (
+      <Page title={WEEK_NAV_LABEL}>
+        <p>{NO_ACCESS}</p>
+      </Page>
+    );
   }
 
   let body: ReactNode;
@@ -147,12 +155,7 @@ export function WeekPage() {
       <EmptyState
         icon={CalendarX}
         title="Nenhum treino nesta semana."
-        description="Agende um treino da biblioteca para um grupo ou atleta."
-        action={
-          <Button asChild variant="secondary">
-            <Link to="/treinos">Atribuir um treino</Link>
-          </Button>
-        }
+        description="Abra um treino em “Treinos” e use “Atribuir” para agendar."
       />
     );
   } else {
@@ -165,11 +168,22 @@ export function WeekPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{WEEK_NAV_LABEL}</h1>
-      <WeekNavigator week={week} current={current} onChange={(value) => setParam('week', value)} />
-      {filters && <GroupFilter value={groupId} onChange={(value) => setParam('groupId', value)} />}
+    <Page
+      title={WEEK_NAV_LABEL}
+      toolbar={
+        <>
+          <WeekNavigator
+            week={week}
+            current={current}
+            onChange={(value) => setParam('week', value)}
+          />
+          {filters && (
+            <GroupFilter value={groupId} onChange={(value) => setParam('groupId', value)} />
+          )}
+        </>
+      }
+    >
       {body}
-    </div>
+    </Page>
   );
 }

@@ -9,7 +9,7 @@ import { DataList, RowLink, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { GroupFormDialog } from './group-form-dialog';
@@ -136,10 +136,13 @@ function GroupsList({ actor }: { actor: Actor }) {
       <ListEmptyState
         icon={Users}
         title="Nenhum grupo ainda."
-        description={canCreate ? 'Crie o primeiro grupo para organizar os atletas.' : undefined}
+        description={
+          canCreate
+            ? 'Crie o primeiro em “Novo grupo”, no alto da página, para organizar os atletas.'
+            : undefined
+        }
         hasActiveFilters={filtering}
         onClearFilters={clearFilters}
-        action={canCreate && newGroupButton}
       />
     );
   } else {
@@ -156,41 +159,45 @@ function GroupsList({ actor }: { actor: Actor }) {
   }
 
   return (
-    <>
-      <PageHeader title={GROUPS_NAV_LABEL} actions={canCreate && newGroupButton} />
-      <FilterBar
-        search={
-          <FilterField label="Buscar por nome" id="groups-search">
-            <Input
-              id="groups-search"
-              type="search"
-              autoComplete="off"
-              maxLength={120}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onClear={() => setSearch('')}
-            />
+    <Page
+      title={GROUPS_NAV_LABEL}
+      actions={canCreate && newGroupButton}
+      toolbar={
+        <FilterBar
+          search={
+            <FilterField label="Buscar por nome" id="groups-search">
+              <Input
+                id="groups-search"
+                type="search"
+                autoComplete="off"
+                maxLength={120}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onClear={() => setSearch('')}
+              />
+            </FilterField>
+          }
+          activeCount={situation !== DEFAULT_SITUATION ? 1 : 0}
+          searchActive={search !== ''}
+          hideClear={filtering && list.data !== undefined && groups.length === 0}
+          onClear={clearFilters}
+        >
+          <FilterField label="Situação" id="groups-situation">
+            <Select
+              id="groups-situation"
+              value={situation}
+              onChange={(event) => setSituation(event.target.value as GroupSituation)}
+            >
+              {GROUP_SITUATIONS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
           </FilterField>
-        }
-        activeCount={situation !== DEFAULT_SITUATION ? 1 : 0}
-        searchActive={search !== ''}
-        hideClear={filtering && list.data !== undefined && groups.length === 0}
-        onClear={clearFilters}
-      >
-        <FilterField label="Situação" id="groups-situation">
-          <Select
-            id="groups-situation"
-            value={situation}
-            onChange={(event) => setSituation(event.target.value as GroupSituation)}
-          >
-            {GROUP_SITUATIONS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-      </FilterBar>
+        </FilterBar>
+      }
+    >
       {body}
       {creating && (
         <GroupFormDialog
@@ -198,7 +205,7 @@ function GroupsList({ actor }: { actor: Actor }) {
           onSaved={(saved) => void navigate(`/grupos/${saved.id}`)}
         />
       )}
-    </>
+    </Page>
   );
 }
 
@@ -206,21 +213,18 @@ export function GroupsPage() {
   const { actor, status } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'groups.list');
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {status === 'loading' ? (
-        <>
-          <PageHeader title={GROUPS_NAV_LABEL} />
-          <LoadingNote />
-        </>
-      ) : allowed ? (
-        <GroupsList actor={actor} />
-      ) : (
-        <>
-          <PageHeader title={GROUPS_NAV_LABEL} />
-          <p>{NO_ACCESS}</p>
-        </>
-      )}
-    </div>
+  if (status === 'loading') {
+    return (
+      <Page title={GROUPS_NAV_LABEL}>
+        <LoadingNote />
+      </Page>
+    );
+  }
+  return allowed ? (
+    <GroupsList actor={actor} />
+  ) : (
+    <Page title={GROUPS_NAV_LABEL}>
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

@@ -66,7 +66,7 @@ describe('"Minha área" → Frequência: the month', () => {
     renderRoutes(AREA);
 
     const tab = await panel();
-    expect(await within(tab).findByRole('heading', { name: 'Dezembro de 2026' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Dezembro de 2026' })).toBeVisible();
     expect(await within(tab).findByText('50%')).toBeVisible();
     const counts = within(tab).getByRole('group', { name: 'Dias no mês' });
     expect(counts).toHaveTextContent('Presenças1');
@@ -201,7 +201,7 @@ describe('"Minha área" → Frequência: the month', () => {
     await within(tab).findByText('50%');
     expect(within(tab).queryByText(/abaixo do mínimo/)).not.toBeInTheDocument();
 
-    await user.click(within(tab).getByRole('button', { name: 'Mês anterior' }));
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
 
     expect(
       await within(tab).findByText('Frequência abaixo do mínimo definido pela fundação.'),
@@ -212,18 +212,18 @@ describe('"Minha área" → Frequência: the month', () => {
     const { asked } = mockAttendanceMonth();
     const user = userEvent.setup();
     const { router } = renderRoutes(AREA);
-    const tab = await panel();
-    expect(within(tab).getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
+    await panel();
+    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled();
 
-    await user.click(within(tab).getByRole('button', { name: 'Mês anterior' }));
-    await user.click(within(tab).getByRole('button', { name: 'Mês anterior' }));
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
 
-    expect(await within(tab).findByRole('heading', { name: 'Outubro de 2026' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Outubro de 2026' })).toBeVisible();
     expect(router.state.location.search).toBe('?aba=frequencia&mes=2026-10');
     await waitFor(() => expect(asked.at(-1)?.month).toBe('2026-10'));
 
-    await user.click(within(tab).getByRole('button', { name: 'Próximo mês' }));
-    expect(await within(tab).findByRole('heading', { name: 'Novembro de 2026' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(await screen.findByRole('heading', { name: 'Novembro de 2026' })).toBeVisible();
   });
 
   it.each(['2027-03', 'junho', '2026-13'])(
@@ -232,8 +232,8 @@ describe('"Minha área" → Frequência: the month', () => {
       const { asked } = mockAttendanceMonth();
       renderRoutes(`${AREA}&mes=${mes}`);
 
-      const tab = await panel();
-      expect(await within(tab).findByRole('heading', { name: 'Dezembro de 2026' })).toBeVisible();
+      await panel();
+      expect(await screen.findByRole('heading', { name: 'Dezembro de 2026' })).toBeVisible();
       await waitFor(() => expect(asked.map((one) => one.month)).toEqual(['2026-12']));
     },
   );
@@ -383,7 +383,7 @@ describe('Frequência: states', () => {
     expect(
       await within(tab).findByText('Você não tem acesso à frequência deste atleta.'),
     ).toBeVisible();
-    expect(within(tab).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('button')).not.toBeInTheDocument();
     expect(within(tab).queryByRole('heading', { name: 'Justificativas' })).not.toBeInTheDocument();
   });
 
@@ -393,7 +393,7 @@ describe('Frequência: states', () => {
 
     const tab = await panel();
     await within(tab).findByText('50%');
-    for (const button of within(tab).getAllByRole('button')) {
+    for (const button of within(screen.getByRole('main')).getAllByRole('button')) {
       expect(button).toHaveClass('min-h-11');
     }
   });
@@ -407,7 +407,7 @@ describe('Frequência tab on the athlete profile', () => {
 
     const tab = await panel();
     expect(await within(tab).findByText('50%')).toBeVisible();
-    expect(within(tab).getByRole('button', { name: 'Enviar justificativa' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Enviar justificativa' })).toBeVisible();
   });
 
   it('shows a coach of the athlete the same tab, month and "Enviar justificativa"', async () => {
@@ -421,14 +421,14 @@ describe('Frequência tab on the athlete profile', () => {
 
     const tab = await panel();
     expect(await within(tab).findByText('50%')).toBeVisible();
-    expect(within(tab).getByRole('button', { name: 'Enviar justificativa' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Enviar justificativa' })).toBeVisible();
   });
 
   it("is offered to the athlete's own guardian too", async () => {
     mockAttendanceMonth();
     renderRoutes(AREA);
 
-    const tab = await panel();
-    expect(await within(tab).findByRole('button', { name: 'Enviar justificativa' })).toBeVisible();
+    await panel();
+    expect(await screen.findByRole('button', { name: 'Enviar justificativa' })).toBeVisible();
   });
 });

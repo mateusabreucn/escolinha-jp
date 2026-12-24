@@ -1,17 +1,17 @@
 import { can } from '@escolinha/shared';
 import type { ReactNode } from 'react';
+import { Page } from '@/components/ui/page';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote } from '@/features/groups/ui-parts';
 import { EventForm } from './event-form';
-import { BackToEvents, LoadEvent } from './event-load';
+import { BACK_TO_EVENTS, LoadEvent } from './event-load';
 import { CANCELLED_NOT_EDITABLE, NO_ACCESS } from './labels';
 
 /** The title and the gate of the two form screens: management and admin only. */
 function ManagementScreen({ title, children }: { title: string; children: ReactNode }) {
   const { actor, status } = useCurrentActor();
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+    <Page title={title} back={BACK_TO_EVENTS} width="form">
       {status === 'loading' ? (
         <LoadingNote />
       ) : can(actor, 'events.manage') ? (
@@ -19,7 +19,7 @@ function ManagementScreen({ title, children }: { title: string; children: ReactN
       ) : (
         <p>{NO_ACCESS}</p>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -38,12 +38,7 @@ export function EditEventPage() {
         {(event) => {
           if (event.view !== 'full') return <p>{NO_ACCESS}</p>;
           if (!event.canEdit) {
-            return (
-              <>
-                <p>{CANCELLED_NOT_EDITABLE}</p>
-                <BackToEvents />
-              </>
-            );
+            return <p>{CANCELLED_NOT_EDITABLE}</p>;
           }
           return <EventForm key={event.id} event={event} />;
         }}

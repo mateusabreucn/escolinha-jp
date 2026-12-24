@@ -17,8 +17,8 @@ export function WeekNavigator({
 }) {
   const { start, end } = isoWeekRange(week);
   return (
-    <nav aria-label="Semana" className="flex flex-col gap-2">
-      <p aria-live="polite" className="text-center text-sm font-medium">
+    <nav aria-label="Semana" className="flex flex-col gap-2 md:w-72 md:gap-1">
+      <p aria-live="polite" className="text-center text-sm font-medium md:text-left">
         {formatDay(start)} a {formatDay(end)}
       </p>
       <div className="grid grid-cols-[auto_1fr_auto] gap-2">
@@ -73,7 +73,7 @@ function byDay<T extends Dated>(assignments: T[]): [string, T[]][] {
 function Day({ day, children }: { day: string; children: ReactNode }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-2">
       <h2 id={headingId} className="text-lg font-semibold">
         {dayHeading(day)}
       </h2>
@@ -82,7 +82,7 @@ function Day({ day, children }: { day: string; children: ReactNode }) {
   );
 }
 
-/** A week of scheduled trainings as cards under each day. `card` renders one `li`. */
+/** A week of scheduled trainings as cards under each day, side by side. `card` renders one `li`. */
 export function WeekDays<T extends Dated>({
   assignments,
   card,
@@ -90,9 +90,13 @@ export function WeekDays<T extends Dated>({
   assignments: T[];
   card: (assignment: T) => ReactNode;
 }) {
-  return byDay(assignments).map(([day, ofDay]) => (
-    <Day key={day} day={day}>
-      {ofDay.map(card)}
-    </Day>
-  ));
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]">
+      {byDay(assignments).map(([day, ofDay]) => (
+        <Day key={day} day={day}>
+          {ofDay.map(card)}
+        </Day>
+      ))}
+    </div>
+  );
 }

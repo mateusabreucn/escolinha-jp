@@ -9,7 +9,7 @@ import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -74,6 +74,14 @@ function ScopeSwitch({ scope, onChange }: { scope: Scope; onChange: (scope: Scop
   );
 }
 
+/** What to do about an empty library; only a coach creates trainings. */
+function emptyHint(scope: Scope, canCreate: boolean) {
+  const create = canCreate ? ' Crie um em “Novo treino”, no alto da página.' : '';
+  return scope === 'mine'
+    ? `Escolha “Todos” para ver os treinos dos outros treinadores.${create}`
+    : `Os treinos da biblioteca podem ser agendados para grupos e atletas.${create}`;
+}
+
 function Library({ canCreate }: { canCreate: boolean }) {
   // A coach opens on their own trainings; management without the role owns none.
   const [scope, setScope] = useState<Scope>(canCreate ? 'mine' : 'all');
@@ -115,25 +123,9 @@ function Library({ canCreate }: { canCreate: boolean }) {
       <ListEmptyState
         icon={Dumbbell}
         title={scope === 'mine' ? 'Você ainda não tem treinos.' : 'Nenhum treino cadastrado.'}
-        description="Os treinos da biblioteca podem ser agendados para grupos e atletas."
+        description={emptyHint(scope, canCreate)}
         hasActiveFilters={term !== ''}
         onClearFilters={() => setSearch('')}
-        action={
-          scope === 'mine' ? (
-            <Button type="button" variant="secondary" onClick={() => setScope('all')}>
-              Ver todos os treinos
-            </Button>
-          ) : (
-            canCreate && (
-              <Button asChild>
-                <Link to="/treinos/novo">
-                  <Plus aria-hidden="true" className="size-4" />
-                  Novo treino
-                </Link>
-              </Button>
-            )
-          )
-        }
       />
     );
   } else {
@@ -151,30 +143,47 @@ function Library({ canCreate }: { canCreate: boolean }) {
   }
 
   return (
-    <>
-      <ScopeSwitch scope={scope} onChange={setScope} />
-      <FilterBar
-        label="Busca"
-        search={
-          <FilterField label="Buscar pelo título" id="trainings-search">
-            <Input
-              id="trainings-search"
-              type="search"
-              autoComplete="off"
-              maxLength={120}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onClear={() => setSearch('')}
-            />
-          </FilterField>
-        }
-        activeCount={0}
-        searchActive={search !== ''}
-        hideClear={term !== '' && list.data?.length === 0}
-        onClear={() => setSearch('')}
-      />
-      <div className="flex flex-col gap-4">{body}</div>
-    </>
+    <Page
+      title="Treinos"
+      actions={
+        canCreate && (
+          <Button asChild>
+            <Link to="/treinos/novo">
+              <Plus aria-hidden="true" className="size-4" />
+              Novo treino
+            </Link>
+          </Button>
+        )
+      }
+      toolbar={
+        <>
+          {' '}
+          <FilterBar
+            label="Busca"
+            search={
+              <FilterField label="Buscar pelo título" id="trainings-search">
+                <Input
+                  id="trainings-search"
+                  type="search"
+                  autoComplete="off"
+                  maxLength={120}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  onClear={() => setSearch('')}
+                />
+              </FilterField>
+            }
+            activeCount={0}
+            searchActive={search !== ''}
+            hideClear={term !== '' && list.data?.length === 0}
+            onClear={() => setSearch('')}
+          />
+          <ScopeSwitch scope={scope} onChange={setScope} />
+        </>
+      }
+    >
+      {body}
+    </Page>
   );
 }
 
@@ -183,30 +192,20 @@ export function TrainingsPage() {
   const allowed = actor !== null && can(actor, 'trainings.list');
   const canCreate = actor !== null && can(actor, 'trainings.create');
 
-  return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <PageHeader
-        title="Treinos"
-        actions={
-          canCreate && (
-            <Button asChild>
-              <Link to="/treinos/novo">
-                <Plus aria-hidden="true" className="size-4" />
-                Novo treino
-              </Link>
-            </Button>
-          )
-        }
-      />
-      {status === 'loading' ? (
+  if (status === 'loading') {
+    return (
+      <Page title="Treinos">
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…
         </p>
-      ) : allowed ? (
-        <Library canCreate={canCreate} />
-      ) : (
-        <p>{NO_ACCESS}</p>
-      )}
-    </div>
+      </Page>
+    );
+  }
+  return allowed ? (
+    <Library canCreate={canCreate} />
+  ) : (
+    <Page title="Treinos">
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

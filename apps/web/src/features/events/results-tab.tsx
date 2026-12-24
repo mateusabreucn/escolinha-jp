@@ -1,9 +1,11 @@
 import { getApiEventsByIdResultsOptions, type CompetitionResult } from '@escolinha/api-client';
 import { eventDays, RESULT_PHASES, resultPhaseLabels } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Medal, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageActions } from '@/components/ui/page';
 import { readApiError } from '@/features/auth/api-error';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import type { StaffEvent } from './event-details';
@@ -61,12 +63,18 @@ export function ResultsTab({ event }: { event: StaffEvent }) {
   if (query.data) {
     body =
       query.data.results.length === 0 ? (
-        <p className="text-muted-foreground">{NO_RESULTS}</p>
+        <EmptyState
+          icon={Medal}
+          title={NO_RESULTS}
+          {...(event.cancelledAt === null && {
+            description: 'Use “Lançar resultado” para registrar o primeiro.',
+          })}
+        />
       ) : (
         blocks(query.data.results).map(([key, block]) => (
           <section key={key} className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{block.title}</h2>
-            <ul aria-label={block.title} className="flex flex-col gap-3">
+            <ul aria-label={block.title} className="grid gap-3 xl:grid-cols-2">
               {block.rows.map((row) => (
                 <ResultCard
                   key={row.id}
@@ -89,12 +97,14 @@ export function ResultsTab({ event }: { event: StaffEvent }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {event.cancelledAt === null && query.data && (
-        <Button type="button" className="sm:self-start" onClick={() => setOpen({ kind: 'new' })}>
-          <Plus aria-hidden className="size-4" />
-          Lançar resultado
-        </Button>
+        <PageActions>
+          <Button type="button" onClick={() => setOpen({ kind: 'new' })}>
+            <Plus aria-hidden className="size-4" />
+            Lançar resultado
+          </Button>
+        </PageActions>
       )}
       {body}
       {open && open.kind !== 'remove' && (
@@ -106,6 +116,6 @@ export function ResultsTab({ event }: { event: StaffEvent }) {
         />
       )}
       {open?.kind === 'remove' && <RemoveResultDialog row={open.row} onClose={close} />}
-    </div>
+    </>
   );
 }
