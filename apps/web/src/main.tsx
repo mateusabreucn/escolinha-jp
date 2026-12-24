@@ -12,6 +12,7 @@ import '@fontsource/barlow-condensed/latin-900.css';
 import '@fontsource/barlow-condensed/latin-900-italic.css';
 import './index.css';
 import { Toaster } from './components/ui/sonner';
+import { TooltipProvider } from './components/ui/tooltip';
 import { installUnauthorizedHandler } from './features/auth/unauthorized-handler';
 import { loadRuntimeConfig } from './features/site/site-url';
 import { routes } from './router';
@@ -34,7 +35,9 @@ await loadRuntimeConfig();
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <TooltipProvider>
+        <RouterProvider router={router} />
+      </TooltipProvider>
       <Toaster />
     </QueryClientProvider>
   </StrictMode>,
