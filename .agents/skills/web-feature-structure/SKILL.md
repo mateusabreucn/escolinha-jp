@@ -22,7 +22,7 @@ apps/web/src/
     use-<name>.ts            Hooks used only by this feature
     *.test.tsx               Tests next to what they test
   components/ui/             Shared primitives (page, button, input, tooltip). No domain logic
-  components/app-shell/      Header, navigation (nav-items.ts)
+  components/app-shell/      Header (theme, "Acessibilidade", account menu), navigation (nav-items.ts)
   pages/                     Screens that belong to no feature (home, login)
   lib/                       Small shared helpers (utils.ts has `cn`)
   router.tsx                 All routes
@@ -63,7 +63,15 @@ writes its own `h1`, page padding or centred `max-w-*`.
 - **Width:** `full` (default) for lists, tables and dashboards. `width="form"` for a form or a long
   text: a readable line from the left edge. Put `PageColumns` inside when the sections can sit side
   by side (`equal`), or for a text with a side area (`aside`).
-- **`back`** is the arrow before the title, for a detail or a form. No "Voltar" button at the end.
+- **`back`** is the way out of a detail, a form or a settings screen: `{ to, label }`, with the label
+  as an action that names where it goes ("Voltar aos atletas"). `Page` draws it: a small outlined
+  button with an arrow on a row of its own above the title, at the left edge of the content, in the
+  same place on every screen. Never draw another one, in the page padding or at the end.
+- **No link is underlined at rest.** An action ("Ver todo o mural", "Baixar modelo") is a
+  `<Button asChild variant="link" size="flush">`: its text lines up with the column. A name in a list
+  is `rowHref`, `RowLink` or `CellLink`, which tell it by weight and colour and underline it on hover.
+  Only links inside running text (`MarkdownView`, the consent text) are underlined. A test
+  (`underlined-links.test.ts`) fails on any other.
 - **Tabs and filters go in `toolbar`.** A tab that is its own component reaches the title row with
   `<PageActions>` and the filter row with `<PageToolbar>`.
 - **One create button per screen**, always in the title row, tabs included, even with an empty list.

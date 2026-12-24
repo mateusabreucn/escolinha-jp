@@ -108,7 +108,7 @@ Use one term per concept, everywhere.
 | post flags                 | Fixado / Importante / Público         | _(provisional)_                            |
 | post actions               | Curtir / Comentar / Votar             | _(provisional)_                            |
 | poll                       | Enquete                               |                                            |
-| theme                      | Tema                                  | Claro / Escuro / Usar o do aparelho        |
+| theme                      | Tema                                  | "Usar tema claro" / "Usar tema escuro"     |
 | text size                  | Tamanho do texto                      | Never "zoom"                               |
 | full screen                | Tela cheia                            |                                            |
 | inventory / uniform loan   | Estoque / Empréstimo de uniforme      |                                            |
@@ -119,7 +119,7 @@ Use one term per concept, everywhere.
 | settings                   | Configurações                         |                                            |
 | status (of a record)       | Situação                              | Users, enrollments, athletes: "Situação"   |
 | audit report               | Relatório de auditoria                |                                            |
-| log in / log out           | Entrar / Sair                         |                                            |
+| log in / log out           | Entrar / Sair                         | "Sair do sistema" in the account menu      |
 | password                   | Senha                                 | "Esqueci minha senha"                      |
 | home                       | Início                                |                                            |
 | family week with events    | Agenda                                | Replaces the "Treinos" tab _(provisional)_ |

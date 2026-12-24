@@ -65,8 +65,8 @@ Amarelo JP on white is 1.51:1: unreadable. So:
 
 ## Panel themes and colour options (apps/web)
 
-The panel has a light and a dark theme and, for each, three sets of status colours, chosen in the
-header's "Acessibilidade" menu. The values are in `panel-colors.css`; read `panel-themes.md`, beside
+The panel has a light and a dark theme, switched by the header's sun and moon button, and, for each,
+three sets of status colours, chosen in its "Acessibilidade" menu. The values are in `panel-colors.css`; read `panel-themes.md`, beside
 this file, before adding a token or a floating layer. What every screen follows:
 
 - **A component never knows the theme:** no `dark:` class and no colours of its own. Use the role.
@@ -102,8 +102,10 @@ keeps Tailwind's own scale).
   sentence case.
 - **Control height:** `md:min-h-control` 36 px from `md`, `md:min-h-control-sm` 32 px for row
   actions, and `min-h-11` (44 px) below `md`. Use `min-h-…` so a wrapped label grows the control.
-- **Header:** 72 px from `md` with the shield at 52 px (56 px and 40 px on phones). The shield stands
-  alone and links to the home: no "Escolinha JP" and no foundation name next to it.
+- **Header:** 72 px from `md` with the shield at 52 px (56 px and 40 px on phones). Beside the
+  shield, "Hub Escolinha JP" in Barlow semibold, one link to the home with it: two lines with a large
+  text on a phone, never an ellipsis, no foundation name. At the right, in this order: theme button,
+  "Acessibilidade", account menu (`Avatar`: photo or initials; first name from `md`). 44 px each.
 - **Layout comes from `Page`** (`components/ui/page.tsx`): padding, width, title row, filter row. Use
   space, type size and alignment to group things; do not wrap each block in a bordered card.
 - **Radius, one rule:** controls and buttons `rounded-md` (8 px); dialogs and panels `rounded-lg`
@@ -114,8 +116,8 @@ keeps Tailwind's own scale).
   native `title`. When to use one: `web-feature-structure`.
 - **Buttons** (`components/ui/button.tsx`, shadcn base): `primary` (Azul JP, one per screen),
   `secondary` (outline), `ghost`, `danger`, and `link` (no underline, hover on `muted`, an icon if
-  wanted; use it for "Minha conta", "Esqueci minha senha" and links inside a page). Sizes `default`
-  and `sm` (row actions). `loading` keeps the label's width. Every enabled control has the pointer
+  wanted; use it for "Esqueci minha senha" and links inside a page). Sizes `default`, `sm` (row
+  actions) and `flush` (a `link` whose text lines up with its column). `loading` keeps the label's width. Every enabled control has the pointer
   cursor, a disabled one `not-allowed`.
 - **Active menu item:** `bg-accent text-accent-foreground` (indigo on yellow, 12:1), semibold, with
   a 22 px icon instead of 20 px. If that reads weak, fall back to `muted` with a 4 px yellow bar.
