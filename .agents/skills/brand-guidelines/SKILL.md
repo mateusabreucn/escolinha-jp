@@ -89,13 +89,19 @@ keeps Tailwind's own scale).
   sentence case.
 - **Control height:** `md:min-h-control` 36 px from `md`, `md:min-h-control-sm` 32 px for row
   actions, and `min-h-11` (44 px) below `md`. Use `min-h-…` so a wrapped label grows the control.
+- **Header:** 72 px from `md` with the shield at 52 px (56 px and 40 px on phones). The shield stands
+  alone and links to the home: no "Escolinha JP" and no foundation name next to it.
+- **Layout comes from `Page`** (`components/ui/page.tsx`): padding, width, title row, filter row. Use
+  space, type size and alignment to group things; do not wrap each block in a bordered card.
 - **Radius, one rule:** controls and buttons `rounded-md` (8 px); dialogs and panels `rounded-lg`
   (12 px); list cards `rounded-md`. No other radius.
 - **Surfaces:** white page, `muted` only for hover and subtle bands, a hairline `border` on lists.
-  Shadow only on floating layers (dialog, popover, toast). No gradients, glows or coloured shadows.
+  Shadow only on floating layers (dialog, popover, tooltip, toast). No gradients, glows or coloured shadows.
+- **Tooltip** (`components/ui/tooltip.tsx`): white on `foreground`, 14 px, `rounded-md`. Never the
+  native `title`. When to use one: `web-feature-structure`.
 - **Buttons** (`components/ui/button.tsx`, shadcn base): `primary` (Azul JP, one per screen),
   `secondary` (outline), `ghost`, `danger`, and `link` (no underline, hover on `muted`, an icon if
-  wanted; use it for "Minha conta", "Sair", "Esqueci minha senha" and back links). Sizes `default`
+  wanted; use it for "Minha conta", "Esqueci minha senha" and links inside a page). Sizes `default`
   and `sm` (row actions). `loading` keeps the label's width. Every enabled control has the pointer
   cursor, a disabled one `not-allowed`.
 - **Active menu item:** `bg-accent text-accent-foreground` (indigo on yellow, 12:1), semibold, with
