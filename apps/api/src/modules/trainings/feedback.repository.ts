@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   athletes,
@@ -257,18 +257,32 @@ export async function lockThread(
 }
 
 /**
- * Whether the athlete can log in now: a user for the athlete's person, `active` and not deleted,
- * as the session check requires. An invited user who never accepted, a deactivated one, a deleted
- * one, or no user at all: no (DEV-172).
+ * Among `athleteIds`, the ones who can log in now: a user for the athlete's person, `active` and
+ * not deleted, as the session check requires. An invited user who never accepted, a deactivated
+ * one, a deleted one, or no user at all: no (DEV-172).
  */
-export async function athleteHasActiveLogin(db: DbExecutor, athleteId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: users.id })
+export async function athletesWithActiveLogin(
+  db: DbExecutor,
+  athleteIds: readonly string[],
+): Promise<Set<string>> {
+  if (athleteIds.length === 0) return new Set();
+  const rows = await db
+    .select({ athleteId: athletes.id })
     .from(users)
     .innerJoin(athletes, eq(athletes.personId, users.personId))
-    .where(and(eq(athletes.id, athleteId), eq(users.status, 'active'), isNull(users.deletedAt)))
-    .limit(1);
-  return row !== undefined;
+    .where(
+      and(
+        inArray(athletes.id, [...athleteIds]),
+        eq(users.status, 'active'),
+        isNull(users.deletedAt),
+      ),
+    );
+  return new Set(rows.map((row) => row.athleteId));
+}
+
+/** Whether this athlete can log in now (as above). */
+export async function athleteHasActiveLogin(db: DbExecutor, athleteId: string): Promise<boolean> {
+  return (await athletesWithActiveLogin(db, [athleteId])).has(athleteId);
 }
 
 export interface CommentRecord {
@@ -383,9 +397,20 @@ export async function markThreadRead(
 }
 
 /**
- * Per assignment, the comments the user has not read: written by someone else, not deleted, and
- * newer than the user's marker on that answer (an edit keeps `created_at`, so it never makes a
- * comment unread again; DEV-172). Only the answers of `athleteId` when given.
+ * A comment `c` the user has not read, given the user's marker `r` on its answer (left joined):
+ * written by someone else, not deleted, and newer than the marker (an edit keeps `created_at`, so
+ * it never makes a comment unread again; DEV-172). The one rule of every unread count, the
+ * conversation's included (DEV-351).
+ */
+export const unreadCommentSql = (userId: string): SQL => sql`(
+  c.author_user_id <> ${userId}
+  and c.deleted_at is null
+  and (r.last_read_at is null or c.created_at > r.last_read_at)
+)`;
+
+/**
+ * Per assignment, the comments the user has not read (as above). Only the answers of `athleteId`
+ * when given.
  */
 export async function unreadByAssignment(
   db: DbExecutor,
@@ -404,9 +429,7 @@ export async function unreadByAssignment(
       sql`, `,
     )})
       ${athleteId === undefined ? sql`` : sql`and f.athlete_id = ${athleteId}`}
-      and c.author_user_id <> ${userId}
-      and c.deleted_at is null
-      and (r.last_read_at is null or c.created_at > r.last_read_at)
+      and ${unreadCommentSql(userId)}
     group by f.assignment_id
   `);
   return new Map(rows.map((row) => [row.assignment_id, row.n]));
@@ -424,9 +447,7 @@ export async function unreadByFeedback(
     join training_feedback_comments c on c.feedback_id = f.id
     left join feedback_comment_reads r on r.feedback_id = f.id and r.user_id = ${userId}
     where f.assignment_id = ${assignmentId}
-      and c.author_user_id <> ${userId}
-      and c.deleted_at is null
-      and (r.last_read_at is null or c.created_at > r.last_read_at)
+      and ${unreadCommentSql(userId)}
     group by f.id
   `);
   return new Map(rows.map((row) => [row.feedback_id, row.n]));

@@ -84,7 +84,7 @@ Examples:
 
 ### 3.4 Audit
 
-- A service-layer helper writes `audit_logs` for: athlete and person data, guardian links, documents, roles and permissions, attendance edits, enrollment decisions.
+- A service-layer helper writes `audit_logs` for: athlete and person data, guardian links, documents, roles and permissions, attendance edits, enrollment decisions, deleted chat messages.
 - Each entry: actor user, action, entity, entity id, before/after diff, IP, timestamp.
 - **Sensitive fields** (health, socioeconomic) are logged as "fields changed" **without values**.
 - The table is **append-only**: the application's database role has no `UPDATE` or `DELETE` on it.
@@ -119,7 +119,7 @@ Full profile (personal, health, sizes, school, image consent), several modalitie
 - **Who sees what:** an athlete sees every assignment that reaches them (via their groups on that date, minus exclusions, plus individual assignments), in a weekly view.
 - **Feedback:** one per athlete per assignment (completed, effort 1–10, mood, pain, comment). Items flagged `records_result` collect one result per repetition.
 - **Who edits:** any coach creates trainings; a coach edits only their own; management edits any.
-- Trainer–athlete chat on feedback: out of scope unless decided during M5.
+- **Training comments:** staff, the athlete's coaches and the family reply under an answer (M5). The same comments appear in the athlete's conversation (§4.13).
 
 ### 4.6 Attendance
 Detailed rules and the decisions taken in M6 (M6-D1 to M6-D25): [`2026-12-04-m6-attendance-design.md`](2026-12-04-m6-attendance-design.md).
@@ -165,7 +165,18 @@ No separate module. The "Configurações" screen links to catalogs owned by each
 
 ### 4.12 Out of scope
 - **Never:** native app (the panel is a PWA), payments and fees, enrollment link generation.
-- **Not in this delivery:** push and WhatsApp notifications, trainer–athlete chat (unless decided in M5), read receipts on posts.
+- **Not in this delivery:** push and WhatsApp notifications, read receipts on posts and messages, and what §4.13 leaves out of the chat.
+
+### 4.13 Chat
+Decided on 2026-12-24 (DEV-351), added to the first delivery.
+
+1. **One conversation per athlete, owned by the athlete.** No private one-to-one chats: the athlete, the linked guardians, the athlete's current coaches, management and admin all see the same messages. A coach who stops coaching the athlete loses it at once.
+2. **Nothing is copied.** The timeline merges free messages, trainings assigned, answers sent and training comments, each read from its own table and filtered by its own policy. Only free messages have a new table. Replying to an answer writes a training comment.
+3. **Who writes** follows the training comments: staff, the athlete's current coaches and the athlete. A guardian writes only while the athlete has no active login, and always reads. The author, management and admin delete a message (soft delete; the text stays only in the audit log).
+4. **Polling, not WebSocket.** The panel asks for what is newer than its cursor.
+5. **Not included:** attachments, push notifications, groups, editing a message, typing indicators and "seen by".
+
+An answer appears only as done or not done, the effort and a reference that opens it: pain, its location and free text never enter the conversation or its previews. Unread counts cover messages and training comments by others; a training comment read here is read in "Minha semana" too, and the reverse.
 
 ## 5. Architecture
 
@@ -359,7 +370,7 @@ Overflow rule: Sunday absorbs a missed Saturday target; the next milestone start
 
 **Client:** document list (enrollment × competition); logo in vector; prefecture socioeconomic model; validation of groups/attendance model; travel authorization template (a draft exists; the client must review it); domain transfer; uniform return deadline (if any).
 
-**During implementation:** captcha on enrollment (M4); trainer–athlete chat (M5); whether stock movement reasons and guardian relationships become editable (default: fixed enums); event types stay a fixed enum, now with `social`.
+**During implementation:** captcha on enrollment (M4); whether stock movement reasons and guardian relationships become editable (default: fixed enums); event types stay a fixed enum, now with `social`.
 
 ## 12. Decision log (brainstorming, 2026-11-12)
 

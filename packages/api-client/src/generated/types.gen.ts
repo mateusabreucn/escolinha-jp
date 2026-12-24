@@ -1616,6 +1616,170 @@ export type CatalogTechnicalLevelInput = {
     position: number;
 };
 
+export type ChatAnswerSentItem = {
+    assignment: ChatAssignmentReference;
+    at: string;
+    canComment: boolean;
+    completed: boolean;
+    effort: number | null;
+    id: string;
+    type: 'answer_sent';
+};
+
+export type ChatAnswerSentItemInput = {
+    assignment: ChatAssignmentReferenceInput;
+    at: string;
+    canComment: boolean;
+    completed: boolean;
+    effort: number | null;
+    id: string;
+    type: 'answer_sent';
+};
+
+export type ChatAssignmentReference = {
+    date: string;
+    id: string;
+    title: string;
+};
+
+export type ChatAssignmentReferenceInput = {
+    date: string;
+    id: string;
+    title: string;
+};
+
+export type ChatConversationList = {
+    items: Array<{
+        athlete: {
+            fullName: string;
+            id: string;
+        };
+        canPost: boolean;
+        lastItem: ChatItem | null;
+        unreadCount: number;
+    }>;
+    nextCursor: string | null;
+};
+
+export type ChatConversationListInput = {
+    items: Array<{
+        athlete: {
+            fullName: string;
+            id: string;
+        };
+        canPost: boolean;
+        lastItem: ChatItemInput | null;
+        unreadCount: number;
+    }>;
+    nextCursor: string | null;
+};
+
+export type ChatItem = ChatMessageItem | ChatTrainingAssignedItem | ChatAnswerSentItem | ChatTrainingCommentItem;
+
+export type ChatItemInput = ChatMessageItemInput | ChatTrainingAssignedItemInput | ChatAnswerSentItemInput | ChatTrainingCommentItemInput;
+
+export type ChatMessageItem = {
+    at: string;
+    author: {
+        name: string;
+        userId: string;
+    };
+    body: string | null;
+    canDelete: boolean;
+    clientId: string | null;
+    deletedAt: string | null;
+    id: string;
+    type: 'message';
+};
+
+export type ChatMessageItemInput = {
+    at: string;
+    author: {
+        name: string;
+        userId: string;
+    };
+    body: string | null;
+    canDelete: boolean;
+    clientId: string | null;
+    deletedAt: string | null;
+    id: string;
+    type: 'message';
+};
+
+export type ChatTimeline = {
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    canPost: boolean;
+    hasNewer: boolean;
+    items: Array<ChatItem>;
+    newerCursor: string;
+    olderCursor: string | null;
+};
+
+export type ChatTimelineInput = {
+    athlete: {
+        fullName: string;
+        id: string;
+    };
+    canPost: boolean;
+    hasNewer: boolean;
+    items: Array<ChatItemInput>;
+    newerCursor: string;
+    olderCursor: string | null;
+};
+
+export type ChatTrainingAssignedItem = {
+    assignment: ChatAssignmentReference;
+    at: string;
+    id: string;
+    type: 'training_assigned';
+};
+
+export type ChatTrainingAssignedItemInput = {
+    assignment: ChatAssignmentReferenceInput;
+    at: string;
+    id: string;
+    type: 'training_assigned';
+};
+
+export type ChatTrainingCommentItem = {
+    assignment: ChatAssignmentReference;
+    at: string;
+    author: {
+        name: string;
+        userId: string;
+    };
+    body: string | null;
+    deletedAt: string | null;
+    editedAt: string | null;
+    id: string;
+    type: 'training_comment';
+};
+
+export type ChatTrainingCommentItemInput = {
+    assignment: ChatAssignmentReferenceInput;
+    at: string;
+    author: {
+        name: string;
+        userId: string;
+    };
+    body: string | null;
+    deletedAt: string | null;
+    editedAt: string | null;
+    id: string;
+    type: 'training_comment';
+};
+
+export type ChatUnreadCount = {
+    count: number;
+};
+
+export type ChatUnreadCountInput = {
+    count: number;
+};
+
 export type Coach = {
     id: string;
     name: string;
@@ -9581,6 +9745,253 @@ export type PostApiCatalogsTechnicalLevelsByIdReactivateResponses = {
 };
 
 export type PostApiCatalogsTechnicalLevelsByIdReactivateResponse = PostApiCatalogsTechnicalLevelsByIdReactivateResponses[keyof PostApiCatalogsTechnicalLevelsByIdReactivateResponses];
+
+export type GetApiChatConversationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/api/chat/conversations';
+};
+
+export type GetApiChatConversationsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiChatConversationsError = GetApiChatConversationsErrors[keyof GetApiChatConversationsErrors];
+
+export type GetApiChatConversationsResponses = {
+    /**
+     * Default Response
+     */
+    200: ChatConversationList;
+};
+
+export type GetApiChatConversationsResponse = GetApiChatConversationsResponses[keyof GetApiChatConversationsResponses];
+
+export type GetApiChatConversationsByAthleteIdData = {
+    body?: never;
+    path: {
+        athleteId: string;
+    };
+    query?: {
+        /**
+         * An olderCursor: the items before it
+         */
+        before?: string;
+        /**
+         * A newerCursor: the items after it
+         */
+        after?: string;
+        limit?: number;
+    };
+    url: '/api/chat/conversations/{athleteId}';
+};
+
+export type GetApiChatConversationsByAthleteIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiChatConversationsByAthleteIdError = GetApiChatConversationsByAthleteIdErrors[keyof GetApiChatConversationsByAthleteIdErrors];
+
+export type GetApiChatConversationsByAthleteIdResponses = {
+    /**
+     * Default Response
+     */
+    200: ChatTimeline;
+};
+
+export type GetApiChatConversationsByAthleteIdResponse = GetApiChatConversationsByAthleteIdResponses[keyof GetApiChatConversationsByAthleteIdResponses];
+
+export type PostApiChatConversationsByAthleteIdMessagesData = {
+    body: {
+        body: string;
+        clientId: string;
+    };
+    path: {
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/chat/conversations/{athleteId}/messages';
+};
+
+export type PostApiChatConversationsByAthleteIdMessagesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PostApiChatConversationsByAthleteIdMessagesError = PostApiChatConversationsByAthleteIdMessagesErrors[keyof PostApiChatConversationsByAthleteIdMessagesErrors];
+
+export type PostApiChatConversationsByAthleteIdMessagesResponses = {
+    /**
+     * Default Response
+     */
+    201: ChatMessageItem;
+};
+
+export type PostApiChatConversationsByAthleteIdMessagesResponse = PostApiChatConversationsByAthleteIdMessagesResponses[keyof PostApiChatConversationsByAthleteIdMessagesResponses];
+
+export type DeleteApiChatConversationsByAthleteIdMessagesByMessageIdData = {
+    body?: never;
+    path: {
+        athleteId: string;
+        messageId: string;
+    };
+    query?: never;
+    url: '/api/chat/conversations/{athleteId}/messages/{messageId}';
+};
+
+export type DeleteApiChatConversationsByAthleteIdMessagesByMessageIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type DeleteApiChatConversationsByAthleteIdMessagesByMessageIdError = DeleteApiChatConversationsByAthleteIdMessagesByMessageIdErrors[keyof DeleteApiChatConversationsByAthleteIdMessagesByMessageIdErrors];
+
+export type DeleteApiChatConversationsByAthleteIdMessagesByMessageIdResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiChatConversationsByAthleteIdMessagesByMessageIdResponse = DeleteApiChatConversationsByAthleteIdMessagesByMessageIdResponses[keyof DeleteApiChatConversationsByAthleteIdMessagesByMessageIdResponses];
+
+export type PutApiChatConversationsByAthleteIdReadData = {
+    body: {
+        id: string;
+        type: 'message' | 'training_assigned' | 'answer_sent' | 'training_comment';
+    };
+    path: {
+        athleteId: string;
+    };
+    query?: never;
+    url: '/api/chat/conversations/{athleteId}/read';
+};
+
+export type PutApiChatConversationsByAthleteIdReadErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type PutApiChatConversationsByAthleteIdReadError = PutApiChatConversationsByAthleteIdReadErrors[keyof PutApiChatConversationsByAthleteIdReadErrors];
+
+export type PutApiChatConversationsByAthleteIdReadResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PutApiChatConversationsByAthleteIdReadResponse = PutApiChatConversationsByAthleteIdReadResponses[keyof PutApiChatConversationsByAthleteIdReadResponses];
+
+export type GetApiChatUnreadCountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/chat/unread-count';
+};
+
+export type GetApiChatUnreadCountErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetApiChatUnreadCountError = GetApiChatUnreadCountErrors[keyof GetApiChatUnreadCountErrors];
+
+export type GetApiChatUnreadCountResponses = {
+    /**
+     * Default Response
+     */
+    200: ChatUnreadCount;
+};
+
+export type GetApiChatUnreadCountResponse = GetApiChatUnreadCountResponses[keyof GetApiChatUnreadCountResponses];
 
 export type GetApiCoachesData = {
     body?: never;

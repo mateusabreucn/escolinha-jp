@@ -143,8 +143,11 @@ export interface LoadedAssignment {
   ref: AssignmentRef;
 }
 
-function refOf(record: AssignmentRecord, coaches: readonly GroupCoachEntry[]): AssignmentRef {
-  const { row } = record;
+/** The policy reference of an assignment, from its own columns and its group's coaches. */
+export function assignmentRefOf(
+  row: Pick<AssignmentRow, 'id' | 'groupId' | 'athleteId' | 'createdBy'>,
+  coaches: readonly GroupCoachEntry[],
+): AssignmentRef {
   const target: AssignmentTargetRef =
     row.groupId !== null
       ? {
@@ -171,7 +174,7 @@ export async function loadAll(
   return records.map((record) => ({
     record,
     coaches: coaches.filter((coach) => coach.groupId === record.row.groupId),
-    ref: refOf(record, coaches),
+    ref: assignmentRefOf(record.row, coaches),
   }));
 }
 

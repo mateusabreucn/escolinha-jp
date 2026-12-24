@@ -35,7 +35,7 @@ describe('can', () => {
     expect(revoke(admin, 'sessions.revoke', null)).toBe(false);
   });
 
-  it('registers every M3 to M9 module exactly once', () => {
+  it('registers every M3 to M10 module exactly once', () => {
     const modules = Object.values(registry).map((policy) => policy.module);
     expect(modules.sort()).toEqual([
       'assignments',
@@ -53,6 +53,7 @@ describe('can', () => {
       'audit-logs',
       'calendarFeed',
       'catalogs',
+      'chat',
       'coaches',
       'competitionResults',
       'documents',

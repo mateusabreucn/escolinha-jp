@@ -126,6 +126,8 @@ const ACTION_LABELS: Record<string, string> = {
   'site.partner.update': 'Parceiro do site atualizado',
   'site.partner.delete': 'Parceiro do site excluído',
   'site.partner.move': 'Parceiro do site reordenado',
+  // DEV-351: the audit row keeps the text of the deleted message. Sending is not audited.
+  'chat_message.delete': 'Mensagem da conversa excluída',
   // DEV-338
   'user.password_change': 'Senha alterada',
 };
@@ -176,6 +178,8 @@ const ENTITY_LABELS: Record<string, string> = {
   site_settings: 'Textos e fotos do site',
   site_race: 'Corrida do site',
   site_partner: 'Parceiro do site',
+  // DEV-351
+  chat_message: 'Mensagem da conversa',
 };
 
 export const AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABELS);

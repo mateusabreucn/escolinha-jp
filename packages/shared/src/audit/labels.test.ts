@@ -95,6 +95,13 @@ describe('audit labels', () => {
     expect(auditEntityLabel('feedback_comment')).toBe('Comentário de treino');
   });
 
+  it('labels the deletion of a chat message (DEV-351)', () => {
+    expect(AUDIT_ACTIONS).toContain('chat_message.delete');
+    expect(auditActionLabel('chat_message.delete')).toBe('Mensagem da conversa excluída');
+    expect(AUDIT_ENTITIES).toContain('chat_message');
+    expect(auditEntityLabel('chat_message')).toBe('Mensagem da conversa');
+  });
+
   it.each(M5_ACTIONS)('has a pt-BR label for the M5 action %s', (action) => {
     expect(AUDIT_ACTIONS).toContain(action);
     const label = auditActionLabel(action);

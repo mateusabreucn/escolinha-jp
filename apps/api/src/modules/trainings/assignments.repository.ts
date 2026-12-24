@@ -73,6 +73,13 @@ function reachSql(where: SQL, today: string): SQL {
   `;
 }
 
+/**
+ * Every (assignment_id, athlete_id) pair of every date, by the rule above, for a query that shows
+ * an athlete's assignments among other things (the conversation, DEV-351). Filter it by
+ * `athlete_id` outside.
+ */
+export const reachedPairsSql = (today: string): SQL => reachSql(sql`true`, today);
+
 export interface ReachedAthlete {
   athleteId: string;
   fullName: string;

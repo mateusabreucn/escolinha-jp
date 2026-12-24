@@ -31,3 +31,4 @@ export * from './markdown/markdown.js';
 export * from './feed/index.js';
 export * from './inventory/index.js';
 export * from './site/index.js';
+export * from './chat/index.js';

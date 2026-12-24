@@ -16,6 +16,7 @@ export { attendancePolicy } from './policies/attendance.js';
 export { auditLogsPolicy } from './policies/audit-logs.js';
 export { calendarFeedPolicy } from './policies/calendar-feed.js';
 export { catalogsPolicy } from './policies/catalogs.js';
+export { chatPolicy } from './policies/chat.js';
 export { coachesPolicy } from './policies/coaches.js';
 export { competitionResultsPolicy } from './policies/competition-results.js';
 export { documentsPolicy } from './policies/documents.js';
