@@ -1,15 +1,37 @@
 @import 'tailwindcss';
 @import '@escolinha/design-tokens/theme.css';
 
+/*
+ * Stand-in until Barlow Condensed arrives, as wide as the real letters, so that no title wraps again
+ * when the font comes in. `size-adjust` is the width of our heavy weights over Arial's, measured on
+ * the site's own titles; ascent and descent are 100% and 20% divided by it. Android has Roboto and
+ * Linux has Liberation Sans in place of Arial, both within 2% of it.
+ */
+@font-face {
+  font-family: 'Barlow Condensed Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular');
+  font-weight: 700 900;
+  size-adjust: 81%;
+  ascent-override: 123.5%;
+  descent-override: 24.7%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Same tokens as the panel, with the next/font families and their stand-ins first. Not in a layer:
+ * the tokens are not either, and an unlayered rule always wins over a layered one.
+ */
+:root {
+  --font-sans:
+    var(--font-barlow), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-display:
+    var(--font-barlow-condensed), 'Barlow Condensed Fallback', 'Arial Narrow', ui-sans-serif,
+    system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
 @layer base {
-  /* Same tokens as the panel, with the self-hosted next/font families first. */
   html {
-    --font-sans:
-      var(--font-barlow), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-      'Helvetica Neue', Arial, sans-serif;
-    --font-display:
-      var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, -apple-system,
-      'Segoe UI', Roboto, sans-serif;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
@@ -31,5 +53,29 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+/*
+ * Yellow text, for large type on the deep blue band only (8.2:1). On a light surface it is
+ * unreadable: see the yellow rule in .agents/skills/brand-guidelines/SKILL.md.
+ */
+@utility text-accent-on-inverse {
+  color: var(--color-accent);
+}
+
+/*
+ * The hero photo settles into place once, on load. It is always visible and always covers its frame
+ * (6% larger, moved by 2.5%), so nothing depends on the animation and nothing shifts.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-photo {
+    animation: hero-photo-settle 500ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @keyframes hero-photo-settle {
+    from {
+      transform: translateX(2.5%) scale(1.06);
+    }
   }
 }

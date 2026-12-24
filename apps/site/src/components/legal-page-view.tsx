@@ -28,7 +28,7 @@ export function LegalPageView({ title, document }: LegalPageViewProps) {
       </header>
 
       <div className="py-8">
-        <MarkdownView tree={document} className="max-w-[65ch]" />
+        <MarkdownView tree={document} className="max-w-[65ch] text-base" />
       </div>
     </article>
   );

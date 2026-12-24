@@ -1,8 +1,8 @@
 import type { PublicSite } from '@escolinha/api-client';
 import { siteRaceStatus } from '@escolinha/shared';
-import { ArrowUpRight, Calendar, MapPin } from 'lucide-react';
 import Image from 'next/image';
-import { formatShortDay, isSafeExternalUrl } from '@/lib/format';
+import { formatDayMonth, isSafeExternalUrl } from '@/lib/format';
+import { ButtonLink } from './button-link';
 
 export type PublicSiteRace = PublicSite['races'][number];
 
@@ -11,6 +11,7 @@ export interface RaceCardProps {
   now?: Date;
 }
 
+/** One race of the circuit: the photo beside the text on a phone, above it from `md` up. */
 export function RaceCard({ race, now }: RaceCardProps) {
   const status = siteRaceStatus(
     { raceDate: race.raceDate, registrationUrl: race.registrationUrl },
@@ -20,58 +21,46 @@ export function RaceCard({ race, now }: RaceCardProps) {
   const locationLine = race.place ? `${race.city}, ${race.place}` : race.city;
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg border border-border bg-background shadow-[var(--shadow-sm)]">
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-        <Image
-          src={race.imageUrl}
-          alt={`${race.title} em ${race.city}`}
-          width={800}
-          height={450}
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className="h-full w-full object-cover"
-        />
-      </div>
+    <article className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-4 md:flex md:flex-col md:items-stretch">
+      <Image
+        src={race.imageUrl}
+        alt={`${race.title} em ${race.city}`}
+        width={800}
+        height={600}
+        sizes="(min-width: 1024px) 400px, (min-width: 768px) 60vw, 260px"
+        className="aspect-square w-full rounded-lg bg-muted object-cover md:aspect-[4/3]"
+      />
 
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 text-primary">
-            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <time dateTime={race.raceDate}>{formatShortDay(race.raceDate)}</time>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{locationLine}</span>
-          </span>
-        </div>
+      <div className="min-w-0 md:mt-4">
+        <time
+          dateTime={race.raceDate}
+          className={`font-display block text-[2.125rem] leading-none font-extrabold tracking-tight lg:text-[2.5rem] ${
+            status === 'closed' ? 'text-muted-foreground' : 'text-foreground'
+          }`}
+        >
+          {formatDayMonth(race.raceDate)}
+        </time>
+        <h3 className="mt-1.5 font-sans text-lg leading-snug font-semibold [overflow-wrap:anywhere] text-foreground">
+          {race.title}
+        </h3>
+        <p className="mt-0.5 leading-snug [overflow-wrap:anywhere] text-muted-foreground">
+          {locationLine}
+        </p>
+        {race.note && (
+          <p className="mt-1.5 leading-snug [overflow-wrap:anywhere] text-foreground">
+            {race.note}
+          </p>
+        )}
 
-        <div className="space-y-2">
-          <h3 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-            {race.title}
-          </h3>
-          {race.note && (
-            <p className="text-base leading-relaxed text-muted-foreground">{race.note}</p>
-          )}
-        </div>
-
-        <div className="mt-auto pt-2">
+        <div className="mt-2 md:mt-3">
           {status === 'open' && safeRegistrationUrl ? (
-            <a
-              href={safeRegistrationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-base font-semibold whitespace-nowrap text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
-            >
-              <span>Inscreva-se</span>
-              <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </a>
-          ) : status === 'soon' ? (
-            <span className="inline-flex min-h-11 items-center rounded-md bg-muted px-4 text-sm font-semibold text-foreground">
-              Inscrições em breve
-            </span>
+            <ButtonLink href={safeRegistrationUrl} variant="primary" className="w-full sm:w-auto">
+              Inscreva-se<span className="sr-only"> na corrida {race.title}</span>
+            </ButtonLink>
           ) : (
-            <span className="inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold text-muted-foreground">
-              Encerrada
-            </span>
+            <p className="font-semibold text-muted-foreground">
+              {status === 'closed' ? 'Encerrada' : 'Inscrições em breve'}
+            </p>
           )}
         </div>
       </div>

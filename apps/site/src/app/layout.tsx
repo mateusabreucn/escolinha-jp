@@ -16,6 +16,8 @@ const barlowCondensed = Barlow_Condensed({
   weight: ['700', '800', '900'],
   style: ['normal', 'italic'],
   display: 'swap',
+  // The generated fallback fits the regular weight; globals.css has one for the weights we use.
+  adjustFontFallback: false,
   variable: '--font-barlow-condensed',
 });
 

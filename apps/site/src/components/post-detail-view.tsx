@@ -24,19 +24,19 @@ export function PostDetailView({ post }: PostDetailViewProps) {
 
       <header className="space-y-4 border-b border-border pb-8">
         <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-muted-foreground">
-          <span className="rounded bg-accent px-2.5 py-0.5 text-accent-foreground">
+          <span className="rounded-sm bg-accent px-2.5 py-0.5 text-accent-foreground">
             {POST_TYPE_LABELS[post.type]}
           </span>
           <time dateTime={post.day}>{formatFullDate(post.day)}</time>
         </div>
 
-        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-primary sm:text-4xl lg:text-5xl">
+        <h1 className="font-display text-4xl leading-[1.05] font-black tracking-tight text-balance text-primary italic [overflow-wrap:anywhere] lg:text-6xl">
           {post.title}
         </h1>
       </header>
 
       <div className="py-8">
-        <MarkdownView tree={post.body} className="max-w-[65ch]" />
+        <MarkdownView tree={post.body} className="max-w-[65ch] text-base" />
       </div>
 
       {post.images.length > 0 && (
@@ -49,10 +49,7 @@ export function PostDetailView({ post }: PostDetailViewProps) {
             }
           >
             {post.images.map((image, index) => (
-              <figure
-                key={`${image.url}-${index}`}
-                className="overflow-hidden rounded-lg border border-border bg-muted"
-              >
+              <figure key={`${image.url}-${index}`} className="overflow-hidden rounded-lg bg-muted">
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
                   <Image
                     src={image.url}

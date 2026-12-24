@@ -3,14 +3,7 @@ import type { ReactNode } from 'react';
 import { SiteFooter } from './site-footer';
 import { SiteHeader, type SiteNavItem } from './site-header';
 
-const DEFAULT_FOUNDATION: PublicSite['foundation'] = {
-  name: 'Escolinha de Atletismo e Fundação Social JP',
-  address: 'Rua 24 esq. c/ Av. 77, nº 636, Bairro Martins, CEP 75904-105, Rio Verde, GO',
-  phone: '(64) 99273-7883',
-  email: 'escolinhadeatletismojp@gmail.com',
-  cbatClubCode: null,
-  cbatClubAcronym: null,
-};
+const DEFAULT_NAME = 'Escolinha de Atletismo e Fundação Social JP';
 
 const DEFAULT_INSTAGRAM_URL = 'https://www.instagram.com/escolinhajp/';
 
@@ -55,7 +48,7 @@ export interface SiteShellProps {
 }
 
 export function SiteShell({ site, children, logoSrc = '/brand/shield.svg' }: SiteShellProps) {
-  const foundation = site?.foundation ?? DEFAULT_FOUNDATION;
+  const name = site ? site.foundation.name : DEFAULT_NAME;
   const instagramUrl = site ? site.settings.instagramUrl : DEFAULT_INSTAGRAM_URL;
   const navItems = buildSubpageNavItems(site);
 
@@ -71,7 +64,7 @@ export function SiteShell({ site, children, logoSrc = '/brand/shield.svg' }: Sit
       <main id="conteudo" className="flex-1">
         {children}
       </main>
-      <SiteFooter foundation={foundation} instagramUrl={instagramUrl} logoSrc={logoSrc} />
+      <SiteFooter name={name} instagramUrl={instagramUrl} logoSrc={logoSrc} />
     </div>
   );
 }
