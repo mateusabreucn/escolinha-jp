@@ -71,6 +71,9 @@ eventId, access }` before a participation exists; `ParticipationRef` adds `parti
   `{ kind: 'event', sessionId, eventId }`. `managesSession`: the assignment's managers for a
   training, event staff for an event. Any other `kind` denies.
 - `calendarFeed.manage` (no resource): every signed-in user, on their own link.
+- `ownPhoto.read`, `.update`, `.remove` (`{ personId }`): the person themself, whatever their roles,
+  and nobody else, admin included. The routes (`/me/photo`) take no id. It is the same photo as the
+  athlete profile's, which others reach only through `athletes.read` and `athletes.updatePhoto`.
   `settings.readCompetitions`, `.updateCompetitions`: management and admin.
 - **Coach of the athlete in the panel.** The panel has no `coachedAthleteIds`, so the
   coach-of-athlete branches of `personalMarks.*`, `trainingMarks.review`, `athleteMarks.read`,
