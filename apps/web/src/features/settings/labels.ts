@@ -1,7 +1,7 @@
 import type { CatalogDiscipline, CatalogDocumentType } from '@escolinha/api-client';
 
 /** The way back of every screen under "Configurações". */
-export const BACK_TO_SETTINGS = { to: '/configuracoes', label: 'Configurações' };
+export const BACK_TO_SETTINGS = { to: '/configuracoes', label: 'Voltar às configurações' };
 
 export const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 export const GENERIC_CATALOG_ERROR = 'Não foi possível concluir a ação. Tente novamente.';

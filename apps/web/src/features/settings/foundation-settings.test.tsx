@@ -281,14 +281,18 @@ describe('Configurações → "Dados da fundação": unsaved-changes guard and s
     const { router } = renderRoutes(PATH);
 
     await replace(user, await nameField(), 'Nome sem salvar');
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Configurações' }));
+    await user.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Voltar às configurações' }),
+    );
 
     expect(await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Continuar editando' }));
     expect(router.state.location.pathname).toBe(PATH);
     expect(await nameField()).toHaveValue('Nome sem salvar');
 
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Configurações' }));
+    await user.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Voltar às configurações' }),
+    );
     await user.click(await screen.findByRole('button', { name: 'Sair sem salvar' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/configuracoes'));
   });

@@ -105,11 +105,11 @@ describe('Page', () => {
 
   it('puts the way back before the title, named by where it leads', () => {
     renderPage(
-      <Page title="Locais" back={{ to: '/configuracoes', label: 'Configurações' }}>
+      <Page title="Locais" back={{ to: '/configuracoes', label: 'Voltar às configurações' }}>
         conteúdo
       </Page>,
     );
-    const back = screen.getByRole('link', { name: 'Configurações' });
+    const back = screen.getByRole('link', { name: 'Voltar às configurações' });
     expect(back).toHaveAttribute('href', '/configuracoes');
     expect(
       back.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) &

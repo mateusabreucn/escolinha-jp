@@ -18,7 +18,7 @@ import { CoachesTab } from './coaches-tab';
 import { GroupFormDialog } from './group-form-dialog';
 import { groupRefOf, isMyGroup } from './group-ref';
 import { GroupStatusDialog } from './group-status-dialog';
-import { assumeErrorMessage, GROUPS_NAV_LABEL, NO_ACCESS } from './labels';
+import { assumeErrorMessage, NO_ACCESS } from './labels';
 import { MembersTab } from './members-tab';
 import { SuggestionsTab } from './suggestions-tab';
 import { Badge, GroupSwatch, LoadingNote, RetryNote } from './ui-parts';
@@ -42,7 +42,7 @@ function hintsText(group: Group): string {
   return parts.length > 0 ? parts.join(' · ') : 'Sem dicas de categoria, nível ou modalidade.';
 }
 
-const BACK_TO_GROUPS = { to: '/grupos', label: GROUPS_NAV_LABEL };
+const BACK_TO_GROUPS = { to: '/grupos', label: 'Voltar aos grupos' };
 
 /** The page while the group is not on screen: loading, missing or refused. */
 function GroupFrame({ children }: { children: ReactNode }) {

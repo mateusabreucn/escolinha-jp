@@ -107,7 +107,9 @@ function cached(queryClient: QueryClient, id: string): unknown {
 
 /** Leaves the profile for the list, then returns, while the save is still in flight. */
 async function leavePageAndComeBack(user: User, router: ReturnType<typeof renderRoutes>['router']) {
-  await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Atletas' }));
+  await user.click(
+    within(screen.getByRole('main')).getByRole('link', { name: 'Voltar aos atletas' }),
+  );
   await screen.findByRole('heading', { level: 1, name: 'Atletas' });
   await router.navigate(-1);
   await screen.findByRole('tab', { name: 'Dados' });

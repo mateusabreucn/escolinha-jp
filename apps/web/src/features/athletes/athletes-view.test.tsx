@@ -114,7 +114,7 @@ describe.each([
     await openRecord(user);
 
     const main = within(screen.getByRole('main'));
-    await user.click(main.getByRole('link', { name: 'Atletas' }));
+    await user.click(main.getByRole('link', { name: 'Voltar aos atletas' }));
 
     await expectSameView(urls);
     expect(address(router)).toBe(ADDRESS);
