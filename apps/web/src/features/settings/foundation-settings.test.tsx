@@ -329,6 +329,7 @@ describe('Configurações → "Dados da fundação": unsaved-changes guard and s
     expect(await inToasts().findByText('Salvo.')).toBeVisible();
 
     await router.navigate('/site?aba=textos');
+    await screen.findByRole('heading', { level: 1, name: 'Site' });
     const refreshedSection = await screen.findByRole('region', { name: 'Dados da fundação' });
     expect(await within(refreshedSection).findByText('Fundação Atualizada JP')).toBeVisible();
   });

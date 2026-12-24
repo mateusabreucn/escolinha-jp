@@ -298,7 +298,7 @@ describe('/estoque', () => {
     server.use(http.get('*/api/inventory/items', () => HttpResponse.json([])));
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Nenhum item cadastrado.')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Novo item' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Novo item' })).toBeVisible();
   });
 
   it('says nothing matches the filters on the items tab and "Limpar filtros" resets them', async () => {

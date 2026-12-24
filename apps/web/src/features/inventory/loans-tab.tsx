@@ -13,6 +13,7 @@ import { CellLink, DataList, RowAction, RowLink, type DataColumn } from '@/compo
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageActions, PageToolbar } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { StatusBadge, type BadgeStatus } from '@/components/ui/status-badge';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -23,7 +24,6 @@ import {
   loanProgressText,
   loanStatusInfo,
 } from './labels';
-import { HeaderAction } from './header-action';
 import { LendDialog, MarkLostLoanDialog, ReturnLoanDialog } from './loan-dialogs';
 
 type LoanStatusFilter = 'open' | 'all';
@@ -169,78 +169,82 @@ export function LoansTab() {
     setItemId('');
   }
 
-  const lendButton = (
-    <Button type="button" onClick={() => setLendOpen(true)}>
-      <Plus aria-hidden="true" className="size-4" />
-      Emprestar
-    </Button>
-  );
-
   return (
-    <div className="flex flex-col gap-4">
-      <HeaderAction>{lendButton}</HeaderAction>
+    <div className="flex flex-1 flex-col gap-4">
+      <PageActions>
+        <Button type="button" onClick={() => setLendOpen(true)}>
+          <Plus aria-hidden="true" className="size-4" />
+          Emprestar
+        </Button>
+      </PageActions>
 
-      <FilterBar
-        search={
-          <FilterField label="Buscar atleta por nome" id="loans-athlete-search">
-            <Input
-              id="loans-athlete-search"
-              type="search"
-              autoComplete="off"
-              maxLength={120}
-              placeholder="Filtrar atletas"
-              value={athleteSearch}
-              onChange={(e) => setAthleteSearch(e.target.value)}
-              onClear={() => setAthleteSearch('')}
-            />
+      <PageToolbar>
+        <FilterBar
+          search={
+            <FilterField label="Buscar atleta por nome" id="loans-athlete-search">
+              <Input
+                id="loans-athlete-search"
+                type="search"
+                autoComplete="off"
+                maxLength={120}
+                placeholder="Filtrar atletas"
+                value={athleteSearch}
+                onChange={(e) => setAthleteSearch(e.target.value)}
+                onClear={() => setAthleteSearch('')}
+              />
+            </FilterField>
+          }
+          activeCount={
+            (status !== 'open' ? 1 : 0) + (athleteId !== '' ? 1 : 0) + (itemId !== '' ? 1 : 0)
+          }
+          searchActive={athleteSearch !== ''}
+          hideClear={filtering && !loansQuery.isPending && !loansQuery.isError && rows.length === 0}
+          onClear={clearFilters}
+        >
+          <FilterField label="Situação" id="loans-status-filter">
+            <Select
+              id="loans-status-filter"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as LoanStatusFilter)}
+            >
+              <option value="open">Em aberto</option>
+              <option value="all">Todos</option>
+            </Select>
           </FilterField>
-        }
-        activeCount={
-          (status !== 'open' ? 1 : 0) + (athleteId !== '' ? 1 : 0) + (itemId !== '' ? 1 : 0)
-        }
-        searchActive={athleteSearch !== ''}
-        hideClear={filtering && !loansQuery.isPending && !loansQuery.isError && rows.length === 0}
-        onClear={clearFilters}
-      >
-        <FilterField label="Situação" id="loans-status-filter">
-          <Select
-            id="loans-status-filter"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as LoanStatusFilter)}
-          >
-            <option value="open">Em aberto</option>
-            <option value="all">Todos</option>
-          </Select>
-        </FilterField>
-        <FilterField label="Atleta" id="loans-athlete-filter">
-          <Select
-            id="loans-athlete-filter"
-            value={athleteId}
-            onChange={(e) => {
-              const nextId = e.target.value;
-              const found = athletes.find((a) => a.id === nextId);
-              setSelectedAthlete(found ? { id: found.id, fullName: found.fullName } : null);
-            }}
-          >
-            <option value="">Todos os atletas</option>
-            {athletes.map((athlete) => (
-              <option key={athlete.id} value={athlete.id}>
-                {athlete.fullName}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-        <FilterField label="Item" id="loans-item-filter">
-          <Select id="loans-item-filter" value={itemId} onChange={(e) => setItemId(e.target.value)}>
-            <option value="">Todos os itens</option>
-            {loanableItems.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-      </FilterBar>
+          <FilterField label="Atleta" id="loans-athlete-filter">
+            <Select
+              id="loans-athlete-filter"
+              value={athleteId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                const found = athletes.find((a) => a.id === nextId);
+                setSelectedAthlete(found ? { id: found.id, fullName: found.fullName } : null);
+              }}
+            >
+              <option value="">Todos os atletas</option>
+              {athletes.map((athlete) => (
+                <option key={athlete.id} value={athlete.id}>
+                  {athlete.fullName}
+                </option>
+              ))}
+            </Select>
+          </FilterField>
+          <FilterField label="Item" id="loans-item-filter">
+            <Select
+              id="loans-item-filter"
+              value={itemId}
+              onChange={(e) => setItemId(e.target.value)}
+            >
+              <option value="">Todos os itens</option>
+              {loanableItems.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+          </FilterField>
+        </FilterBar>
+      </PageToolbar>
 
       {loansQuery.isPending && <LoadingNote />}
 
@@ -254,10 +258,9 @@ export function LoansTab() {
           title={
             status === 'open' ? 'Nenhum empréstimo em aberto.' : 'Nenhum empréstimo registrado.'
           }
-          description="Quando um uniforme for emprestado a um atleta, ele aparece aqui."
+          description="Registre a entrega de um uniforme em “Emprestar”, no alto da página."
           hasActiveFilters={filtering}
           onClearFilters={clearFilters}
-          action={lendButton}
         />
       )}
 

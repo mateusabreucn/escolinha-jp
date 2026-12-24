@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Tooltip } from '@/components/ui/tooltip';
 import { Badge, FormError } from '@/features/groups/ui-parts';
 import { EXAMPLE_BADGE, EXAMPLE_HINT } from './labels';
 
 /** The mark of demo content (M9-D22): shown until management edits the item and the API clears it. */
 export function SampleBadge() {
   return (
-    <span title={EXAMPLE_HINT}>
-      <Badge tone="neutral">{EXAMPLE_BADGE}</Badge>
-    </span>
+    <Tooltip label={EXAMPLE_HINT}>
+      {/* Focusable, so the hint also opens with the keyboard. */}
+      <span
+        tabIndex={0}
+        className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <Badge tone="neutral">{EXAMPLE_BADGE}</Badge>
+        <span className="sr-only">. {EXAMPLE_HINT}</span>
+      </span>
+    </Tooltip>
   );
 }
 

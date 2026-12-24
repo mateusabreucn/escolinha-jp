@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { errorBody, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { useNativeMultipart } from '@/test/native-multipart';
+import { pick } from '@/test/select';
 import { inToasts, renderRoutes } from '@/test/render-routes';
 import { imageFile, makePartner, managementUser, mockSiteApi } from './test-helpers';
 
@@ -32,11 +33,9 @@ describe('/site, aba Parceiros', () => {
     mockSiteApi({ partners });
     renderRoutes('/site?aba=parceiros');
     await screen.findByText('Fundação JP');
-    // The toast region is a landmark of the app, not one of the tab's groups.
-    const names = screen
+    const names = within(screen.getByRole('tabpanel'))
       .getAllByRole('region')
-      .map((region) => region.getAttribute('aria-label'))
-      .filter((name) => !name?.startsWith('Notificações'));
+      .map((region) => region.getAttribute('aria-label'));
     expect(names).toEqual([
       'Realização',
       'Patrocinadores',
@@ -77,11 +76,9 @@ describe('/site, aba Parceiros', () => {
     const user = userEvent.setup();
     renderRoutes('/site?aba=parceiros');
     await screen.findByText('Fundação JP');
-    await user.click(
-      within(group('Cronometragem')).getByRole('button', { name: 'Adicionar em Cronometragem' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Novo parceiro' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo parceiro' });
-    expect(within(dialog).getByLabelText('Grupo')).toHaveValue('timing');
+    await pick(user, within(dialog).getByLabelText('Grupo'), 'timing');
     await user.type(within(dialog).getByLabelText('Nome'), 'Cronos Tempo');
     await user.type(within(dialog).getByLabelText('Link (opcional)'), 'https://cronos.example.org');
     await user.upload(within(dialog).getByLabelText('Escolher logo'), imageFile('logo.png'));
@@ -106,7 +103,7 @@ describe('/site, aba Parceiros', () => {
     const user = userEvent.setup();
     renderRoutes('/site?aba=parceiros');
     await screen.findByText('Fundação JP');
-    await user.click(within(group('Seguro')).getByRole('button', { name: 'Adicionar em Seguro' }));
+    await user.click(screen.getByRole('button', { name: 'Novo parceiro' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo parceiro' });
     await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
     expect(await within(dialog).findByText('Informe o nome do parceiro.')).toBeVisible();
@@ -124,7 +121,7 @@ describe('/site, aba Parceiros', () => {
     const user = userEvent.setup();
     renderRoutes('/site?aba=parceiros');
     await screen.findByText('Fundação JP');
-    await user.click(within(group('Seguro')).getByRole('button', { name: 'Adicionar em Seguro' }));
+    await user.click(screen.getByRole('button', { name: 'Novo parceiro' }));
     const dialog = await screen.findByRole('dialog', { name: 'Novo parceiro' });
     await user.upload(within(dialog).getByLabelText('Escolher logo'), imageFile('logo.png'));
     expect(await within(dialog).findByText('Envie uma imagem em JPEG, PNG ou WebP.')).toBeVisible();

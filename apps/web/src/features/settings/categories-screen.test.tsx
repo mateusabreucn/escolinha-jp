@@ -50,12 +50,12 @@ describe('/configuracoes/categorias list', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('keeps "Nova categoria" in the header and in the empty state, without the "botão acima" hint', async () => {
+  it('keeps the one "Nova categoria" in the title row when there is no category', async () => {
     mockSession(adminUser);
     mockCatalog('categories', () => []);
     renderRoutes('/configuracoes/categorias');
     await screen.findByText('Nenhuma categoria cadastrada.');
-    expect(screen.getAllByRole('button', { name: 'Nova categoria' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Nova categoria' })).toBeVisible();
     expect(screen.queryByText(/botão de cadastro acima/)).not.toBeInTheDocument();
   });
 

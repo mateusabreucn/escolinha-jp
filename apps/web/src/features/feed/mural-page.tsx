@@ -5,10 +5,12 @@ import {
 } from '@escolinha/api-client';
 import { POST_TYPES, postTypeLabels, type PostType } from '@escolinha/shared';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Megaphone, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { ListEmptyState } from '@/components/ui/empty-state';
+import { Page } from '@/components/ui/page';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
@@ -17,7 +19,6 @@ import { groupPosts, isPostNew } from './feed-periods';
 import { HighlightsCard } from './highlights-card';
 import {
   ALL_TYPES_LABEL,
-  EMPTY_FILTERED_STATE,
   EMPTY_STATE,
   END_OF_LIST,
   LIST_ERROR,
@@ -39,7 +40,7 @@ function TypeFilter({
 }) {
   const chipClass = (active: boolean) =>
     cn(
-      'inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium transition-colors',
+      'inline-flex min-h-11 items-center rounded-md md:min-h-control border px-3 text-sm font-medium transition-colors',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
       active
         ? 'border-primary bg-primary text-primary-foreground'
@@ -70,6 +71,9 @@ function TypeFilter({
     </div>
   );
 }
+
+/** Two posts side by side when both keep a readable width. */
+const postGrid = 'grid gap-3 xl:grid-cols-2 2xl:grid-cols-3';
 
 export function MuralPage() {
   const { actor, user } = useCurrentActor();
@@ -139,7 +143,12 @@ export function MuralPage() {
     const items = feed.data.pages.flatMap((page) => page.items);
     if (items.length === 0) {
       body = (
-        <p className="text-muted-foreground">{selectedType ? EMPTY_FILTERED_STATE : EMPTY_STATE}</p>
+        <ListEmptyState
+          icon={Megaphone}
+          title={EMPTY_STATE}
+          hasActiveFilters={selectedType !== undefined}
+          onClearFilters={() => handleSelectType(undefined)}
+        />
       );
     } else {
       const { pinned, sections } = groupPosts(items);
@@ -150,7 +159,7 @@ export function MuralPage() {
               <h2 id="mural-pinned-heading" className="text-lg font-semibold text-foreground">
                 {PINNED_HEADING}
               </h2>
-              <ul aria-label={PINNED_HEADING} className="flex flex-col gap-3">
+              <ul aria-label={PINNED_HEADING} className={postGrid}>
                 {pinned.map((post) => (
                   <PostCard
                     key={post.id}
@@ -170,7 +179,7 @@ export function MuralPage() {
                 <h2 id={headingId} className="text-lg font-semibold text-foreground">
                   {label}
                 </h2>
-                <ul aria-label={label} className="flex flex-col gap-3">
+                <ul aria-label={label} className={postGrid}>
                   {periodItems.map((post) => (
                     <PostCard
                       key={post.id}
@@ -206,24 +215,22 @@ export function MuralPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold">{MURAL_TITLE}</h1>
-        {canCreatePost(actor) && (
-          <Button asChild className="w-full sm:w-auto">
+    <Page
+      title={MURAL_TITLE}
+      actions={
+        canCreatePost(actor) && (
+          <Button asChild>
             <Link to="/mural/novo">
               <Plus aria-hidden className="size-4" />
               {NEW_POST_LABEL}
             </Link>
           </Button>
-        )}
-      </div>
-
+        )
+      }
+      toolbar={<TypeFilter selected={selectedType} onSelect={handleSelectType} />}
+    >
       <HighlightsCard showMuralLink={false} />
-
-      <TypeFilter selected={selectedType} onSelect={handleSelectType} />
-
       {body}
-    </div>
+    </Page>
   );
 }

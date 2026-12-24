@@ -27,6 +27,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PageColumns } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -511,287 +512,292 @@ export function PostComposerForm({ post }: { post?: PostDetail }) {
         onSubmit={(event) => void handleSubmit(event)}
         className="flex flex-col gap-6"
       >
-        <Section title="Conteúdo">
-          <div className="flex min-w-0 flex-col gap-1">
-            {isEdit ? (
-              <>
-                <span className="text-sm font-medium text-foreground">Tipo</span>
-                <p className="flex min-h-11 items-center rounded-md border border-border bg-muted px-3 text-base text-foreground">
-                  {postTypeLabels[values.type]}
-                </p>
-              </>
-            ) : (
-              <>
-                <Label htmlFor={typeId}>Tipo</Label>
-                <Select
-                  id={typeId}
-                  value={values.type}
-                  disabled={busy || createdPostId !== null}
+        <PageColumns>
+          <div className="flex min-w-0 flex-col gap-6">
+            <Section title="Conteúdo">
+              <div className="flex min-w-0 flex-col gap-1">
+                {isEdit ? (
+                  <>
+                    <span className="text-sm font-medium text-foreground">Tipo</span>
+                    <p className="flex min-h-11 items-center rounded-md border border-border bg-muted px-3 text-base text-foreground">
+                      {postTypeLabels[values.type]}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Label htmlFor={typeId}>Tipo</Label>
+                    <Select
+                      id={typeId}
+                      value={values.type}
+                      disabled={busy || createdPostId !== null}
+                      onChange={(event) => {
+                        const nextType = event.currentTarget.value as PostType;
+                        setValues((current) => ({
+                          ...current,
+                          type: nextType,
+                          isPublic: nextType === 'poll' ? false : current.isPublic,
+                          pollOptions:
+                            nextType === 'poll' && current.pollOptions.length === 0
+                              ? [createPollOptionDraft(''), createPollOptionDraft('')]
+                              : current.pollOptions,
+                        }));
+                        if (nextType === 'poll' && errors.body) {
+                          setErrors((current) => ({ ...current, body: undefined }));
+                        }
+                      }}
+                    >
+                      {COMPOSER_POST_TYPES.map((typeOption) => (
+                        <option key={typeOption} value={typeOption}>
+                          {postTypeLabels[typeOption]}
+                        </option>
+                      ))}
+                    </Select>
+                  </>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={titleId}>Título</Label>
+                <Input
+                  id={titleId}
+                  value={values.title}
+                  maxLength={POST_TITLE_MAX_LENGTH}
+                  disabled={busy || (!isEdit && createdPostId !== null)}
+                  aria-invalid={errors.title ? true : undefined}
+                  aria-describedby={errors.title ? titleErrorId : undefined}
                   onChange={(event) => {
-                    const nextType = event.currentTarget.value as PostType;
-                    setValues((current) => ({
-                      ...current,
-                      type: nextType,
-                      isPublic: nextType === 'poll' ? false : current.isPublic,
-                      pollOptions:
-                        nextType === 'poll' && current.pollOptions.length === 0
-                          ? [createPollOptionDraft(''), createPollOptionDraft('')]
-                          : current.pollOptions,
-                    }));
-                    if (nextType === 'poll' && errors.body) {
-                      setErrors((current) => ({ ...current, body: undefined }));
+                    const next = event.currentTarget.value;
+                    setValues((current) => ({ ...current, title: next }));
+                    if (errors.title) setErrors((current) => ({ ...current, title: undefined }));
+                  }}
+                />
+                {errors.title && (
+                  <p id={titleErrorId} className="text-sm font-medium text-danger">
+                    {errors.title}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={bodyId}>Texto</Label>
+                <textarea
+                  id={bodyId}
+                  value={values.body}
+                  maxLength={POST_BODY_MAX_LENGTH}
+                  disabled={fieldsLocked}
+                  aria-invalid={errors.body ? true : undefined}
+                  aria-describedby={errors.body ? `${bodyHelpId} ${bodyErrorId}` : bodyHelpId}
+                  className={TEXTAREA_CLASS}
+                  onChange={(event) => {
+                    const next = event.currentTarget.value;
+                    setValues((current) => ({ ...current, body: next }));
+                    if (errors.body) setErrors((current) => ({ ...current, body: undefined }));
+                  }}
+                />
+                <p id={bodyHelpId} className="text-sm text-muted-foreground">
+                  {values.type === 'poll'
+                    ? `${POLL_BODY_OPTIONAL_HINT} ${MARKDOWN_HELP}`
+                    : MARKDOWN_HELP}
+                </p>
+                {errors.body && (
+                  <p id={bodyErrorId} className="text-sm font-medium text-danger">
+                    {errors.body}
+                  </p>
+                )}
+              </div>
+
+              <section
+                aria-labelledby={previewHeadingId}
+                className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-muted/40 p-3"
+              >
+                <h2 id={previewHeadingId} className="text-sm font-semibold text-foreground">
+                  Pré-visualização
+                </h2>
+                {values.body.trim().length > 0 ? (
+                  <MarkdownView text={values.body} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">{PREVIEW_EMPTY_HINT}</p>
+                )}
+              </section>
+            </Section>
+
+            {values.type === 'poll' && (
+              <Section title={POLL_SECTION_TITLE}>
+                <PollBuilder
+                  options={values.pollOptions}
+                  multiple={values.pollMultiple}
+                  closesDate={values.pollClosesDate}
+                  closesTime={values.pollClosesTime}
+                  locked={pollOptionsLocked}
+                  disabled={fieldsLocked}
+                  optionsError={errors.pollOptions}
+                  closesAtError={errors.pollClosesAt}
+                  onChangeOption={handlePollOptionChange}
+                  onAddOption={handleAddPollOption}
+                  onRemoveOption={handleRemovePollOption}
+                  onMoveOption={handleMovePollOption}
+                  onChangeMultiple={(checked) =>
+                    setValues((current) => ({ ...current, pollMultiple: checked }))
+                  }
+                  onChangeClosesDate={(date) => {
+                    setValues((current) => ({ ...current, pollClosesDate: date }));
+                    if (errors.pollClosesAt) {
+                      setErrors((current) => ({ ...current, pollClosesAt: undefined }));
                     }
                   }}
-                >
-                  {COMPOSER_POST_TYPES.map((typeOption) => (
-                    <option key={typeOption} value={typeOption}>
-                      {postTypeLabels[typeOption]}
-                    </option>
-                  ))}
-                </Select>
-              </>
+                  onChangeClosesTime={(time) => {
+                    setValues((current) => ({ ...current, pollClosesTime: time }));
+                    if (errors.pollClosesAt) {
+                      setErrors((current) => ({ ...current, pollClosesAt: undefined }));
+                    }
+                  }}
+                  onClearClosesAt={() => {
+                    setValues((current) => ({
+                      ...current,
+                      pollClosesDate: '',
+                      pollClosesTime: '',
+                    }));
+                    if (errors.pollClosesAt) {
+                      setErrors((current) => ({ ...current, pollClosesAt: undefined }));
+                    }
+                  }}
+                />
+              </Section>
             )}
           </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={titleId}>Título</Label>
-            <Input
-              id={titleId}
-              value={values.title}
-              maxLength={POST_TITLE_MAX_LENGTH}
-              disabled={busy || (!isEdit && createdPostId !== null)}
-              aria-invalid={errors.title ? true : undefined}
-              aria-describedby={errors.title ? titleErrorId : undefined}
-              onChange={(event) => {
-                const next = event.currentTarget.value;
-                setValues((current) => ({ ...current, title: next }));
-                if (errors.title) setErrors((current) => ({ ...current, title: undefined }));
-              }}
-            />
-            {errors.title && (
-              <p id={titleErrorId} className="text-sm font-medium text-danger">
-                {errors.title}
-              </p>
-            )}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={bodyId}>Texto</Label>
-            <textarea
-              id={bodyId}
-              value={values.body}
-              maxLength={POST_BODY_MAX_LENGTH}
-              disabled={fieldsLocked}
-              aria-invalid={errors.body ? true : undefined}
-              aria-describedby={errors.body ? `${bodyHelpId} ${bodyErrorId}` : bodyHelpId}
-              className={TEXTAREA_CLASS}
-              onChange={(event) => {
-                const next = event.currentTarget.value;
-                setValues((current) => ({ ...current, body: next }));
-                if (errors.body) setErrors((current) => ({ ...current, body: undefined }));
-              }}
-            />
-            <p id={bodyHelpId} className="text-sm text-muted-foreground">
-              {values.type === 'poll'
-                ? `${POLL_BODY_OPTIONAL_HINT} ${MARKDOWN_HELP}`
-                : MARKDOWN_HELP}
-            </p>
-            {errors.body && (
-              <p id={bodyErrorId} className="text-sm font-medium text-danger">
-                {errors.body}
-              </p>
-            )}
-          </div>
-
-          <section
-            aria-labelledby={previewHeadingId}
-            className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-muted/40 p-3"
-          >
-            <h2 id={previewHeadingId} className="text-sm font-semibold text-foreground">
-              Pré-visualização
-            </h2>
-            {values.body.trim().length > 0 ? (
-              <MarkdownView text={values.body} />
-            ) : (
-              <p className="text-sm text-muted-foreground">{PREVIEW_EMPTY_HINT}</p>
-            )}
-          </section>
-        </Section>
-
-        {values.type === 'poll' && (
-          <Section title={POLL_SECTION_TITLE}>
-            <PollBuilder
-              options={values.pollOptions}
-              multiple={values.pollMultiple}
-              closesDate={values.pollClosesDate}
-              closesTime={values.pollClosesTime}
-              locked={pollOptionsLocked}
-              disabled={fieldsLocked}
-              optionsError={errors.pollOptions}
-              closesAtError={errors.pollClosesAt}
-              onChangeOption={handlePollOptionChange}
-              onAddOption={handleAddPollOption}
-              onRemoveOption={handleRemovePollOption}
-              onMoveOption={handleMovePollOption}
-              onChangeMultiple={(checked) =>
-                setValues((current) => ({ ...current, pollMultiple: checked }))
-              }
-              onChangeClosesDate={(date) => {
-                setValues((current) => ({ ...current, pollClosesDate: date }));
-                if (errors.pollClosesAt) {
-                  setErrors((current) => ({ ...current, pollClosesAt: undefined }));
-                }
-              }}
-              onChangeClosesTime={(time) => {
-                setValues((current) => ({ ...current, pollClosesTime: time }));
-                if (errors.pollClosesAt) {
-                  setErrors((current) => ({ ...current, pollClosesAt: undefined }));
-                }
-              }}
-              onClearClosesAt={() => {
-                setValues((current) => ({
-                  ...current,
-                  pollClosesDate: '',
-                  pollClosesTime: '',
-                }));
-                if (errors.pollClosesAt) {
-                  setErrors((current) => ({ ...current, pollClosesAt: undefined }));
-                }
-              }}
-            />
-          </Section>
-        )}
-
-        <Section title="Destinos">
-          <TargetsPicker
-            value={values.targets}
-            onChange={(nextTargets: PostTarget[]) => {
-              setValues((current) => ({
-                ...current,
-                targets: nextTargets,
-                isPublic: isEveryoneOnly(nextTargets) ? current.isPublic : false,
-              }));
-              if (errors.targets) setErrors((current) => ({ ...current, targets: undefined }));
-            }}
-            canTargetAllOrRoles={allowAllOrRoles}
-            initialTargets={post?.targets ?? undefined}
-            error={errors.targets}
-            disabled={fieldsLocked}
-          />
-        </Section>
-
-        <Section title="Opções">
-          <label className="flex min-h-11 items-center gap-3 text-base">
-            <Checkbox
-              checked={values.important}
-              disabled={fieldsLocked}
-              onCheckedChange={(checked) => {
-                setValues((current) => ({ ...current, important: checked }));
-              }}
-            />
-            <span>{IMPORTANT_LABEL}</span>
-          </label>
-
-          {allowPin && (
-            <label className="flex min-h-11 items-center gap-3 text-base">
-              <Checkbox
-                checked={values.pinned}
-                disabled={fieldsLocked}
-                onCheckedChange={(checked) => {
-                  setValues((current) => ({ ...current, pinned: checked }));
+          <div className="flex min-w-0 flex-col gap-6">
+            <Section title="Destinos">
+              <TargetsPicker
+                value={values.targets}
+                onChange={(nextTargets: PostTarget[]) => {
+                  setValues((current) => ({
+                    ...current,
+                    targets: nextTargets,
+                    isPublic: isEveryoneOnly(nextTargets) ? current.isPublic : false,
+                  }));
+                  if (errors.targets) setErrors((current) => ({ ...current, targets: undefined }));
                 }}
+                canTargetAllOrRoles={allowAllOrRoles}
+                initialTargets={post?.targets ?? undefined}
+                error={errors.targets}
+                disabled={fieldsLocked}
               />
-              <span>{PIN_TOP_LABEL}</span>
-            </label>
-          )}
+            </Section>
 
-          {allowPublic && (
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor={publicSwitchId}
-                className="flex min-h-11 cursor-pointer items-center gap-3 text-base"
-              >
-                <span className="relative inline-flex shrink-0 items-center">
-                  <input
-                    id={publicSwitchId}
-                    type="checkbox"
-                    role="switch"
-                    checked={values.isPublic}
-                    disabled={publicDisabled}
-                    aria-describedby={publicDisabledReason ? publicHintId : undefined}
-                    onChange={(event) => {
-                      const checked = event.currentTarget.checked;
-                      setValues((current) => ({ ...current, isPublic: checked }));
-                    }}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'inline-flex h-6 w-11 items-center rounded-full border border-border bg-muted p-0.5 transition-colors',
-                      'peer-checked:border-primary peer-checked:bg-primary',
-                      'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
-                      'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'size-4 rounded-full bg-background transition-transform',
-                        values.isPublic && 'translate-x-5',
-                      )}
-                    />
-                  </span>
-                </span>
-                <span className={cn(publicDisabled && 'text-muted-foreground')}>
-                  {PUBLIC_SWITCH_LABEL}
-                </span>
+            <Section title="Opções">
+              <label className="flex min-h-11 items-center gap-3 text-base">
+                <Checkbox
+                  checked={values.important}
+                  disabled={fieldsLocked}
+                  onCheckedChange={(checked) => {
+                    setValues((current) => ({ ...current, important: checked }));
+                  }}
+                />
+                <span>{IMPORTANT_LABEL}</span>
               </label>
 
-              {publicDisabledReason && (
-                <p id={publicHintId} className="text-sm text-muted-foreground">
-                  {publicDisabledReason}
-                </p>
+              {allowPin && (
+                <label className="flex min-h-11 items-center gap-3 text-base">
+                  <Checkbox
+                    checked={values.pinned}
+                    disabled={fieldsLocked}
+                    onCheckedChange={(checked) => {
+                      setValues((current) => ({ ...current, pinned: checked }));
+                    }}
+                  />
+                  <span>{PIN_TOP_LABEL}</span>
+                </label>
               )}
 
-              {values.isPublic && (
-                <p
-                  role="status"
-                  className="rounded-md border border-border bg-muted p-3 text-sm font-medium text-foreground"
-                >
-                  {PUBLIC_NOTICE}
-                </p>
+              {allowPublic && (
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor={publicSwitchId}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 text-base"
+                  >
+                    <span className="relative inline-flex shrink-0 items-center">
+                      <input
+                        id={publicSwitchId}
+                        type="checkbox"
+                        role="switch"
+                        checked={values.isPublic}
+                        disabled={publicDisabled}
+                        aria-describedby={publicDisabledReason ? publicHintId : undefined}
+                        onChange={(event) => {
+                          const checked = event.currentTarget.checked;
+                          setValues((current) => ({ ...current, isPublic: checked }));
+                        }}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'inline-flex h-6 w-11 items-center rounded-full border border-border bg-muted p-0.5 transition-colors',
+                          'peer-checked:border-primary peer-checked:bg-primary',
+                          'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
+                          'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'size-4 rounded-full bg-background transition-transform',
+                            values.isPublic && 'translate-x-5',
+                          )}
+                        />
+                      </span>
+                    </span>
+                    <span className={cn(publicDisabled && 'text-muted-foreground')}>
+                      {PUBLIC_SWITCH_LABEL}
+                    </span>
+                  </label>
+
+                  {publicDisabledReason && (
+                    <p id={publicHintId} className="text-sm text-muted-foreground">
+                      {publicDisabledReason}
+                    </p>
+                  )}
+
+                  {values.isPublic && (
+                    <p
+                      role="status"
+                      className="rounded-md border border-border bg-muted p-3 text-sm font-medium text-foreground"
+                    >
+                      {PUBLIC_NOTICE}
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
 
-          <label className="flex min-h-11 items-center gap-3 text-base">
-            <Checkbox
-              checked={values.commentsOpen}
-              disabled={fieldsLocked}
-              onCheckedChange={(checked) => {
-                setValues((current) => ({ ...current, commentsOpen: checked }));
-              }}
-            />
-            <span>{COMMENTS_OPEN_LABEL}</span>
-          </label>
-        </Section>
+              <label className="flex min-h-11 items-center gap-3 text-base">
+                <Checkbox
+                  checked={values.commentsOpen}
+                  disabled={fieldsLocked}
+                  onCheckedChange={(checked) => {
+                    setValues((current) => ({ ...current, commentsOpen: checked }));
+                  }}
+                />
+                <span>{COMMENTS_OPEN_LABEL}</span>
+              </label>
+            </Section>
 
-        <Section title="Imagens">
-          <PostImageUploader
-            postId={createdPostId ?? undefined}
-            existingImages={existingImages}
-            queuedImages={queuedImages}
-            pickerError={pickerError}
-            disabled={busy}
-            onAddFile={handleAddFile}
-            onPickerError={setPickerError}
-            onCaptionChange={handleCaptionChange}
-            onMoveQueued={handleMoveQueued}
-            onRemoveQueued={handleRemoveQueued}
-            onRetryQueued={(localId) => void handleRetryQueued(localId)}
-            onRemoveExisting={(fileId) => void handleRemoveExisting(fileId)}
-          />
-        </Section>
+            <Section title="Imagens">
+              <PostImageUploader
+                postId={createdPostId ?? undefined}
+                existingImages={existingImages}
+                queuedImages={queuedImages}
+                pickerError={pickerError}
+                disabled={busy}
+                onAddFile={handleAddFile}
+                onPickerError={setPickerError}
+                onCaptionChange={handleCaptionChange}
+                onMoveQueued={handleMoveQueued}
+                onRemoveQueued={handleRemoveQueued}
+                onRetryQueued={(localId) => void handleRetryQueued(localId)}
+                onRemoveExisting={(fileId) => void handleRemoveExisting(fileId)}
+              />
+            </Section>
+          </div>
+        </PageColumns>
 
         {hasFailedUploadsAfterCreate && createdPostId && (
           <div className="flex flex-col gap-2 rounded-md border border-border bg-muted p-3">

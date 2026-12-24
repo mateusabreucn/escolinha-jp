@@ -8,19 +8,18 @@ import {
 } from '@escolinha/api-client';
 import { can } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { useId, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Page, PageColumns } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { UnsavedChangesDialog, useUnsavedChangesGuard } from '@/features/site/unsaved-changes';
 import { maskPhone } from '@/lib/masks';
-import { NO_ACCESS } from './labels';
+import { BACK_TO_SETTINGS, NO_ACCESS } from './labels';
 
 const TITLE = 'Dados da fundação';
 const SITE_UPDATE_NOTE = 'Depois de salvar, o site é atualizado em alguns segundos.';
@@ -213,73 +212,82 @@ function FoundationForm({
           </p>
         )}
 
-        <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-name`}>Nome</Label>
-            <Input
-              id={`${id}-name`}
-              required
-              autoComplete="organization"
-              maxLength={LIMITS.name}
-              value={values.name}
-              aria-invalid={problems.name ? true : undefined}
-              aria-describedby={problems.name ? `${id}-name-error` : undefined}
-              onChange={(event) => updateField('name', event.target.value)}
-            />
-            {problems.name && <FieldError id={`${id}-name-error`}>{problems.name}</FieldError>}
-          </div>
+        <fieldset disabled={disabled} className="min-w-0">
+          <PageColumns className="gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-name`}>Nome</Label>
+                <Input
+                  id={`${id}-name`}
+                  required
+                  autoComplete="organization"
+                  maxLength={LIMITS.name}
+                  value={values.name}
+                  aria-invalid={problems.name ? true : undefined}
+                  aria-describedby={problems.name ? `${id}-name-error` : undefined}
+                  onChange={(event) => updateField('name', event.target.value)}
+                />
+                {problems.name && <FieldError id={`${id}-name-error`}>{problems.name}</FieldError>}
+              </div>
 
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-address`}>Endereço</Label>
-            <textarea
-              id={`${id}-address`}
-              rows={3}
-              autoComplete="street-address"
-              maxLength={LIMITS.address}
-              value={values.address}
-              aria-invalid={problems.address ? true : undefined}
-              aria-describedby={problems.address ? `${id}-address-error` : undefined}
-              className={TEXTAREA_CLASS}
-              onChange={(event) => updateField('address', event.target.value)}
-            />
-            {problems.address && (
-              <FieldError id={`${id}-address-error`}>{problems.address}</FieldError>
-            )}
-          </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-address`}>Endereço</Label>
+                <textarea
+                  id={`${id}-address`}
+                  rows={3}
+                  autoComplete="street-address"
+                  maxLength={LIMITS.address}
+                  value={values.address}
+                  aria-invalid={problems.address ? true : undefined}
+                  aria-describedby={problems.address ? `${id}-address-error` : undefined}
+                  className={TEXTAREA_CLASS}
+                  onChange={(event) => updateField('address', event.target.value)}
+                />
+                {problems.address && (
+                  <FieldError id={`${id}-address-error`}>{problems.address}</FieldError>
+                )}
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-phone`}>Telefone</Label>
+                <Input
+                  id={`${id}-phone`}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={LIMITS.phone}
+                  placeholder="(64) 99999-0000"
+                  value={values.phone}
+                  aria-invalid={problems.phone ? true : undefined}
+                  aria-describedby={problems.phone ? `${id}-phone-error` : undefined}
+                  onChange={(event) => updateField('phone', maskPhone(event.target.value))}
+                />
+                {problems.phone && (
+                  <FieldError id={`${id}-phone-error`}>{problems.phone}</FieldError>
+                )}
+              </div>
 
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-phone`}>Telefone</Label>
-            <Input
-              id={`${id}-phone`}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              maxLength={LIMITS.phone}
-              placeholder="(64) 99999-0000"
-              value={values.phone}
-              aria-invalid={problems.phone ? true : undefined}
-              aria-describedby={problems.phone ? `${id}-phone-error` : undefined}
-              onChange={(event) => updateField('phone', maskPhone(event.target.value))}
-            />
-            {problems.phone && <FieldError id={`${id}-phone-error`}>{problems.phone}</FieldError>}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-email`}>E-mail</Label>
-            <Input
-              id={`${id}-email`}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              maxLength={LIMITS.email}
-              placeholder="contato@escolinhajp.org.br"
-              value={values.email}
-              aria-invalid={problems.email ? true : undefined}
-              aria-describedby={problems.email ? `${id}-email-error` : undefined}
-              onChange={(event) => updateField('email', event.target.value)}
-            />
-            {problems.email && <FieldError id={`${id}-email-error`}>{problems.email}</FieldError>}
-          </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-email`}>E-mail</Label>
+                <Input
+                  id={`${id}-email`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={LIMITS.email}
+                  placeholder="contato@escolinhajp.org.br"
+                  value={values.email}
+                  aria-invalid={problems.email ? true : undefined}
+                  aria-describedby={problems.email ? `${id}-email-error` : undefined}
+                  onChange={(event) => updateField('email', event.target.value)}
+                />
+                {problems.email && (
+                  <FieldError id={`${id}-email-error`}>{problems.email}</FieldError>
+                )}
+              </div>
+            </div>
+          </PageColumns>
         </fieldset>
 
         {canUpdate && (
@@ -332,18 +340,13 @@ export function FoundationSettingsPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <Button asChild variant="ghost" className="self-start">
-        <Link to="/configuracoes">
-          <ArrowLeft aria-hidden="true" />
-          Configurações
-        </Link>
-      </Button>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{TITLE}</h1>
-        {allowed && <p className="text-sm text-muted-foreground">{SITE_UPDATE_NOTE}</p>}
-      </div>
+    <Page
+      title={TITLE}
+      description={allowed && SITE_UPDATE_NOTE}
+      back={BACK_TO_SETTINGS}
+      width="form"
+    >
       {body}
-    </div>
+    </Page>
   );
 }

@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { CellLink, DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageToolbar } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
@@ -147,46 +148,51 @@ export function MovementsList({ fixedItemId }: { fixedItemId?: string }) {
 
   const columns = movementColumns(fixedItemId === undefined);
 
-  return (
-    <div className="flex flex-col gap-4">
-      <FilterBar
-        activeCount={
-          (kind !== '' ? 1 : 0) + (fixedItemId === undefined && selectedItemId !== '' ? 1 : 0)
-        }
-        hideClear={noResults}
-        onClear={clearFilters}
-      >
-        {fixedItemId === undefined && (
-          <FilterField label="Item" id="movements-item-filter">
-            <Select
-              id="movements-item-filter"
-              value={selectedItemId}
-              onChange={(e) => setSelectedItemId(e.target.value)}
-            >
-              <option value="">Todos os itens</option>
-              {(itemsQuery.data ?? []).map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          </FilterField>
-        )}
-        <FilterField label="Tipo" id="movements-kind-filter">
+  // On the page of one item this is a section: its filter goes with it.
+  const filters = (
+    <FilterBar
+      activeCount={
+        (kind !== '' ? 1 : 0) + (fixedItemId === undefined && selectedItemId !== '' ? 1 : 0)
+      }
+      hideClear={noResults}
+      onClear={clearFilters}
+    >
+      {fixedItemId === undefined && (
+        <FilterField label="Item" id="movements-item-filter">
           <Select
-            id="movements-kind-filter"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as StockMovementKind | '')}
+            id="movements-item-filter"
+            value={selectedItemId}
+            onChange={(e) => setSelectedItemId(e.target.value)}
           >
-            <option value="">Todos os tipos</option>
-            {STOCK_MOVEMENT_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {stockMovementKindLabels[k]}
+            <option value="">Todos os itens</option>
+            {(itemsQuery.data ?? []).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </Select>
         </FilterField>
-      </FilterBar>
+      )}
+      <FilterField label="Tipo" id="movements-kind-filter">
+        <Select
+          id="movements-kind-filter"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as StockMovementKind | '')}
+        >
+          <option value="">Todos os tipos</option>
+          {STOCK_MOVEMENT_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {stockMovementKindLabels[k]}
+            </option>
+          ))}
+        </Select>
+      </FilterField>
+    </FilterBar>
+  );
+
+  return (
+    <div className="flex flex-1 flex-col gap-4">
+      {fixedItemId === undefined ? <PageToolbar>{filters}</PageToolbar> : filters}
 
       {movementsQuery.isPending && <LoadingNote />}
 

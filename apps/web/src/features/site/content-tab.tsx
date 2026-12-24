@@ -15,6 +15,8 @@ import { MarkdownView } from '@/components/markdown-view';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formWidth, PageColumns } from '@/components/ui/page';
+import { cn } from '@/lib/utils';
 import { toast } from '@/components/ui/sonner';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
@@ -390,7 +392,7 @@ function ContentForm({
 
   return (
     <>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-6 py-4">
+      <form noValidate onSubmit={submit} className={cn('flex flex-col gap-6', formWidth)}>
         {sampleContent && (
           <p
             role="status"
@@ -400,328 +402,335 @@ function ContentForm({
           </p>
         )}
 
-        <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4">
-          <legend className="px-1 text-lg font-semibold">Topo</legend>
+        <PageColumns>
+          <div className="flex min-w-0 flex-col gap-6">
+            <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4">
+              <legend className="px-1 text-lg font-semibold">Topo</legend>
 
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-headline`}>Título principal</Label>
-              <LengthCounter value={values.heroHeadline} max={SITE_LIMITS.heroHeadline} />
-            </div>
-            <Input
-              id={`${id}-headline`}
-              autoComplete="off"
-              maxLength={SITE_LIMITS.heroHeadline}
-              value={values.heroHeadline}
-              disabled={save.isPending}
-              aria-invalid={problems.heroHeadline ? true : undefined}
-              aria-describedby={problems.heroHeadline ? `${id}-headline-error` : undefined}
-              onChange={(event) => updateField('heroHeadline', event.target.value)}
-            />
-            {problems.heroHeadline && (
-              <FieldError id={`${id}-headline-error`}>{problems.heroHeadline}</FieldError>
-            )}
-          </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor={`${id}-headline`}>Título principal</Label>
+                  <LengthCounter value={values.heroHeadline} max={SITE_LIMITS.heroHeadline} />
+                </div>
+                <Input
+                  id={`${id}-headline`}
+                  autoComplete="off"
+                  maxLength={SITE_LIMITS.heroHeadline}
+                  value={values.heroHeadline}
+                  disabled={save.isPending}
+                  aria-invalid={problems.heroHeadline ? true : undefined}
+                  aria-describedby={problems.heroHeadline ? `${id}-headline-error` : undefined}
+                  onChange={(event) => updateField('heroHeadline', event.target.value)}
+                />
+                {problems.heroHeadline && (
+                  <FieldError id={`${id}-headline-error`}>{problems.heroHeadline}</FieldError>
+                )}
+              </div>
 
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-subline`}>Subtítulo</Label>
-              <LengthCounter value={values.heroSubline} max={SITE_LIMITS.heroSubline} />
-            </div>
-            <Input
-              id={`${id}-subline`}
-              autoComplete="off"
-              maxLength={SITE_LIMITS.heroSubline}
-              value={values.heroSubline}
-              disabled={save.isPending}
-              aria-invalid={problems.heroSubline ? true : undefined}
-              aria-describedby={problems.heroSubline ? `${id}-subline-error` : undefined}
-              onChange={(event) => updateField('heroSubline', event.target.value)}
-            />
-            {problems.heroSubline && (
-              <FieldError id={`${id}-subline-error`}>{problems.heroSubline}</FieldError>
-            )}
-          </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor={`${id}-subline`}>Subtítulo</Label>
+                  <LengthCounter value={values.heroSubline} max={SITE_LIMITS.heroSubline} />
+                </div>
+                <Input
+                  id={`${id}-subline`}
+                  autoComplete="off"
+                  maxLength={SITE_LIMITS.heroSubline}
+                  value={values.heroSubline}
+                  disabled={save.isPending}
+                  aria-invalid={problems.heroSubline ? true : undefined}
+                  aria-describedby={problems.heroSubline ? `${id}-subline-error` : undefined}
+                  onChange={(event) => updateField('heroSubline', event.target.value)}
+                />
+                {problems.heroSubline && (
+                  <FieldError id={`${id}-subline-error`}>{problems.heroSubline}</FieldError>
+                )}
+              </div>
 
-          <SiteImageField
-            name="Foto principal"
-            pickLabel="Escolher foto"
-            changeLabel="Trocar foto"
-            previewAlt="Pré-visualização da foto principal"
-            hint="JPEG, PNG ou WebP, até 5 MB. Aparece no topo do site."
-            image={values.heroImage}
-            pending={heroUpload.pending}
-            error={heroUpload.error}
-            onChoose={heroUpload.upload}
-          />
-        </fieldset>
+              <SiteImageField
+                name="Foto principal"
+                pickLabel="Escolher foto"
+                changeLabel="Trocar foto"
+                previewAlt="Pré-visualização da foto principal"
+                hint="JPEG, PNG ou WebP, até 5 MB. Aparece no topo do site."
+                image={values.heroImage}
+                pending={heroUpload.pending}
+                error={heroUpload.error}
+                onChoose={heroUpload.upload}
+              />
+            </fieldset>
 
-        <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4">
-          <legend className="px-1 text-lg font-semibold">Quem somos</legend>
+            <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4">
+              <legend className="px-1 text-lg font-semibold">Quem somos</legend>
 
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-about-text`}>Texto de Quem somos</Label>
-              <LengthCounter value={values.aboutText} max={SITE_LIMITS.aboutText} />
-            </div>
-            <textarea
-              id={`${id}-about-text`}
-              maxLength={SITE_LIMITS.aboutText}
-              value={values.aboutText}
-              disabled={save.isPending}
-              aria-invalid={problems.aboutText ? true : undefined}
-              aria-describedby={
-                problems.aboutText ? `${aboutHelpId} ${id}-about-text-error` : aboutHelpId
-              }
-              className={TEXTAREA_CLASS}
-              onChange={(event) => updateField('aboutText', event.target.value)}
-            />
-            <p id={aboutHelpId} className="text-sm text-muted-foreground">
-              {MARKDOWN_HELP}
-            </p>
-            {problems.aboutText && (
-              <FieldError id={`${id}-about-text-error`}>{problems.aboutText}</FieldError>
-            )}
-          </div>
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor={`${id}-about-text`}>Texto de Quem somos</Label>
+                  <LengthCounter value={values.aboutText} max={SITE_LIMITS.aboutText} />
+                </div>
+                <textarea
+                  id={`${id}-about-text`}
+                  maxLength={SITE_LIMITS.aboutText}
+                  value={values.aboutText}
+                  disabled={save.isPending}
+                  aria-invalid={problems.aboutText ? true : undefined}
+                  aria-describedby={
+                    problems.aboutText ? `${aboutHelpId} ${id}-about-text-error` : aboutHelpId
+                  }
+                  className={TEXTAREA_CLASS}
+                  onChange={(event) => updateField('aboutText', event.target.value)}
+                />
+                <p id={aboutHelpId} className="text-sm text-muted-foreground">
+                  {MARKDOWN_HELP}
+                </p>
+                {problems.aboutText && (
+                  <FieldError id={`${id}-about-text-error`}>{problems.aboutText}</FieldError>
+                )}
+              </div>
 
-          <section
-            aria-labelledby={previewHeadingId}
-            className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-muted/40 p-3"
-          >
-            <h2 id={previewHeadingId} className="text-sm font-semibold text-foreground">
-              Pré-visualização
-            </h2>
-            {values.aboutText.trim().length > 0 ? (
-              <MarkdownView text={values.aboutText} />
-            ) : (
-              <p className="text-sm text-muted-foreground">{PREVIEW_EMPTY_HINT}</p>
-            )}
-          </section>
-
-          <SiteImageField
-            name="Foto de Quem somos"
-            pickLabel="Escolher foto"
-            changeLabel="Trocar foto"
-            previewAlt="Pré-visualização da foto de Quem somos"
-            hint="JPEG, PNG ou WebP, até 5 MB. Aparece ao lado do texto de Quem somos."
-            image={values.aboutImage}
-            pending={aboutUpload.pending}
-            error={aboutUpload.error}
-            onChoose={aboutUpload.upload}
-          />
-
-          <div className="flex min-w-0 flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium">
-                Números ({values.aboutNumbers.length} / {SITE_LIMITS.aboutNumbers})
-              </span>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={save.isPending || values.aboutNumbers.length >= SITE_LIMITS.aboutNumbers}
-                onClick={addNumber}
+              <section
+                aria-labelledby={previewHeadingId}
+                className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-muted/40 p-3"
               >
-                <Plus aria-hidden className="size-4" />
-                Adicionar número
-              </Button>
-            </div>
+                <h2 id={previewHeadingId} className="text-sm font-semibold text-foreground">
+                  Pré-visualização
+                </h2>
+                {values.aboutText.trim().length > 0 ? (
+                  <MarkdownView text={values.aboutText} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">{PREVIEW_EMPTY_HINT}</p>
+                )}
+              </section>
 
-            {problems.aboutNumbers && (
-              <FieldError id={`${id}-numbers-error`}>{problems.aboutNumbers}</FieldError>
-            )}
+              <SiteImageField
+                name="Foto de Quem somos"
+                pickLabel="Escolher foto"
+                changeLabel="Trocar foto"
+                previewAlt="Pré-visualização da foto de Quem somos"
+                hint="JPEG, PNG ou WebP, até 5 MB. Aparece ao lado do texto de Quem somos."
+                image={values.aboutImage}
+                pending={aboutUpload.pending}
+                error={aboutUpload.error}
+                onChoose={aboutUpload.upload}
+              />
 
-            {values.aboutNumbers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum número cadastrado.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {values.aboutNumbers.map((row, index) => {
-                  const rowNum = index + 1;
-                  const rowErr = problems.numberRows?.[row.localId];
-                  const valId = `${id}-num-val-${row.localId}`;
-                  const labelId = `${id}-num-label-${row.localId}`;
-                  return (
-                    <li
-                      key={row.localId}
-                      className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row sm:items-start"
-                    >
-                      <div className="flex min-w-0 flex-col gap-1 sm:w-40">
-                        <div className="flex items-center justify-between gap-2">
-                          <Label htmlFor={valId}>Valor do número {rowNum}</Label>
-                          <LengthCounter value={row.value} max={SITE_LIMITS.aboutNumberValue} />
-                        </div>
-                        <Input
-                          id={valId}
-                          autoComplete="off"
-                          maxLength={SITE_LIMITS.aboutNumberValue}
-                          placeholder="Ex.: 17"
-                          value={row.value}
-                          disabled={save.isPending}
-                          aria-invalid={rowErr?.value ? true : undefined}
-                          aria-describedby={rowErr?.value ? `${valId}-error` : undefined}
-                          onChange={(event) =>
-                            updateNumber(row.localId, 'value', event.target.value)
-                          }
-                        />
-                        {rowErr?.value && (
-                          <FieldError id={`${valId}-error`}>{rowErr.value}</FieldError>
-                        )}
-                      </div>
+              <div className="flex min-w-0 flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium">
+                    Números ({values.aboutNumbers.length} / {SITE_LIMITS.aboutNumbers})
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={
+                      save.isPending || values.aboutNumbers.length >= SITE_LIMITS.aboutNumbers
+                    }
+                    onClick={addNumber}
+                  >
+                    <Plus aria-hidden className="size-4" />
+                    Adicionar número
+                  </Button>
+                </div>
 
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <Label htmlFor={labelId}>Descrição do número {rowNum}</Label>
-                          <LengthCounter value={row.label} max={SITE_LIMITS.aboutNumberLabel} />
-                        </div>
-                        <Input
-                          id={labelId}
-                          autoComplete="off"
-                          maxLength={SITE_LIMITS.aboutNumberLabel}
-                          placeholder="Ex.: anos de atuação"
-                          value={row.label}
-                          disabled={save.isPending}
-                          aria-invalid={rowErr?.label ? true : undefined}
-                          aria-describedby={rowErr?.label ? `${labelId}-error` : undefined}
-                          onChange={(event) =>
-                            updateNumber(row.localId, 'label', event.target.value)
-                          }
-                        />
-                        {rowErr?.label && (
-                          <FieldError id={`${labelId}-error`}>{rowErr.label}</FieldError>
-                        )}
-                      </div>
+                {problems.aboutNumbers && (
+                  <FieldError id={`${id}-numbers-error`}>{problems.aboutNumbers}</FieldError>
+                )}
 
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        aria-label={`Remover número ${rowNum}`}
-                        disabled={save.isPending}
-                        className="self-start sm:mt-6"
-                        onClick={() => removeNumber(row.localId)}
-                      >
-                        <Trash2 aria-hidden className="size-4" />
-                        Remover
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                {values.aboutNumbers.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhum número cadastrado.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {values.aboutNumbers.map((row, index) => {
+                      const rowNum = index + 1;
+                      const rowErr = problems.numberRows?.[row.localId];
+                      const valId = `${id}-num-val-${row.localId}`;
+                      const labelId = `${id}-num-label-${row.localId}`;
+                      return (
+                        <li
+                          key={row.localId}
+                          className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row sm:items-start"
+                        >
+                          <div className="flex min-w-0 flex-col gap-1 sm:w-40">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor={valId}>Valor do número {rowNum}</Label>
+                              <LengthCounter value={row.value} max={SITE_LIMITS.aboutNumberValue} />
+                            </div>
+                            <Input
+                              id={valId}
+                              autoComplete="off"
+                              maxLength={SITE_LIMITS.aboutNumberValue}
+                              placeholder="Ex.: 17"
+                              value={row.value}
+                              disabled={save.isPending}
+                              aria-invalid={rowErr?.value ? true : undefined}
+                              aria-describedby={rowErr?.value ? `${valId}-error` : undefined}
+                              onChange={(event) =>
+                                updateNumber(row.localId, 'value', event.target.value)
+                              }
+                            />
+                            {rowErr?.value && (
+                              <FieldError id={`${valId}-error`}>{rowErr.value}</FieldError>
+                            )}
+                          </div>
+
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor={labelId}>Descrição do número {rowNum}</Label>
+                              <LengthCounter value={row.label} max={SITE_LIMITS.aboutNumberLabel} />
+                            </div>
+                            <Input
+                              id={labelId}
+                              autoComplete="off"
+                              maxLength={SITE_LIMITS.aboutNumberLabel}
+                              placeholder="Ex.: anos de atuação"
+                              value={row.label}
+                              disabled={save.isPending}
+                              aria-invalid={rowErr?.label ? true : undefined}
+                              aria-describedby={rowErr?.label ? `${labelId}-error` : undefined}
+                              onChange={(event) =>
+                                updateNumber(row.localId, 'label', event.target.value)
+                              }
+                            />
+                            {rowErr?.label && (
+                              <FieldError id={`${labelId}-error`}>{rowErr.label}</FieldError>
+                            )}
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            aria-label={`Remover número ${rowNum}`}
+                            disabled={save.isPending}
+                            className="self-start sm:mt-6"
+                            onClick={() => removeNumber(row.localId)}
+                          >
+                            <Trash2 aria-hidden className="size-4" />
+                            Remover
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </fieldset>
           </div>
-        </fieldset>
+          <div className="flex min-w-0 flex-col gap-6">
+            <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4">
+              <legend className="px-1 text-lg font-semibold">Onde estamos</legend>
 
-        <fieldset className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4">
-          <legend className="px-1 text-lg font-semibold">Onde estamos</legend>
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-instagram`}>Instagram</Label>
+                <Input
+                  id={`${id}-instagram`}
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  placeholder="https://www.instagram.com/escolinhajp/"
+                  value={values.instagramUrl}
+                  disabled={save.isPending}
+                  aria-invalid={problems.instagramUrl ? true : undefined}
+                  aria-describedby={problems.instagramUrl ? `${id}-instagram-error` : undefined}
+                  onChange={(event) => updateField('instagramUrl', event.target.value)}
+                />
+                {problems.instagramUrl && (
+                  <FieldError id={`${id}-instagram-error`}>{problems.instagramUrl}</FieldError>
+                )}
+              </div>
 
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-instagram`}>Instagram</Label>
-            <Input
-              id={`${id}-instagram`}
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              placeholder="https://www.instagram.com/escolinhajp/"
-              value={values.instagramUrl}
-              disabled={save.isPending}
-              aria-invalid={problems.instagramUrl ? true : undefined}
-              aria-describedby={problems.instagramUrl ? `${id}-instagram-error` : undefined}
-              onChange={(event) => updateField('instagramUrl', event.target.value)}
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-whatsapp`}>WhatsApp</Label>
+                <Input
+                  id={`${id}-whatsapp`}
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="5564999990000"
+                  value={values.whatsapp}
+                  disabled={save.isPending}
+                  aria-invalid={problems.whatsapp ? true : undefined}
+                  aria-describedby={
+                    problems.whatsapp ? `${whatsappHelpId} ${id}-whatsapp-error` : whatsappHelpId
+                  }
+                  onChange={(event) => updateField('whatsapp', event.target.value)}
+                />
+                <p id={whatsappHelpId} className="text-sm text-muted-foreground">
+                  Use só números, com DDD (e código do país se quiser).
+                </p>
+                {problems.whatsapp && (
+                  <FieldError id={`${id}-whatsapp-error`}>{problems.whatsapp}</FieldError>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor={`${id}-hours`}>Horário de atendimento</Label>
+                  <LengthCounter value={values.openingHours} max={SITE_LIMITS.openingHours} />
+                </div>
+                <Input
+                  id={`${id}-hours`}
+                  autoComplete="off"
+                  maxLength={SITE_LIMITS.openingHours}
+                  placeholder="Ex.: Seg a Sex, 14h às 18h"
+                  value={values.openingHours}
+                  disabled={save.isPending}
+                  aria-invalid={problems.openingHours ? true : undefined}
+                  aria-describedby={problems.openingHours ? `${id}-hours-error` : undefined}
+                  onChange={(event) => updateField('openingHours', event.target.value)}
+                />
+                {problems.openingHours && (
+                  <FieldError id={`${id}-hours-error`}>{problems.openingHours}</FieldError>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor={`${id}-directions`}>Como chegar</Label>
+                  <LengthCounter value={values.directionsNote} max={SITE_LIMITS.directionsNote} />
+                </div>
+                <Input
+                  id={`${id}-directions`}
+                  autoComplete="off"
+                  maxLength={SITE_LIMITS.directionsNote}
+                  placeholder="Ex.: Entrada pelo portão principal"
+                  value={values.directionsNote}
+                  disabled={save.isPending}
+                  aria-invalid={problems.directionsNote ? true : undefined}
+                  aria-describedby={problems.directionsNote ? `${id}-directions-error` : undefined}
+                  onChange={(event) => updateField('directionsNote', event.target.value)}
+                />
+                {problems.directionsNote && (
+                  <FieldError id={`${id}-directions-error`}>{problems.directionsNote}</FieldError>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1">
+                <Label htmlFor={`${id}-map-url`}>Link do mapa</Label>
+                <Input
+                  id={`${id}-map-url`}
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  placeholder="https://maps.google.com/..."
+                  value={values.mapUrl}
+                  disabled={save.isPending}
+                  aria-invalid={problems.mapUrl ? true : undefined}
+                  aria-describedby={problems.mapUrl ? `${id}-map-url-error` : undefined}
+                  onChange={(event) => updateField('mapUrl', event.target.value)}
+                />
+                {problems.mapUrl && (
+                  <FieldError id={`${id}-map-url-error`}>{problems.mapUrl}</FieldError>
+                )}
+              </div>
+            </fieldset>
+
+            <FoundationReadOnly
+              foundation={foundation}
+              loading={foundationLoading}
+              error={foundationError}
             />
-            {problems.instagramUrl && (
-              <FieldError id={`${id}-instagram-error`}>{problems.instagramUrl}</FieldError>
-            )}
           </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-whatsapp`}>WhatsApp</Label>
-            <Input
-              id={`${id}-whatsapp`}
-              type="tel"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="5564999990000"
-              value={values.whatsapp}
-              disabled={save.isPending}
-              aria-invalid={problems.whatsapp ? true : undefined}
-              aria-describedby={
-                problems.whatsapp ? `${whatsappHelpId} ${id}-whatsapp-error` : whatsappHelpId
-              }
-              onChange={(event) => updateField('whatsapp', event.target.value)}
-            />
-            <p id={whatsappHelpId} className="text-sm text-muted-foreground">
-              Use só números, com DDD (e código do país se quiser).
-            </p>
-            {problems.whatsapp && (
-              <FieldError id={`${id}-whatsapp-error`}>{problems.whatsapp}</FieldError>
-            )}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-hours`}>Horário de atendimento</Label>
-              <LengthCounter value={values.openingHours} max={SITE_LIMITS.openingHours} />
-            </div>
-            <Input
-              id={`${id}-hours`}
-              autoComplete="off"
-              maxLength={SITE_LIMITS.openingHours}
-              placeholder="Ex.: Seg a Sex, 14h às 18h"
-              value={values.openingHours}
-              disabled={save.isPending}
-              aria-invalid={problems.openingHours ? true : undefined}
-              aria-describedby={problems.openingHours ? `${id}-hours-error` : undefined}
-              onChange={(event) => updateField('openingHours', event.target.value)}
-            />
-            {problems.openingHours && (
-              <FieldError id={`${id}-hours-error`}>{problems.openingHours}</FieldError>
-            )}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`${id}-directions`}>Como chegar</Label>
-              <LengthCounter value={values.directionsNote} max={SITE_LIMITS.directionsNote} />
-            </div>
-            <Input
-              id={`${id}-directions`}
-              autoComplete="off"
-              maxLength={SITE_LIMITS.directionsNote}
-              placeholder="Ex.: Entrada pelo portão principal"
-              value={values.directionsNote}
-              disabled={save.isPending}
-              aria-invalid={problems.directionsNote ? true : undefined}
-              aria-describedby={problems.directionsNote ? `${id}-directions-error` : undefined}
-              onChange={(event) => updateField('directionsNote', event.target.value)}
-            />
-            {problems.directionsNote && (
-              <FieldError id={`${id}-directions-error`}>{problems.directionsNote}</FieldError>
-            )}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1">
-            <Label htmlFor={`${id}-map-url`}>Link do mapa</Label>
-            <Input
-              id={`${id}-map-url`}
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              placeholder="https://maps.google.com/..."
-              value={values.mapUrl}
-              disabled={save.isPending}
-              aria-invalid={problems.mapUrl ? true : undefined}
-              aria-describedby={problems.mapUrl ? `${id}-map-url-error` : undefined}
-              onChange={(event) => updateField('mapUrl', event.target.value)}
-            />
-            {problems.mapUrl && (
-              <FieldError id={`${id}-map-url-error`}>{problems.mapUrl}</FieldError>
-            )}
-          </div>
-        </fieldset>
-
-        <FoundationReadOnly
-          foundation={foundation}
-          loading={foundationLoading}
-          error={foundationError}
-        />
+        </PageColumns>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button type="submit" disabled={busy} className="w-full sm:w-auto">

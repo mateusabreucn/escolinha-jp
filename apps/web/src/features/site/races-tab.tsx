@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
+import { PageActions, PageToolbar } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { formatDay } from '@/lib/format-day';
@@ -126,8 +127,8 @@ export function RacesTab() {
   };
 
   return (
-    <div className="flex flex-col gap-4 py-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    <>
+      <PageToolbar>
         <div className="flex flex-col gap-1">
           <Label htmlFor="site-year">Ano do circuito</Label>
           <Select
@@ -145,7 +146,7 @@ export function RacesTab() {
           </Select>
         </div>
         {isActive ? (
-          <p className="flex min-h-11 items-center gap-2 text-sm font-medium">
+          <p className="flex min-h-11 items-center gap-2 text-sm font-medium md:min-h-control">
             <CalendarDays aria-hidden className="size-4" />
             Este é o ano mostrado no site.
           </p>
@@ -170,9 +171,10 @@ export function RacesTab() {
             {useYear.isPending ? 'Salvando…' : 'Usar este ano no site'}
           </Button>
         )}
+      </PageToolbar>
+      <PageActions>
         <Button
           type="button"
-          className="sm:ml-auto"
           onClick={() => {
             setDialog({ kind: 'form' });
           }}
@@ -180,7 +182,7 @@ export function RacesTab() {
           <Plus aria-hidden className="size-4" />
           Nova corrida
         </Button>
-      </div>
+      </PageActions>
 
       {switching ? (
         <LoadingNote />
@@ -188,10 +190,10 @@ export function RacesTab() {
         <EmptyState
           icon={CalendarX}
           title="Nenhuma corrida neste ano."
-          description="As corridas cadastradas aparecem no calendário do site."
+          description="Use “Nova corrida” para cadastrar a primeira. As corridas aparecem no calendário do site."
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {data.items.map((race) => (
             <RaceCard
               key={race.id}
@@ -268,6 +270,6 @@ export function RacesTab() {
           onClose={closeDialog}
         />
       )}
-    </div>
+    </>
   );
 }
