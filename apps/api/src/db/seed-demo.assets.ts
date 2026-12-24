@@ -5,8 +5,11 @@ import type { SiteAboutNumber } from './schema/site.js';
 /**
  * Single manifest of all demo content and image assets for `db:seed:demo` (M9-D22).
  *
- * Replace any relative path below (under `apps/api/seed-assets/demo/`) when real photos arrive;
- * the seed re-encodes every file through the M9-2 public image pipeline (`files.public.ts`).
+ * The photos are the ones already published on escolinhajp.com.br, stored here and never linked from
+ * there: the runner of its first screen, the team, and one picture per race (the 1st and 4th are
+ * cut from its photo strip). They are only cropped, never altered. Replace any relative path below
+ * (under `apps/api/seed-assets/demo/`) when better originals arrive; the seed re-encodes every file
+ * through the M9-2 public image pipeline (`files.public.ts`).
  */
 
 const ASSETS_ROOT = new URL('../../seed-assets/demo/', import.meta.url);
@@ -43,11 +46,16 @@ export interface DemoSiteSettingsData {
   mapUrl: string;
 }
 
-/** Real "Quem somos" text from escolinhajp.com.br plus sample preview copy and assets. */
+/**
+ * Real "Quem somos" text from escolinhajp.com.br plus sample preview copy and assets.
+ *
+ * The numbers hold only what that site proves. Its "17 anos" counts from when the school became a
+ * foundation (the school is older), so it stays inside the text and is never shown as a number.
+ */
 export const DEMO_SITE_SETTINGS: DemoSiteSettingsData = {
   heroHeadline: 'Educando e valorizando o atletismo em Rio Verde',
   heroSubline:
-    'Há 17 anos formando atletas e cidadãos pelo esporte e promovendo o Circuito de Corridas de Rua da Escolinha JP.',
+    'Formação de atletas e cidadãos pelo esporte e o Circuito de Corridas de Rua da Escolinha JP.',
   heroImageAsset: 'hero.jpg',
   aboutText: [
     'A Escolinha de Atletismo e Fundação Social JP, situada na cidade de Rio Verde no Sudoeste Goiano, possui 17 anos de atuação desde que se tornou uma Fundação Social e desenvolve trabalhos relacionados ao desenvolvimento esportivo por meio da modalidade atletismo e trabalhos sociais dentro do próprio projeto e comunidade envolvida.',
@@ -57,12 +65,7 @@ export const DEMO_SITE_SETTINGS: DemoSiteSettingsData = {
     'Nosso objetivo é conseguir ajudar mais jovens e adultos e montar uma equipe capaz de auxiliar os atletas e familiares a vislumbrarem um futuro dentro do esporte, seja como atleta, profissional ou cidadão.',
   ].join('\n\n'),
   aboutImageAsset: 'about.jpg',
-  aboutNumbers: [
-    { value: '17', label: 'anos de atuação como Fundação Social' },
-    { value: '4', label: 'etapas no Circuito de Corridas de Rua' },
-    { value: 'Rio Verde', label: 'formação esportiva gratuita' },
-    { value: '100%', label: 'projeto social sem fins lucrativos' },
-  ],
+  aboutNumbers: [{ value: '4', label: 'etapas no Circuito de Corridas de Rua' }],
   instagramUrl: 'https://www.instagram.com/escolinhajp/',
   whatsapp: '5564992737883',
   openingHours: 'Segunda a sexta, das 7h30 às 11h e das 14h às 17h30',
@@ -93,7 +96,7 @@ export function demoRacesForYear(year: number): DemoRaceEntry[] {
       place: 'Parque Interlagos',
       imageAsset: 'races/etapa-1.jpg',
       registrationUrl: 'https://www.correagora.com.br/',
-      note: 'Percursos de 5 km e 10 km com largada às 7h',
+      note: 'Percursos e horários na página de inscrição',
       isSample: true,
     },
     {
@@ -104,7 +107,7 @@ export function demoRacesForYear(year: number): DemoRaceEntry[] {
       place: 'Avenida Presidente Vargas',
       imageAsset: 'races/etapa-2.jpg',
       registrationUrl: null,
-      note: 'Inscrições abrem 30 dias antes da prova',
+      note: 'Inscrições abrem perto da data da prova',
       isSample: true,
     },
     {
@@ -164,7 +167,7 @@ export const DEMO_PARTNERS: DemoPartnerEntry[] = [
   },
   {
     kind: 'sponsor',
-    name: 'Açaí Land',
+    name: 'Açaíland',
     logoAsset: 'partners/sponsor-acailand.png',
     linkUrl: null,
     isSample: false,
@@ -178,7 +181,7 @@ export const DEMO_PARTNERS: DemoPartnerEntry[] = [
   },
   {
     kind: 'sponsor',
-    name: 'Bons Tempos',
+    name: 'Hotel Bons Tempos',
     logoAsset: 'partners/sponsor-bons-tempos.png',
     linkUrl: null,
     isSample: false,
@@ -192,14 +195,14 @@ export const DEMO_PARTNERS: DemoPartnerEntry[] = [
   },
   {
     kind: 'sponsor',
-    name: 'Diniz',
+    name: 'Óticas Diniz',
     logoAsset: 'partners/sponsor-diniz.jpg',
     linkUrl: null,
     isSample: false,
   },
   {
     kind: 'sponsor',
-    name: 'Med',
+    name: 'MedPrev',
     logoAsset: 'partners/sponsor-med.jpg',
     linkUrl: null,
     isSample: false,
@@ -220,14 +223,14 @@ export const DEMO_PARTNERS: DemoPartnerEntry[] = [
   },
   {
     kind: 'timing',
-    name: 'Cronometragem',
+    name: 'Crono Club',
     logoAsset: 'partners/timing-crono.png',
     linkUrl: null,
     isSample: false,
   },
   {
     kind: 'insurance',
-    name: 'Brasil Seguros',
+    name: 'Brasil Rio Corretora de Seguros',
     logoAsset: 'partners/insurance-brasil.jpg',
     linkUrl: null,
     isSample: false,

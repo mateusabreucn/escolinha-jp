@@ -178,7 +178,9 @@ describe('seed-demo (M9-D22)', () => {
     expect(settings!.heroImageFileId).toBeTruthy();
     expect(settings!.aboutText).toContain('17 anos de atuação');
     expect(settings!.aboutImageFileId).toBeTruthy();
-    expect(settings!.aboutNumbers).toHaveLength(4);
+    expect(settings!.aboutNumbers).toEqual([
+      { value: '4', label: 'etapas no Circuito de Corridas de Rua' },
+    ]);
     expect(settings!.instagramUrl).toBe('https://www.instagram.com/escolinhajp/');
     expect(settings!.whatsapp).toMatch(/^\d{10,15}$/);
     expect(settings!.openingHours).toBeTruthy();

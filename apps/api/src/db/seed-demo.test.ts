@@ -1,4 +1,5 @@
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import {
   SITE_PARTNER_KINDS,
   sitePartnerProblem,
@@ -107,8 +108,6 @@ describe('seed-demo: guards and manifest', () => {
   it('uses real Quem somos text, valid Brazilian Portuguese copy, no lorem ipsum, no em-dash, and respects all site limits', () => {
     expect(DEMO_SITE_SETTINGS.aboutText).toContain('A Escolinha de Atletismo e Fundação Social JP');
     expect(DEMO_SITE_SETTINGS.aboutText).toContain('17 anos de atuação');
-    expect(DEMO_SITE_SETTINGS.aboutNumbers).toHaveLength(4);
-    expect(DEMO_SITE_SETTINGS.aboutNumbers.some((n) => n.label.includes('anos'))).toBe(true);
     expect(
       siteSettingsProblem({
         heroHeadline: DEMO_SITE_SETTINGS.heroHeadline,
@@ -169,6 +168,53 @@ describe('seed-demo: guards and manifest', () => {
       expect(text.toLowerCase()).not.toContain('lorem');
       expect(text.toLowerCase()).not.toContain('ipsum');
       expect(text).not.toContain('—');
+    }
+  });
+
+  it('claims only numbers that the current site proves, and never turns "17 anos" into one', () => {
+    expect(DEMO_SITE_SETTINGS.aboutNumbers).toEqual([
+      { value: '4', label: 'etapas no Circuito de Corridas de Rua' },
+    ]);
+    expect(DEMO_SITE_SETTINGS.heroSubline).not.toMatch(/\d/);
+    for (const race of demoRacesForYear(2027)) {
+      expect(race.note ?? '').not.toMatch(/\d/);
+    }
+  });
+
+  it('names the partners as their own logos do', () => {
+    const nameOf = (asset: string) =>
+      DEMO_PARTNERS.find((partner) => partner.logoAsset === `partners/${asset}`)?.name;
+    expect(nameOf('sponsor-med.jpg')).toBe('MedPrev');
+    expect(nameOf('sponsor-diniz.jpg')).toBe('Óticas Diniz');
+    expect(nameOf('sponsor-bons-tempos.png')).toBe('Hotel Bons Tempos');
+    expect(nameOf('sponsor-acailand.png')).toBe('Açaíland');
+    expect(nameOf('timing-crono.png')).toBe('Crono Club');
+    expect(nameOf('insurance-brasil.jpg')).toBe('Brasil Rio Corretora de Seguros');
+  });
+
+  it('uses the real photos of the current site, in their own sizes, with no metadata', async () => {
+    const sizes: Record<string, [number, number]> = {
+      [DEMO_SITE_SETTINGS.heroImageAsset]: [1600, 744],
+      [DEMO_SITE_SETTINGS.aboutImageAsset]: [800, 415],
+      'races/etapa-1.jpg': [545, 235],
+      'races/etapa-2.jpg': [1600, 520],
+      'races/etapa-3.jpg': [1600, 686],
+      'races/etapa-4.jpg': [420, 235],
+    };
+    expect(demoRacesForYear(2027).map((race) => race.imageAsset)).toEqual([
+      'races/etapa-1.jpg',
+      'races/etapa-2.jpg',
+      'races/etapa-3.jpg',
+      'races/etapa-4.jpg',
+    ]);
+    for (const [asset, [width, height]] of Object.entries(sizes)) {
+      const meta = await sharp(await readFile(resolveDemoAssetPath(asset))).metadata();
+      expect({ asset, width: meta.width, height: meta.height, exif: meta.exif }).toEqual({
+        asset,
+        width,
+        height,
+        exif: undefined,
+      });
     }
   });
 
