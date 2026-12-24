@@ -30,7 +30,10 @@ describe('/grupos/:id header and tabs', () => {
     openGroup(managementUser, sub14, { today: [ana] });
     expect(await screen.findByRole('heading', { name: 'Sub-14 manhã' })).toBeVisible();
     const main = screen.getByRole('main');
-    expect(within(main).getByRole('link', { name: 'Grupos' })).toHaveAttribute('href', '/grupos');
+    expect(within(main).getByRole('link', { name: 'Voltar aos grupos' })).toHaveAttribute(
+      'href',
+      '/grupos',
+    );
     expect(screen.getByText(/Categoria Sub-14/)).toBeVisible();
     expect(screen.getByText(/Nível Iniciante/)).toBeVisible();
     expect(screen.getByText(/Corridas/)).toBeVisible();
@@ -82,10 +85,9 @@ describe('/grupos/:id header and tabs', () => {
     renderRoutes('/grupos/g-gone');
 
     expect(await screen.findByText('Grupo não encontrado.')).toBeVisible();
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Grupos' })).toHaveAttribute(
-      'href',
-      '/grupos',
-    );
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Voltar aos grupos' }),
+    ).toHaveAttribute('href', '/grupos');
     expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
   });
 

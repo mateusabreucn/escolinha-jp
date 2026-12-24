@@ -67,10 +67,7 @@ function columnsFor(month: string): DataColumn<AttendanceReportRow>[] {
       width: '1.8fr',
       render: (row) => (
         <span className="flex min-w-0 flex-col">
-          <RowLink
-            to={monthPath(row, month)}
-            className="min-w-0 break-words font-medium underline cut-cells:truncate"
-          >
+          <RowLink to={monthPath(row, month)} className="min-w-0 break-words cut-cells:truncate">
             {row.athlete.fullName}
           </RowLink>
           <span className="text-sm text-muted-foreground wrap-anywhere cut-cells:truncate">

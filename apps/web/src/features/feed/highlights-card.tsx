@@ -3,6 +3,7 @@ import { excerpt, parseMarkdown, plainText, postTypeLabels } from '@escolinha/sh
 import { useQuery } from '@tanstack/react-query';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { cn } from '@/lib/utils';
@@ -86,12 +87,9 @@ export function HighlightsCard({ showMuralLink = true }: { showMuralLink?: boole
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle id={headingId}>{HIGHLIGHTS_TITLE}</CardTitle>
           {showMuralLink && (
-            <Link
-              to="/mural"
-              className="flex min-h-11 items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {VIEW_ALL_MURAL_LABEL}
-            </Link>
+            <Button asChild variant="link" size="flush">
+              <Link to="/mural">{VIEW_ALL_MURAL_LABEL}</Link>
+            </Button>
           )}
         </div>
 

@@ -1,6 +1,7 @@
 import { client, type TravelAuthorizationVersion } from '@escolinha/api-client';
 import { travelAuthorizationStatusLabels } from '@escolinha/shared';
 import { ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
 
@@ -27,16 +28,17 @@ function Version({ version }: { version: TravelAuthorizationVersion }) {
       {version.reviewNote && (
         <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">Recado: {version.reviewNote}</p>
       )}
-      <a
-        href={file}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Abrir arquivo da versão ${version.version} (abre em uma nova aba)`}
-        className="inline-flex min-h-11 max-w-full items-center gap-2 self-start font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <span className="break-all">{version.originalName}</span>
-        <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-      </a>
+      <Button asChild variant="link" size="flush" className="self-start">
+        <a
+          href={file}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Abrir arquivo da versão ${version.version} (abre em uma nova aba)`}
+        >
+          <span className="break-all">{version.originalName}</span>
+          <ExternalLink aria-hidden="true" />
+        </a>
+      </Button>
     </li>
   );
 }

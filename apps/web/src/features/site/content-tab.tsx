@@ -238,12 +238,9 @@ function FoundationReadOnly({
         </dl>
       )}
 
-      <Link
-        to="/configuracoes/fundacao"
-        className="inline-flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        Ir para Configurações
-      </Link>
+      <Button asChild variant="link" size="flush" className="self-start">
+        <Link to="/configuracoes/fundacao">Ir para Configurações</Link>
+      </Button>
     </section>
   );
 }

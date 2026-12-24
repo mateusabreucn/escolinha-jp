@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 import { marksNotSent, marksWaiting } from './labels';
@@ -6,7 +7,7 @@ import { targetOf, targetPath } from './source';
 import { useQueuedMarks } from './use-offline-queue';
 
 const linkClass =
-  'flex min-h-11 items-center font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'flex min-h-11 items-center gap-1 font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** The roll call that holds this mark. */
 function pathOf(mark: QueuedMark | undefined): string {
@@ -28,11 +29,13 @@ export function PendingMarksBanner({ userId }: { userId: string | null }) {
       {pending.length > 0 && (
         <Link to={pathOf(pending[0])} className={linkClass}>
           {marksWaiting(pending.length)}
+          <ChevronRight aria-hidden className="size-4 shrink-0" />
         </Link>
       )}
       {failed.length > 0 && (
         <Link to={pathOf(failed[0])} className={linkClass}>
           {marksNotSent(failed.length)}
+          <ChevronRight aria-hidden className="size-4 shrink-0" />
         </Link>
       )}
     </div>

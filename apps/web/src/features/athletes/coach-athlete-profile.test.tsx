@@ -273,7 +273,7 @@ describe('Athlete profile for a coach', () => {
     await screen.findByRole('heading', { level: 1, name: 'Maria Souza' });
 
     const main = screen.getByRole('main');
-    const back = within(main).getByRole('link', { name: 'Atletas' });
+    const back = within(main).getByRole('link', { name: 'Voltar aos atletas' });
     expect(back).toHaveAttribute('href', '/atletas');
     expect(back).toHaveClass('min-h-11');
   });

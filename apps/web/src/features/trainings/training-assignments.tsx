@@ -21,9 +21,6 @@ import {
 } from './assignment-labels';
 import { TargetLabel } from './target-label';
 
-const linkClass =
-  'flex min-h-11 items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
 /** "Atribuir" on a training: opens the dialog and confirms what was scheduled. */
 export function AssignTraining({
   actor,
@@ -52,9 +49,9 @@ export function AssignTraining({
         Atribuir
       </Button>
       {created && (
-        <Link to={`/atribuicoes/${created.id}`} className={linkClass}>
-          Abrir o treino agendado
-        </Link>
+        <Button asChild variant="link" size="flush">
+          <Link to={`/atribuicoes/${created.id}`}>Abrir o treino agendado</Link>
+        </Button>
       )}
       {open && (
         <AssignDialog

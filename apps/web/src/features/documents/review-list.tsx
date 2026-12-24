@@ -42,7 +42,7 @@ const columns: DataColumn<ReviewQueueItem>[] = [
     render: (document) => (
       <RowLink
         to={`/atletas/${document.athlete.id}`}
-        className="min-w-0 break-words font-medium underline cut-cells:truncate"
+        className="min-w-0 break-words cut-cells:truncate"
       >
         {document.athlete.fullName}
       </RowLink>

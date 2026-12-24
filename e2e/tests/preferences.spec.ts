@@ -60,6 +60,9 @@ async function openMenu(page: Page) {
   return menu;
 }
 
+const themeButton = (page: Page, name: 'Usar tema escuro' | 'Usar tema claro') =>
+  page.getByRole('banner').getByRole('button', { name });
+
 /** Serves every page with the policy of the real server. */
 async function servePolicy(page: Page) {
   expect(csp).toBeTruthy();
@@ -99,8 +102,7 @@ test('the chosen theme is there on reload before the app runs, under the CSP of 
   });
   await servePolicy(page);
   await open(page, '/');
-  const menu = await openMenu(page);
-  await menu.getByText('Escuro').click();
+  await themeButton(page, 'Usar tema escuro').click();
   await expect(html(page)).toHaveAttribute('data-theme', 'dark');
 
   // The app is held back: whatever is on the page now was painted without it.
@@ -130,8 +132,8 @@ test('login, password screens and the enrollment form follow what was chosen ins
   context,
 }) => {
   await open(page, '/');
+  await themeButton(page, 'Usar tema escuro').click();
   const menu = await openMenu(page);
-  await menu.getByText('Escuro').click();
   await menu.getByText('Azul e amarelo').click();
   await menu.getByRole('button', { name: 'Aumentar o texto' }).click();
 
@@ -187,15 +189,42 @@ for (const [theme, raised] of [
   });
 }
 
-test('"Usar o do aparelho" follows the device while the page is open', async ({ page }) => {
+test('the panel follows the device until the first click on the theme button, which is kept', async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, '/');
-  await expect(html(page)).toHaveAttribute('data-theme', 'light');
-  const menu = await openMenu(page);
-  await menu.getByText('Usar o do aparelho').click();
   await expect(html(page)).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(html(page)).toHaveAttribute('data-theme', 'light');
+  await expect(themeButton(page, 'Usar tema escuro')).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  await themeButton(page, 'Usar tema claro').click();
+  await expect(html(page)).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(themeButton(page, 'Usar tema escuro')).toBeVisible();
+  await expect(html(page)).toHaveAttribute('data-theme', 'light');
+});
+
+test('the "system" an earlier version saved opens in the theme of the device, with no flash', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await save(page, { theme: 'system', textSize: 110, colors: 'standard' });
+  // Without the app: this is what `theme.js` alone paints.
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto(`${panel}/`);
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(() => pageColor(page)).toBe(DARK_PAGE);
+  await page.unroute('**/assets/*.js');
+
+  await open(page, '/');
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+  await expect(themeButton(page, 'Usar tema claro')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 /** The first visible control of a kind of page, down to dialogs and long forms. */
@@ -289,6 +318,119 @@ test.describe('at 150% on a phone of 360 × 640', () => {
     // Back to the way it was, from the largest text.
     await menu.getByRole('button', { name: 'Voltar ao tamanho padrão' }).click();
     await expect(menu.getByRole('status')).toHaveText('100%');
+  });
+});
+
+const LONG_NAME =
+  'Maximilianadasdores Wolfeschlegelstein de Albuquerque Cavalcanti e Figueiredo Montenegro';
+
+/** The signed-in person, with another name. */
+async function signInAs(page: Page, fullName: string) {
+  await page.route('**/api/auth/me', async (route) => {
+    const response = await route.fetch();
+    const user = (await response.json()) as object;
+    await route.fulfill({ response, json: { ...user, fullName } });
+  });
+}
+
+test.describe('the header', () => {
+  /** What of the header is out of its place: over a neighbour, out of the window or cut. */
+  const misplaced = (page: Page) =>
+    page.getByRole('banner').evaluate((header) => {
+      const name = header.querySelector('a span')!;
+      const boxes = [header.querySelector('a img')!, name, ...header.querySelectorAll('button')]
+        .map((element) => ({
+          what: element.getAttribute('aria-label') ?? element.textContent ?? 'shield',
+          box: element.getBoundingClientRect(),
+          cut: element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 1,
+        }))
+        // Read by a screen reader only: it takes no room.
+        .filter(({ box }) => box.width > 1);
+      const wrong: string[] = [];
+      for (const [index, { what, box, cut }] of boxes.entries()) {
+        const previous = boxes[index - 1]?.box.right ?? 0;
+        if (box.left < previous - 0.5) wrong.push(`${what} is over what comes before it`);
+        if (box.right > innerWidth + 0.5) wrong.push(`${what} leaves the window`);
+        if (cut) wrong.push(`${what} is cut`);
+      }
+      // Each part of the name is one line.
+      for (const part of name.querySelectorAll('span')) {
+        if (part.getClientRects().length > 1) wrong.push(`${part.textContent} wraps`);
+      }
+      return wrong;
+    });
+
+  for (const textSize of TEXT_SIZES) {
+    test(`fits at ${textSize}%, also with a very long name of the person`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await signInAs(page, LONG_NAME);
+      await save(page, { theme: 'light', textSize, colors: 'standard' });
+      for (const width of hasTouch ? [320, 360, 412] : [768, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 740 });
+        await open(page, '/minha-conta');
+        expect(await misplaced(page), `${width} px`).toEqual([]);
+        expect((await overflow(page)).x, `${width} px`).toBeLessThanOrEqual(0);
+        const home = page.getByRole('banner').getByRole('link', { name: 'Hub Escolinha JP' });
+        await expect(home).toBeVisible();
+        for (const button of await page.getByRole('banner').getByRole('button').all()) {
+          const { width: across, height } = (await button.boundingBox())!;
+          expect(Math.min(across, height), `${width} px`).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+  }
+
+  test('at 360 px the name of the panel is on one line, and on two with the largest text', async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(!hasTouch, 'Phone layout only.');
+    await open(page, '/');
+    const [hub, rest] = ['Hub', 'Escolinha JP'].map((text) =>
+      page.getByRole('banner').getByText(text, { exact: true }),
+    );
+    const tops = async () => [(await hub!.boundingBox())!.y, (await rest!.boundingBox())!.y];
+    let [first, second] = await tops();
+    expect(second).toBe(first);
+    const menu = await openMenu(page);
+    for (let press = 0; press < 3; press++) {
+      await menu.getByRole('button', { name: 'Aumentar o texto' }).click();
+    }
+    [first, second] = await tops();
+    expect(second).toBeGreaterThan(first!);
+  });
+
+  test('the account menu fits a phone at 150% with a very long name, and works under the CSP', async ({
+    page,
+  }) => {
+    const refused: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) refused.push(message.text());
+    });
+    await servePolicy(page);
+    await signInAs(page, LONG_NAME);
+    await save(page, { theme: 'dark', textSize: 150, colors: 'standard' });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, '/');
+    refused.length = 0;
+    const trigger = page.getByRole('button', { name: `Conta de ${LONG_NAME}` });
+    await trigger.click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByText(LONG_NAME)).toBeVisible();
+    for (const name of ['Minha conta', 'Sair do sistema']) {
+      const item = menu.getByRole('menuitem', { name });
+      await item.scrollIntoViewIfNeeded();
+      await expect(item).toBeInViewport({ ratio: 1 });
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await menu.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    expect((await overflow(page)).x).toBeLessThanOrEqual(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(refused).toEqual([]);
   });
 });
 

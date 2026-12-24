@@ -1,5 +1,6 @@
 import { ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import {
   NOT_OPEN_YET,
   START_ROLL_CALL,
@@ -8,9 +9,6 @@ import {
 } from '@/features/attendance/labels';
 import { todayInBrazil } from '@/lib/format-day';
 import { cn } from '@/lib/utils';
-
-const entryClass =
-  'flex min-h-11 items-center gap-2 self-start rounded-md px-1 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
  * "Fazer chamada", or the progress of an opened roll call, linking to `/chamada/:id`. Before the
@@ -35,9 +33,11 @@ export function RollCallEntry({
     return explainNotYet ? <p className="text-sm text-muted-foreground">{NOT_OPEN_YET}</p> : null;
   }
   return (
-    <Link to={rollCallPath(assignmentId)} className={cn(entryClass, className)}>
-      <ClipboardCheck aria-hidden className="size-4" />
-      {progress === null ? START_ROLL_CALL : rollCallProgress(progress.marked, progress.expected)}
-    </Link>
+    <Button asChild variant="link" size="flush" className={cn('self-start', className)}>
+      <Link to={rollCallPath(assignmentId)}>
+        <ClipboardCheck aria-hidden />
+        {progress === null ? START_ROLL_CALL : rollCallProgress(progress.marked, progress.expected)}
+      </Link>
+    </Button>
   );
 }

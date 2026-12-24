@@ -51,7 +51,7 @@ function GroupName({ group, actor }: { group: Group; actor: Actor }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2">
       <GroupSwatch color={group.color} />
-      <RowLink to={`/grupos/${group.id}`} className="min-w-0 break-words font-semibold underline">
+      <RowLink to={`/grupos/${group.id}`} className="min-w-0 break-words font-semibold">
         {group.name}
       </RowLink>
       {isMyGroup(actor, group) && <Badge tone="accent">Meu grupo</Badge>}

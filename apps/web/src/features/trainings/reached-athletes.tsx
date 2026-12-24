@@ -210,13 +210,11 @@ function PersonalizedCopy({
       {copy.hasFeedback && <p>{PERSONALIZED_ANSWERED}</p>}
       {copy.canOpen && !copy.hasFeedback && <p>{PERSONALIZED_DELETE_FIRST}</p>}
       {copy.canOpen && (
-        <Link
-          to={`/atribuicoes/${copy.assignmentId}`}
-          aria-describedby={describedBy}
-          className="flex min-h-11 items-center font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {PERSONALIZED_LINK}
-        </Link>
+        <Button asChild variant="link" size="flush">
+          <Link to={`/atribuicoes/${copy.assignmentId}`} aria-describedby={describedBy}>
+            {PERSONALIZED_LINK}
+          </Link>
+        </Button>
       )}
     </div>
   );

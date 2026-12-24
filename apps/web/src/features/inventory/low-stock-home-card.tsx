@@ -3,6 +3,7 @@ import { can } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Package } from 'lucide-react';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -73,12 +74,9 @@ export function LowStockHomeCard() {
           <CardTitle id="home-low-stock">{`${LOW_STOCK_TITLE}: ${count}`}</CardTitle>
         </div>
         <p className="text-sm text-muted-foreground">{lowStockDescription(count)}</p>
-        <Link
-          to="/estoque?aba=baixo"
-          className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {VIEW_LOW_STOCK_LABEL}
-        </Link>
+        <Button asChild variant="link" size="flush" className="self-start">
+          <Link to="/estoque?aba=baixo">{VIEW_LOW_STOCK_LABEL}</Link>
+        </Button>
       </section>
     </Card>
   );

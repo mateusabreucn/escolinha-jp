@@ -30,9 +30,6 @@ import { TargetLabel } from './target-label';
 
 const BACK_TO_WEEK: BackLink = { to: '/semana', label: 'Voltar à semana' };
 
-const linkClass =
-  'flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -87,9 +84,9 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
         <Fact term="Local">{locationName(assignment)}</Fact>
         <Fact term="Tipo de treino">{trainingModeLabels[assignment.training.mode]}</Fact>
       </dl>
-      <Link to={`/treinos/${assignment.training.id}`} className={linkClass}>
-        Ver o treino
-      </Link>
+      <Button asChild variant="link" size="flush" className="self-start">
+        <Link to={`/treinos/${assignment.training.id}`}>Ver o treino</Link>
+      </Button>
 
       {hasFeedback && (mayEdit || mayDelete) && (
         <p className="text-sm text-muted-foreground">{ANSWERED_LOCK}</p>

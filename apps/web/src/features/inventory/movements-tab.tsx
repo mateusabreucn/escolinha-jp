@@ -32,9 +32,7 @@ function movementColumns(withItem: boolean): DataColumn<StockMovement>[] {
           slot: 'subtitle',
           title: (movement) => movement.itemName,
           render: (movement) => (
-            <CellLink to={`/estoque/itens/${movement.itemId}`} className="font-medium">
-              {movement.itemName}
-            </CellLink>
+            <CellLink to={`/estoque/itens/${movement.itemId}`}>{movement.itemName}</CellLink>
           ),
         },
       ]

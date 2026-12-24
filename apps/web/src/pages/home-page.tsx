@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link, Navigate } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { visibleNavItems } from '@/components/app-shell/nav-items';
 import { NavShortcuts, RecentShortcuts } from '@/components/app-shell/nav-shortcuts';
 import { Page } from '@/components/ui/page';
@@ -50,12 +51,9 @@ export function HomePage() {
       <RecentShortcuts items={userId === null ? [] : recentAreas(userId, shortcuts)} />
       <NavShortcuts items={shortcuts} />
       {familyArea !== null ? (
-        <Link
-          to={familyArea}
-          className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Ir para Minha área
-        </Link>
+        <Button asChild variant="link" size="flush" className="self-start">
+          <Link to={familyArea}>Ir para Minha área</Link>
+        </Button>
       ) : (
         <div className="grid items-start gap-4 xl:grid-cols-[repeat(auto-fit,minmax(24rem,1fr))]">
           <HighlightsCard />

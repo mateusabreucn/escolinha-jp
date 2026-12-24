@@ -2,6 +2,7 @@ import { client, putApiAthletesByIdPhotoMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
 import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { Avatar } from '@/components/ui/avatar';
 import { Tooltip } from '@/components/ui/tooltip';
 import { messageForError } from '@/features/auth/api-error';
 import { ImageUnreadableError, resizeImage } from '@/lib/image-resize';
@@ -15,53 +16,9 @@ const TOO_LARGE = 'A foto passa de 5 MB. Escolha uma imagem menor.';
 const UNREADABLE = 'Não foi possível ler a imagem. Escolha outra foto.';
 const PHOTO_ERROR = 'Não foi possível enviar a foto. Tente novamente.';
 
-/** "Maria Souza" becomes "MS"; one name gives one letter. */
-function initialsOf(name: string): string {
-  const words = name.split(/\s+/).filter((word) => word !== '');
-  const first = words[0]?.[0] ?? '';
-  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '';
-  return `${first}${last}`.toLocaleUpperCase('pt-BR');
-}
-
 /** The photo route itself: same origin and session cookie, as the CSP's `img-src 'self'` asks. */
-const photoUrl = (athleteId: string) =>
+export const athletePhotoUrl = (athleteId: string) =>
   client.buildUrl({ url: '/api/athletes/{id}/photo', path: { id: athleteId } });
-
-/** The round frame of a photo; `src: null` shows the initials. */
-function PhotoCircle({
-  src,
-  name,
-  className,
-  loading,
-  onError,
-}: {
-  src: string | null;
-  name: string;
-  className: string;
-  loading?: 'lazy';
-  onError: () => void;
-}) {
-  return (
-    <div
-      className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted font-semibold text-muted-foreground',
-        className,
-      )}
-    >
-      {src === null ? (
-        <span aria-hidden="true">{initialsOf(name)}</span>
-      ) : (
-        <img
-          src={src}
-          alt={`Foto de ${name}`}
-          loading={loading}
-          className="size-full object-cover"
-          onError={onError}
-        />
-      )}
-    </div>
-  );
-}
 
 /**
  * A photo to look at, never to change. `hasPhoto: false` asks for nothing; a photo that fails to
@@ -78,14 +35,13 @@ export function AthleteAvatar({
   hasPhoto: boolean;
   className: string;
 }) {
-  const [failed, setFailed] = useState(false);
   return (
-    <PhotoCircle
-      src={hasPhoto && !failed ? photoUrl(athleteId) : null}
+    <Avatar
+      src={hasPhoto ? athletePhotoUrl(athleteId) : null}
       name={name}
+      alt={`Foto de ${name}`}
       className={className}
       loading="lazy"
-      onError={() => setFailed(true)}
     />
   );
 }
@@ -104,13 +60,12 @@ export function AthletePhoto({
   name: string;
   canChange: boolean;
 }) {
-  const [missing, setMissing] = useState(false);
   const [version, setVersion] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const upload = useMutation(putApiAthletesByIdPhotoMutation());
   const busy = preparing || upload.isPending;
 
-  const base = photoUrl(athleteId);
+  const base = athletePhotoUrl(athleteId);
   const src = version === 0 ? base : `${base}?v=${version}`;
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -139,7 +94,6 @@ export function AthletePhoto({
       { path: { id: athleteId }, body: { photo } },
       {
         onSuccess: () => {
-          setMissing(false);
           setVersion(Date.now());
           toast.success('Foto atualizada.');
         },
@@ -150,11 +104,11 @@ export function AthletePhoto({
 
   return (
     <PhotoFrame label={canChange ? (busy ? 'Enviando…' : 'Alterar foto') : null}>
-      <PhotoCircle
-        src={missing ? null : src}
+      <Avatar
+        src={src}
         name={name}
+        alt={`Foto de ${name}`}
         className={cn('size-20 text-2xl md:size-16 md:text-xl', busy && 'opacity-50')}
-        onError={() => setMissing(true)}
       />
       {canChange && (
         <input

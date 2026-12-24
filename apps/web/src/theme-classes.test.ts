@@ -53,7 +53,7 @@ describe('theme classes', () => {
     expect(uses(/(?<![\w-])dark:[a-z-]+/g)).toEqual([]);
   });
 
-  it.each(['dialog', 'popover', 'select', 'sonner'])(
+  it.each(['dialog', 'popover', 'dropdown-menu', 'select', 'sonner'])(
     'puts the floating layer of ui/%s on the raised surface',
     (name) => {
       expect(readFileSync(join(SRC, 'components', 'ui', `${name}.tsx`), 'utf8')).toContain(

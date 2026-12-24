@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chooseSignOut } from '@/test/account-menu';
 import { errorBody, mockNoSession } from '@/test/api-mocks';
 import { deferred } from '@/test/deferred';
 import { server } from '@/test/msw-server';
@@ -89,7 +90,7 @@ describe('Privacy of the chat', () => {
     );
     await events.click(inChat().getByRole('button', { name: 'Fechar conversas' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await events.click(screen.getByRole('button', { name: 'Sair' }));
+    await chooseSignOut(events);
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeVisible();
     for (const secret of SECRETS) {
       expect(document.body).not.toHaveTextContent(secret);

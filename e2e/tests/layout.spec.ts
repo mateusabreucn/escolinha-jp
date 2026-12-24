@@ -95,7 +95,7 @@ test.describe('from md: a fixed shell', () => {
     }
   });
 
-  test('the title, the filters and the content start at the same point on every list', async ({
+  test('the title, the filters and the content start at the same point on every main list', async ({
     page,
   }) => {
     const lists = [
@@ -108,7 +108,6 @@ test.describe('from md: a fixed shell', () => {
       '/estoque',
       '/frequencia',
       '/auditoria',
-      '/configuracoes/provas',
     ];
     const starts: Record<string, unknown> = {};
     for (const path of lists) {
@@ -286,4 +285,74 @@ test.describe('below md: the document scrolls', () => {
     await page.goBack();
     await expect.poll(() => documentScroll(page)).toBe(left);
   });
+});
+
+test.describe('the way back', () => {
+  test('is in the same place on every page that has one, inside the content, over the title', async ({
+    page,
+    hasTouch,
+  }) => {
+    test.slow();
+    const admin = await adminApi(address);
+    const group = await expectJson<{ id: string }>(
+      await admin.post('/api/groups', { data: { name: `Zona Volta ${run} ${randomUUID()}` } }),
+      201,
+    );
+    await admin.dispose();
+    const pages: Record<string, string> = {
+      [`/grupos/${group.id}`]: 'Voltar aos grupos',
+      '/eventos/novo': 'Voltar aos eventos',
+      '/treinos/novo': 'Voltar aos treinos',
+      '/mural/novo': 'Voltar ao mural',
+      '/configuracoes/locais': 'Voltar às configurações',
+      '/configuracoes/provas': 'Voltar às configurações',
+      '/configuracoes/fundacao': 'Voltar às configurações',
+      '/configuracoes/competicoes': 'Voltar às configurações',
+    };
+    const places: Record<string, unknown> = {};
+    for (const [path, name] of Object.entries(pages)) {
+      await open(page, path);
+      const back = page.getByRole('main').getByRole('link', { name, exact: true });
+      const [button, heading, main] = await Promise.all(
+        [back, title(page), page.getByRole('main')].map(box),
+      );
+      // On the left edge of the content, never in the padding of the page.
+      expect(button!.x, path).toBe(heading!.x);
+      expect(button!.x - main!.x, path).toBeGreaterThanOrEqual(16);
+      expect(heading!.y - (button!.y + button!.height), path).toBeGreaterThanOrEqual(8);
+      // The touch area may be larger than the button that is drawn.
+      const reach = await back.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const at = (offset: number) =>
+          document.elementFromPoint(x + width / 2, y + height / 2 + offset) === element ||
+          element.contains(document.elementFromPoint(x + width / 2, y + height / 2 + offset));
+        return at(-21.5) && at(21.5);
+      });
+      expect(reach, path).toBe(true);
+      places[path] = [button!.x, button!.y, button!.height, heading!.x, heading!.y];
+    }
+    const expected = places['/eventos/novo'];
+    expect(places).toEqual(Object.fromEntries(Object.keys(pages).map((path) => [path, expected])));
+    expect((expected as number[])[2]).toBe(hasTouch ? 44 : 32);
+  });
+});
+
+test('the account menu works with the keyboard and gives the focus back', async ({ page }) => {
+  await open(page, '/');
+  const trigger = page.getByRole('banner').getByRole('button', { name: /^Conta de / });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const items = page.getByRole('menuitem');
+  await expect(items).toHaveText(['Minha conta', 'Sair do sistema']);
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(items).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
 });

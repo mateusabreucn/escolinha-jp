@@ -2,15 +2,13 @@ import {
   BROWSER_BAR_COLORS,
   COLOR_OPTIONS,
   type ColorOption,
+  THEMES,
   type Theme,
 } from '@escolinha/design-tokens/panel-colors';
 import { useSyncExternalStore } from 'react';
 
-/** What the person chose in "Acessibilidade", kept on this device whoever signs in. */
+/** The theme and what "Acessibilidade" offers, kept on this device whoever signs in. */
 export const PREFERENCES_KEY = 'escolinha-jp:preferences';
-
-export const THEME_CHOICES = ['light', 'dark', 'system'] as const;
-export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 /** Percentages of the browser's own text size. Everything is in `rem`, so the interface follows. */
 export const TEXT_SIZES = [90, 100, 110, 125, 150] as const;
@@ -23,13 +21,14 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 export const isLargeText = (textSize: TextSize) => textSize > 110;
 
 export interface Preferences {
-  theme: ThemeChoice;
+  /** `null` until the theme button is used: the panel follows the device. */
+  theme: Theme | null;
   textSize: TextSize;
   colors: ColorOption;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  theme: 'light',
+  theme: null,
   textSize: 100,
   colors: 'standard',
 };
@@ -52,7 +51,8 @@ function parseJson(raw: string | null): Saved {
 export function parsePreferences(raw: string | null): Preferences {
   const saved = parseJson(raw);
   return {
-    theme: oneOf(THEME_CHOICES, saved?.theme, DEFAULT_PREFERENCES.theme),
+    // An earlier version saved "system", which is what no choice means now.
+    theme: oneOf<Theme | null>(THEMES, saved?.theme, DEFAULT_PREFERENCES.theme),
     textSize: oneOf(TEXT_SIZES, saved?.textSize, DEFAULT_PREFERENCES.textSize),
     colors: oneOf(COLOR_OPTIONS, saved?.colors, DEFAULT_PREFERENCES.colors),
   };
@@ -72,8 +72,8 @@ const DARK_DEVICE = '(prefers-color-scheme: dark)';
 const darkDevice = () =>
   typeof window.matchMedia === 'function' ? window.matchMedia(DARK_DEVICE) : null;
 
-function themeOf(choice: ThemeChoice): Theme {
-  if (choice !== 'system') return choice;
+function themeOf(choice: Theme | null): Theme {
+  if (choice !== null) return choice;
   return darkDevice()?.matches ? 'dark' : 'light';
 }
 
@@ -147,7 +147,7 @@ export function startPreferences(): () => void {
     if (event.key === PREFERENCES_KEY || event.key === null) reloadPreferences();
   };
   const onDevice = () => {
-    if (current.theme === 'system') applyPreferences(current);
+    if (current.theme === null) change(current);
   };
   const device = darkDevice();
   window.addEventListener('storage', onStorage);
@@ -160,4 +160,9 @@ export function startPreferences(): () => void {
 
 export function usePreferences(): Preferences {
   return useSyncExternalStore(subscribeToPreferences, getPreferences);
+}
+
+/** The theme on the screen: the chosen one, or the device's. */
+export function useTheme(): Theme {
+  return useSyncExternalStore(subscribeToPreferences, () => themeOf(current.theme));
 }

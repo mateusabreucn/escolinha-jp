@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccessibilityMenu } from './accessibility-menu';
 import { getPreferences, setPreferences } from './preferences';
-import { mockDeviceTheme, resetPreferences } from './test-device';
+import { resetPreferences } from './test-device';
 
 const root = document.documentElement;
 const trigger = () => screen.getByRole('button', { name: 'Acessibilidade' });
@@ -67,39 +67,19 @@ describe('AccessibilityMenu', () => {
     while (!(document.activeElement as HTMLInputElement).matches('[type="radio"]')) {
       await user.tab();
     }
-    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Claro' }));
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Padrão' }));
     await user.keyboard('{ArrowRight}');
-    expect(root.dataset.theme).toBe('dark');
+    expect(root.dataset.colors).toBe('red-green');
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger()).toHaveFocus();
   });
 
-  describe('theme', () => {
-    it('offers "Claro", "Escuro" and "Usar o do aparelho", starting on "Claro"', async () => {
-      const { menu } = await openMenu();
-      const group = within(menu).getByRole('group', { name: 'Tema' });
-      expect(
-        within(group)
-          .getAllByRole('radio')
-          .map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent),
-      ).toEqual(['Claro', 'Escuro', 'Usar o do aparelho']);
-      expect(within(group).getByRole('radio', { name: 'Claro' })).toBeChecked();
-    });
-
-    it('changes at once and stays open to try another', async () => {
-      const device = mockDeviceTheme('dark');
-      const { user, menu } = await openMenu();
-      await user.click(screen.getByRole('radio', { name: 'Escuro' }));
-      expect(root.dataset.theme).toBe('dark');
-      device.change('light');
-      expect(root.dataset.theme).toBe('dark');
-      await user.click(screen.getByRole('radio', { name: 'Usar o do aparelho' }));
-      expect(root.dataset.theme).toBe('light');
-      expect(getPreferences().theme).toBe('system');
-      expect(menu).toBeInTheDocument();
-    });
+  it('leaves the theme to the button beside it', async () => {
+    const { menu } = await openMenu();
+    expect(within(menu).queryByRole('group', { name: 'Tema' })).not.toBeInTheDocument();
+    expect(within(menu).getAllByRole('radio')).toHaveLength(3);
   });
 
   describe('text size', () => {

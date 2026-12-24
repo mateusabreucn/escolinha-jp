@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { NewsBadge } from '@/components/news-badge';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Page, PageToolbar } from '@/components/ui/page';
@@ -75,13 +76,15 @@ function GroupFilter({
       {groups.isError && (
         <p className="text-sm text-muted-foreground">
           {GROUPS_ERROR}{' '}
-          <button
+          <Button
             type="button"
-            className="min-h-11 font-medium text-link underline"
+            variant="link"
+            size="flush"
+            className="mx-0 align-baseline"
             onClick={() => void groups.refetch()}
           >
             Tentar novamente
-          </button>
+          </Button>
         </p>
       )}
     </FilterField>

@@ -32,6 +32,11 @@ const buttonVariants = cva(
         default: 'min-h-11 px-4 md:min-h-control',
         /** Row actions. */
         sm: 'min-h-11 px-3 md:min-h-control-sm',
+        /**
+         * `sm` for a `link` in the flow of a page or a card: its text starts (or ends) on the edge
+         * of the column and the hover surface goes past it. A long label wraps inside the column.
+         */
+        flush: '-mx-3 min-h-11 max-w-[calc(100%+1.5rem)] shrink px-3 text-left md:min-h-control-sm',
       },
     },
     defaultVariants: { variant: 'primary', size: 'default' },

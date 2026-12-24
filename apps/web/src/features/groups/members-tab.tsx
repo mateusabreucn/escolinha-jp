@@ -35,7 +35,7 @@ const columns = (opens: (member: GroupMember) => boolean): DataColumn<GroupMembe
         {opens(member) ? (
           <RowLink
             to={`/atletas/${member.athleteId}`}
-            className="min-w-0 break-words font-medium underline cut-cells:truncate"
+            className="min-w-0 break-words cut-cells:truncate"
           >
             {member.fullName}
           </RowLink>

@@ -2,6 +2,7 @@ import { client, type EventDetail } from '@escolinha/api-client';
 import { googleCalendarUrl } from '@escolinha/shared';
 import { CalendarPlus, Download, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { useCategories } from './event-queries';
 
 export function Item({ label, children }: { label: string; children: ReactNode }) {
@@ -15,15 +16,12 @@ export function Item({ label, children }: { label: string; children: ReactNode }
 
 function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {children}
-      <span className="sr-only">(abre em uma nova aba)</span>
-    </a>
+    <Button asChild variant="link" size="flush" className="self-start">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+        <span className="sr-only">(abre em uma nova aba)</span>
+      </a>
+    </Button>
   );
 }
 

@@ -19,7 +19,8 @@
   var root = document.documentElement;
   var dark =
     saved.theme === 'dark' ||
-    (saved.theme === 'system' &&
+    // No choice yet (or the "system" an earlier version saved): the theme of the device.
+    (saved.theme !== 'light' &&
       !!window.matchMedia &&
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 

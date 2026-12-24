@@ -266,7 +266,9 @@ describe('saving the settings', () => {
     await replace(user, await threshold(), '75');
     await user.click(save());
     await waitFor(() => expect(received).toBe(true));
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Configurações' }));
+    await user.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Voltar às configurações' }),
+    );
     await screen.findByRole('list', { name: 'Cadastros' });
     expect(router.state.location.pathname).toBe('/configuracoes');
 

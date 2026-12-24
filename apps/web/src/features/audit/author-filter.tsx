@@ -2,6 +2,7 @@ import { getApiUsersOptions } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 /** The API caps a search at this many users; a longer match list asks for a narrower search. */
@@ -79,13 +80,15 @@ export function AuthorFilter({
       panel = (
         <div className="flex flex-col items-start gap-1 px-3 py-2">
           <Note alert>Não foi possível buscar os usuários.</Note>
-          <button
+          <Button
             type="button"
-            className="min-h-11 rounded-md px-3 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            variant="link"
+            size="flush"
+            className="mx-0"
             onClick={() => void users.refetch()}
           >
             Tentar novamente
-          </button>
+          </Button>
         </div>
       );
     } else if (found.length === 0) {

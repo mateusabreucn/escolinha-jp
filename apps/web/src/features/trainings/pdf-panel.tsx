@@ -2,6 +2,7 @@ import { putApiTrainingsByIdPdfMutation, type Training } from '@escolinha/api-cl
 import { useMutation } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { useId, type ChangeEvent } from 'react';
+import { Button } from '@/components/ui/button';
 import { readApiError } from '@/features/auth/api-error';
 import {
   MAX_PDF_BYTES,
@@ -69,16 +70,17 @@ export function PdfPanel({
       {pdf ? (
         trainingId && (
           <div className="flex flex-col gap-1">
-            <a
-              href={trainingPdfUrl(trainingId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Abrir ${pdf.name} (abre em uma nova aba)`}
-              className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="break-all">{pdf.name}</span>
-              <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-            </a>
+            <Button asChild variant="link" size="flush">
+              <a
+                href={trainingPdfUrl(trainingId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Abrir ${pdf.name} (abre em uma nova aba)`}
+              >
+                <span className="break-all">{pdf.name}</span>
+                <ExternalLink aria-hidden="true" />
+              </a>
+            </Button>
             <p className="text-sm text-muted-foreground">{formatFileSize(pdf.sizeBytes)}</p>
           </div>
         )

@@ -8,7 +8,10 @@ import { AthleteProfile } from './athlete-profile';
 export function AthleteProfilePage() {
   const { id } = useParams();
   const { actor, user } = useCurrentActor();
-  const back = { ...useListBackLink('athletes', '/atletas', user?.id ?? null), label: 'Atletas' };
+  const back = {
+    ...useListBackLink('athletes', '/atletas', user?.id ?? null),
+    label: 'Voltar aos atletas',
+  };
 
   if (id === undefined) return null;
   return (

@@ -1,7 +1,8 @@
 # Panel themes and colour options (apps/web)
 
-The person chooses them in the header's "Acessibilidade" menu (`features/preferences`). Everything is
-in `packages/design-tokens/src/panel-colors.css`, which only the panel imports: `data-theme` on
+The person switches the theme with the header's sun and moon button and chooses the colours in its
+"Acessibilidade" menu (`features/preferences`). Until the first click the theme follows the device:
+the saved `theme` is `null`, or the `system` of an earlier version. Everything is in `packages/design-tokens/src/panel-colors.css`, which only the panel imports: `data-theme` on
 `<html>` is `light` or `dark`, and `data-colors` is `red-green` or `blue-yellow` (nothing for the
 standard set). **A component never knows the theme**: no `dark:` class, no second set of colours, no
 tint mixed in place (`bg-accent/30`). It uses the role, and the role changes.
@@ -38,5 +39,5 @@ One blue cannot be both a fill under white text and a text on a dark page, so th
 - **Text size** (90% to 150%) is the root font size, so sizes are in `rem` or Tailwind steps, never
   `px`. Media queries do not see it: from 125% `<html>` has `data-large-text`, and the variants
   `large-text:`, `as-table:` and `cut-cells:` (`index.css`) are for layouts that need another shape.
-- `public/theme.js` applies the saved choice before the first paint (the CSP allows no inline
+- `public/theme.js` applies the saved choice, or the device's theme, before the first paint (the CSP allows no inline
   script). It repeats `applyPreferences`; a test compares the two.

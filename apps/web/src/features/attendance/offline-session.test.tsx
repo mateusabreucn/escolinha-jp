@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { chooseSignOut } from '@/test/account-menu';
 import { adminUser, coachUser, mockNoSession, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
@@ -84,7 +85,7 @@ describe('signing out with pending marks', () => {
     const user = userEvent.setup();
     await screen.findByText('2 marcações aguardando internet');
 
-    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await chooseSignOut(user);
     const dialog = await screen.findByRole('alertdialog', {
       name: 'Sair com marcações pendentes?',
     });
@@ -94,7 +95,7 @@ describe('signing out with pending marks', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(loggedOut).toBe(0);
 
-    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await chooseSignOut(user);
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
         name: 'Sair mesmo assim',
@@ -116,7 +117,7 @@ describe('signing out with pending marks', () => {
     server.use(http.post('*/api/auth/logout', () => new HttpResponse(null, { status: 204 })));
     const { router } = renderRoutes('/semana');
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Sair' }));
+    await chooseSignOut(userEvent.setup());
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
   });
@@ -126,7 +127,7 @@ describe('signing out with pending marks', () => {
     server.use(http.post('*/api/auth/logout', () => new HttpResponse(null, { status: 204 })));
     const { router } = renderRoutes(ROLL_CALL_PATH);
     await screen.findByRole('listitem', { name: 'Ana Lima' });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }));
+    await chooseSignOut(userEvent.setup());
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
 
     cleanup();

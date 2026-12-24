@@ -38,7 +38,7 @@ const queueColumns: DataColumn<AttendanceJustification>[] = [
     render: ({ athlete }) => (
       <RowLink
         to={`/atletas/${athlete.id}?aba=frequencia`}
-        className="min-w-0 break-words font-medium underline cut-cells:truncate"
+        className="min-w-0 break-words cut-cells:truncate"
       >
         {athlete.fullName}
       </RowLink>

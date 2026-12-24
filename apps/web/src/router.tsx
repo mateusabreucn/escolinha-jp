@@ -1,4 +1,5 @@
 import { Link, Outlet, type RouteObject } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { AccountPage } from '@/features/account/account-page';
 import { AuditPage } from '@/features/audit/audit-page';
 import { AthleteProfilePage } from '@/features/athletes/athlete-profile-page';
@@ -55,12 +56,9 @@ function NotFoundPage() {
   return (
     <Page title="Página não encontrada">
       <p className="text-sm text-muted-foreground">O endereço que você abriu não existe.</p>
-      <Link
-        to="/"
-        className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        Voltar ao início
-      </Link>
+      <Button asChild variant="link" size="flush" className="self-start">
+        <Link to="/">Voltar ao início</Link>
+      </Button>
     </Page>
   );
 }

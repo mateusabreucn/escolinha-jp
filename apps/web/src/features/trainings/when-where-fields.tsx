@@ -1,6 +1,7 @@
 import { getApiCatalogsLocationsOptions, type Assignment } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
+import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -133,13 +134,15 @@ export function WhenWhereFields({
         )}
       </FormField>
       {query.isError && (
-        <button
+        <Button
           type="button"
-          className="min-h-11 self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          variant="link"
+          size="flush"
+          className="self-start"
           onClick={() => void query.refetch()}
         >
           Carregar os locais novamente
-        </button>
+        </Button>
       )}
     </>
   );
