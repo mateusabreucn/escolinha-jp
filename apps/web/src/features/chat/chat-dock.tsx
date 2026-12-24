@@ -4,19 +4,20 @@ import {
 } from '@escolinha/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { NewsBadge } from '@/components/news-badge';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
+import { LoadingNote } from '@/features/groups/ui-parts';
 import { useIsWide } from '@/lib/use-is-wide';
 import { cn } from '@/lib/utils';
 import { chatEntryOf, type ChatAthlete, type ChatEntry } from './chat-entry';
 import { ChatPanel } from './chat-panel';
 import { AUDIENCE, CHAT_TITLE, unreadLabel } from './chat-text';
 import { NO_DRAFT, type Draft } from './composer';
-import { Conversation } from './conversation';
 import { ConversationList } from './conversation-list';
+import { Conversation, loadConversation } from './lazy-conversation';
 import { useChatOpen } from './use-chat-open';
 import { useOutbox } from './use-outbox';
 import { usePresence } from './use-presence';
@@ -85,6 +86,10 @@ function Dock({ userId, entry, family }: { userId: string; entry: ChatEntry; fam
   const outbox = useOutbox(userId);
   useForgetOnLeave();
   useCornerFlags(!hidden, visible);
+  useEffect(() => {
+    // While the list is read, so that choosing an athlete does not wait for it.
+    if (visible) void loadConversation();
+  }, [visible]);
 
   const athlete = entry.kind === 'one' ? entry.athlete : chosen;
   const athleteId = athlete?.id;
@@ -167,16 +172,24 @@ function Dock({ userId, entry, family }: { userId: string; entry: ChatEntry; fam
           onClose={hide}
         >
           {athlete ? (
-            <Conversation
-              key={athlete.id}
-              athleteId={athlete.id}
-              userId={userId}
-              family={family.includes(athlete.id)}
-              wide={wide}
-              draft={drafts[athlete.id] ?? NO_DRAFT}
-              onDraft={setDraft}
-              outbox={outbox}
-            />
+            <Suspense
+              fallback={
+                <div className="p-4">
+                  <LoadingNote />
+                </div>
+              }
+            >
+              <Conversation
+                key={athlete.id}
+                athleteId={athlete.id}
+                userId={userId}
+                family={family.includes(athlete.id)}
+                wide={wide}
+                draft={drafts[athlete.id] ?? NO_DRAFT}
+                onDraft={setDraft}
+                outbox={outbox}
+              />
+            </Suspense>
           ) : (
             <ConversationList
               userId={userId}
