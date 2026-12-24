@@ -61,7 +61,9 @@ describe('Conversation: the timeline', () => {
     for (const day of [/01\/12\/2026/, /02\/12\/2026/, /03\/12\/2026/]) {
       expect(inChat().getByRole('separator', { name: day })).toBeInTheDocument();
     }
-    expect(inChat().getByText('Treinadores e responsáveis veem esta conversa.')).toBeVisible();
+    expect(
+      inChat().getByText('Treinadores, responsáveis e gestão veem esta conversa.'),
+    ).toBeVisible();
   });
 
   it("opens the training in the family's agenda, and in the assignment for a coach", async () => {

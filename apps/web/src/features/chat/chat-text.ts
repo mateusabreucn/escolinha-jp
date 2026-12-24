@@ -5,7 +5,7 @@ import { formatDay, todayInBrazil } from '@/lib/format-day';
 
 /** "Conversa" is the glossary's term for the chat of one athlete (provisional). */
 export const CHAT_TITLE = 'Conversas';
-export const AUDIENCE = 'Treinadores e responsáveis veem esta conversa.';
+export const AUDIENCE = 'Treinadores, responsáveis e gestão veem esta conversa.';
 export const NOTHING_YET = 'Nenhuma mensagem ainda';
 export const DELETED_MESSAGE = 'Mensagem apagada';
 /** The API's own sentence for `chat_read_only`, said before anyone tries. */
