@@ -22,7 +22,6 @@ import {
   athleteHealthSchema,
   athleteGuardianParamsSchema,
   athleteModalityParamsSchema,
-  athletePhotoContentSchema,
   athleteProfileResponseSchema,
   athleteProfileSchema,
   athleteSocioeconomicSchema,
@@ -35,7 +34,6 @@ import {
   updateGuardianBodySchema,
   updateAthleteCbatBodySchema,
   putAthleteHealthBodySchema,
-  putAthletePhotoBodySchema,
   putAthleteSocioeconomicBodySchema,
   setLevelBodySchema,
   setStatusBodySchema,
@@ -67,7 +65,8 @@ import {
   updateAthleteProfile,
   type AthletesDeps,
 } from './athletes.service.js';
-import { MAX_CONCURRENT_PHOTO_UPLOADS, readPhoto } from './athletes.upload.js';
+import { photoContentSchema, putPhotoBodySchema } from '../users/own-photo.schemas.js';
+import { readPhoto } from '../users/own-photo.upload.js';
 import { athleteLoansListResponseSchema } from '../inventory/inventory.schemas.js';
 import { listAthleteLoans } from '../inventory/loans.service.js';
 
@@ -75,6 +74,8 @@ export interface AthletesRoutesOptions {
   db: Db;
   /** The clock for the category's reference year and today's date; tests pass a fixed one. */
   now: () => Date;
+  /** The same counter `PUT /me/photo` takes its slots from. */
+  photoSlots: SubmissionSlots;
 }
 
 /** Every refusal a route on one athlete can answer; each route adds its own 2xx and 409. */
@@ -92,13 +93,15 @@ const athleteErrors = {
  * M4-D24). Every route needs a session; the service checks
  * `can()` on the loaded athlete. Non-GET requests also pass the Origin check (M3-D4).
  */
-export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app, { db, now }) => {
+export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (
+  app,
+  { db, now, photoSlots },
+) => {
   const deps: AthletesDeps = {
     db,
     now,
     files: app.files,
-    // One counter per app: the memory it protects is this process's.
-    photoSlots: new SubmissionSlots(MAX_CONCURRENT_PHOTO_UPLOADS),
+    photoSlots,
   };
   const updateBodySchema = createUpdateAthleteBodySchema(() => localDay(now()));
 
@@ -413,7 +416,7 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
         summary: "Set an athlete's photo (the previous file is kept)",
         consumes: ['multipart/form-data'],
         params: athleteIdParamsSchema,
-        body: putAthletePhotoBodySchema,
+        body: putPhotoBodySchema,
         // 400 codes: invalid_photo, file_too_large, file_type_not_allowed. 429: every upload
         // slot is taken (MAX_CONCURRENT_PHOTO_UPLOADS).
         response: {
@@ -448,7 +451,7 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (app
         params: athleteIdParamsSchema,
         produces: ['image/jpeg', 'image/png', 'image/webp'],
         // 404 codes: not_found (the athlete), photo_not_found.
-        response: { 200: athletePhotoContentSchema, ...athleteErrors },
+        response: { 200: photoContentSchema, ...athleteErrors },
       },
     },
     async (request, reply) => {

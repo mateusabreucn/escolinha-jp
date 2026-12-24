@@ -33,6 +33,7 @@ import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 import type { EmailDriver } from './modules/email/email.drivers.js';
 import { emailPlugin } from './modules/email/email.plugin.js';
 import { enrollmentsRoutes } from './modules/enrollments/enrollments.routes.js';
+import { SubmissionSlots } from './modules/enrollments/enrollments.upload.js';
 import { eventsRoutes } from './modules/events/events.routes.js';
 import { inventoryRoutes } from './modules/inventory/inventory.routes.js';
 import { marksRoutes } from './modules/marks/marks.routes.js';
@@ -50,6 +51,8 @@ import { assignmentsRoutes } from './modules/trainings/assignments.routes.js';
 import { feedbackRoutes } from './modules/trainings/feedback.routes.js';
 import { trainingsRoutes } from './modules/trainings/trainings.routes.js';
 import { settingsRoutes } from './modules/settings/settings.routes.js';
+import { ownPhotoRoutes } from './modules/users/own-photo.routes.js';
+import { MAX_CONCURRENT_PHOTO_UPLOADS } from './modules/users/own-photo.upload.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 
 /**
@@ -185,7 +188,10 @@ export async function buildApp({
   await app.register(auditRoutes, { prefix: '/api', db });
   await app.register(catalogsRoutes, { prefix: '/api', db });
   await app.register(enrollmentsRoutes, { prefix: '/api', db, now });
-  await app.register(athletesRoutes, { prefix: '/api', db, now });
+  // One counter per app for every photo of a person: the memory it protects is this process's.
+  const photoSlots = new SubmissionSlots(MAX_CONCURRENT_PHOTO_UPLOADS);
+  await app.register(ownPhotoRoutes, { prefix: '/api', db, photoSlots });
+  await app.register(athletesRoutes, { prefix: '/api', db, now, photoSlots });
   await app.register(documentsRoutes, { prefix: '/api', db, now });
   await app.register(groupsRoutes, { prefix: '/api', db, now });
   await app.register(trainingsRoutes, { prefix: '/api', db, now });

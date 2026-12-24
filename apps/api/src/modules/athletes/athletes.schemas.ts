@@ -488,18 +488,6 @@ export const updateAthleteCbatBodySchema = z
 
 export type UpdateAthleteCbatBody = z.output<typeof updateAthleteCbatBodySchema>;
 
-// Photo (M4-D5)
-
-/**
- * The multipart body of `PUT /athletes/:id/photo`, for the OpenAPI document only: the handler
- * reads the one file part itself.
- */
-export const putAthletePhotoBodySchema = z.object({
-  photo: z.file().describe('JPEG, PNG or WEBP, at most 5 MB; the type is read from the content'),
-});
-
-export const athletePhotoContentSchema = z.file().describe('The photo, served inline');
-
 // Sport data (management and admin)
 
 export const setLevelBodySchema = z.object({ technicalLevelId: z.uuid() });

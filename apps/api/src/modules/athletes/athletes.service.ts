@@ -1,14 +1,11 @@
-import { Readable } from 'node:stream';
 import { can, categoryFor, isMinorOn, type Actor } from '@escolinha/shared';
 import type { z } from 'zod';
-import type { Db } from '../../db/client.js';
-import { forbidden, HttpError, notFound, rateLimited } from '../../http/errors.js';
+import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { listSubjectHistory } from '../audit/audit.report.js';
 import { recordAudit } from '../audit/audit.service.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import { localDay, localYear } from '../../lib/rio-verde-date.js';
-import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
-import type { FilesApi } from '../files/files.plugin.js';
+import { replacePhoto, type PhotoDeps, type PhotoUpload } from '../users/own-photo.service.js';
 import { isUniqueViolation } from '../users/users.service.js';
 import {
   activeCategories,
@@ -24,7 +21,6 @@ import {
   insertLevelHistory,
   listAthletes as listAthleteRows,
   lockAthlete,
-  setPersonPhoto,
   updateAthlete,
   updatePerson,
   upsertSocioeconomic,
@@ -62,14 +58,9 @@ export interface RequestMeta {
 }
 
 /** The module's dependencies, passed from `app.ts` through the routes' plugin options. */
-export interface AthletesDeps {
-  db: Db;
+export interface AthletesDeps extends PhotoDeps {
   /** The clock for the category's reference year and the dates written (today in Rio Verde). */
   now: () => Date;
-  /** Checked uploads (M4-D5): the photo is stored through it, after this module's `can()`. */
-  files: Pick<FilesApi, 'storeUpload'>;
-  /** Photos being read and stored right now, across every user (MAX_CONCURRENT_PHOTO_UPLOADS). */
-  photoSlots: SubmissionSlots;
 }
 
 type AthleteProfile = z.input<typeof athleteProfileSchema>;
@@ -784,17 +775,10 @@ export async function putAthleteSocioeconomic(
 
 // Photo (M4-D4, M4-D5)
 
-/** A photo read from the request into memory, within the photo limit; its type not yet checked. */
-export interface PhotoUpload {
-  filename: string;
-  bytes: Buffer;
-}
-
 /**
  * `PUT /athletes/:id/photo`. The permission is checked before `readPhoto` reads a byte of the
- * body. The photo is then stored through the files module (type from the content, 5 MB, M4-D5)
- * and linked as `people.photo_file_id`, audited as `athlete.photo_update`, in one transaction.
- * The previous file is kept: nothing is deleted in M4.
+ * body, and again on the locked rows. The photo is stored by `replacePhoto`, which "Minha conta"
+ * shares (type from the content, 5 MB, the previous file kept), audited as `athlete.photo_update`.
  */
 export async function putAthletePhoto(
   deps: AthletesDeps,
@@ -804,40 +788,16 @@ export async function putAthletePhoto(
   meta: RequestMeta,
 ): Promise<void> {
   await authorized(deps.db, actor, id, 'athletes.updatePhoto');
-  // Taken after the permission check (a 429 never stands in for a 404) and freed whatever
-  // happens next: success, refusal, a database error or a client that goes away mid-upload.
-  if (!deps.photoSlots.tryAcquire()) throw rateLimited();
-  try {
-    // Read before the transaction: a slow upload never holds a connection or a row lock.
-    const photo = await readPhoto();
-    await storePhoto(deps, actor, id, photo, meta);
-  } finally {
-    deps.photoSlots.release();
-  }
-}
-
-async function storePhoto(
-  deps: AthletesDeps,
-  actor: Actor,
-  id: string,
-  photo: PhotoUpload,
-  meta: RequestMeta,
-): Promise<void> {
-  await deps.db.transaction(async (tx) => {
+  await replacePhoto(deps, actor, readPhoto, async (tx, link) => {
     const { athlete, person } = await authorizedForUpdate(tx, actor, id, 'athletes.updatePhoto');
-    const stored = await deps.files.storeUpload(
-      tx,
-      { file: Readable.from(photo.bytes), filename: photo.filename },
-      { kind: 'athlete_photo', uploadedBy: actor.userId },
-    );
-    await setPersonPhoto(tx, person.id, stored.id);
+    const photoFileId = await link(person.id);
     await recordAudit(tx, {
       actor,
       action: 'athlete.photo_update',
       entity: ENTITY,
       entityId: athlete.id,
       before: { photoFileId: person.photoFileId },
-      after: { photoFileId: stored.id },
+      after: { photoFileId },
       ip: meta.ip,
     });
   });

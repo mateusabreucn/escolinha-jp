@@ -125,6 +125,7 @@ describe('GET /api/auth/me with derived roles (M4-D6)', () => {
       coachedAthleteCount: 0,
       passwordExpiresAt: null,
       passwordExpired: false,
+      hasPhoto: false,
     });
   });
 

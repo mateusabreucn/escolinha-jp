@@ -60,6 +60,11 @@ export const currentUserWithContextsSchema = currentUserSchema
      * still fits the type (the panel's follow-up, DEV-348, reads it).
      */
     passwordExpiresAt: z.iso.datetime().nullable().optional(),
+    /**
+     * Whether the person has a photo at `GET /me/photo` (DEV-356), so the panel never asks for one
+     * that does not exist. Always sent; optional in the contract for the same reason as above.
+     */
+    hasPhoto: z.boolean().optional(),
   })
   .meta({ id: 'CurrentUserWithContexts' });
 
