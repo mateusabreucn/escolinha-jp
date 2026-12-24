@@ -24,6 +24,7 @@ import {
 } from './modules/attendance/monthly-email.scheduler.js';
 import { justificationsRoutes } from './modules/attendance/justifications.routes.js';
 import { auditRoutes } from './modules/audit/audit.routes.js';
+import { chatRoutes } from './modules/chat/chat.routes.js';
 import { catalogsRoutes } from './modules/catalogs/catalogs.routes.js';
 import { documentsRoutes } from './modules/documents/documents.routes.js';
 import { authPlugin } from './modules/auth/auth.plugin.js';
@@ -190,6 +191,7 @@ export async function buildApp({
   await app.register(trainingsRoutes, { prefix: '/api', db, now });
   await app.register(assignmentsRoutes, { prefix: '/api', db, now });
   await app.register(feedbackRoutes, { prefix: '/api', db, now });
+  await app.register(chatRoutes, { prefix: '/api', db, now });
   await app.register(attendanceRoutes, { prefix: '/api', db, now });
   await app.register(justificationsRoutes, { prefix: '/api', db, now });
   await app.register(frequencyRoutes, { prefix: '/api', db, now });
