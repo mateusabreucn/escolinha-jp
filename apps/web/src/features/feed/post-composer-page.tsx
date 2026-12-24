@@ -1,12 +1,14 @@
 import { getApiPostsByIdOptions } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { Page } from '@/components/ui/page';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { canCreatePost } from './access';
 import {
+  BACK_TO_MURAL,
   EDIT_POST_TITLE,
   NEW_POST_TITLE,
   NO_ACCESS,
@@ -15,23 +17,11 @@ import {
 } from './labels';
 import { PostComposerForm } from './post-composer-form';
 
-function BackToMural() {
-  return (
-    <Link
-      to="/mural"
-      className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      Voltar ao mural
-    </Link>
-  );
-}
-
 function ComposerScreen({ title, children }: { title: string; children: ReactNode }) {
   const { actor, status } = useCurrentActor();
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+    <Page title={title} back={BACK_TO_MURAL} width="form">
       {status === 'loading' ? (
         <LoadingNote />
       ) : canCreatePost(actor) ? (
@@ -39,7 +29,7 @@ function ComposerScreen({ title, children }: { title: string; children: ReactNod
       ) : (
         <p>{NO_ACCESS}</p>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -61,12 +51,7 @@ function EditPostLoader() {
   });
 
   if (!id) {
-    return (
-      <>
-        <p>{POST_NOT_FOUND}</p>
-        <BackToMural />
-      </>
-    );
+    return <p>{POST_NOT_FOUND}</p>;
   }
 
   if (postQuery.isPending) {
@@ -76,12 +61,7 @@ function EditPostLoader() {
   if (postQuery.isError) {
     const apiError = readApiError(postQuery.error);
     if (apiError?.code === 'post_not_found' || apiError?.code === 'not_found') {
-      return (
-        <>
-          <p>{POST_NOT_FOUND}</p>
-          <BackToMural />
-        </>
-      );
+      return <p>{POST_NOT_FOUND}</p>;
     }
     if (apiError?.code === 'forbidden') {
       return <p>{NO_ACCESS}</p>;
@@ -91,12 +71,7 @@ function EditPostLoader() {
 
   const post = postQuery.data;
   if (!post.canEdit) {
-    return (
-      <>
-        <p>{NO_ACCESS}</p>
-        <BackToMural />
-      </>
-    );
+    return <p>{NO_ACCESS}</p>;
   }
 
   return <PostComposerForm key={post.id} post={post} />;

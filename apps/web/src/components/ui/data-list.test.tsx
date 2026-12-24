@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Inbox } from 'lucide-react';
 import { MemoryRouter, useLocation } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CellLink, DataList, RowAction, RowLink, type DataColumn } from './data-list';
 import { EmptyState } from './empty-state';
 import { StatusBadge } from './status-badge';
@@ -132,10 +132,10 @@ describe('DataList: responsive layout classes', () => {
     expect(within(row).queryByText('E-mail:')).not.toBeInTheDocument();
   });
 
-  it('truncates plain text from md and keeps the full text in the title', () => {
+  it('truncates plain text from md, with no native tooltip', () => {
     renderList();
     const email = screen.getByText('maria@example.org');
-    expect(email).toHaveAttribute('title', 'maria@example.org');
+    expect(document.querySelector('[title]')).toBeNull();
     expect(email).toHaveClass('md:truncate');
     expect(email).toHaveClass('[overflow-wrap:anywhere]');
   });
@@ -220,7 +220,7 @@ describe('RowAction', () => {
   it('shows icon and text on phones and the icon alone from md, with a tooltip and a name', () => {
     render(<RowAction label="Editar" ariaLabel="Editar Maria Souza" icon={Inbox} />);
     const button = screen.getByRole('button', { name: 'Editar Maria Souza' });
-    expect(button).toHaveAttribute('title', 'Editar');
+    expect(button).not.toHaveAttribute('title');
     expect(within(button).getByText('Editar')).toHaveClass('md:sr-only');
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(button).toHaveClass('md:w-control-sm', 'md:px-0');
@@ -326,15 +326,57 @@ describe('DataList: custom cells', () => {
     expect(link).toHaveClass('relative', 'z-10', 'min-h-11', 'md:min-h-0');
   });
 
-  it('puts the full text in title for a custom cell that names it', () => {
-    renderList({
-      columns: columns.map((c) =>
-        c.key === 'email'
-          ? { ...c, render: (p: Person) => <span>{p.email}</span>, title: (p: Person) => p.email }
-          : c,
-      ),
+  describe('a truncated cell', () => {
+    /** jsdom has no layout: `cut` says whether the text is wider than its cell. */
+    function layout(cut: boolean) {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100);
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(cut ? 180 : 100);
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it('shows the whole text on keyboard focus when it is cut', async () => {
+      layout(true);
+      renderList({ rowHref: (p: Person) => `/pessoas/${p.id}` });
+      await userEvent.tab();
+      expect(screen.getByRole('link', { name: 'Maria Souza' })).toHaveFocus();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Maria Souza');
     });
-    expect(screen.getAllByTitle('maria@example.org').length).toBeGreaterThan(0);
+
+    it('leaves out the field name, which only the phone card shows', () => {
+      vi.useFakeTimers();
+      try {
+        layout(true);
+        renderList({
+          columns: [
+            { key: 'name', label: 'Nome', render: (p: Person) => p.name },
+            { key: 'email', label: 'E-mail', labelOnCard: true, render: (p: Person) => p.email },
+          ],
+        });
+        const cell = screen.getByText('maria@example.org');
+        vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 100, 20));
+        fireEvent.pointerMove(cell, { pointerType: 'mouse', clientX: 150 });
+        act(() => {
+          vi.advanceTimersByTime(500);
+        });
+        expect(screen.getByRole('tooltip')).toHaveTextContent(/^maria@example\.org$/);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('shows nothing when the text fits', async () => {
+      layout(false);
+      renderList({ rowHref: (p: Person) => `/pessoas/${p.id}` });
+      await userEvent.tab();
+      expect(screen.getByRole('link', { name: 'Maria Souza' })).toHaveFocus();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps the column names in sight while the rows scroll, from md', () => {
+    renderList();
+    const header = screen.getAllByRole('columnheader')[0]!.closest('[role="rowgroup"]');
+    expect(header).toHaveClass('md:sticky', 'md:top-0', 'bg-background');
   });
 
   it('adds the class a screen asks for on one row', () => {

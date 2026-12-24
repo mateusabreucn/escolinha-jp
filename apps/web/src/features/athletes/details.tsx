@@ -3,7 +3,7 @@ import { NOT_GIVEN } from './labels';
 
 /** A read-only list of facts about an athlete: no field, nothing to change. */
 export function Details({ children }: { children: ReactNode }) {
-  return <dl className="flex flex-col gap-3">{children}</dl>;
+  return <dl className="grid gap-x-8 gap-y-3 md:grid-cols-2 xl:grid-cols-3">{children}</dl>;
 }
 
 /** One fact; `null` or an empty text reads "Não informado". Typed line breaks are kept. */

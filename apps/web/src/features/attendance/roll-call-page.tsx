@@ -2,8 +2,10 @@ import type { CurrentUserWithContexts } from '@escolinha/api-client';
 import { attendanceStatusLabel, type AttendanceStatus } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Page } from '@/components/ui/page';
+import type { BackLink } from '@/components/ui/page-header';
 import { isNetworkFailure, messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -41,21 +43,19 @@ import { requestSync } from './sync';
 import { useOnline, useQueuedMarks, useStoredRollCall, useSyncState } from './use-offline-queue';
 import { useRollCallMonth } from './use-roll-call-month';
 
-const linkClass =
-  'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
-function BackLink({ target, date }: { target: RollCallTarget; date?: string }) {
+function backTo(target: RollCallTarget, date?: string): BackLink {
   if (target.kind === 'event') {
-    return (
-      <Link to={`/eventos/${target.eventId}?aba=chamada`} className={linkClass}>
-        Voltar ao evento
-      </Link>
-    );
+    return { to: `/eventos/${target.eventId}?aba=chamada`, label: 'Voltar ao evento' };
   }
+  return { to: date ? `/semana?week=${weekOfDay(date)}` : '/semana', label: 'Voltar à semana' };
+}
+
+/** The page while there is no roll call to show: loading, refused or gone. */
+function Frame({ back, children }: { back?: BackLink; children: ReactNode }) {
   return (
-    <Link to={date ? `/semana?week=${weekOfDay(date)}` : '/semana'} className={linkClass}>
-      Voltar à semana
-    </Link>
+    <Page title={ROLL_CALL_TITLE} back={back}>
+      {children}
+    </Page>
   );
 }
 
@@ -81,9 +81,9 @@ function Counters({ views }: { views: RowView[] }) {
     [UNMARKED_COUNT_LABEL, tally.none],
   ];
   return (
-    <dl role="group" aria-label="Contagem" className="grid grid-cols-4 gap-2 text-center">
+    <dl role="group" aria-label="Contagem" className="grid grid-cols-4 gap-2 text-center md:w-96">
       {items.map(([term, value]) => (
-        <div key={term} className="flex min-w-0 flex-col rounded-md bg-muted px-0.5 py-2">
+        <div key={term} className="flex min-w-0 flex-col rounded-md bg-muted px-0.5 py-2 md:py-1">
           <dt className="text-xs text-muted-foreground wrap-anywhere">{term}</dt>
           <dd className="font-display text-2xl font-bold">{value}</dd>
         </div>
@@ -266,66 +266,86 @@ function RollCallScreen({
   const place = target.kind === 'event' ? location : `${timeRange(header)} · ${location}`;
 
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{ROLL_CALL_TITLE}</h1>
-        <p className="break-words text-lg font-semibold text-primary">{header.title}</p>
-        <p>{header.targetName}</p>
-        <p className="text-sm text-muted-foreground">{longDay(header.date)}</p>
-        <p className="text-sm text-muted-foreground">{place}</p>
-        {refusal !== undefined ? (
-          <p role="alert" className="text-sm font-semibold">
-            {refusal}
+    <Page
+      title={ROLL_CALL_TITLE}
+      back={backTo(target, header.date)}
+      description={
+        <div className="flex flex-col gap-0.5">
+          <p className="text-lg font-semibold text-primary [overflow-wrap:anywhere] md:text-base">
+            {header.title}
           </p>
-        ) : month.closed ? (
-          <p className="text-sm font-semibold">{MONTH_CLOSED}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Pode ser alterada até{' '}
-            {month.reopenedUntil ? moment(month.reopenedUntil) : lastChangeDay(header.date)}.
-          </p>
-        )}
-      </div>
-      {/* A roll call only shown has nothing to call "Salvo". */}
-      {(refusal === undefined || save.tone !== 'ok') && <SaveState {...save} />}
+          <div className="flex flex-col md:flex-row md:flex-wrap md:gap-x-3">
+            <p className="text-foreground">{header.targetName}</p>
+            <p>{longDay(header.date)}</p>
+            <p>{place}</p>
+          </div>
+          {refusal === undefined &&
+            (month.closed ? (
+              <p className="font-semibold text-foreground">{MONTH_CLOSED}</p>
+            ) : (
+              <p>
+                Pode ser alterada até{' '}
+                {month.reopenedUntil ? moment(month.reopenedUntil) : lastChangeDay(header.date)}.
+              </p>
+            ))}
+        </div>
+      }
+      actions={
+        <>
+          {canChangeList && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={month.closed}
+              onClick={() => setDialog({ kind: 'add' })}
+            >
+              Incluir atleta
+            </Button>
+          )}
+          <Button
+            type="button"
+            disabled={locked || unmarked.length === 0}
+            onClick={() =>
+              void queue(
+                unmarked.map(({ record }) => ({
+                  athleteId: record.athleteId,
+                  fullName: record.fullName,
+                  status: 'present',
+                })),
+              )
+            }
+          >
+            Marcar todos presentes
+          </Button>
+        </>
+      }
+      toolbar={
+        <div className="flex w-full flex-col gap-2 md:flex-row-reverse md:items-center md:justify-end md:gap-6">
+          {/* A roll call only shown has nothing to call "Salvo". */}
+          {(refusal === undefined || save.tone !== 'ok') && <SaveState {...save} />}
+          <Counters views={views} />
+        </div>
+      }
+    >
+      {refusal !== undefined && (
+        <p role="alert" className="text-sm font-semibold">
+          {refusal}
+        </p>
+      )}
       {storeError && (
         <p role="alert" className="text-sm font-medium text-danger">
           Não foi possível guardar a marcação neste aparelho. Tente de novo.
         </p>
       )}
-      <Counters views={views} />
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button
-          type="button"
-          disabled={locked || unmarked.length === 0}
-          onClick={() =>
-            void queue(
-              unmarked.map(({ record }) => ({
-                athleteId: record.athleteId,
-                fullName: record.fullName,
-                status: 'present',
-              })),
-            )
-          }
-        >
-          Marcar todos presentes
-        </Button>
-        {canChangeList && (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={month.closed}
-            onClick={() => setDialog({ kind: 'add' })}
-          >
-            Incluir atleta
-          </Button>
-        )}
-      </div>
       {failed.length > 0 && <NotSent marks={failed} />}
       {views.length === 0 ? (
         <p>Ninguém nesta chamada.</p>
       ) : (
-        <ul aria-label="Atletas da chamada" className="flex flex-col">
+        <ul
+          aria-label="Atletas da chamada"
+          // Read down the first column and then the second, as on paper.
+          className="flex flex-col xl:block xl:columns-2 xl:gap-x-12 xl:*:break-inside-avoid"
+        >
           {views.map((view) => (
             <RollCallRow
               key={view.record.athleteId}
@@ -343,7 +363,6 @@ function RollCallScreen({
         </ul>
       )}
       <OfflineHelp />
-      <BackLink target={target} date={header.date} />
       {dialog?.kind === 'add' && <AddAthleteDialog {...dialogProps} />}
       {dialog?.kind === 'remove' && (
         <RemoveAthleteDialog
@@ -354,7 +373,7 @@ function RollCallScreen({
           }
         />
       )}
-    </>
+    </Page>
   );
 }
 
@@ -382,7 +401,13 @@ function RefusedEventRollCall({
   // The refused marks come from the offline database: the screen is shown with them, never
   // locked first and listing them a moment later.
   const marksRead = useQueuedMarks(userId) !== undefined;
-  if (query.isPending || !marksRead) return <LoadingNote />;
+  if (query.isPending || !marksRead) {
+    return (
+      <Frame back={backTo(source)}>
+        <LoadingNote />
+      </Frame>
+    );
+  }
   if (!query.data) return fallback;
   return (
     <RollCallScreen
@@ -434,40 +459,34 @@ function RollCall({
     <>
       <p role="alert">{refusalMessage()}</p>
       {unsentList}
-      {target.kind === 'event' && <BackLink target={target} />}
     </>
   );
 
   let body: ReactNode;
+  let back = backTo(target);
   if (gone) {
+    if (target.kind === 'event') back = { to: '/eventos', label: 'Voltar aos eventos' };
     body = (
-      <div className="flex flex-col items-start gap-3">
+      <>
         <p>
           {target.kind === 'training' ? SCHEDULED_NOT_FOUND : (apiError?.message ?? OPEN_ERROR)}
         </p>
         {unsentList}
-        {target.kind === 'training' ? (
-          <BackLink target={target} />
-        ) : (
-          <Link to="/eventos" className={linkClass}>
-            Voltar aos eventos
-          </Link>
-        )}
-      </div>
+      </>
     );
   } else if (target.kind === 'event' && isEventRefusal(apiError?.code)) {
-    body = (
+    return (
       <RefusedEventRollCall
         userId={user.id}
         source={target}
         refusal={refusalMessage()}
-        fallback={refusalNote()}
+        fallback={<Frame back={back}>{refusalNote()}</Frame>}
       />
     );
   } else if (refused) {
     body = refusalNote();
   } else if (stored) {
-    body = (
+    return (
       <RollCallScreen
         rollCall={stored}
         target={target}
@@ -497,12 +516,18 @@ function RollCall({
     );
   }
 
-  return <div className="mx-auto flex max-w-2xl flex-col gap-4">{body}</div>;
+  return <Frame back={back}>{body}</Frame>;
 }
 
 function RollCallRoute({ target }: { target: RollCallTarget }) {
   const { user, offline } = useCurrentActor();
-  if (!user) return <LoadingNote />;
+  if (!user) {
+    return (
+      <Frame>
+        <LoadingNote />
+      </Frame>
+    );
+  }
   return (
     <RollCall
       key={`${user.id}:${targetKey(target)}`}

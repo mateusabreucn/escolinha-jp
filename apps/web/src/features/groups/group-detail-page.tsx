@@ -6,14 +6,14 @@ import {
 } from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Page } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
+import { TabBar } from '@/components/ui/tab-bar';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
-import { cn } from '@/lib/utils';
 import { CoachesTab } from './coaches-tab';
 import { GroupFormDialog } from './group-form-dialog';
 import { groupRefOf, isMyGroup } from './group-ref';
@@ -42,56 +42,14 @@ function hintsText(group: Group): string {
   return parts.length > 0 ? parts.join(' · ') : 'Sem dicas de categoria, nível ou modalidade.';
 }
 
-function TabBar({
-  tabs,
-  current,
-  onSelect,
-}: {
-  tabs: readonly TabId[];
-  current: TabId;
-  onSelect: (tab: TabId) => void;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Seções do grupo"
-      className="-mx-4 flex overflow-x-auto border-b border-border px-4"
-    >
-      {tabs.map((tab) => {
-        const selected = tab === current;
-        return (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            id={`group-tab-${tab}`}
-            aria-selected={selected}
-            aria-controls={`group-panel-${tab}`}
-            className={cn(
-              'min-h-11 min-w-28 flex-1 whitespace-nowrap border-b-2 px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary',
-              selected
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-            onClick={() => onSelect(tab)}
-          >
-            {TAB_LABELS[tab]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const BACK_TO_GROUPS = { to: '/grupos', label: GROUPS_NAV_LABEL };
 
-function BackToGroups() {
+/** The page while the group is not on screen: loading, missing or refused. */
+function GroupFrame({ children }: { children: ReactNode }) {
   return (
-    <Link
-      to="/grupos"
-      className="flex min-h-11 items-center gap-1 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      <ChevronLeft aria-hidden className="size-4" />
-      {GROUPS_NAV_LABEL}
-    </Link>
+    <Page title="Grupo" back={BACK_TO_GROUPS}>
+      {children}
+    </Page>
   );
 }
 
@@ -130,32 +88,18 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
   const current = tabs.includes(selected) ? selected : 'members';
 
   return (
-    <>
-      <BackToGroups />
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <GroupSwatch color={group.color} className="size-5" />
-          <h1 className="min-w-0 break-words text-2xl font-semibold">{group.name}</h1>
+    <Page
+      title={group.name}
+      back={BACK_TO_GROUPS}
+      description={
+        <span className="flex flex-wrap items-center gap-2">
+          <GroupSwatch color={group.color} className="size-4" />
           {!group.active && <Badge>Desativado</Badge>}
-        </div>
-        <p className="text-sm text-muted-foreground">{hintsText(group)}</p>
-      </div>
-
-      {!group.active && (
-        <p className="text-sm">Este grupo está desativado. Reative para fazer alterações.</p>
-      )}
-      {canAssume && (
-        <Button
-          className="w-full sm:w-auto sm:self-start"
-          disabled={assume.isPending}
-          onClick={() => assume.mutate({ path: { id: group.id } })}
-        >
-          {assume.isPending ? 'Assumindo…' : 'Assumir grupo'}
-        </Button>
-      )}
-
-      {(canEdit || canToggle) && (
-        <div className="flex flex-col gap-2 sm:flex-row">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{hintsText(group)}</span>
+        </span>
+      }
+      actions={
+        <>
           {canEdit && (
             <Button variant="secondary" onClick={() => setDialog('edit')}>
               Editar grupo
@@ -169,11 +113,35 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
           {canToggle && !group.active && (
             <Button onClick={() => setDialog('reactivate')}>Reativar grupo</Button>
           )}
-        </div>
+          {canAssume && (
+            <Button
+              disabled={assume.isPending}
+              onClick={() => assume.mutate({ path: { id: group.id } })}
+            >
+              {assume.isPending ? 'Assumindo…' : 'Assumir grupo'}
+            </Button>
+          )}
+        </>
+      }
+      toolbar={
+        <TabBar
+          label="Seções do grupo"
+          prefix="group"
+          tabs={tabs.map((id) => ({ id, label: TAB_LABELS[id] }))}
+          current={current}
+          onSelect={setSelected}
+        />
+      }
+    >
+      {!group.active && (
+        <p className="text-sm">Este grupo está desativado. Reative para fazer alterações.</p>
       )}
-
-      <TabBar tabs={tabs} current={current} onSelect={setSelected} />
-      <div role="tabpanel" id={`group-panel-${current}`} aria-labelledby={`group-tab-${current}`}>
+      <div
+        role="tabpanel"
+        id={`group-panel-${current}`}
+        aria-labelledby={`group-tab-${current}`}
+        className="flex flex-1 flex-col gap-4"
+      >
         {current === 'members' && <MembersTab group={group} canManage={canManageMembers} />}
         {current === 'coaches' && (
           <CoachesTab
@@ -199,7 +167,7 @@ function GroupView({ group, actor }: { group: Group; actor: Actor }) {
           onClose={() => setDialog(null)}
         />
       )}
-    </>
+    </Page>
   );
 }
 
@@ -212,10 +180,7 @@ function GroupLoader({ id, actor }: { id: string; actor: Actor }) {
     // `validation_failed` on this read is the id in the address: it takes nothing else.
     body =
       code === 'group_not_found' || code === 'validation_failed' ? (
-        <div className="flex flex-col items-start gap-3">
-          <p>Grupo não encontrado.</p>
-          <BackToGroups />
-        </div>
+        <p>Grupo não encontrado.</p>
       ) : (
         <RetryNote
           message="Não foi possível carregar o grupo."
@@ -225,9 +190,9 @@ function GroupLoader({ id, actor }: { id: string; actor: Actor }) {
   } else if (query.isPending) {
     body = <LoadingNote />;
   } else {
-    body = <GroupView group={query.data} actor={actor} />;
+    return <GroupView group={query.data} actor={actor} />;
   }
-  return body;
+  return <GroupFrame>{body}</GroupFrame>;
 }
 
 export function GroupDetailPage() {
@@ -235,15 +200,6 @@ export function GroupDetailPage() {
   const { actor, status } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'groups.list');
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {status === 'loading' ? (
-        <LoadingNote />
-      ) : allowed ? (
-        <GroupLoader id={id} actor={actor} />
-      ) : (
-        <p>{NO_ACCESS}</p>
-      )}
-    </div>
-  );
+  if (status !== 'loading' && allowed) return <GroupLoader id={id} actor={actor} />;
+  return <GroupFrame>{status === 'loading' ? <LoadingNote /> : <p>{NO_ACCESS}</p>}</GroupFrame>;
 }

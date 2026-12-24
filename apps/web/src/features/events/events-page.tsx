@@ -16,7 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { currentMonth, monthTitle, shiftMonth } from '@/features/attendance/month-labels';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -159,18 +159,12 @@ function EventsList() {
       <ListEmptyState
         icon={CalendarX}
         title="Nenhum evento neste mês."
-        description="Os eventos marcados para o mês escolhido aparecem aqui."
-        hasActiveFilters={filter !== undefined}
-        action={
-          can(actor, 'events.manage') && (
-            <Button asChild>
-              <Link to="/eventos/novo">
-                <Plus aria-hidden className="size-4" />
-                Novo evento
-              </Link>
-            </Button>
-          )
+        description={
+          can(actor, 'events.manage')
+            ? 'Escolha outro mês ou marque um em “Novo evento”, no alto da página.'
+            : 'Os eventos marcados para o mês escolhido aparecem aqui.'
         }
+        hasActiveFilters={filter !== undefined}
         onClearFilters={clearFilters}
       />
     );
@@ -189,72 +183,73 @@ function EventsList() {
   }
 
   return (
-    <>
-      <PageHeader
-        title={EVENTS_TITLE}
-        actions={
-          can(actor, 'events.manage') && (
-            <Button asChild>
-              <Link to="/eventos/novo">
-                <Plus aria-hidden className="size-4" />
-                Novo evento
-              </Link>
-            </Button>
-          )
-        }
-      />
-      <MonthNavigator month={month} onChange={(next) => change('mes', next)} />
-      <FilterBar
-        activeCount={(type !== undefined ? 1 : 0) + (competitionsOnly ? 1 : 0)}
-        hideClear={noResults}
-        onClear={clearFilters}
-      >
-        <FilterField label="Tipo" id="events-type" className="md:w-64 md:flex-none">
-          <Select
-            id="events-type"
-            disabled={competitionsOnly}
-            value={filter ?? ''}
-            onChange={(event) => change('tipo', event.target.value)}
+    <Page
+      title={EVENTS_TITLE}
+      actions={
+        can(actor, 'events.manage') && (
+          <Button asChild>
+            <Link to="/eventos/novo">
+              <Plus aria-hidden className="size-4" />
+              Novo evento
+            </Link>
+          </Button>
+        )
+      }
+      toolbar={
+        <>
+          {' '}
+          <MonthNavigator month={month} onChange={(next) => change('mes', next)} />
+          <FilterBar
+            activeCount={(type !== undefined ? 1 : 0) + (competitionsOnly ? 1 : 0)}
+            hideClear={noResults}
+            onClear={clearFilters}
           >
-            <option value="">Todos</option>
-            {EVENT_TYPES.map((value) => (
-              <option key={value} value={value}>
-                {eventTypeLabels[value]}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-        <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
-          <Checkbox
-            checked={competitionsOnly}
-            onCheckedChange={(checked) => change('competicoes', checked ? '1' : '')}
-          />
-          Só competições
-        </label>
-      </FilterBar>
+            <FilterField label="Tipo" id="events-type" className="md:w-64 md:flex-none">
+              <Select
+                id="events-type"
+                disabled={competitionsOnly}
+                value={filter ?? ''}
+                onChange={(event) => change('tipo', event.target.value)}
+              >
+                <option value="">Todos</option>
+                {EVENT_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {eventTypeLabels[value]}
+                  </option>
+                ))}
+              </Select>
+            </FilterField>
+            <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
+              <Checkbox
+                checked={competitionsOnly}
+                onCheckedChange={(checked) => change('competicoes', checked ? '1' : '')}
+              />
+              Só competições
+            </label>
+          </FilterBar>
+        </>
+      }
+    >
       {body}
-    </>
+    </Page>
   );
 }
 
 export function EventsPage() {
   const { actor, status } = useCurrentActor();
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {status === 'loading' ? (
-        <>
-          <PageHeader title={EVENTS_TITLE} />
-          <LoadingNote />
-        </>
-      ) : canSeeEvents(actor) ? (
-        <EventsList />
-      ) : (
-        <>
-          <PageHeader title={EVENTS_TITLE} />
-          <p>{NO_ACCESS}</p>
-        </>
-      )}
-    </div>
+  if (status === 'loading') {
+    return (
+      <Page title={EVENTS_TITLE}>
+        <LoadingNote />
+      </Page>
+    );
+  }
+  return canSeeEvents(actor) ? (
+    <EventsList />
+  ) : (
+    <Page title={EVENTS_TITLE}>
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

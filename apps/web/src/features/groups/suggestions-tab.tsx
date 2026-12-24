@@ -4,9 +4,11 @@ import {
   type Group,
 } from '@escolinha/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from '@/components/ui/sonner';
 import { groupErrorMessage, memberOutcomeSentence } from './labels';
 import { LoadingNote, RetryNote } from './ui-parts';
@@ -57,16 +59,18 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
     body = <LoadingNote />;
   } else if (query.data.athletes.length === 0) {
     body = (
-      <div className="flex flex-col gap-1">
-        <p className="text-muted-foreground">Nenhuma sugestão por enquanto.</p>
-        <p className="text-sm text-muted-foreground">
-          As sugestões seguem as dicas do grupo: categoria, nível e modalidades.
-        </p>
-      </div>
+      <EmptyState
+        icon={Users}
+        title="Nenhuma sugestão por enquanto."
+        description="As sugestões seguem as dicas do grupo: categoria, nível e modalidades."
+      />
     );
   } else {
     body = (
-      <ul aria-label="Atletas sugeridos" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ul
+        aria-label="Atletas sugeridos"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      >
         {query.data.athletes.map((athlete) => {
           const meta = [athlete.category?.name, athlete.technicalLevel?.name]
             .filter(Boolean)
@@ -96,5 +100,5 @@ export function SuggestionsTab({ group, canManage }: { group: Group; canManage: 
     );
   }
 
-  return <div className="flex flex-col gap-3 pt-3">{body}</div>;
+  return body;
 }

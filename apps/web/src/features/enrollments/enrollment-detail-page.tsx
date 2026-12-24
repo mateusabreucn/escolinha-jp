@@ -5,11 +5,12 @@ import {
 } from '@escolinha/api-client';
 import { can, formatRegistration, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Page } from '@/components/ui/page';
+import type { BackLink } from '@/components/ui/page-header';
 import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -26,6 +27,9 @@ import { useModalityOptions } from './use-modality-options';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
 const LOAD_ERROR = 'Não foi possível carregar a inscrição.';
+
+/** Two balanced columns where they fit, each block in one piece, read down the first one first. */
+const REVIEW_COLUMNS = 'xl:block xl:columns-2 xl:gap-x-6 xl:*:mb-4 xl:*:break-inside-avoid';
 
 interface Approved {
   athleteId: string;
@@ -63,39 +67,41 @@ function Actions({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {canReview && (
-          <Button type="button" onClick={onApprove}>
-            Aprovar
-          </Button>
-        )}
-        {canReview && enrollment.status === 'pending' && (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={start.isPending}
-            onClick={startReview}
-          >
-            {start.isPending ? 'Enviando…' : 'Iniciar análise'}
-          </Button>
-        )}
-        {canUpdate && (
-          <Button type="button" variant="secondary" onClick={onEdit}>
-            Editar
-          </Button>
-        )}
-        {canReview && (
-          <Button type="button" variant="secondary" onClick={onReject}>
-            Recusar
-          </Button>
-        )}
-      </div>
-    </div>
+    <>
+      {canReview && enrollment.status === 'pending' && (
+        <Button type="button" variant="secondary" disabled={start.isPending} onClick={startReview}>
+          {start.isPending ? 'Enviando…' : 'Iniciar análise'}
+        </Button>
+      )}
+      {canUpdate && (
+        <Button type="button" variant="secondary" onClick={onEdit}>
+          Editar
+        </Button>
+      )}
+      {canReview && (
+        <Button type="button" variant="secondary" onClick={onReject}>
+          Recusar
+        </Button>
+      )}
+      {canReview && (
+        <Button type="button" onClick={onApprove}>
+          Aprovar
+        </Button>
+      )}
+    </>
   );
 }
 
-function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
+/** The page while the enrollment is not on screen: loading, missing or refused. */
+function Frame({ back, children }: { back: BackLink; children: ReactNode }) {
+  return (
+    <Page title="Inscrição" back={back}>
+      {children}
+    </Page>
+  );
+}
+
+function EnrollmentView({ id, actor, back }: { id: string; actor: Actor; back: BackLink }) {
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
   const [approved, setApproved] = useState<Approved | null>(null);
@@ -104,31 +110,35 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
 
   if (enrollment.isPending || modalities.query.isPending) {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Carregando…
-      </p>
+      <Frame back={back}>
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando…
+        </p>
+      </Frame>
     );
   }
   if (enrollment.isError || modalities.query.isError) {
     const apiError = readApiError(enrollment.error);
     return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p>
-          {apiError && ['not_found', 'forbidden'].includes(apiError.code)
-            ? apiError.message
-            : LOAD_ERROR}
-        </p>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            void enrollment.refetch();
-            void modalities.query.refetch();
-          }}
-        >
-          Tentar novamente
-        </Button>
-      </div>
+      <Frame back={back}>
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p>
+            {apiError && ['not_found', 'forbidden'].includes(apiError.code)
+              ? apiError.message
+              : LOAD_ERROR}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              void enrollment.refetch();
+              void modalities.query.refetch();
+            }}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      </Frame>
     );
   }
 
@@ -146,35 +156,45 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
     />
   ) : (
     <>
-      <Actions
-        enrollment={data}
-        actor={actor}
-        onEdit={() => setEditing(true)}
-        onApprove={() => setDialog('approve')}
-        onReject={() => setDialog('reject')}
-      />
       <h2 className="text-xl font-semibold">Dados da inscrição</h2>
       <ReviewSection
         values={toFormValues(data.formData)}
         options={{ modalities: modalities.all, documentTypes: [] }}
+        className={REVIEW_COLUMNS}
       />
       <EnrollmentFiles enrollmentId={data.id} files={data.files} />
     </>
   );
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={data.status} />
-        {data.possibleDuplicate && (
-          <span className="rounded-full border border-accent bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-            Possível duplicata
-          </span>
-        )}
-        <p className="text-sm text-muted-foreground">
-          {athleteName} · enviada em {formatSubmittedDate(data.submittedAt)}
-        </p>
-      </div>
+    <Page
+      title={`Inscrição ${data.protocol}`}
+      back={back}
+      description={
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={data.status} />
+          {data.possibleDuplicate && (
+            <span className="rounded-full border border-accent bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+              Possível duplicata
+            </span>
+          )}
+          <p>
+            {athleteName} · enviada em {formatSubmittedDate(data.submittedAt)}
+          </p>
+        </div>
+      }
+      actions={
+        !editing && (
+          <Actions
+            enrollment={data}
+            actor={actor}
+            onEdit={() => setEditing(true)}
+            onApprove={() => setDialog('approve')}
+            onReject={() => setDialog('reject')}
+          />
+        )
+      }
+    >
       {data.status === 'rejected' && data.rejectionReason !== null && (
         <Card className="flex flex-col gap-1">
           <h2 className="text-base font-semibold">Motivo da recusa</h2>
@@ -210,7 +230,7 @@ function EnrollmentView({ id, actor }: { id: string; actor: Actor }) {
           onClose={() => setDialog(null)}
         />
       )}
-    </>
+    </Page>
   );
 }
 
@@ -218,46 +238,23 @@ export function EnrollmentDetailPage() {
   const { id } = useParams();
   const { actor, status, user } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'enrollments.read');
-  const back = useListBackLink('enrollments', '/inscricoes', user?.id ?? null);
+  const back = {
+    ...useListBackLink('enrollments', '/inscricoes', user?.id ?? null),
+    label: 'Voltar para inscrições',
+  };
 
-  let content: ReactNode;
-  if (status === 'loading') {
-    content = (
-      <p role="status" className="text-sm text-muted-foreground">
-        Carregando…
-      </p>
-    );
-  } else if (allowed && id) {
-    content = <EnrollmentView id={id} actor={actor} />;
-  } else {
-    content = <p>{NO_ACCESS}</p>;
+  if (status !== 'loading' && allowed && id) {
+    return <EnrollmentView id={id} actor={actor} back={back} />;
   }
-
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <Link
-        {...back}
-        className="flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Voltar para inscrições
-      </Link>
-      <DetailTitle id={id} allowed={allowed} />
-      {content}
-    </div>
-  );
-}
-
-/** The h1 is the protocol once it is known, so the page names what it shows. */
-function DetailTitle({ id, allowed }: { id: string | undefined; allowed: boolean }) {
-  const enrollment = useQuery({
-    ...getApiEnrollmentsByIdOptions({ path: { id: id ?? '' } }),
-    enabled: allowed && id !== undefined,
-    retry: false,
-  });
-  return (
-    <h1 className="text-2xl font-semibold">
-      {enrollment.data ? `Inscrição ${enrollment.data.protocol}` : 'Inscrição'}
-    </h1>
+    <Frame back={back}>
+      {status === 'loading' ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando…
+        </p>
+      ) : (
+        <p>{NO_ACCESS}</p>
+      )}
+    </Frame>
   );
 }

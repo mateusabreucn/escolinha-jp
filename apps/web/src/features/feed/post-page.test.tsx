@@ -199,10 +199,10 @@ describe('/mural/:id — post detail', () => {
     expect(screen.getByText('Aviso')).toBeVisible();
     expect(screen.getByText('Fixado')).toBeVisible();
     expect(screen.getByText('Público')).toBeVisible();
-    const article = screen.getByRole('article');
-    expect(within(article).getByText(/Marina Gestão · 10\/12\/2026 10:00 · editado/)).toBeVisible();
-    expect(within(article).getByText(/Treinadores/)).toBeVisible();
-    expect(within(article).getByText(/Sub-14 Velocidade/)).toBeVisible();
+    const header = screen.getByRole('group', { name: 'Treino de sábado confirmado' });
+    expect(within(header).getByText(/Marina Gestão · 10\/12\/2026 10:00 · editado/)).toBeVisible();
+    expect(within(header).getByText(/Treinadores/)).toBeVisible();
+    expect(within(header).getByText(/Sub-14 Velocidade/)).toBeVisible();
 
     // Markdown rendered as React elements; XSS stays plain text, never a real <script>
     const bold = screen.getByText('uniforme completo');
@@ -211,7 +211,7 @@ describe('/mural/:id — post detail', () => {
     expect(document.querySelector('script')).toBeNull();
 
     // Images ordered by position, caption as alt (or default "Imagem do post")
-    const images = screen.getAllByRole('img');
+    const images = within(screen.getByRole('article')).getAllByRole('img');
     expect(images).toHaveLength(2);
     expect(images[0]).toHaveAttribute('alt', 'Equipe na pista');
     expect(images[0]).toHaveAttribute('src', `/api/posts/${POST_ID}/images/${FILE_1}`);

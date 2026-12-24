@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Inbox } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button } from './button';
 import { EmptyState, ListEmptyState, emptyVariant } from './empty-state';
 
 describe('emptyVariant', () => {
@@ -21,18 +20,24 @@ describe('emptyVariant', () => {
 });
 
 describe('EmptyState', () => {
-  it('shows the title, the description and the action', () => {
+  it('shows the title and what to do, with no button', () => {
     render(
       <EmptyState
         icon={Inbox}
         title="Nenhum usuário ainda."
-        description="Convide a primeira pessoa."
-        action={<Button>Novo usuário</Button>}
+        description="Use “Novo usuário” para convidar a primeira pessoa."
       />,
     );
     expect(screen.getByText('Nenhum usuário ainda.')).toBeInTheDocument();
-    expect(screen.getByText('Convide a primeira pessoa.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Novo usuário' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Use “Novo usuário” para convidar a primeira pessoa.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('fills the content area from md, so its text sits in the middle of it', () => {
+    const { container } = render(<EmptyState icon={Inbox} title="Nada." />);
+    expect(container.firstElementChild).toHaveClass('md:flex-1', 'items-center', 'justify-center');
   });
 
   it('hides the icon from assistive tech and is not a live region', () => {
@@ -53,33 +58,17 @@ describe('EmptyState', () => {
 describe('ListEmptyState', () => {
   const base = { icon: Inbox, title: 'Nenhum usuário ainda.', onClearFilters: vi.fn() };
 
-  it('shows the empty variant with its action when no filter is active', () => {
-    render(
-      <ListEmptyState {...base} hasActiveFilters={false} action={<Button>Novo usuário</Button>} />,
-    );
-    expect(screen.getByText('Nenhum usuário ainda.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Novo usuário' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
-  });
-
-  it('omits the action when the caller has none (no permission)', () => {
+  it('has no button while nothing is filtered: the create button is in the title row', () => {
     render(<ListEmptyState {...base} hasActiveFilters={false} />);
+    expect(screen.getByText('Nenhum usuário ainda.')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('shows the no-results variant and resets the filters', async () => {
     const onClearFilters = vi.fn();
-    render(
-      <ListEmptyState
-        {...base}
-        onClearFilters={onClearFilters}
-        hasActiveFilters
-        action={<Button>Novo usuário</Button>}
-      />,
-    );
+    render(<ListEmptyState {...base} onClearFilters={onClearFilters} hasActiveFilters />);
     expect(screen.getByText('Nenhum resultado para os filtros aplicados.')).toBeInTheDocument();
     expect(screen.queryByText('Nenhum usuário ainda.')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Novo usuário' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(onClearFilters).toHaveBeenCalledOnce();
   });

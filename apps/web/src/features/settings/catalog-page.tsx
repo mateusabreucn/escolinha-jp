@@ -1,13 +1,13 @@
-import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
-import { Button } from '@/components/ui/button';
+import { useParams } from 'react-router';
+import { Page } from '@/components/ui/page';
 import { CategoriesScreen } from './categories-screen';
 import { CatalogsGate } from './catalogs-gate';
-import type { CatalogSlug } from './catalogs';
+import { CATALOGS, type CatalogSlug } from './catalogs';
 import { DisciplinesScreen } from './disciplines-screen';
 import { DocumentTypesScreen } from './document-types-screen';
 import { InventoryCategoriesScreen } from './inventory-categories-screen';
+import { BACK_TO_SETTINGS } from './labels';
 import { LevelsScreen } from './levels-screen';
 import { LocationsScreen } from './locations-screen';
 import { ModalitiesScreen } from './modalities-screen';
@@ -30,27 +30,16 @@ function isSlug(value: string | undefined): value is CatalogSlug {
 export function CatalogPage() {
   const { catalog } = useParams();
 
+  if (!isSlug(catalog)) {
+    return (
+      <Page title="Cadastro não encontrado" back={BACK_TO_SETTINGS}>
+        <p className="text-sm text-muted-foreground">Esse cadastro não existe.</p>
+      </Page>
+    );
+  }
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {isSlug(catalog) ? (
-        <>
-          <Button asChild variant="ghost" className="self-start">
-            <Link to="/configuracoes">
-              <ArrowLeft aria-hidden="true" />
-              Configurações
-            </Link>
-          </Button>
-          <CatalogsGate>{SCREENS[catalog]()}</CatalogsGate>
-        </>
-      ) : (
-        <>
-          <h1 className="text-2xl font-semibold">Cadastro não encontrado</h1>
-          <p className="text-sm text-muted-foreground">Esse cadastro não existe.</p>
-          <Button asChild variant="ghost" className="self-start">
-            <Link to="/configuracoes">Voltar às configurações</Link>
-          </Button>
-        </>
-      )}
-    </div>
+    <CatalogsGate title={CATALOGS.find(({ slug }) => slug === catalog)?.title ?? ''}>
+      {SCREENS[catalog]()}
+    </CatalogsGate>
   );
 }

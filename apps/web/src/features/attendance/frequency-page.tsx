@@ -6,12 +6,12 @@ import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { NewsBadge } from '@/components/news-badge';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page, PageToolbar } from '@/components/ui/page';
+import { TabBar } from '@/components/ui/tab-bar';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
-import { cn } from '@/lib/utils';
 import { isDenied } from './denied';
 import { ExportCsvButton } from './export-csv-button';
 import { JustificationQueue } from './justification-queue';
@@ -171,28 +171,26 @@ function ReportTab({
   const clearGroup = () => change('grupo', undefined);
 
   return (
-    <div className="flex flex-col gap-4">
-      <MonthNavigator month={month} current={current} onChange={(value) => change('mes', value)} />
+    <div className="flex flex-1 flex-col gap-4">
+      <PageToolbar>
+        <MonthNavigator
+          month={month}
+          current={current}
+          onChange={(value) => change('mes', value)}
+        />
+        <FilterBar
+          activeCount={groupId !== undefined ? 1 : 0}
+          hideClear={groupId !== undefined && query.data?.rows.length === 0}
+          onClear={clearGroup}
+        >
+          <GroupFilter value={groupId} onChange={(value) => change('grupo', value)} />
+        </FilterBar>
+      </PageToolbar>
       <MonthStatus month={month} canReopen={canReopen} canClose={canClose} />
-      <FilterBar
-        activeCount={groupId !== undefined ? 1 : 0}
-        hideClear={groupId !== undefined && query.data?.rows.length === 0}
-        onClear={clearGroup}
-      >
-        <GroupFilter value={groupId} onChange={(value) => change('grupo', value)} />
-      </FilterBar>
       <ReportBody query={query} month={month} groupId={groupId} onClearGroup={clearGroup} />
     </div>
   );
 }
-
-const tabClass = (selected: boolean) =>
-  cn(
-    'min-h-11 min-w-24 flex-1 whitespace-nowrap border-b-2 px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary',
-    selected
-      ? 'border-primary text-primary'
-      : 'border-transparent text-muted-foreground hover:text-foreground',
-  );
 
 /**
  * `/frequencia` (M6 spec §4.2): the month's report with its situation, and the queue of
@@ -219,36 +217,28 @@ export function FrequencyPage() {
     };
     body = (
       <>
+        <PageToolbar>
+          <TabBar
+            label="Seções da frequência"
+            prefix="frequency"
+            tabs={[
+              { id: 'relatorio', label: REPORT_TAB },
+              {
+                id: QUEUE_TAB,
+                label: JUSTIFICATIONS_TITLE,
+                badge: <NewsBadge count={pending} label={pendingJustificationsLabel(pending)} />,
+              },
+            ]}
+            current={tab}
+            onSelect={select}
+          />
+        </PageToolbar>
         <div
-          role="tablist"
-          aria-label="Seções da frequência"
-          className="-mx-4 flex overflow-x-auto border-b border-border px-4"
+          role="tabpanel"
+          id={`frequency-panel-${tab}`}
+          aria-labelledby={`frequency-tab-${tab}`}
+          className="flex flex-1 flex-col"
         >
-          <button
-            type="button"
-            role="tab"
-            id="frequency-tab-relatorio"
-            aria-selected={tab === 'relatorio'}
-            aria-controls="frequency-panel"
-            className={tabClass(tab === 'relatorio')}
-            onClick={() => select('relatorio')}
-          >
-            {REPORT_TAB}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="frequency-tab-justificativas"
-            aria-selected={tab === QUEUE_TAB}
-            aria-controls="frequency-panel"
-            className={tabClass(tab === QUEUE_TAB)}
-            onClick={() => select(QUEUE_TAB)}
-          >
-            {JUSTIFICATIONS_TITLE}
-            <NewsBadge count={pending} label={pendingJustificationsLabel(pending)} />
-          </button>
-        </div>
-        <div role="tabpanel" id="frequency-panel" aria-labelledby={`frequency-tab-${tab}`}>
           {tab === QUEUE_TAB ? (
             <JustificationQueue />
           ) : (
@@ -264,15 +254,14 @@ export function FrequencyPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <PageHeader
-        title={FREQUENCY_TITLE}
-        actions={
-          open &&
-          tab === 'relatorio' && <ExportCsvButton month={address.month} groupId={address.groupId} />
-        }
-      />
+    <Page
+      title={FREQUENCY_TITLE}
+      actions={
+        open &&
+        tab === 'relatorio' && <ExportCsvButton month={address.month} groupId={address.groupId} />
+      }
+    >
       {body}
-    </div>
+    </Page>
   );
 }

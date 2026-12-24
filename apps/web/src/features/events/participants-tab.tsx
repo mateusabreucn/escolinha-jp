@@ -1,9 +1,11 @@
 import { getApiEventsByIdParticipationsOptions } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageActions } from '@/components/ui/page';
 import { readApiError } from '@/features/auth/api-error';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { AuthorizationDialog } from './authorization-dialog';
@@ -33,7 +35,7 @@ export function ParticipantsTab({ event }: { event: StaffEvent }) {
   const open = event.cancelledAt === null;
 
   const cards = (label: string, rows: readonly ParticipantRow[]) => (
-    <ul aria-label={label} className="flex flex-col gap-3">
+    <ul aria-label={label} className="grid gap-3 xl:grid-cols-2">
       {rows.map((row) => (
         <ParticipantCard
           key={row.participationId}
@@ -58,7 +60,11 @@ export function ParticipantsTab({ event }: { event: StaffEvent }) {
     const absent = apart ? rows.filter((row) => row.rsvp === 'no') : [];
     body =
       all.length === 0 ? (
-        <p className="text-muted-foreground">{NO_PARTICIPANTS}</p>
+        <EmptyState
+          icon={Users}
+          title={NO_PARTICIPANTS}
+          {...(open && { description: 'Use “Convocar” para chamar os atletas.' })}
+        />
       ) : (
         <>
           <label className="flex min-h-11 items-center gap-3 text-base">
@@ -84,12 +90,14 @@ export function ParticipantsTab({ event }: { event: StaffEvent }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {open && query.data && (
-        <Button type="button" className="sm:self-start" onClick={() => setConvoking(true)}>
-          <Plus aria-hidden className="size-4" />
-          Convocar
-        </Button>
+        <PageActions>
+          <Button type="button" onClick={() => setConvoking(true)}>
+            <Plus aria-hidden className="size-4" />
+            Convocar
+          </Button>
+        </PageActions>
       )}
       {body}
       {convoking && <ConvokeDialog eventId={event.id} onClose={() => setConvoking(false)} />}
@@ -102,6 +110,6 @@ export function ParticipantsTab({ event }: { event: StaffEvent }) {
       {target && dialog?.kind === 'authorization' && (
         <AuthorizationDialog event={event} row={target} onClose={close} />
       )}
-    </div>
+    </>
   );
 }

@@ -11,6 +11,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Handshake, Pencil, Plus, Trash2 } from
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageActions } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import {
@@ -59,40 +60,36 @@ export function PartnersTab() {
   };
 
   return (
-    <div className="flex flex-col gap-6 py-4">
+    <div className="flex flex-1 flex-col gap-6">
+      <PageActions>
+        <Button
+          type="button"
+          onClick={() => setDialog({ kind: 'form', partnerKind: SITE_PARTNER_KINDS[0] })}
+        >
+          <Plus aria-hidden className="size-4" />
+          Novo parceiro
+        </Button>
+      </PageActions>
       {items.length === 0 && (
         <EmptyState
           icon={Handshake}
           title="Nenhum parceiro cadastrado."
-          description="Os parceiros cadastrados aparecem na página inicial do site."
+          description="Use “Novo parceiro” para cadastrar o primeiro. Os parceiros aparecem na página inicial do site."
         />
       )}
 
-      {SITE_PARTNER_KINDS.map((kind) => {
+      {(items.length === 0 ? [] : SITE_PARTNER_KINDS).map((kind) => {
         const group = items
           .filter((partner) => partner.kind === kind)
           .sort((a, b) => a.position - b.position);
         const label = PARTNER_KIND_LABELS[kind];
         return (
           <section key={kind} aria-label={label} className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">{label}</h2>
-              <Button
-                type="button"
-                variant="secondary"
-                aria-label={`Adicionar em ${label}`}
-                onClick={() => {
-                  setDialog({ kind: 'form', partnerKind: kind });
-                }}
-              >
-                <Plus aria-hidden className="size-4" />
-                Adicionar
-              </Button>
-            </div>
+            <h2 className="text-lg font-semibold">{label}</h2>
             {group.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nenhum parceiro neste grupo.</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="grid gap-2 2xl:grid-cols-2">
                 {group.map((partner, index) => (
                   <li
                     key={partner.id}

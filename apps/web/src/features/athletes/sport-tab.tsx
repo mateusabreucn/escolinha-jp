@@ -269,7 +269,7 @@ export function SportTab({ profile, canManage }: { profile: AthleteProfile; canM
   const [ending, setEnding] = useState<AthleteProfile['modalities'][number] | null>(null);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid items-start gap-4 xl:grid-cols-2">
       <Block title="Categoria">
         {profile.category ? (
           <>

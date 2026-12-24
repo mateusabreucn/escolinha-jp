@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ListEmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { readApiError } from '@/features/auth/api-error';
 import {
   CatalogList,
@@ -12,7 +12,7 @@ import {
   type Column,
   type Section,
 } from './catalog-list';
-import { NO_ACCESS } from './labels';
+import { BACK_TO_SETTINGS, NO_ACCESS } from './labels';
 import type { StatusKind } from './status-dialog';
 
 /** The part of a TanStack Query result the screen needs. Screens that read two lists combine them. */
@@ -63,7 +63,7 @@ export function CatalogScreen<T extends CatalogItem>({
   const [open, setOpen] = useState<Open<T> | null>(null);
   const close = () => setOpen(null);
 
-  // The same button as the page header's: catalogs are open only to who manages them.
+  // Catalogs are open only to who manages them.
   const createButton = (
     <Button onClick={() => setOpen({ kind: 'form', item: null })}>
       <Plus aria-hidden="true" className="size-4" />
@@ -97,7 +97,7 @@ export function CatalogScreen<T extends CatalogItem>({
           title={emptyText}
           hasActiveFilters={!showInactive && items.length > 0}
           onClearFilters={() => setShowInactive(true)}
-          action={createButton}
+          description={`Crie o primeiro item em “${newLabel}”, no alto da página.`}
         />
       ) : (
         <CatalogList
@@ -113,16 +113,21 @@ export function CatalogScreen<T extends CatalogItem>({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title={title} actions={createButton} />
-      <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
-        <Checkbox checked={showInactive} onCheckedChange={setShowInactive} />
-        Mostrar inativos
-      </label>
+    <Page
+      title={title}
+      back={BACK_TO_SETTINGS}
+      actions={createButton}
+      toolbar={
+        <label className="flex min-h-11 items-center gap-3 text-base md:min-h-control md:text-sm">
+          <Checkbox checked={showInactive} onCheckedChange={setShowInactive} />
+          Mostrar inativos
+        </label>
+      }
+    >
       {body}
       {open?.kind === 'form' && renderForm({ item: open.item, onClose: close })}
       {open?.kind === 'status' &&
         renderStatus({ item: open.item, status: open.status, onClose: close })}
-    </div>
+    </Page>
   );
 }

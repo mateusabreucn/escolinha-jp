@@ -12,9 +12,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
+import { PageActions, PageToolbar } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
-import { HeaderAction } from './header-action';
 import { NewItemDialog } from './item-form-dialog';
 import { INVENTORY_LOAD_ERROR } from './labels';
 
@@ -110,45 +110,47 @@ export function ItemsTab() {
     setOnlyActive(true);
   }
 
-  const newItemButton = (
-    <Button type="button" onClick={() => setCreating(true)}>
-      <Plus aria-hidden="true" className="size-4" />
-      Novo item
-    </Button>
-  );
-
   return (
-    <div className="flex flex-col gap-4">
-      <HeaderAction>{newItemButton}</HeaderAction>
+    <div className="flex flex-1 flex-col gap-4">
+      <PageActions>
+        <Button type="button" onClick={() => setCreating(true)}>
+          <Plus aria-hidden="true" className="size-4" />
+          Novo item
+        </Button>
+      </PageActions>
 
-      <FilterBar
-        activeCount={(categoryId !== '' ? 1 : 0) + (onlyActive ? 0 : 1)}
-        hideClear={filtering && !itemsQuery.isPending && !itemsQuery.isError && groups.length === 0}
-        onClear={clearFilters}
-      >
-        <FilterField
-          label="Categoria"
-          id="inventory-category-filter"
-          className="md:w-64 md:flex-none"
+      <PageToolbar>
+        <FilterBar
+          activeCount={(categoryId !== '' ? 1 : 0) + (onlyActive ? 0 : 1)}
+          hideClear={
+            filtering && !itemsQuery.isPending && !itemsQuery.isError && groups.length === 0
+          }
+          onClear={clearFilters}
         >
-          <Select
+          <FilterField
+            label="Categoria"
             id="inventory-category-filter"
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
+            className="md:w-64 md:flex-none"
           >
-            <option value="">Todas as categorias</option>
-            {(categories.data ?? []).map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.active ? cat.name : `${cat.name} (inativa)`}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-medium md:min-h-control md:text-sm">
-          <Checkbox checked={onlyActive} onCheckedChange={setOnlyActive} />
-          <span>Só ativos</span>
-        </label>
-      </FilterBar>
+            <Select
+              id="inventory-category-filter"
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option value="">Todas as categorias</option>
+              {(categories.data ?? []).map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.active ? cat.name : `${cat.name} (inativa)`}
+                </option>
+              ))}
+            </Select>
+          </FilterField>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-medium md:min-h-control md:text-sm">
+            <Checkbox checked={onlyActive} onCheckedChange={setOnlyActive} />
+            <span>Só ativos</span>
+          </label>
+        </FilterBar>
+      </PageToolbar>
 
       {itemsQuery.isPending && <LoadingNote />}
 
@@ -160,10 +162,9 @@ export function ItemsTab() {
         <ListEmptyState
           icon={Package}
           title="Nenhum item cadastrado."
-          description="Cadastre o primeiro item do estoque."
+          description="Cadastre o primeiro em “Novo item”, no alto da página."
           hasActiveFilters={filtering}
           onClearFilters={clearFilters}
-          action={newItemButton}
         />
       )}
 

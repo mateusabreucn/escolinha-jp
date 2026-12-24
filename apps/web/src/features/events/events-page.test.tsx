@@ -123,8 +123,6 @@ describe('/eventos', () => {
     mockList([]);
     renderRoutes('/eventos');
     await screen.findByText('Nenhum evento neste mês.');
-    // The empty state offers it too: the header group is what tells the two links apart.
-    expect(screen.getAllByRole('link', { name: 'Novo evento' })).toHaveLength(2);
     const header = screen.getByRole('group', { name: 'Eventos' });
     expect(within(header).getByRole('link', { name: 'Novo evento' })).toHaveAttribute(
       'href',
@@ -156,12 +154,12 @@ describe('/eventos', () => {
     );
   });
 
-  it('offers the create action in the empty state only to who may manage events', async () => {
+  it('offers the create action once, in the title row, to who may manage events', async () => {
     mockSession(managementUser);
     mockList([]);
     renderRoutes('/eventos');
     await screen.findByText('Nenhum evento neste mês.');
-    expect(screen.getAllByRole('link', { name: 'Novo evento' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Novo evento' })).toBeVisible();
   });
 
   it('shows the empty state without an action to a coach', async () => {

@@ -14,6 +14,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { PageActions, PageColumns, PageToolbar } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { dayHeading, timeRange } from '@/features/trainings/assignment-labels';
@@ -194,25 +195,25 @@ export function AthleteAttendance({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <>
       {canSubmit && (
-        <Button
-          type="button"
-          className="w-full sm:w-auto sm:self-start"
-          onClick={() => {
-            setSending(true);
-          }}
-        >
-          {SEND_JUSTIFICATION}
-        </Button>
+        <PageActions>
+          <Button type="button" onClick={() => setSending(true)}>
+            {SEND_JUSTIFICATION}
+          </Button>
+        </PageActions>
       )}
-      <MonthNavigator
-        month={month}
-        current={current}
-        onChange={(value) => setParams({ aba: 'frequencia', mes: value }, { replace: true })}
-      />
-      {body}
-      <JustificationList athleteId={athleteId} />
+      <PageToolbar>
+        <MonthNavigator
+          month={month}
+          current={current}
+          onChange={(value) => setParams({ aba: 'frequencia', mes: value }, { replace: true })}
+        />
+      </PageToolbar>
+      <PageColumns>
+        <div className="flex min-w-0 flex-col gap-4">{body}</div>
+        <JustificationList athleteId={athleteId} />
+      </PageColumns>
       {sending && (
         <JustificationDialog
           athleteId={athleteId}
@@ -224,6 +225,6 @@ export function AthleteAttendance({
           }}
         />
       )}
-    </div>
+    </>
   );
 }

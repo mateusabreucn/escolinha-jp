@@ -91,8 +91,8 @@ function SectionsForm({ settings }: { settings: SiteSettings }) {
 
   return (
     <>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-6 py-4">
-        <ul className="flex flex-col gap-3">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+        <ul className="grid gap-3 xl:grid-cols-2">
           <AlwaysVisibleRow
             label={ALWAYS_VISIBLE_SECTIONS.hero.label}
             description={ALWAYS_VISIBLE_SECTIONS.hero.description}

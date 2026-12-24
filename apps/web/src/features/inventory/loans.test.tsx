@@ -380,7 +380,7 @@ describe('/estoque?aba=emprestimos', () => {
     server.use(http.get('*/api/loans', () => HttpResponse.json({ items: [], nextCursor: null })));
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Nenhum empréstimo em aberto.')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Emprestar' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Emprestar' })).toBeVisible();
   });
 
   it('says nothing matches the filters and "Limpar filtros" brings the open loans back', async () => {

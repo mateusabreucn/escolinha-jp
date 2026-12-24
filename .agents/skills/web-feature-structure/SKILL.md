@@ -21,7 +21,7 @@ apps/web/src/
     <name>.tsx               Components used only by this feature
     use-<name>.ts            Hooks used only by this feature
     *.test.tsx               Tests next to what they test
-  components/ui/             Shared primitives (button, card, input, label). No domain logic
+  components/ui/             Shared primitives (page, button, input, tooltip). No domain logic
   components/app-shell/      Header, navigation (nav-items.ts)
   pages/                     Screens that belong to no feature (home, login)
   lib/                       Small shared helpers (utils.ts has `cn`)
@@ -41,6 +41,44 @@ apps/web/src/
   lower case: `/atletas`, `/atletas/:id`, `/entrar`.
 - Main sections get an entry in `components/app-shell/nav-items.ts` (label, path, lucide icon). The
   bottom navigation fits at most five items; the rest go behind "Mais".
+
+## Every screen is a `Page`
+
+`components/ui/page.tsx` owns the padding, the width and the three areas of a screen. A screen never
+writes its own `h1`, page padding or centred `max-w-*`.
+
+```tsx
+<Page
+  title="Usuários"
+  actions={canCreate && <Button>Novo usuário</Button>}
+  toolbar={<FilterBar … />}
+>
+  <DataList … />
+</Page>
+```
+
+- **From `md`** the header, the side menu, the title row and the toolbar stay; only the content
+  scrolls. In a window too short for that (`shell-fixed` in `index.css`) the whole page scrolls.
+  **Below `md`** the document scrolls. Never add another full-height scroll area or a `100vh`.
+- **Width:** `full` (default) for lists, tables and dashboards. `width="form"` for a form or a long
+  text: a readable line from the left edge. Put `PageColumns` inside when the sections can sit side
+  by side (`equal`), or for a text with a side area (`aside`).
+- **`back`** is the arrow before the title, for a detail or a form. No "Voltar" button at the end.
+- **Tabs and filters go in `toolbar`.** A tab that is its own component reaches the title row with
+  `<PageActions>` and the filter row with `<PageToolbar>`.
+- **One create button per screen**, always in the title row, tabs included, even with an empty list.
+  An empty state carries no create or "go to" button; only "Limpar filtros" when a search has no
+  results.
+- **Loading, error and no-permission states render in the same `Page`**, with the same title, so
+  nothing moves when the data arrives.
+
+## Tooltips
+
+- `<Tooltip label="…">` (`components/ui/tooltip.tsx`) around one focusable element. Never the native
+  `title` attribute: a test (`native-title.test.ts`) fails on it.
+- Use it to name an icon-only button, which **keeps its `aria-label`**, or to show a text that was
+  cut. `DataList` already does the second by itself, only when the text really does not fit.
+- It never opens on touch, so it is never the only place of an information.
 
 ## Data
 
@@ -62,7 +100,8 @@ apps/web/src/
 ## Every data screen has four states
 
 1. **Loading:** a skeleton or "Carregando…", never a blank screen.
-2. **Empty:** a sentence and, when the user can fix it, the action ("Nenhum atleta encontrado.").
+2. **Empty:** `EmptyState`, a sentence that says what is missing and what to do, with no button (the
+   create button is in the title row).
 3. **Error:** a pt-BR message and "Tentar novamente". Never show a raw error or status code.
 4. **Success.**
 
@@ -83,7 +122,7 @@ A 403 from the API shows "Você não tem permissão para ver isto." Hiding the b
 - Design at **360 px first**, then widen. No horizontal scroll at any width.
 - Touch targets are at least 44 px: `min-h-11` on anything tappable.
 - Navigation is the bottom bar below `md` and the sidebar from `md` up. Keep page content clear of
-  the bottom bar (`pb-24 md:pb-4` on `main` already does this).
+  the bottom bar: the shell reserves its height and the safe area, a screen adds nothing.
 - Primary actions sit within thumb reach. Roll call and feedback must work one-handed.
 - Lists become cards on small screens; tables only from `md` up.
 - Respect the safe areas: `env(safe-area-inset-bottom)`.

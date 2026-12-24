@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { messageForError, readApiError } from '@/features/auth/api-error';
@@ -123,17 +123,13 @@ function UsersAdmin({ actor }: { actor: Actor }) {
       <ListEmptyState
         icon={Users}
         title="Nenhum usuário ainda."
-        description="Convide a primeira pessoa para dar acesso ao painel."
+        description={
+          can(actor, 'users.invite')
+            ? 'Convide a primeira pessoa em “Novo usuário”, no alto da página.'
+            : undefined
+        }
         hasActiveFilters={filtering}
         onClearFilters={clearFilters}
-        action={
-          can(actor, 'users.invite') && (
-            <Button onClick={() => setDialog({ kind: 'invite' })}>
-              <Plus aria-hidden="true" className="size-4" />
-              Novo usuário
-            </Button>
-          )
-        }
       />
     );
   } else {
@@ -147,7 +143,10 @@ function UsersAdmin({ actor }: { actor: Actor }) {
           stale={list.isPlaceholderData}
         />
         {pages > 1 && (
-          <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
+          <nav
+            aria-label="Páginas"
+            className="flex items-center justify-between gap-3 md:justify-end"
+          >
             <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               Anterior
             </Button>
@@ -164,72 +163,73 @@ function UsersAdmin({ actor }: { actor: Actor }) {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Usuários"
-        actions={
-          can(actor, 'users.invite') && (
-            <Button onClick={() => setDialog({ kind: 'invite' })}>
-              <Plus aria-hidden="true" className="size-4" />
-              Novo usuário
-            </Button>
-          )
-        }
-      />
-      <FilterBar
-        search={
-          <FilterField label="Buscar por nome ou e-mail" id="users-search">
-            <Input
-              id="users-search"
-              type="search"
-              autoComplete="off"
-              maxLength={254}
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              onClear={() => {
-                setSearch('');
-                setPage(1);
-              }}
-            />
+    <Page
+      title="Usuários"
+      actions={
+        can(actor, 'users.invite') && (
+          <Button onClick={() => setDialog({ kind: 'invite' })}>
+            <Plus aria-hidden="true" className="size-4" />
+            Novo usuário
+          </Button>
+        )
+      }
+      toolbar={
+        <FilterBar
+          search={
+            <FilterField label="Buscar por nome ou e-mail" id="users-search">
+              <Input
+                id="users-search"
+                type="search"
+                autoComplete="off"
+                maxLength={254}
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                onClear={() => {
+                  setSearch('');
+                  setPage(1);
+                }}
+              />
+            </FilterField>
+          }
+          activeCount={(role !== '' ? 1 : 0) + (status !== '' ? 1 : 0)}
+          searchActive={search !== ''}
+          hideClear={noResults}
+          onClear={clearFilters}
+        >
+          <FilterField label="Papel" id="users-role">
+            <Select
+              id="users-role"
+              value={role}
+              onChange={(event) => changeFilter(setRole)(event.target.value as StoredRole | '')}
+            >
+              <option value="">Todos</option>
+              {STORED_ROLES.map((value) => (
+                <option key={value} value={value}>
+                  {roleLabels[value]}
+                </option>
+              ))}
+            </Select>
           </FilterField>
-        }
-        activeCount={(role !== '' ? 1 : 0) + (status !== '' ? 1 : 0)}
-        searchActive={search !== ''}
-        hideClear={noResults}
-        onClear={clearFilters}
-      >
-        <FilterField label="Papel" id="users-role">
-          <Select
-            id="users-role"
-            value={role}
-            onChange={(event) => changeFilter(setRole)(event.target.value as StoredRole | '')}
-          >
-            <option value="">Todos</option>
-            {STORED_ROLES.map((value) => (
-              <option key={value} value={value}>
-                {roleLabels[value]}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-        <FilterField label="Situação" id="users-status">
-          <Select
-            id="users-status"
-            value={status}
-            onChange={(event) => changeFilter(setStatus)(event.target.value as UserStatus | '')}
-          >
-            <option value="">Todas</option>
-            {USER_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {statusLabels[value]}
-              </option>
-            ))}
-          </Select>
-        </FilterField>
-      </FilterBar>
+          <FilterField label="Situação" id="users-status">
+            <Select
+              id="users-status"
+              value={status}
+              onChange={(event) => changeFilter(setStatus)(event.target.value as UserStatus | '')}
+            >
+              <option value="">Todas</option>
+              {USER_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {statusLabels[value]}
+                </option>
+              ))}
+            </Select>
+          </FilterField>
+        </FilterBar>
+      }
+    >
       {body}
       {dialog?.kind === 'invite' && <InviteDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'edit' && (
@@ -241,7 +241,7 @@ function UsersAdmin({ actor }: { actor: Actor }) {
       {(dialog?.kind === 'deactivate' || dialog?.kind === 'reactivate') && (
         <StatusDialog kind={dialog.kind} user={dialog.user} onClose={() => setDialog(null)} />
       )}
-    </>
+    </Page>
   );
 }
 
@@ -249,23 +249,20 @@ export function UsersPage() {
   const { actor, status } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'users.list');
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {status === 'loading' ? (
-        <>
-          <PageHeader title="Usuários" />
-          <p role="status" className="text-sm text-muted-foreground">
-            Carregando…
-          </p>
-        </>
-      ) : allowed ? (
-        <UsersAdmin actor={actor} />
-      ) : (
-        <>
-          <PageHeader title="Usuários" />
-          <p>{NO_ACCESS}</p>
-        </>
-      )}
-    </div>
+  if (status === 'loading') {
+    return (
+      <Page title="Usuários">
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando…
+        </p>
+      </Page>
+    );
+  }
+  return allowed ? (
+    <UsersAdmin actor={actor} />
+  ) : (
+    <Page title="Usuários">
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

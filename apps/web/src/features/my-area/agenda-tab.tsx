@@ -1,11 +1,15 @@
 import { currentIsoWeek, eventFirstDay, isoWeekRange, isValidIsoWeek } from '@escolinha/shared';
+import { CalendarX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { NewsBadge, newCommentsLabel, newsLabel } from '@/components/news-badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageToolbar } from '@/components/ui/page';
 import { wallTimeOf } from '@/features/events/event-time';
 import { Badge, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { locationName, timeRange } from '@/features/trainings/assignment-labels';
 import { WeekDays, WeekNavigator } from '@/features/trainings/week-view';
+import { cn } from '@/lib/utils';
 import { EventCard, type AgendaEvent } from './event-card';
 import { EventNoticesBlock } from './event-notices';
 import { groupName } from './training-labels';
@@ -134,31 +138,35 @@ export function AgendaTab({ athleteId }: { athleteId: string }) {
         {agenda.isError && (
           <RetryNote message={EVENTS_ERROR} onRetry={() => void agenda.refetch()} />
         )}
-        {entries.length === 0 && !agenda.isError && <p>{NOTHING}</p>}
-        <WeekDays
-          assignments={entries}
-          card={(entry) =>
-            'event' in entry ? (
-              <EventCard key={entry.id} athleteId={athleteId} week={week} event={entry.event} />
-            ) : (
-              <TrainingCard key={entry.id} week={week} assignment={entry.training} />
-            )
-          }
-        />
+        {entries.length === 0 && !agenda.isError && <EmptyState icon={CalendarX} title={NOTHING} />}
+        {entries.length > 0 && (
+          <WeekDays
+            assignments={entries}
+            card={(entry) =>
+              'event' in entry ? (
+                <EventCard key={entry.id} athleteId={athleteId} week={week} event={entry.event} />
+              ) : (
+                <TrainingCard key={entry.id} week={week} assignment={entry.training} />
+              )
+            }
+          />
+        )}
       </>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className={cn('flex flex-1 flex-col gap-4', openedId !== null && 'max-w-3xl')}>
       {openedId === null ? (
         <>
+          <PageToolbar>
+            <WeekNavigator
+              week={week}
+              current={current}
+              onChange={(value) => setParams({ aba: 'agenda', week: value }, { replace: true })}
+            />
+          </PageToolbar>
           <EventNoticesBlock athleteId={athleteId} week={week} />
-          <WeekNavigator
-            week={week}
-            current={current}
-            onChange={(value) => setParams({ aba: 'agenda', week: value }, { replace: true })}
-          />
         </>
       ) : (
         <Link to={{ search: searchFor(week) }} className={linkClass}>

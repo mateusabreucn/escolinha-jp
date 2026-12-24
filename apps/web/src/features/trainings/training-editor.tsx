@@ -12,9 +12,10 @@ import {
 } from '@escolinha/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Page, PageColumns } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { BlocksEditor } from './blocks-editor';
 import { BlocksView } from './blocks-view';
@@ -28,7 +29,7 @@ import {
   type EditorState,
 } from './editor-state';
 import { FormField, TEXTAREA_CLASS } from './form-parts';
-import { saveErrorMessage } from './labels';
+import { BACK_TO_TRAININGS, saveErrorMessage } from './labels';
 import { LockedDisciplineField } from './locked-discipline-field';
 import { PdfPanel } from './pdf-panel';
 import { useInvalidateTrainings } from './use-invalidate-trainings';
@@ -66,12 +67,15 @@ export function TrainingEditor({
   canDuplicate,
   canDelete,
   actions,
+  scheduled,
 }: {
   training: Training | null;
   canDuplicate: boolean;
   canDelete: boolean;
-  /** Shown under the title, outside the form. */
+  /** The actions of the title row, outside the form. */
   actions?: ReactNode;
+  /** Where this training is already scheduled, after the form. */
+  scheduled?: ReactNode;
 }) {
   const baseId = useId();
   const navigate = useNavigate();
@@ -128,9 +132,12 @@ export function TrainingEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{training ? 'Editar treino' : 'Novo treino'}</h1>
-      {actions}
+    <Page
+      title={training ? 'Editar treino' : 'Novo treino'}
+      back={BACK_TO_TRAININGS}
+      actions={actions}
+      width="form"
+    >
       {training && locked && <LockedNotice trainingId={training.id} canDuplicate={canDuplicate} />}
       <form
         aria-label="Treino"
@@ -138,87 +145,92 @@ export function TrainingEditor({
         onSubmit={(event) => void submit(event)}
         className="flex flex-col gap-4"
       >
-        <FormField id={`${baseId}-title`} label="Título" error={titleError}>
-          {(describedBy) => (
-            <Input
-              id={`${baseId}-title`}
-              maxLength={200}
-              autoComplete="off"
-              aria-invalid={titleError ? true : undefined}
-              aria-describedby={describedBy}
-              value={state.title}
-              onChange={(event) => change({ title: event.target.value })}
-            />
-          )}
-        </FormField>
-        <FormField id={`${baseId}-goal`} label="Objetivo">
-          {(describedBy) => (
-            <textarea
-              id={`${baseId}-goal`}
-              rows={2}
-              maxLength={2000}
-              className={TEXTAREA_CLASS}
-              aria-describedby={describedBy}
-              value={state.goal}
-              onChange={(event) => change({ goal: event.target.value })}
-            />
-          )}
-        </FormField>
-        <FormField id={`${baseId}-notes`} label="Observações">
-          {(describedBy) => (
-            <textarea
-              id={`${baseId}-notes`}
-              rows={3}
-              maxLength={4000}
-              className={TEXTAREA_CLASS}
-              aria-describedby={describedBy}
-              value={state.notes}
-              onChange={(event) => change({ notes: event.target.value })}
-            />
-          )}
-        </FormField>
+        <PageColumns>
+          <div className="flex min-w-0 flex-col gap-4">
+            <FormField id={`${baseId}-title`} label="Título" error={titleError}>
+              {(describedBy) => (
+                <Input
+                  id={`${baseId}-title`}
+                  maxLength={200}
+                  autoComplete="off"
+                  aria-invalid={titleError ? true : undefined}
+                  aria-describedby={describedBy}
+                  value={state.title}
+                  onChange={(event) => change({ title: event.target.value })}
+                />
+              )}
+            </FormField>
+            <FormField id={`${baseId}-goal`} label="Objetivo">
+              {(describedBy) => (
+                <textarea
+                  id={`${baseId}-goal`}
+                  rows={2}
+                  maxLength={2000}
+                  className={TEXTAREA_CLASS}
+                  aria-describedby={describedBy}
+                  value={state.goal}
+                  onChange={(event) => change({ goal: event.target.value })}
+                />
+              )}
+            </FormField>
+            <FormField id={`${baseId}-notes`} label="Observações">
+              {(describedBy) => (
+                <textarea
+                  id={`${baseId}-notes`}
+                  rows={3}
+                  maxLength={4000}
+                  className={TEXTAREA_CLASS}
+                  aria-describedby={describedBy}
+                  value={state.notes}
+                  onChange={(event) => change({ notes: event.target.value })}
+                />
+              )}
+            </FormField>
 
-        {!locked && (
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-sm font-medium">Tipo de treino</legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {TRAINING_MODES.map((value) => (
-                <label
-                  key={value}
-                  className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-muted"
-                >
-                  <input
-                    type="radio"
-                    name={`${baseId}-mode`}
-                    className="size-5 accent-primary"
-                    checked={state.mode === value}
-                    onChange={() => change({ mode: value })}
-                  />
-                  {trainingModeLabels[value]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Conteúdo</h2>
-          {mode === 'pdf' ? (
-            <PdfPanel
-              trainingId={training?.id ?? null}
-              pdf={training?.pdf ?? null}
-              canUpload={!locked}
-              modeUnsaved={training !== null && training.mode !== mode}
-            />
-          ) : locked && training ? (
-            <BlocksView
-              blocks={training.blocks}
-              itemFooter={(item) => <LockedDisciplineField trainingId={training.id} item={item} />}
-            />
-          ) : (
-            <BlocksEditor blocks={state.blocks} onChange={(blocks) => change({ blocks })} />
-          )}
-        </section>
+            {!locked && (
+              <fieldset className="flex flex-col gap-1">
+                <legend className="mb-1 text-sm font-medium">Tipo de treino</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {TRAINING_MODES.map((value) => (
+                    <label
+                      key={value}
+                      className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-muted"
+                    >
+                      <input
+                        type="radio"
+                        name={`${baseId}-mode`}
+                        className="size-5 accent-primary"
+                        checked={state.mode === value}
+                        onChange={() => change({ mode: value })}
+                      />
+                      {trainingModeLabels[value]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </div>
+          <section className="flex min-w-0 flex-col gap-3">
+            <h2 className="text-lg font-semibold">Conteúdo</h2>
+            {mode === 'pdf' ? (
+              <PdfPanel
+                trainingId={training?.id ?? null}
+                pdf={training?.pdf ?? null}
+                canUpload={!locked}
+                modeUnsaved={training !== null && training.mode !== mode}
+              />
+            ) : locked && training ? (
+              <BlocksView
+                blocks={training.blocks}
+                itemFooter={(item) => (
+                  <LockedDisciplineField trainingId={training.id} item={item} />
+                )}
+              />
+            ) : (
+              <BlocksEditor blocks={state.blocks} onChange={(blocks) => change({ blocks })} />
+            )}
+          </section>
+        </PageColumns>
 
         {problem && (
           <p role="alert" className="text-sm font-medium text-danger">
@@ -229,13 +241,11 @@ export function TrainingEditor({
           <Button type="submit" disabled={saving} className="sm:min-w-40">
             {saving ? 'Salvando…' : training ? 'Salvar treino' : 'Criar treino'}
           </Button>
-          <Button asChild variant="secondary">
-            <Link to="/treinos">Voltar aos treinos</Link>
-          </Button>
         </div>
       </form>
       {training && !locked && canDuplicate && <DuplicateButton trainingId={training.id} />}
       {training && canDelete && <DeleteTraining training={training} />}
-    </div>
+      {scheduled}
+    </Page>
   );
 }

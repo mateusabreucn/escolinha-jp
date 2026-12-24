@@ -8,17 +8,19 @@ import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
+import { TabBar } from '@/components/ui/tab-bar';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { parsePage, useKeptSearch } from '@/lib/list-view';
-import { cn } from '@/lib/utils';
 import { CopyEnrollmentLink } from './copy-enrollment-link';
 import { EnrollmentList } from './enrollment-list';
 import { useModalityOptions } from './use-modality-options';
 import { ENROLLMENT_STATUSES, emptyLabels, tabLabels, type EnrollmentStatus } from './labels';
 
 const NO_ACCESS = 'Você não tem permissão para ver esta página.';
+const TITLE = 'Inscrições';
+const TABS = ENROLLMENT_STATUSES.map((id) => ({ id, label: tabLabels[id] }));
 const PAGE_SIZE = 25;
 
 function useDebounced<T>(value: T, delayMs: number): T {
@@ -118,7 +120,10 @@ function Queue({ userId }: { userId: string | null }) {
           }
         />
         {pages > 1 && (
-          <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
+          <nav
+            aria-label="Páginas"
+            className="flex items-center justify-between gap-3 md:justify-end"
+          >
             <Button
               type="button"
               variant="secondary"
@@ -145,51 +150,51 @@ function Queue({ userId }: { userId: string | null }) {
   }
 
   return (
-    <>
-      <div role="tablist" aria-label="Situação" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {ENROLLMENT_STATUSES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={status === value}
-            className={cn(
-              'min-h-11 rounded-md border px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-              status === value
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-background hover:bg-muted',
-            )}
-            onClick={() => show({ status: value })}
-          >
-            {tabLabels[value]}
-          </button>
-        ))}
-      </div>
-      <FilterBar
-        label="Busca"
-        search={
-          <FilterField label="Buscar por nome, CPF ou protocolo" id="enrollments-search">
-            <Input
-              id="enrollments-search"
-              type="search"
-              autoComplete="off"
-              maxLength={120}
-              value={search}
-              onChange={(event) => changeSearch(event.target.value)}
-              onClear={clearSearch}
-            />
-          </FilterField>
-        }
-        activeCount={0}
-        searchActive={search !== ''}
-        // The search field has its own clear button, and the tabs are not filters to reset.
-        hideClear
-        onClear={clearSearch}
-      />
-      <div role="tabpanel" aria-label={tabLabels[status]} className="flex flex-col gap-4">
+    <Page
+      title={TITLE}
+      actions={<CopyEnrollmentLink />}
+      toolbar={
+        <>
+          <TabBar
+            label="Situação"
+            prefix="enrollments"
+            tabs={TABS}
+            current={status}
+            onSelect={(value) => show({ status: value })}
+          />
+          <FilterBar
+            label="Busca"
+            search={
+              <FilterField label="Buscar por nome, CPF ou protocolo" id="enrollments-search">
+                <Input
+                  id="enrollments-search"
+                  type="search"
+                  autoComplete="off"
+                  maxLength={120}
+                  value={search}
+                  onChange={(event) => changeSearch(event.target.value)}
+                  onClear={clearSearch}
+                />
+              </FilterField>
+            }
+            activeCount={0}
+            searchActive={search !== ''}
+            // The search field has its own clear button, and the tabs are not filters to reset.
+            hideClear
+            onClear={clearSearch}
+          />
+        </>
+      }
+    >
+      <div
+        role="tabpanel"
+        id={`enrollments-panel-${status}`}
+        aria-label={tabLabels[status]}
+        className="flex flex-1 flex-col gap-4"
+      >
         {body}
       </div>
-    </>
+    </Page>
   );
 }
 
@@ -197,21 +202,20 @@ export function EnrollmentsPage() {
   const { actor, status, user } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'enrollments.list');
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <PageHeader title="Inscrições" />
-      {status === 'loading' ? (
+  if (status === 'loading') {
+    return (
+      <Page title={TITLE}>
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…
         </p>
-      ) : allowed ? (
-        <>
-          <CopyEnrollmentLink />
-          <Queue userId={user?.id ?? null} />
-        </>
-      ) : (
-        <p>{NO_ACCESS}</p>
-      )}
-    </div>
+      </Page>
+    );
+  }
+  return allowed ? (
+    <Queue userId={user?.id ?? null} />
+  ) : (
+    <Page title={TITLE}>
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

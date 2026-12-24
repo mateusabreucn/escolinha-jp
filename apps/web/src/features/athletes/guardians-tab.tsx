@@ -10,8 +10,11 @@ import {
   type GuardianRelationship,
 } from '@escolinha/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Plus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageActions } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
@@ -113,9 +116,9 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {canManage && (
-        <div className="flex flex-col sm:flex-row">
+        <PageActions>
           <Button
             type="button"
             onClick={() => {
@@ -123,14 +126,21 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
               setAdding(true);
             }}
           >
+            <Plus aria-hidden className="size-4" />
             Adicionar responsável
           </Button>
-        </div>
+        </PageActions>
       )}
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">Nenhum responsável vinculado.</p>
+        <EmptyState
+          icon={Users}
+          title="Nenhum responsável vinculado."
+          {...(canManage && {
+            description: 'Use “Adicionar responsável” para vincular o primeiro.',
+          })}
+        />
       ) : (
-        <ul aria-label="Responsáveis" className="flex flex-col gap-3">
+        <ul aria-label="Responsáveis" className="grid items-start gap-3 xl:grid-cols-2">
           {rows.map((guardian) => (
             <GuardianItem
               key={guardian.personId}
@@ -188,7 +198,7 @@ export function GuardiansTab({ athleteId, canManage }: { athleteId: string; canM
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

@@ -1,42 +1,33 @@
 import { getApiEventsByIdOptions, type EventDetail } from '@escolinha/api-client';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { readApiError } from '@/features/auth/api-error';
-import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
-import { canSeeEvents } from './access';
-import { BackToAgenda } from './family-links';
 import { LOAD_ERROR, NOT_FOUND } from './labels';
 
-export function BackToEvents() {
-  return (
-    <Link
-      to="/eventos"
-      className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      Voltar aos eventos
-    </Link>
-  );
-}
+export const BACK_TO_EVENTS = { to: '/eventos', label: 'Voltar aos eventos' };
 
-/** Reads the event of the address, with its loading, not found and error states. */
-export function LoadEvent({ children }: { children: (event: EventDetail) => ReactNode }) {
+/**
+ * Reads the event of the address, with its loading, not found and error states. A screen whose
+ * title is the event's own gives a `frame`: the page around those states.
+ */
+export function LoadEvent({
+  children,
+  frame = (note) => note,
+}: {
+  children: (event: EventDetail) => ReactNode;
+  frame?: (note: ReactNode) => ReactNode;
+}) {
   const { id = '' } = useParams();
-  const { actor } = useCurrentActor();
   const query = useQuery({ ...getApiEventsByIdOptions({ path: { id } }), retry: false });
 
   if (query.data) return children(query.data);
-  if (query.isPending) return <LoadingNote />;
+  if (query.isPending) return frame(<LoadingNote />);
   // `validation_failed` is an id in the address that is not an id at all.
   const code = readApiError(query.error)?.code;
   if (code === 'event_not_found' || code === 'validation_failed') {
-    return (
-      <>
-        <p>{NOT_FOUND}</p>
-        {canSeeEvents(actor) ? <BackToEvents /> : <BackToAgenda />}
-      </>
-    );
+    return frame(<p>{NOT_FOUND}</p>);
   }
-  return <RetryNote message={LOAD_ERROR} onRetry={() => void query.refetch()} />;
+  return frame(<RetryNote message={LOAD_ERROR} onRetry={() => void query.refetch()} />);
 }

@@ -138,13 +138,13 @@ describe('Trainings library', () => {
     expect(screen.queryByRole('link', { name: 'Novo treino' })).not.toBeInTheDocument();
   });
 
-  it('shows the empty state of "Meus" with a way to see every training', async () => {
+  it('shows the empty state of "Meus", and every training from the filter', async () => {
     const user = userEvent.setup();
     mockLibrary((url) => (url.searchParams.get('mine') === 'true' ? [] : [summary()]));
     renderRoutes('/treinos');
 
     expect(await screen.findByText('Você ainda não tem treinos.')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Ver todos os treinos' }));
+    await user.click(screen.getByRole('button', { name: 'Todos' }));
     expect(await screen.findByRole('row', { name: 'Velocidade e saída' })).toBeVisible();
   });
 

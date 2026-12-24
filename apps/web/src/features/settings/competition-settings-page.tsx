@@ -8,18 +8,17 @@ import {
 } from '@escolinha/api-client';
 import { can } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Page, PageColumns } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
-import { NO_ACCESS } from './labels';
+import { BACK_TO_SETTINGS, NO_ACCESS } from './labels';
 
 const TITLE = 'Competições';
 const SAVED = 'Configurações salvas.';
@@ -194,23 +193,16 @@ export function CompetitionSettingsPage() {
     );
   } else {
     body = (
-      <>
+      <PageColumns>
         <ClubForm settings={query.data} />
         <TemplateSection settings={query.data} />
-      </>
+      </PageColumns>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <Button asChild variant="ghost" className="self-start">
-        <Link to="/configuracoes">
-          <ArrowLeft aria-hidden="true" />
-          Configurações
-        </Link>
-      </Button>
-      <h1 className="text-2xl font-semibold">{TITLE}</h1>
+    <Page title={TITLE} back={BACK_TO_SETTINGS} width="form">
       {body}
-    </div>
+    </Page>
   );
 }

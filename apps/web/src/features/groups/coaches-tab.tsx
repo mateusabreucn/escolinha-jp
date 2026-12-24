@@ -170,11 +170,14 @@ export function CoachesTab({
   );
 
   return (
-    <div className="flex flex-col gap-3 pt-3">
+    <div className="flex flex-1 flex-col gap-4">
       {draft.length === 0 ? (
         <p className="text-muted-foreground">Este grupo ainda não tem treinador(a).</p>
       ) : (
-        <ul aria-label="Treinadores do grupo" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul
+          aria-label="Treinadores do grupo"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
           {draft.map((entry) => (
             <li key={entry.coachId} aria-label={entry.name}>
               <Card className="flex items-center justify-between gap-2">
@@ -209,7 +212,7 @@ export function CoachesTab({
             </div>
           ) : (
             available.data && (
-              <div className="flex items-end gap-2">
+              <div className="flex items-end gap-2 md:max-w-md">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Label htmlFor="coach-choice">Adicionar treinador(a)</Label>
                   <Select

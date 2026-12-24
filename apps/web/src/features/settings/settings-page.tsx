@@ -2,6 +2,7 @@ import { can } from '@escolinha/shared';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { Card } from '@/components/ui/card';
+import { Page } from '@/components/ui/page';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { CATALOGS } from './catalogs';
 import { CatalogsGate } from './catalogs-gate';
@@ -12,17 +13,17 @@ export function SettingsPage() {
   const canReadFoundation = actor !== null && can(actor, 'settings.readFoundation');
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Configurações</h1>
+    <Page title="Configurações">
       <CatalogsGate>
-        <div className="flex flex-col gap-4">
+        {/* The lists share one grid, so a list of one card leaves no empty row beside it. */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {canReadFoundation && (
-            <ul aria-label="Fundação" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul aria-label="Fundação" className="contents">
               <li>
-                <Card className="p-0">
+                <Card className="h-full p-0">
                   <Link
                     to="/configuracoes/fundacao"
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="flex h-full min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="font-semibold">Dados da fundação</span>
@@ -36,13 +37,13 @@ export function SettingsPage() {
               </li>
             </ul>
           )}
-          <ul aria-label="Cadastros" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul aria-label="Cadastros" className="contents">
             {CATALOGS.map(({ slug, title, description }) => (
               <li key={slug}>
-                <Card className="p-0">
+                <Card className="h-full p-0">
                   <Link
                     to={`/configuracoes/${slug}`}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="flex h-full min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="font-semibold">{title}</span>
@@ -54,12 +55,12 @@ export function SettingsPage() {
               </li>
             ))}
           </ul>
-          <ul aria-label="Frequência" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul aria-label="Frequência" className="contents">
             <li>
-              <Card className="p-0">
+              <Card className="h-full p-0">
                 <Link
                   to="/configuracoes/frequencia"
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="flex h-full min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="font-semibold">Frequência e avisos</span>
@@ -72,12 +73,12 @@ export function SettingsPage() {
               </Card>
             </li>
           </ul>
-          <ul aria-label="Competições" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul aria-label="Competições" className="contents">
             <li>
-              <Card className="p-0">
+              <Card className="h-full p-0">
                 <Link
                   to="/configuracoes/competicoes"
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="flex h-full min-h-11 items-center justify-between gap-3 rounded-lg p-4 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="font-semibold">Competições</span>
@@ -92,6 +93,6 @@ export function SettingsPage() {
           </ul>
         </div>
       </CatalogsGate>
-    </div>
+    </Page>
   );
 }

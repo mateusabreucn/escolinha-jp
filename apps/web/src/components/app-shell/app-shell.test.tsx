@@ -58,27 +58,23 @@ describe('AppShell', () => {
   describe('header', () => {
     const header = () => screen.getByRole('banner');
 
-    it('shows the shield, square and not recoloured, filling the header minus an 8 px margin', () => {
+    it('shows the shield alone, linking to the home', () => {
       renderShell();
-      const mark = within(header()).getByRole('presentation', { hidden: true });
+      const home = within(header()).getByRole('link', { name: 'Escolinha JP' });
+      expect(home).toHaveAttribute('href', '/');
+      const mark = within(home).getByRole('img', { name: 'Escolinha JP' });
       expect(mark).toHaveAttribute('src', '/brand/shield.svg');
-      expect(mark).toHaveAttribute('alt', '');
       expect(mark).toHaveAttribute('width', '52');
       expect(mark).toHaveAttribute('height', '52');
-      // 68 px header on phones and 60 px from md, 8 px above and below: 52 px and 44 px.
-      expect(mark).toHaveClass('size-13', 'md:size-11');
+      // 40 px in the compact 56 px header of phones, 52 px in the 72 px header from md.
+      expect(mark).toHaveClass('size-10', 'md:size-13');
+      // The brand is the mark: no lettering of ours beside it.
+      expect(header()).not.toHaveTextContent('Escolinha JP');
     });
 
-    it('keeps the header height and puts the logo at the left edge, the buttons at the right', () => {
+    it('is compact on phones, where it stays at the top, and 72 px tall from md', () => {
       renderShell();
-      expect(header()).toHaveClass('h-17', 'md:h-15', 'justify-between');
-    });
-
-    it('writes the brand in the display type, with a short name on phones', () => {
-      renderShell();
-      const name = within(header()).getByText('Escolinha JP');
-      expect(name).toHaveClass('font-display');
-      expect(name).not.toHaveClass('hidden');
+      expect(header()).toHaveClass('min-h-14', 'md:min-h-18', 'justify-between', 'sticky', 'top-0');
     });
 
     it('does not show the name of the signed-in person', async () => {
@@ -87,38 +83,7 @@ describe('AppShell', () => {
       expect(within(header()).queryByText('Ana Administradora')).not.toBeInTheDocument();
     });
 
-    it('shows the foundation name read from the settings as the second line', async () => {
-      server.use(
-        http.get('*/api/settings/foundation', () =>
-          HttpResponse.json({
-            name: 'Fundação Social JP',
-            address: null,
-            phone: null,
-            email: null,
-          }),
-        ),
-      );
-      renderShell();
-      const line = await within(header()).findByText('Fundação Social JP');
-      // Only from `md`: on phones the logo and the short name are all there is.
-      expect(line).toHaveClass('hidden', 'md:block');
-    });
-
-    it('shows no second line when the foundation has no name yet', async () => {
-      let asked = false;
-      server.use(
-        http.get('*/api/settings/foundation', () => {
-          asked = true;
-          return HttpResponse.json({ name: null, address: null, phone: null, email: null });
-        }),
-      );
-      renderShell();
-      await waitFor(() => expect(asked).toBe(true));
-      expect(header().querySelectorAll('[data-slot="foundation-name"]')).toHaveLength(0);
-    });
-
-    it('does not ask for the foundation settings from someone who cannot read them', async () => {
-      mockSession(coachUser);
+    it('does not ask for the foundation settings: nothing in the header uses the name', async () => {
       let asked = false;
       server.use(
         http.get('*/api/settings/foundation', () => {
@@ -128,8 +93,8 @@ describe('AppShell', () => {
       );
       const { queryClient } = renderShell();
       await signedIn(queryClient);
+      await screen.findAllByRole('link', { name: 'Usuários' });
       expect(asked).toBe(false);
-      expect(within(header()).queryByText('x')).not.toBeInTheDocument();
     });
 
     it('has "Minha conta" as a ghost button link with an accessible name, icon-only on phones', async () => {
@@ -143,14 +108,17 @@ describe('AppShell', () => {
       expect(link.querySelector('span')).toHaveClass('hidden', 'sm:inline');
     });
 
-    it('has "Sair" as a ghost button with an accessible name, icon-only on phones', () => {
+    it('has "Sair" as an icon with an accessible name and our tooltip', async () => {
       renderShell();
       const button = screen.getByRole('button', { name: 'Sair' });
       expect(button).toHaveAttribute('aria-label', 'Sair');
       expect(button).toHaveAttribute('data-slot', 'button');
       expect(button).toHaveClass('min-h-11', 'min-w-11', 'cursor-pointer');
-      expect(button).not.toHaveClass('underline');
-      expect(button.querySelector('span')).toHaveClass('hidden', 'sm:inline');
+      expect(button).toHaveTextContent('');
+      expect(button).not.toHaveAttribute('title');
+      const user = userEvent.setup();
+      while (document.activeElement !== button) await user.tab();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Sair');
     });
 
     it('keeps the two buttons together at the right edge, apart from the logo', () => {

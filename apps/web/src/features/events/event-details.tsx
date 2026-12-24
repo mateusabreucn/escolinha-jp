@@ -3,6 +3,7 @@ import { competitionLevelLabels, eventPlace } from '@escolinha/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { PageActions } from '@/components/ui/page';
 import { CancelEventDialog, DeleteEventDialog } from './event-dialogs';
 import { CategoryNames, EventLinks, Item } from './event-info';
 import { eventPeriod } from './event-time';
@@ -20,12 +21,19 @@ export function EventDetails({ event }: { event: StaffEvent }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {event.view === 'full' && event.canEdit && (
+        <PageActions>
+          <Button asChild>
+            <Link to={`/eventos/${event.id}/editar`}>Editar evento</Link>
+          </Button>
+        </PageActions>
+      )}
       {event.cancelledAt !== null && event.cancelReason && (
         <dl className="rounded-lg border border-danger p-3">
           <Item label="Motivo do cancelamento">{event.cancelReason}</Item>
         </dl>
       )}
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
         <Item label="Quando">{eventPeriod(event.startsAt, event.endsAt)}</Item>
         {place && <Item label="Onde">{place}</Item>}
         {event.type === 'external_competition' && (
@@ -43,18 +51,15 @@ export function EventDetails({ event }: { event: StaffEvent }) {
         )}
       </dl>
       {event.description && (
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{event.description}</p>
+        <p className="max-w-3xl whitespace-pre-wrap [overflow-wrap:anywhere]">
+          {event.description}
+        </p>
       )}
 
       <EventLinks event={event} />
 
-      {event.view === 'full' && (event.canEdit || event.canCancel || event.canDelete) && (
+      {event.view === 'full' && (event.canCancel || event.canDelete) && (
         <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row">
-          {event.canEdit && (
-            <Button asChild>
-              <Link to={`/eventos/${event.id}/editar`}>Editar evento</Link>
-            </Button>
-          )}
           {event.canCancel && (
             <Button type="button" variant="secondary" onClick={() => setDialog('cancel')}>
               Cancelar evento

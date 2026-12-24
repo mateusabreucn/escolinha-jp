@@ -40,10 +40,9 @@ describe('/configuracoes', () => {
     mockSession(adminUser);
     renderRoutes('/configuracoes/inexistente');
     expect(await screen.findByText('Esse cadastro não existe.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Voltar às configurações' })).toHaveAttribute(
-      'href',
-      '/configuracoes',
-    );
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Configurações' }),
+    ).toHaveAttribute('href', '/configuracoes');
   });
 });
 
@@ -55,24 +54,16 @@ describe('the way back from a settings page', () => {
     '/configuracoes/competicoes',
   ];
 
-  it.each(PAGES)(
-    'is a ghost button with a left arrow on %s, and goes back to the list',
-    async (path) => {
-      mockSession(adminUser);
-      const { router } = renderRoutes(path);
-      // The menu has its own "Configurações" link: the way back is the one in the page.
-      const back = await within(await screen.findByRole('main')).findByRole('link', {
-        name: 'Configurações',
-      });
-      expect(back).toHaveAttribute('href', '/configuracoes');
-      expect(back).toHaveAttribute('data-slot', 'button');
-      // The ghost variant: body text colour and a hover background, never the blue link colour.
-      expect(back).toHaveClass('text-foreground', 'hover:bg-muted', 'cursor-pointer');
-      expect(back).not.toHaveClass('text-primary');
-      expect(back).not.toHaveClass('underline');
-      expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-      await userEvent.click(back);
-      expect(router.state.location.pathname).toBe('/configuracoes');
-    },
-  );
+  it.each(PAGES)('is a left arrow by the title on %s, and goes back to the list', async (path) => {
+    mockSession(adminUser);
+    const { router } = renderRoutes(path);
+    // The menu has its own "Configurações" link: the way back is the one in the page.
+    const back = await within(await screen.findByRole('main')).findByRole('link', {
+      name: 'Configurações',
+    });
+    expect(back).toHaveAttribute('href', '/configuracoes');
+    expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/configuracoes');
+  });
 });

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { DateField, type DateFieldProps } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PageColumns } from '@/components/ui/page';
 import { Select, type SelectProps } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -302,209 +303,220 @@ export function EventForm({ event }: { event?: EventFullView }) {
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-      <Section title="Sobre o evento">
-        <Field id={`${id}-title`} label="Título" error={errors.title}>
-          {(props) => (
-            <Input {...props} maxLength={120} autoComplete="off" {...register('title')} />
-          )}
-        </Field>
-        <Field id={`${id}-type`} label="Tipo" error={errors.type}>
-          {(props) => (
-            <FormSelect {...props} control={control} name="type">
-              <option value="">Escolha o tipo</option>
-              {EVENT_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {eventTypeLabels[value]}
-                </option>
-              ))}
-            </FormSelect>
-          )}
-        </Field>
-        <p className="text-sm text-muted-foreground">Horários de Brasília.</p>
-        <div className="grid grid-cols-2 items-start gap-3">
-          <Field id={`${id}-start-date`} label="Data de início" error={errors.startDate}>
+      <PageColumns>
+        <Section title="Sobre o evento">
+          <Field id={`${id}-title`} label="Título" error={errors.title}>
             {(props) => (
-              <FormDate {...props} control={control} name="startDate" after={followStart} />
+              <Input {...props} maxLength={120} autoComplete="off" {...register('title')} />
             )}
           </Field>
-          <Field id={`${id}-start-time`} label="Hora de início">
+          <Field id={`${id}-type`} label="Tipo" error={errors.type}>
             {(props) => (
-              <Input {...props} type="time" {...register('startTime', { onChange: followStart })} />
-            )}
-          </Field>
-          <Field id={`${id}-end-date`} label="Data de término" error={errors.endDate}>
-            {(props) => <FormDate {...props} control={control} name="endDate" after={typedEnd} />}
-          </Field>
-          <Field id={`${id}-end-time`} label="Hora de término">
-            {(props) => (
-              <Input {...props} type="time" {...register('endTime', { onChange: typedEnd })} />
-            )}
-          </Field>
-        </div>
-        <Field id={`${id}-location`} label="Local">
-          {(props) => <Input {...props} maxLength={200} {...register('location')} />}
-        </Field>
-        <div className="grid grid-cols-[1fr_auto] items-start gap-3">
-          <Field id={`${id}-city`} label="Cidade">
-            {(props) => <Input {...props} maxLength={80} {...register('city')} />}
-          </Field>
-          <Field id={`${id}-state`} label="UF">
-            {(props) => (
-              <FormSelect {...props} control={control} name="state">
-                <option value="">Não informada</option>
-                {BRAZILIAN_STATES.map((value) => (
+              <FormSelect {...props} control={control} name="type">
+                <option value="">Escolha o tipo</option>
+                {EVENT_TYPES.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {eventTypeLabels[value]}
                   </option>
                 ))}
               </FormSelect>
             )}
           </Field>
-        </div>
-        <Field id={`${id}-description`} label="Descrição">
-          {(props) => (
-            <textarea
-              {...props}
-              maxLength={4000}
-              className={TEXTAREA}
-              {...register('description')}
-            />
-          )}
-        </Field>
-        <Field id={`${id}-info`} label="Link de informações" error={errors.infoUrl}>
-          {(props) => (
-            <Input
-              {...props}
-              type="url"
-              inputMode="url"
-              maxLength={500}
-              placeholder="https://"
-              {...register('infoUrl')}
-            />
-          )}
-        </Field>
-        <Field id={`${id}-results`} label="Link de resultados" error={errors.resultsUrl}>
-          {(props) => (
-            <Input
-              {...props}
-              type="url"
-              inputMode="url"
-              maxLength={500}
-              placeholder="https://"
-              {...register('resultsUrl')}
-            />
-          )}
-        </Field>
-      </Section>
-
-      {type === 'external_competition' && (
-        <Section title="Competição">
-          <Field id={`${id}-level`} label="Nível">
+          <p className="text-sm text-muted-foreground">Horários de Brasília.</p>
+          <div className="grid grid-cols-2 items-start gap-3">
+            <Field id={`${id}-start-date`} label="Data de início" error={errors.startDate}>
+              {(props) => (
+                <FormDate {...props} control={control} name="startDate" after={followStart} />
+              )}
+            </Field>
+            <Field id={`${id}-start-time`} label="Hora de início">
+              {(props) => (
+                <Input
+                  {...props}
+                  type="time"
+                  {...register('startTime', { onChange: followStart })}
+                />
+              )}
+            </Field>
+            <Field id={`${id}-end-date`} label="Data de término" error={errors.endDate}>
+              {(props) => <FormDate {...props} control={control} name="endDate" after={typedEnd} />}
+            </Field>
+            <Field id={`${id}-end-time`} label="Hora de término">
+              {(props) => (
+                <Input {...props} type="time" {...register('endTime', { onChange: typedEnd })} />
+              )}
+            </Field>
+          </div>
+          <Field id={`${id}-location`} label="Local">
+            {(props) => <Input {...props} maxLength={200} {...register('location')} />}
+          </Field>
+          <div className="grid grid-cols-[1fr_auto] items-start gap-3">
+            <Field id={`${id}-city`} label="Cidade">
+              {(props) => <Input {...props} maxLength={80} {...register('city')} />}
+            </Field>
+            <Field id={`${id}-state`} label="UF">
+              {(props) => (
+                <FormSelect {...props} control={control} name="state">
+                  <option value="">Não informada</option>
+                  {BRAZILIAN_STATES.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </FormSelect>
+              )}
+            </Field>
+          </div>
+          <Field id={`${id}-description`} label="Descrição">
             {(props) => (
-              <FormSelect {...props} control={control} name="level">
-                <option value="">Não informado</option>
-                {COMPETITION_LEVELS.map((value) => (
-                  <option key={value} value={value}>
-                    {competitionLevelLabels[value]}
-                  </option>
-                ))}
-              </FormSelect>
-            )}
-          </Field>
-          <Field id={`${id}-organizer`} label="Organizador">
-            {(props) => <Input {...props} maxLength={120} {...register('organizerName')} />}
-          </Field>
-          <fieldset className="flex flex-col">
-            <legend className="text-sm font-medium">Categorias</legend>
-            {categories.isError ? (
-              <RetryNote
-                message="Não foi possível carregar as categorias."
-                onRetry={() => void categories.refetch()}
+              <textarea
+                {...props}
+                maxLength={4000}
+                className={TEXTAREA}
+                {...register('description')}
               />
-            ) : categories.isPending ? (
-              <LoadingNote />
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3">
-                {selectable.map((category) => (
-                  <Choice
-                    key={category.id}
-                    label={category.name}
-                    checked={categoryIds.includes(category.id)}
-                    onChange={(change) =>
-                      setValue(
-                        'categoryIds',
-                        change.target.checked
-                          ? [...categoryIds, category.id]
-                          : categoryIds.filter((chosen) => chosen !== category.id),
-                      )
-                    }
+            )}
+          </Field>
+          <Field id={`${id}-info`} label="Link de informações" error={errors.infoUrl}>
+            {(props) => (
+              <Input
+                {...props}
+                type="url"
+                inputMode="url"
+                maxLength={500}
+                placeholder="https://"
+                {...register('infoUrl')}
+              />
+            )}
+          </Field>
+          <Field id={`${id}-results`} label="Link de resultados" error={errors.resultsUrl}>
+            {(props) => (
+              <Input
+                {...props}
+                type="url"
+                inputMode="url"
+                maxLength={500}
+                placeholder="https://"
+                {...register('resultsUrl')}
+              />
+            )}
+          </Field>
+        </Section>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          {type === 'external_competition' && (
+            <Section title="Competição">
+              <Field id={`${id}-level`} label="Nível">
+                {(props) => (
+                  <FormSelect {...props} control={control} name="level">
+                    <option value="">Não informado</option>
+                    {COMPETITION_LEVELS.map((value) => (
+                      <option key={value} value={value}>
+                        {competitionLevelLabels[value]}
+                      </option>
+                    ))}
+                  </FormSelect>
+                )}
+              </Field>
+              <Field id={`${id}-organizer`} label="Organizador">
+                {(props) => <Input {...props} maxLength={120} {...register('organizerName')} />}
+              </Field>
+              <fieldset className="flex flex-col">
+                <legend className="text-sm font-medium">Categorias</legend>
+                {categories.isError ? (
+                  <RetryNote
+                    message="Não foi possível carregar as categorias."
+                    onRetry={() => void categories.refetch()}
                   />
-                ))}
+                ) : categories.isPending ? (
+                  <LoadingNote />
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3">
+                    {selectable.map((category) => (
+                      <Choice
+                        key={category.id}
+                        label={category.name}
+                        checked={categoryIds.includes(category.id)}
+                        onChange={(change) =>
+                          setValue(
+                            'categoryIds',
+                            change.target.checked
+                              ? [...categoryIds, category.id]
+                              : categoryIds.filter((chosen) => chosen !== category.id),
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            </Section>
+          )}
+
+          <Section title="Participação">
+            <fieldset className="flex flex-col">
+              <legend className="text-sm font-medium">Quem pode participar</legend>
+              {EVENT_ACCESS.map((value) => (
+                <Choice
+                  key={value}
+                  type="radio"
+                  value={value}
+                  label={eventAccessLabels[value]}
+                  {...register('access', {
+                    onChange: () => {
+                      if (getValues('access') !== 'open') setValue('showOnWebsite', false);
+                    },
+                  })}
+                />
+              ))}
+              <p className="text-sm text-muted-foreground">
+                Aberto: todos veem e podem participar. Exclusivo: só os convocados veem.
+              </p>
+            </fieldset>
+            <Choice
+              label="Conta na frequência"
+              hint={ATTENDANCE_HINT}
+              disabled={event !== undefined && !event.canChangeAttendance}
+              {...register('countsForAttendance')}
+            />
+            <Choice
+              label="Exige autorização de viagem"
+              {...register('requiresTravelAuthorization')}
+            />
+            {needsAuthorization && (
+              <div className="flex min-w-0 flex-col gap-2">
+                <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                  {event?.ownTemplate
+                    ? `Modelo atual: ${event.ownTemplate.name}`
+                    : 'Sem modelo próprio, vale o modelo padrão.'}
+                </p>
+                <FileUploadButton
+                  id={`${id}-template`}
+                  accept="application/pdf"
+                  describedBy={fileError ? `${id}-template-error` : undefined}
+                  invalid={fileError !== null}
+                  disabled={pending}
+                  onChoose={chooseFile}
+                >
+                  Escolher modelo (PDF)
+                </FileUploadButton>
+                {file && <p className="text-sm [overflow-wrap:anywhere]">{file.name}</p>}
+                {fileError && (
+                  <p id={`${id}-template-error`} role="alert" className="text-sm text-danger">
+                    {fileError}
+                  </p>
+                )}
               </div>
             )}
-          </fieldset>
-        </Section>
-      )}
-
-      <Section title="Participação">
-        <fieldset className="flex flex-col">
-          <legend className="text-sm font-medium">Quem pode participar</legend>
-          {EVENT_ACCESS.map((value) => (
             <Choice
-              key={value}
-              type="radio"
-              value={value}
-              label={eventAccessLabels[value]}
-              {...register('access', {
-                onChange: () => {
-                  if (getValues('access') !== 'open') setValue('showOnWebsite', false);
-                },
-              })}
+              label="Mostrar no site"
+              hint="Disponível só para eventos abertos."
+              disabled={access !== 'open'}
+              {...register('showOnWebsite')}
             />
-          ))}
-          <p className="text-sm text-muted-foreground">
-            Aberto: todos veem e podem participar. Exclusivo: só os convocados veem.
-          </p>
-        </fieldset>
-        <Choice
-          label="Conta na frequência"
-          hint={ATTENDANCE_HINT}
-          disabled={event !== undefined && !event.canChangeAttendance}
-          {...register('countsForAttendance')}
-        />
-        <Choice label="Exige autorização de viagem" {...register('requiresTravelAuthorization')} />
-        {needsAuthorization && (
-          <div className="flex min-w-0 flex-col gap-2">
-            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {event?.ownTemplate
-                ? `Modelo atual: ${event.ownTemplate.name}`
-                : 'Sem modelo próprio, vale o modelo padrão.'}
-            </p>
-            <FileUploadButton
-              id={`${id}-template`}
-              accept="application/pdf"
-              describedBy={fileError ? `${id}-template-error` : undefined}
-              invalid={fileError !== null}
-              disabled={pending}
-              onChoose={chooseFile}
-            >
-              Escolher modelo (PDF)
-            </FileUploadButton>
-            {file && <p className="text-sm [overflow-wrap:anywhere]">{file.name}</p>}
-            {fileError && (
-              <p id={`${id}-template-error`} role="alert" className="text-sm text-danger">
-                {fileError}
-              </p>
-            )}
-          </div>
-        )}
-        <Choice
-          label="Mostrar no site"
-          hint="Disponível só para eventos abertos."
-          disabled={access !== 'open'}
-          {...register('showOnWebsite')}
-        />
-      </Section>
+          </Section>
+        </div>
+      </PageColumns>
 
       {tripChanged && (
         <p role="status" className="rounded-md border border-danger p-3 text-sm font-medium">

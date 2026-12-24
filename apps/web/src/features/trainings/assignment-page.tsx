@@ -5,6 +5,8 @@ import { CalendarPlus, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Page, PageColumns } from '@/components/ui/page';
+import type { BackLink } from '@/components/ui/page-header';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
@@ -25,6 +27,8 @@ import { NO_ACCESS } from './labels';
 import { ReachedAthletes } from './reached-athletes';
 import { RollCallSection } from './roll-call-section';
 import { TargetLabel } from './target-label';
+
+const BACK_TO_WEEK: BackLink = { to: '/semana', label: 'Voltar à semana' };
 
 const linkClass =
   'flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -53,12 +57,28 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
   const { canUpdate: mayEdit, canDelete: mayDelete } = assignment;
 
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">Treino agendado</p>
-        <h1 className="break-words text-2xl font-semibold">{assignment.training.title}</h1>
-      </div>
-      <dl className="grid grid-cols-1 gap-3 rounded-lg border border-border p-4 text-sm sm:grid-cols-2">
+    <Page
+      title={assignment.training.title}
+      description="Treino agendado"
+      back={{ to: `/semana?week=${weekOfDay(assignment.date)}`, label: BACK_TO_WEEK.label }}
+      actions={
+        <>
+          {mayEdit && !hasFeedback && (
+            <Button type="button" variant="secondary" onClick={() => setOpen('edit')}>
+              <Pencil aria-hidden className="size-4" />
+              Editar
+            </Button>
+          )}
+          {canAssignAgain && (
+            <Button type="button" onClick={() => setOpen('again')}>
+              <CalendarPlus aria-hidden className="size-4" />
+              Atribuir de novo
+            </Button>
+          )}
+        </>
+      }
+    >
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <Fact term="Para">
           <TargetLabel target={assignment.target} />
         </Fact>
@@ -67,42 +87,25 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
         <Fact term="Local">{locationName(assignment)}</Fact>
         <Fact term="Tipo de treino">{trainingModeLabels[assignment.training.mode]}</Fact>
       </dl>
-      <div className="flex flex-wrap gap-x-4">
-        <Link to={`/treinos/${assignment.training.id}`} className={linkClass}>
-          Ver o treino
-        </Link>
-        <Link to={`/semana?week=${weekOfDay(assignment.date)}`} className={linkClass}>
-          Ver a semana
-        </Link>
-      </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {canAssignAgain && (
-          <Button type="button" onClick={() => setOpen('again')}>
-            <CalendarPlus aria-hidden className="size-4" />
-            Atribuir de novo
-          </Button>
-        )}
-        {mayEdit && !hasFeedback && (
-          <Button type="button" variant="secondary" onClick={() => setOpen('edit')}>
-            <Pencil aria-hidden className="size-4" />
-            Editar
-          </Button>
-        )}
-      </div>
+      <Link to={`/treinos/${assignment.training.id}`} className={linkClass}>
+        Ver o treino
+      </Link>
 
       {hasFeedback && (mayEdit || mayDelete) && (
         <p className="text-sm text-muted-foreground">{ANSWERED_LOCK}</p>
       )}
 
-      {mayEdit && <RollCallSection assignment={assignment} />}
-
-      <AssignmentAnswers assignment={assignment} />
-
-      <ReachedAthletes
-        assignment={assignment}
-        canExclude={can(actor, 'assignments.exclude', ref)}
-        canCustomize={can(actor, 'assignments.customize', ref)}
-      />
+      <PageColumns>
+        <div className="flex min-w-0 flex-col gap-6">
+          {mayEdit && <RollCallSection assignment={assignment} />}
+          <AssignmentAnswers assignment={assignment} />
+        </div>
+        <ReachedAthletes
+          assignment={assignment}
+          canExclude={can(actor, 'assignments.exclude', ref)}
+          canCustomize={can(actor, 'assignments.customize', ref)}
+        />
+      </PageColumns>
 
       {mayDelete && !hasFeedback && (
         <Button
@@ -128,15 +131,7 @@ function Screen({ assignment, actor }: { assignment: AssignmentDetail; actor: Ac
       )}
       {open === 'edit' && <EditAssignmentDialog assignment={assignment} onClose={close} />}
       {open === 'delete' && <DeleteAssignmentDialog assignment={assignment} onClose={close} />}
-    </>
-  );
-}
-
-function BackToWeek() {
-  return (
-    <Link to="/semana" className={linkClass}>
-      Voltar à semana
-    </Link>
+    </Page>
   );
 }
 
@@ -164,17 +159,16 @@ export function AssignmentPage() {
   } else if (!allowed || readApiError(query.error)?.code === 'forbidden') {
     body = <p>{NO_ACCESS}</p>;
   } else if (isMissing(readApiError(query.error)?.code)) {
-    body = (
-      <div className="flex flex-col items-start gap-3">
-        <p>{SCHEDULED_NOT_FOUND}</p>
-        <BackToWeek />
-      </div>
-    );
+    body = <p>{SCHEDULED_NOT_FOUND}</p>;
   } else if (query.isError) {
     body = <RetryNote message={SCHEDULED_ERROR} onRetry={() => void query.refetch()} />;
   } else if (actor !== null && query.data !== undefined) {
-    body = <Screen key={query.data.id} assignment={query.data} actor={actor} />;
+    return <Screen key={query.data.id} assignment={query.data} actor={actor} />;
   }
 
-  return <div className="mx-auto flex max-w-2xl flex-col gap-4">{body}</div>;
+  return (
+    <Page title="Treino agendado" back={BACK_TO_WEEK}>
+      {body}
+    </Page>
+  );
 }

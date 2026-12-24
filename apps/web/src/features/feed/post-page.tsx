@@ -20,14 +20,15 @@ import { Heart } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { Page, PageColumns } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { readApiError } from '@/features/auth/api-error';
 import { FormError, LoadingNote, RetryNote } from '@/features/groups/ui-parts';
 import { formatDateTime } from '@/lib/format-date-time';
 import { cn } from '@/lib/utils';
 import {
+  BACK_TO_MURAL,
   CLOSE_COMMENTS_LABEL,
   DEFAULT_IMAGE_ALT,
   DELETE_POST_LABEL,
@@ -44,6 +45,7 @@ import {
   POST_DELETE_ERROR,
   POST_LOAD_ERROR,
   POST_NOT_FOUND,
+  POST_PAGE_TITLE,
   postImageUrl,
   PUBLIC_BADGE_LABEL,
   UNPIN_ACTION_LABEL,
@@ -52,14 +54,12 @@ import { MarkdownView } from './markdown-view';
 import { PostCommentsSection } from './post-comments-section';
 import { PostPollBlock } from './post-poll-block';
 
-function BackToMural() {
+/** The page while the post is not on screen: loading, missing or refused. */
+function PostFrame({ children }: { children: ReactNode }) {
   return (
-    <Link
-      to="/mural"
-      className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      Voltar ao mural
-    </Link>
+    <Page title={POST_PAGE_TITLE} back={BACK_TO_MURAL}>
+      {children}
+    </Page>
   );
 }
 
@@ -200,19 +200,17 @@ export function PostPage() {
 
   if (!id) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <PostFrame>
         <p>{POST_NOT_FOUND}</p>
-        <BackToMural />
-      </div>
+      </PostFrame>
     );
   }
 
   if (postQuery.isPending) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <BackToMural />
+      <PostFrame>
         <LoadingNote />
-      </div>
+      </PostFrame>
     );
   }
 
@@ -222,35 +220,31 @@ export function PostPage() {
   if (postQuery.isError && (!postQuery.data || isNotFound)) {
     if (isNotFound) {
       return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <PostFrame>
           <p>{POST_NOT_FOUND}</p>
-          <BackToMural />
-        </div>
+        </PostFrame>
       );
     }
     if (apiError?.code === 'forbidden') {
       return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <PostFrame>
           <p>{NO_ACCESS}</p>
-          <BackToMural />
-        </div>
+        </PostFrame>
       );
     }
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <BackToMural />
+      <PostFrame>
         <RetryNote message={POST_LOAD_ERROR} onRetry={() => void postQuery.refetch()} />
-      </div>
+      </PostFrame>
     );
   }
 
   const post = postQuery.data;
   if (!post) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <BackToMural />
+      <PostFrame>
         <LoadingNote />
-      </div>
+      </PostFrame>
     );
   }
   const sortedImages = [...post.images].sort((a, b) => a.position - b.position);
@@ -260,23 +254,18 @@ export function PostPage() {
   const hasActions = post.canEdit || post.canPin || post.canManageComments || post.canDelete;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <BackToMural />
-
-      <article>
-        <Card className="flex flex-col gap-4">
+    <Page
+      title={post.title}
+      back={BACK_TO_MURAL}
+      description={
+        <div className="flex flex-col gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-2">
             {post.important && <PostBadge tone="accent">{IMPORTANT_LABEL}</PostBadge>}
             <PostBadge>{postTypeLabels[post.type]}</PostBadge>
             {post.pinnedAt !== null && <PostBadge tone="muted">{PINNED_BADGE_LABEL}</PostBadge>}
             {post.isPublic && <PostBadge tone="primary">{PUBLIC_BADGE_LABEL}</PostBadge>}
           </div>
-
-          <h1 className="text-2xl font-semibold text-foreground [overflow-wrap:anywhere]">
-            {post.title}
-          </h1>
-
-          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <div className="flex flex-col gap-1">
             <p>
               {post.author.name} · {formatDateTime(post.createdAt)}
               {post.editedAt !== null ? ` · ${EDITED_LABEL}` : ''}
@@ -287,7 +276,11 @@ export function PostPage() {
               </p>
             )}
           </div>
-
+        </div>
+      }
+    >
+      <PageColumns variant="aside">
+        <article aria-label={post.title} className="flex min-w-0 flex-col gap-4">
           {post.body && <MarkdownView text={post.body} />}
 
           {sortedImages.length > 0 && (
@@ -389,12 +382,13 @@ export function PostPage() {
               )}
             </div>
           )}
-        </Card>
-      </article>
+        </article>
+        <div className="flex min-w-0 flex-col gap-6">
+          {post.type === 'poll' && post.poll && <PostPollBlock postId={post.id} poll={post.poll} />}
 
-      {post.type === 'poll' && post.poll && <PostPollBlock postId={post.id} poll={post.poll} />}
-
-      <PostCommentsSection postId={post.id} commentsOpen={post.commentsOpen} />
+          <PostCommentsSection postId={post.id} commentsOpen={post.commentsOpen} />
+        </div>
+      </PageColumns>
 
       {confirmDelete && (
         <Dialog
@@ -435,6 +429,6 @@ export function PostPage() {
           </div>
         </Dialog>
       )}
-    </div>
+    </Page>
   );
 }

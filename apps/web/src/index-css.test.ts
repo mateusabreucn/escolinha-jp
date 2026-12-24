@@ -45,9 +45,11 @@ describe('index.css', () => {
   });
 
   it('puts the toasts above the tab bar only while the shell flags it', () => {
-    expect(css).toMatch(/:root\[data-tab-bar\]\s*{[^}]*--toast-bottom-mobile:\s*72px/);
     expect(css).toMatch(
-      /@media[^{]*max-width:\s*47\.9375rem[^{]*{[\s\S]*:root\[data-tab-bar\]\s*{[^}]*--toast-bottom:\s*72px/,
+      /:root\[data-tab-bar\]\s*{[^}]*--toast-bottom-mobile:\s*calc\(72px \+ env\(safe-area-inset-bottom/,
+    );
+    expect(css).toMatch(
+      /@media[^{]*max-width:\s*47\.9375rem[^{]*{[\s\S]*:root\[data-tab-bar\]\s*{[^}]*--toast-bottom:\s*calc\(72px \+ env\(safe-area-inset-bottom/,
     );
   });
 });

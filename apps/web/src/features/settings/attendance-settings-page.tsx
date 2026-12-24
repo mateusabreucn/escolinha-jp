@@ -6,19 +6,19 @@ import {
 } from '@escolinha/api-client';
 import { attendanceSettingsBodySchema, can } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Page, PageColumns } from '@/components/ui/page';
 import { toast } from '@/components/ui/sonner';
 import { useInvalidateAttendance } from '@/features/attendance/use-invalidate-attendance';
 import { messageForError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { LoadingNote, RetryNote } from '@/features/groups/ui-parts';
-import { NO_ACCESS } from './labels';
+import { BACK_TO_SETTINGS, NO_ACCESS } from './labels';
 
 const TITLE = 'Frequência e avisos';
 const SAVED = 'Configurações salvas.';
@@ -141,46 +141,50 @@ function SettingsForm({ settings }: { settings: AttendanceSettings }) {
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-      <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-4">
-        {numberField(
-          'threshold',
-          'Frequência mínima (%)',
-          'Abaixo deste percentual o atleta aparece em destaque no relatório. De 1 a 100.',
-        )}
-        {numberField(
-          'minDays',
-          'Mínimo de dias esperados',
-          'O destaque só vale a partir desta quantidade de dias esperados no mês. De 1 a 31.',
-        )}
-        <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor="email">E-mail de avisos da gestão</Label>
-          <Input
-            id="email"
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            aria-invalid={errors.email !== undefined}
-            aria-describedby={describedBy('email', 'email-hint', noEmail && 'email-warning')}
-            {...register('email')}
-          />
-          <p id="email-hint" className="text-sm text-muted-foreground">
-            Recebe, no dia 6 de cada mês, o relatório de frequência do mês que fechou.
-          </p>
-          {noEmail && (
-            <p
-              id="email-warning"
-              className="flex items-start gap-2 rounded-md border border-danger p-3 text-sm font-medium"
-            >
-              <TriangleAlert aria-hidden className="size-5 shrink-0 text-danger" />
-              {NO_NOTICE_EMAIL_WARNING}
+      <fieldset disabled={save.isPending} className="min-w-0">
+        <PageColumns className="gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
+            {numberField(
+              'threshold',
+              'Frequência mínima (%)',
+              'Abaixo deste percentual o atleta aparece em destaque no relatório. De 1 a 100.',
+            )}
+            {numberField(
+              'minDays',
+              'Mínimo de dias esperados',
+              'O destaque só vale a partir desta quantidade de dias esperados no mês. De 1 a 31.',
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <Label htmlFor="email">E-mail de avisos da gestão</Label>
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              aria-invalid={errors.email !== undefined}
+              aria-describedby={describedBy('email', 'email-hint', noEmail && 'email-warning')}
+              {...register('email')}
+            />
+            <p id="email-hint" className="text-sm text-muted-foreground">
+              Recebe, no dia 6 de cada mês, o relatório de frequência do mês que fechou.
             </p>
-          )}
-          {errors.email && (
-            <p id="email-error" className="text-sm font-medium text-danger">
-              {errors.email}
-            </p>
-          )}
-        </div>
+            {noEmail && (
+              <p
+                id="email-warning"
+                className="flex items-start gap-2 rounded-md border border-danger p-3 text-sm font-medium"
+              >
+                <TriangleAlert aria-hidden className="size-5 shrink-0 text-danger" />
+                {NO_NOTICE_EMAIL_WARNING}
+              </p>
+            )}
+            {errors.email && (
+              <p id="email-error" className="text-sm font-medium text-danger">
+                {errors.email}
+              </p>
+            )}
+          </div>
+        </PageColumns>
       </fieldset>
       <Button type="submit" className="w-full sm:w-auto sm:self-start" disabled={save.isPending}>
         {save.isPending ? 'Salvando…' : 'Salvar'}
@@ -215,15 +219,8 @@ export function AttendanceSettingsPage() {
   } else body = <SettingsForm settings={query.data} />;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <Button asChild variant="ghost" className="self-start">
-        <Link to="/configuracoes">
-          <ArrowLeft aria-hidden="true" />
-          Configurações
-        </Link>
-      </Button>
-      <h1 className="text-2xl font-semibold">{TITLE}</h1>
+    <Page title={TITLE} back={BACK_TO_SETTINGS} width="form">
       {body}
-    </div>
+    </Page>
   );
 }

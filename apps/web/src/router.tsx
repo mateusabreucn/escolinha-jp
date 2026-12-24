@@ -4,6 +4,7 @@ import { AuditPage } from '@/features/audit/audit-page';
 import { AthleteProfilePage } from '@/features/athletes/athlete-profile-page';
 import { AthletesPage } from '@/features/athletes/athletes-page';
 import { AppShell } from '@/components/app-shell/app-shell';
+import { Page } from '@/components/ui/page';
 import { PublicLayout } from '@/features/auth/auth-page';
 import { ExpiredPasswordPage } from '@/features/auth/expired-password-page';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
@@ -52,16 +53,15 @@ function Layout() {
 
 function NotFoundPage() {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-start gap-4">
-      <h1 className="text-2xl font-semibold">Página não encontrada</h1>
+    <Page title="Página não encontrada">
       <p className="text-sm text-muted-foreground">O endereço que você abriu não existe.</p>
       <Link
         to="/"
-        className="flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         Voltar ao início
       </Link>
-    </div>
+    </Page>
   );
 }
 

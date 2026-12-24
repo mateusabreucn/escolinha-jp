@@ -4,11 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { formWidth, Page, PageColumns } from '@/components/ui/page';
+import type { BackLink } from '@/components/ui/page-header';
+import { TabBar } from '@/components/ui/tab-bar';
 import { AthleteAttendance } from '@/features/attendance/athlete-attendance';
 import { ATTENDANCE_TAB_LABEL } from '@/features/attendance/labels';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { todayInBrazil } from '@/lib/format-day';
+import { cn } from '@/lib/utils';
 import { AthleteInvite } from './athlete-invite';
 import { CbatSection } from './cbat-section';
 import { DocumentsTab } from '@/features/documents/documents-tab';
@@ -22,7 +26,6 @@ import { HealthTab } from './health-tab';
 import { HistoryTab } from './history-tab';
 import { NOT_FOUND, NO_ACCESS } from './labels';
 import { PersonalDataTab } from './personal-data-tab';
-import { ProfileTabBar } from './profile-tab-bar';
 import { SocioeconomicTab } from './socioeconomic-tab';
 import { SportTab } from './sport-tab';
 import { StatusBadge } from './status-badge';
@@ -94,6 +97,11 @@ const TABS: readonly TabDefinition[] = [
   },
 ];
 
+/** Grows, so an empty state inside can sit in the middle of the page. */
+const PANEL = 'flex flex-1 flex-col gap-4';
+/** Tabs that are one form: their fields keep a readable width. */
+const FORM_TABS: ReadonlySet<TabId> = new Set(['dados', 'saude', 'socioeconomico']);
+
 /** A tab another screen adds to the profile, such as "Treinos" in "Minha área" (M5 spec §4.2). */
 export interface ExtraTab {
   id: string;
@@ -110,14 +118,19 @@ function Message({ children }: { children: string }) {
  * One athlete's profile, for whoever the API lets read it: management and admin from "Atletas",
  * the athlete and their guardians from "Minha área" (M4-15), and a coach on an athlete they coach
  * (M5-D1, the read-only coach view). It takes the athlete id; `extraTabs` come before the
- * profile's own, which stay the default.
+ * profile's own, which stay the default. It is a whole page: `back` leads to the list it was
+ * opened from, and `fallbackTitle` names the page until the athlete is known.
  */
 export function AthleteProfile({
   athleteId,
   extraTabs = [],
+  back,
+  fallbackTitle,
 }: {
   athleteId: string;
   extraTabs?: readonly ExtraTab[];
+  back?: BackLink;
+  fallbackTitle: string;
 }) {
   const { actor, status } = useCurrentActor();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -128,29 +141,34 @@ export function AthleteProfile({
     retry: false,
   });
 
-  const loading = (
+  const frame = (note: ReactNode) => (
+    <Page title={fallbackTitle} back={back}>
+      {note}
+    </Page>
+  );
+  const loading = frame(
     <p role="status" className="text-sm text-muted-foreground">
       Carregando…
-    </p>
+    </p>,
   );
   if (status === 'loading') return loading;
-  if (actor === null) return <Message>{NO_ACCESS}</Message>;
+  if (actor === null) return frame(<Message>{NO_ACCESS}</Message>);
   if (athlete.isPending) return loading;
   if (athlete.isError) {
     const code = readApiError(athlete.error)?.code;
-    if (code === 'not_found') return <Message>{NOT_FOUND}</Message>;
-    if (code === 'forbidden') return <Message>{NO_ACCESS}</Message>;
-    return (
+    if (code === 'not_found') return frame(<Message>{NOT_FOUND}</Message>);
+    if (code === 'forbidden') return frame(<Message>{NO_ACCESS}</Message>);
+    return frame(
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>Não foi possível carregar o atleta.</p>
         <Button type="button" variant="secondary" onClick={() => void athlete.refetch()}>
           Tentar novamente
         </Button>
-      </div>
+      </div>,
     );
   }
 
-  if (athlete.data.view === 'coach') return <CoachProfileView profile={athlete.data} />;
+  if (athlete.data.view === 'coach') return <CoachProfileView profile={athlete.data} back={back} />;
   const profile = athlete.data;
   const tabs = TABS.filter((tab) => tab.visible(actor, athleteId));
   const extra = extraTabs.find((tab) => tab.id === requested);
@@ -163,35 +181,44 @@ export function AthleteProfile({
     !isMinorOn(profile.birthDate, todayInBrazil());
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-start gap-4">
-          {can(actor, 'athletes.read', { athleteId }) && (
-            <AthletePhoto
-              athleteId={athleteId}
-              name={profile.fullName}
-              canChange={can(actor, 'athletes.updatePhoto', { athleteId })}
-            />
-          )}
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="break-words text-2xl font-semibold">{profile.fullName}</h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {formatRegistration(profile.registrationNumber)}
-              </span>
-              <StatusBadge status={profile.status} />
-            </div>
-          </div>
+    <Page
+      title={profile.fullName}
+      back={back}
+      media={
+        can(actor, 'athletes.read', { athleteId }) && (
+          <AthletePhoto
+            athleteId={athleteId}
+            name={profile.fullName}
+            canChange={can(actor, 'athletes.updatePhoto', { athleteId })}
+          />
+        )
+      }
+      description={
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-medium text-foreground">
+            {formatRegistration(profile.registrationNumber)}
+          </span>
+          <StatusBadge status={profile.status} />
         </div>
-        {canInvite && <AthleteInvite athleteId={athleteId} />}
-      </header>
-      <ProfileTabBar
-        tabs={[...extraTabs, ...tabs]}
-        currentId={current?.id}
-        onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
-      />
+      }
+      actions={canInvite && <AthleteInvite athleteId={athleteId} />}
+      toolbar={
+        <TabBar
+          label="Seções do perfil"
+          prefix="athlete"
+          tabs={[...extraTabs, ...tabs]}
+          current={current?.id}
+          onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
+        />
+      }
+    >
       {extra && (
-        <div role="tabpanel" id={`athlete-panel-${extra.id}`} aria-label={extra.label}>
+        <div
+          role="tabpanel"
+          id={`athlete-panel-${extra.id}`}
+          aria-label={extra.label}
+          className={PANEL}
+        >
           {extra.content}
         </div>
       )}
@@ -207,20 +234,23 @@ export function AthleteProfile({
             id={`athlete-panel-${tab.id}`}
             aria-label={tab.label}
             hidden={!active}
+            className={active ? cn(PANEL, FORM_TABS.has(tab.id) && formWidth) : undefined}
           >
             {tab.id === 'dados' && (
-              <div className="flex flex-col gap-6">
+              <PageColumns>
                 <PersonalDataTab profile={profile} actor={actor} />
-                {can(actor, 'athleteCbat.read', { athleteId }) && (
-                  <CbatSection
-                    athleteId={athleteId}
-                    canEdit={can(actor, 'athleteCbat.update', { athleteId })}
-                  />
-                )}
-                {can(actor, 'loans.list') && (
-                  <AthleteLoansSection athleteId={athleteId} athleteName={profile.fullName} />
-                )}
-              </div>
+                <div className="flex min-w-0 flex-col gap-6">
+                  {can(actor, 'athleteCbat.read', { athleteId }) && (
+                    <CbatSection
+                      athleteId={athleteId}
+                      canEdit={can(actor, 'athleteCbat.update', { athleteId })}
+                    />
+                  )}
+                  {can(actor, 'loans.list') && (
+                    <AthleteLoansSection athleteId={athleteId} athleteName={profile.fullName} />
+                  )}
+                </div>
+              </PageColumns>
             )}
             {tab.id === 'esporte' && <SportTab profile={profile} canManage={canManage} />}
             {tab.id === 'marcas' && <MarksTab athleteId={athleteId} />}
@@ -258,6 +288,6 @@ export function AthleteProfile({
           </div>
         );
       })}
-    </div>
+    </Page>
   );
 }

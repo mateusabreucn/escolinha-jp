@@ -22,7 +22,6 @@ export const IMAGE_SIZE_ERROR = 'A imagem passa de 5 MB. Escolha um arquivo meno
 export const MARKDOWN_HELP = 'Use **negrito**, *itálico*, listas com - e links com https://';
 export const PREVIEW_EMPTY_HINT = 'A pré-visualização aparece aqui enquanto você escreve.';
 export const EMPTY_STATE = 'Nenhum aviso por enquanto.';
-export const EMPTY_FILTERED_STATE = 'Nenhuma publicação encontrada com este filtro.';
 export const END_OF_LIST = 'Você já viu tudo';
 export const PINNED_HEADING = 'Fixados';
 export const NEW_POST_LABEL = 'Novo post';
@@ -140,3 +139,7 @@ export function votersLabel(count: number): string {
 export function postImageUrl(postId: string, fileId: string): string {
   return `/api/posts/${encodeURIComponent(postId)}/images/${encodeURIComponent(fileId)}`;
 }
+
+export const BACK_TO_MURAL = { to: '/mural', label: 'Voltar ao mural' };
+/** The title of a post's page while the post itself is not on screen. */
+export const POST_PAGE_TITLE = 'Publicação';

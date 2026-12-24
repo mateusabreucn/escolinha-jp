@@ -3,6 +3,18 @@
 @import '@escolinha/design-tokens/panel.css';
 
 /*
+ * The fixed layout of the shell: from `md`, when the main area is tall enough for the title row and
+ * the filters to stay in place and still leave room for the content. Otherwise (a phone on its
+ * side, a high zoom) the main area scrolls as a whole. A narrow area needs more height, because the
+ * filters wrap onto more lines. The container is `main`, which is only one from `md`.
+ */
+@custom-variant shell-fixed {
+  @container main ((height >= 34rem) or ((height >= 26rem) and (width >= 56rem))) {
+    @slot;
+  }
+}
+
+/*
  * Where the toasts sit (`ui/sonner.tsx`). Nothing is at the bottom by default; the signed-in shell
  * sets `data-tab-bar` on the page while its bottom bar (below md, 768 px) is shown.
  */
@@ -11,11 +23,16 @@
   --toast-bottom-mobile: 16px;
 }
 :root[data-tab-bar] {
-  --toast-bottom-mobile: 72px;
+  --toast-bottom-mobile: calc(72px + env(safe-area-inset-bottom, 0px));
+  /* Below the last item of a page, so the bottom bar never covers it. */
+  --tab-bar-space: calc(4.5rem + env(safe-area-inset-bottom, 0px));
 }
 @media (max-width: 47.9375rem) {
   :root[data-tab-bar] {
-    --toast-bottom: 72px;
+    --toast-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    /* What the focus or a link scrolls to stops clear of the sticky header and the bottom bar. */
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

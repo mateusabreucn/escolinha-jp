@@ -1,7 +1,7 @@
 import { Link, Navigate } from 'react-router';
 import { visibleNavItems } from '@/components/app-shell/nav-items';
 import { NavShortcuts } from '@/components/app-shell/nav-shortcuts';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { HighlightsCard } from '@/features/feed/highlights-card';
 import { LoadingNote } from '@/features/groups/ui-parts';
@@ -16,6 +16,9 @@ export function HomePage() {
   const notices = useEventNotices({ enabled: entries.length > 0, refetchOnMount: 'always' });
   const athletes = notices.data?.athletes ?? [];
 
+  const firstName = user?.fullName.trim().split(/\s+/)[0];
+  const title = firstName ? `Olá, ${firstName}.` : 'Olá.';
+
   // Whoever only has derived access (no stored role) lives in their area; staff keep this home.
   // A family stays here on a day with events, to see the "Hoje" card (M7-D12).
   const familyArea =
@@ -23,18 +26,22 @@ export function HomePage() {
       ? myAreaPath(defaultAthleteId)
       : null;
   if (familyArea !== null) {
-    if (notices.isLoading) return <LoadingNote />;
+    if (notices.isLoading) {
+      return (
+        <Page title={title}>
+          <LoadingNote />
+        </Page>
+      );
+    }
     if (athletes.every((athlete) => athlete.today.length === 0)) {
       return <Navigate to={familyArea} replace />;
     }
   }
 
-  const firstName = user?.fullName.trim().split(/\s+/)[0];
   const shortcuts = visibleNavItems(actor).filter((item) => item.to !== '/');
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <PageHeader title={firstName ? `Olá, ${firstName}.` : 'Olá.'} />
+    <Page title={title}>
       <TodayCard athletes={athletes} />
       <NavShortcuts items={shortcuts} />
       {familyArea !== null ? (
@@ -45,11 +52,11 @@ export function HomePage() {
           Ir para Minha área
         </Link>
       ) : (
-        <>
+        <div className="grid items-start gap-4 xl:grid-cols-[repeat(auto-fit,minmax(24rem,1fr))]">
           <HighlightsCard />
           <LowStockHomeCard />
-        </>
+        </div>
       )}
-    </div>
+    </Page>
   );
 }

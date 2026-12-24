@@ -86,12 +86,12 @@ describe('/grupos list', () => {
     await waitFor(() => expect(calls.at(-1)?.url.searchParams.get('search')).toBe('manhã'));
   });
 
-  it('shows the empty state with "Novo grupo" in the header and in the empty state', async () => {
+  it('keeps the one "Novo grupo" in the title row when there is no group', async () => {
     mockSession(managementUser);
     mockGroupList([]);
     renderRoutes('/grupos');
     expect(await screen.findByText('Nenhum grupo ainda.')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Novo grupo' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Novo grupo' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,9 @@
 import type { CoachAthleteProfile } from '@escolinha/api-client';
 import { athleteStatusLabels, sexLabels } from '@escolinha/shared';
 import { useSearchParams } from 'react-router';
+import { Page } from '@/components/ui/page';
+import type { BackLink } from '@/components/ui/page-header';
+import { TabBar } from '@/components/ui/tab-bar';
 import { AthleteAttendance } from '@/features/attendance/athlete-attendance';
 import { ATTENDANCE_TAB_LABEL } from '@/features/attendance/labels';
 import { formatDay } from '@/lib/format-day';
@@ -12,7 +15,6 @@ import { CbatSection } from './cbat-section';
 import { CoachHealthTab } from './coach-health-tab';
 import { Detail, Details } from './details';
 import { GuardiansTab } from './guardians-tab';
-import { ProfileTabBar } from './profile-tab-bar';
 import { StatusBadge } from './status-badge';
 
 const TABS = [
@@ -54,31 +56,46 @@ function SportData({ profile }: { profile: CoachAthleteProfile }) {
  * may send a justification (M6-D19), and their marks (M7-D28). It never asks for socioeconomic data, documents or history.
  * The tabs follow from the view: the panel does not know whom a coach coaches, the API does.
  */
-export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) {
+export function CoachProfileView({
+  profile,
+  back,
+}: {
+  profile: CoachAthleteProfile;
+  back?: BackLink;
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('aba');
   const current = TABS.find((tab) => tab.id === requested) ?? TABS[0];
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-start gap-4">
+    <Page
+      title={profile.fullName}
+      back={back}
+      media={
         <AthleteAvatar
           athleteId={profile.id}
           name={profile.fullName}
           hasPhoto={profile.hasPhoto}
-          className="size-20 text-2xl"
+          className="size-20 text-2xl md:size-16 md:text-xl"
         />
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-          <h1 className="break-words text-2xl font-semibold">{profile.fullName}</h1>
-          <StatusBadge status={profile.status} />
-        </div>
-      </header>
-      <ProfileTabBar
-        tabs={TABS}
-        currentId={current.id}
-        onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
-      />
-      <div role="tabpanel" id={`athlete-panel-${current.id}`} aria-label={current.label}>
+      }
+      description={<StatusBadge status={profile.status} />}
+      toolbar={
+        <TabBar
+          label="Seções do perfil"
+          prefix="athlete"
+          tabs={TABS}
+          current={current.id}
+          onSelect={(id) => setSearchParams({ aba: id }, { replace: true })}
+        />
+      }
+    >
+      <div
+        role="tabpanel"
+        id={`athlete-panel-${current.id}`}
+        aria-label={current.label}
+        className="flex flex-1 flex-col gap-4"
+      >
         {current.id === 'dados' && (
           <div className="flex flex-col gap-6">
             <DataTab profile={profile} />
@@ -94,6 +111,6 @@ export function CoachProfileView({ profile }: { profile: CoachAthleteProfile }) 
         {current.id === 'saude' && <CoachHealthTab athleteId={profile.id} />}
         {current.id === 'responsaveis' && <GuardiansTab athleteId={profile.id} canManage={false} />}
       </div>
-    </div>
+    </Page>
   );
 }

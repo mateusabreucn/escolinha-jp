@@ -71,6 +71,8 @@ export const panelPairs: readonly TokenPair[] = [
   { name: 'date-today', text: 'accent-foreground', surface: 'accent' },
   { name: 'date-icon', text: 'muted-foreground', surface: 'background' },
   { name: 'date-icon-hover', text: 'muted-foreground', surface: 'muted' },
+  // Tooltip: white on the indigo of the text, so it reads over any surface, the blue header too.
+  { name: 'tooltip-text', text: 'background', surface: 'foreground' },
   // Toast: the text, the status icons (Verde, Vermelho, Azul JP) and the close button on the white
   // card; the status is never colour only (icon and text carry it).
   { name: 'toast-text', text: 'foreground', surface: 'background' },
