@@ -102,6 +102,14 @@ describe('audit labels', () => {
     expect(auditEntityLabel('chat_message')).toBe('Mensagem da conversa');
   });
 
+  it.each([
+    ['person.photo_update', 'Foto da conta atualizada'],
+    ['person.photo_remove', 'Foto da conta removida'],
+  ])('labels the own photo action %s as "%s" (DEV-356)', (action, label) => {
+    expect(AUDIT_ACTIONS).toContain(action);
+    expect(auditActionLabel(action)).toBe(label);
+  });
+
   it.each(M5_ACTIONS)('has a pt-BR label for the M5 action %s', (action) => {
     expect(AUDIT_ACTIONS).toContain(action);
     const label = auditActionLabel(action);
