@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -225,38 +225,43 @@ function AuditReport() {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Auditoria"
-        actions={
-          invalidRange ? (
-            <Button
-              asChild
-              variant="secondary"
-              className="cursor-not-allowed text-muted-foreground hover:bg-background"
-            >
-              <a role="link" aria-disabled="true">
-                <Download aria-hidden="true" className="size-4" />
-                Baixar CSV
-              </a>
-            </Button>
-          ) : (
-            <Button asChild variant="secondary">
-              <a href={csvHref} download>
-                <Download aria-hidden="true" className="size-4" />
-                Baixar CSV
-              </a>
-            </Button>
-          )
-        }
-      />
-      <FilterForm
-        filters={filters}
-        onChange={setFilters}
-        hideClear={
-          filtering && entries.length === 0 && !invalidRange && !report.isPending && !report.isError
-        }
-      />
+    <Page
+      title="Auditoria"
+      actions={
+        invalidRange ? (
+          <Button
+            asChild
+            variant="secondary"
+            className="cursor-not-allowed text-muted-foreground hover:bg-background"
+          >
+            <a role="link" aria-disabled="true">
+              <Download aria-hidden="true" className="size-4" />
+              Baixar CSV
+            </a>
+          </Button>
+        ) : (
+          <Button asChild variant="secondary">
+            <a href={csvHref} download>
+              <Download aria-hidden="true" className="size-4" />
+              Baixar CSV
+            </a>
+          </Button>
+        )
+      }
+      toolbar={
+        <FilterForm
+          filters={filters}
+          onChange={setFilters}
+          hideClear={
+            filtering &&
+            entries.length === 0 &&
+            !invalidRange &&
+            !report.isPending &&
+            !report.isError
+          }
+        />
+      }
+    >
       {invalidRange && (
         <p role="alert" className="text-sm font-medium text-danger">
           A data inicial deve ser anterior à data final.
@@ -264,7 +269,7 @@ function AuditReport() {
       )}
       {body}
       {selected && <AuditEntryDialog entry={selected} onClose={() => setSelected(null)} />}
-    </>
+    </Page>
   );
 }
 
@@ -272,23 +277,20 @@ export function AuditPage() {
   const { actor, status } = useCurrentActor();
   const allowed = actor !== null && can(actor, 'audit-logs.read');
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {status === 'loading' ? (
-        <>
-          <PageHeader title="Auditoria" />
-          <p role="status" className="text-sm text-muted-foreground">
-            Carregando…
-          </p>
-        </>
-      ) : allowed ? (
-        <AuditReport />
-      ) : (
-        <>
-          <PageHeader title="Auditoria" />
-          <p>{NO_ACCESS}</p>
-        </>
-      )}
-    </div>
+  if (status === 'loading') {
+    return (
+      <Page title="Auditoria">
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando…
+        </p>
+      </Page>
+    );
+  }
+  return allowed ? (
+    <AuditReport />
+  ) : (
+    <Page title="Auditoria">
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

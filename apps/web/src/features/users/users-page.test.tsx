@@ -115,15 +115,16 @@ describe('/usuarios list', () => {
     expect(names).toEqual(['Nome', 'E-mail', 'Papéis', 'Situação', 'Ações']);
   });
 
-  it('keeps the long name and e-mail whole in the title and gives actions a tooltip', async () => {
+  it('gives the icon actions our tooltip, never the native one', async () => {
     mockSession(adminUser);
     mockUsers();
     renderRoutes('/usuarios');
     const row = await item('Rita Convidada');
-    expect(within(row).getByText('rita@example.com')).toHaveAttribute('title', 'rita@example.com');
-    expect(
-      within(row).getByRole('button', { name: 'Editar dados de Rita Convidada' }),
-    ).toHaveAttribute('title', 'Editar dados');
+    const user = userEvent.setup();
+    const edit = within(row).getByRole('button', { name: 'Editar dados de Rita Convidada' });
+    while (document.activeElement !== edit) await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Editar dados');
+    expect(document.querySelector('[title]')).toBeNull();
   });
 
   it('puts "Novo usuário" in the page header and "Limpar filtros" in the filter bar once a filter is set', async () => {
@@ -142,12 +143,12 @@ describe('/usuarios list', () => {
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
 
-  it('shows the empty state with the invite action when no user exists', async () => {
+  it('keeps the one invite action in the title row when no user exists', async () => {
     mockSession(adminUser);
     mockUsers([]);
     renderRoutes('/usuarios');
     expect(await screen.findByText('Nenhum usuário ainda.')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Novo usuário' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Novo usuário' })).toBeVisible();
   });
 
   it('says nothing matches the filters and "Limpar filtros" resets search, role and status', async () => {

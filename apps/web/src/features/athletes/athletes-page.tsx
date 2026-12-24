@@ -18,7 +18,7 @@ import { DataList, type DataColumn } from '@/components/ui/data-list';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -266,7 +266,10 @@ function List({ asCoach, userId }: { asCoach: boolean; userId: string | null }) 
       <>
         <Results data={list.data} stale={list.isPlaceholderData} />
         {pages > 1 && (
-          <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
+          <nav
+            aria-label="Páginas"
+            className="flex items-center justify-between gap-3 md:justify-end"
+          >
             <Button
               type="button"
               variant="secondary"
@@ -293,86 +296,90 @@ function List({ asCoach, userId }: { asCoach: boolean; userId: string | null }) 
   }
 
   return (
-    <>
-      <FilterBar
-        label="Busca e filtros"
-        search={
-          <FilterField
-            // A coach's list is searched by name only (M5-D1).
-            label={asCoach ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'}
-            id="athletes-search"
-          >
-            <Input
+    <Page
+      title="Atletas"
+      toolbar={
+        <FilterBar
+          label="Busca e filtros"
+          search={
+            <FilterField
+              // A coach's list is searched by name only (M5-D1).
+              label={asCoach ? 'Buscar por nome' : 'Buscar por nome, CPF ou matrícula'}
               id="athletes-search"
-              type="search"
-              autoComplete="off"
-              maxLength={120}
-              value={search}
-              onChange={(event) => changeSearch(event.target.value)}
-              onClear={() => changeSearch('')}
-            />
-          </FilterField>
-        }
-        activeCount={Object.values(filters).filter((value) => value !== '').length}
-        searchActive={term !== ''}
-        hideClear={noResults}
-        onClear={clearFilters}
-      >
-        <FilterSelect
-          id="athletes-modality"
-          label="Modalidade"
-          allLabel="Todas"
-          value={filters.modalityId}
-          onChange={(value) => setFilter('modalityId', value)}
+            >
+              <Input
+                id="athletes-search"
+                type="search"
+                autoComplete="off"
+                maxLength={120}
+                value={search}
+                onChange={(event) => changeSearch(event.target.value)}
+                onClear={() => changeSearch('')}
+              />
+            </FilterField>
+          }
+          activeCount={Object.values(filters).filter((value) => value !== '').length}
+          searchActive={term !== ''}
+          hideClear={noResults}
+          onClear={clearFilters}
         >
-          {modalityOptionLabels(catalogs.modalities.data ?? []).map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect
-          id="athletes-level"
-          label="Nível"
-          allLabel="Todos"
-          value={filters.technicalLevelId}
-          onChange={(value) => setFilter('technicalLevelId', value)}
-        >
-          {(catalogs.levels.data ?? []).map((level) => (
-            <option key={level.id} value={level.id}>
-              {level.name}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect
-          id="athletes-category"
-          label="Categoria"
-          allLabel="Todas"
-          value={filters.categoryId}
-          onChange={(value) => setFilter('categoryId', value)}
-        >
-          {(catalogs.categories.data ?? []).map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect
-          id="athletes-status"
-          label="Situação"
-          allLabel="Todas"
-          value={filters.status}
-          onChange={(value) => setFilter('status', value as Filters['status'])}
-        >
-          {statuses.map((status) => (
-            <option key={status} value={status}>
-              {athleteStatusLabels[status]}
-            </option>
-          ))}
-        </FilterSelect>
-      </FilterBar>
-      <div className="flex flex-col gap-4">{body}</div>
-    </>
+          <FilterSelect
+            id="athletes-modality"
+            label="Modalidade"
+            allLabel="Todas"
+            value={filters.modalityId}
+            onChange={(value) => setFilter('modalityId', value)}
+          >
+            {modalityOptionLabels(catalogs.modalities.data ?? []).map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            id="athletes-level"
+            label="Nível"
+            allLabel="Todos"
+            value={filters.technicalLevelId}
+            onChange={(value) => setFilter('technicalLevelId', value)}
+          >
+            {(catalogs.levels.data ?? []).map((level) => (
+              <option key={level.id} value={level.id}>
+                {level.name}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            id="athletes-category"
+            label="Categoria"
+            allLabel="Todas"
+            value={filters.categoryId}
+            onChange={(value) => setFilter('categoryId', value)}
+          >
+            {(catalogs.categories.data ?? []).map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect
+            id="athletes-status"
+            label="Situação"
+            allLabel="Todas"
+            value={filters.status}
+            onChange={(value) => setFilter('status', value as Filters['status'])}
+          >
+            {statuses.map((status) => (
+              <option key={status} value={status}>
+                {athleteStatusLabels[status]}
+              </option>
+            ))}
+          </FilterSelect>
+        </FilterBar>
+      }
+    >
+      {body}
+    </Page>
   );
 }
 
@@ -380,18 +387,20 @@ export function AthletesPage() {
   const { actor, status, user } = useCurrentActor();
   const allowed = canListAthletes(actor);
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <PageHeader title="Atletas" />
-      {status === 'loading' ? (
+  if (status === 'loading') {
+    return (
+      <Page title="Atletas">
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…
         </p>
-      ) : allowed ? (
-        <List asCoach={listsAsCoach(actor)} userId={user?.id ?? null} />
-      ) : (
-        <p>{NO_ACCESS}</p>
-      )}
-    </div>
+      </Page>
+    );
+  }
+  return allowed ? (
+    <List asCoach={listsAsCoach(actor)} userId={user?.id ?? null} />
+  ) : (
+    <Page title="Atletas">
+      <p>{NO_ACCESS}</p>
+    </Page>
   );
 }

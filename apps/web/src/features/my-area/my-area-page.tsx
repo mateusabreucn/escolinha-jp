@@ -1,6 +1,7 @@
 import { can } from '@escolinha/shared';
 import { useEffect } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
+import { Page } from '@/components/ui/page';
 import { AthleteProfile, type ExtraTab } from '@/features/athletes/athlete-profile';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { AgendaNews, AgendaTab } from './agenda-tab';
@@ -10,14 +11,18 @@ import { UNIFORMS_TAB_ID, UNIFORMS_TAB_LABEL, UniformsTab } from './uniforms-tab
 import { myAreaPath, rememberAthleteId, useActingContext } from './use-acting-context';
 import { useAthleteLoans } from './use-athlete-loans';
 
+const MY_AREA_TITLE = 'Minha área';
+
 /** `/minha-area`: goes to the remembered athlete, or the first one the user acts for. */
 export function MyAreaRedirect() {
   const { defaultAthleteId } = useActingContext();
   if (defaultAthleteId === null) {
     return (
-      <p role="status" className="mx-auto max-w-2xl text-sm text-muted-foreground">
-        Você não tem uma área para acessar.
-      </p>
+      <Page title={MY_AREA_TITLE}>
+        <p role="status" className="text-sm text-muted-foreground">
+          Você não tem uma área para acessar.
+        </p>
+      </Page>
     );
   }
   return <Navigate to={myAreaPath(defaultAthleteId)} replace />;
@@ -79,13 +84,15 @@ export function MyAreaPage() {
   }
 
   // The documents (M4-17) and attendance (M6-9) tabs are profile tabs, so they show here too.
+  if (athleteId === undefined) return null;
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      {athleteId !== undefined && (
-        <AnswerDrafts>
-          <AthleteProfile key={athleteId} athleteId={athleteId} extraTabs={extraTabs} />
-        </AnswerDrafts>
-      )}
-    </div>
+    <AnswerDrafts>
+      <AthleteProfile
+        key={athleteId}
+        athleteId={athleteId}
+        extraTabs={extraTabs}
+        fallbackTitle={MY_AREA_TITLE}
+      />
+    </AnswerDrafts>
   );
 }

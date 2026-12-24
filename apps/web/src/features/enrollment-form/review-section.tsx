@@ -2,6 +2,7 @@ import type { EnrollmentOptions } from '@escolinha/api-client';
 import { guardianRelationshipLabels, sexLabels } from '@escolinha/shared';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { AttachedFile } from './documents';
 import { STEPS, type FormValues, type StepId } from './form-values';
 
@@ -69,6 +70,7 @@ function Block({
 }
 
 interface ReviewSectionProps {
+  className?: string;
   values: FormValues;
   options: EnrollmentOptions;
   /** The files the family picked. Left out when the files are listed elsewhere (the panel's detail). */
@@ -79,7 +81,13 @@ interface ReviewSectionProps {
 const titleOf = (id: StepId) => STEPS.find((step) => step.id === id)?.title ?? id;
 
 /** Everything the family typed, read-only, with a button back to each step. */
-export function ReviewSection({ values, options, attached, onEdit }: ReviewSectionProps) {
+export function ReviewSection({
+  values,
+  options,
+  attached,
+  onEdit,
+  className,
+}: ReviewSectionProps) {
   const { athlete, address, school, health, emergencyContact, sizes, socioeconomic } = values;
   const guardians = values.guardians ?? [];
   const modalityNames = new Map(
@@ -92,7 +100,7 @@ export function ReviewSection({ values, options, attached, onEdit }: ReviewSecti
   const typeNames = new Map(options.documentTypes.map((type) => [type.id, type.name]));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn('flex flex-col gap-4', className)}>
       <Block
         title={titleOf('athlete')}
         step="athlete"

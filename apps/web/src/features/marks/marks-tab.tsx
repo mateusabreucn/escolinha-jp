@@ -7,9 +7,11 @@ import {
 } from '@escolinha/api-client';
 import { can, formatMark, formatSpeed } from '@escolinha/shared';
 import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { PageActions, PageToolbar } from '@/components/ui/page';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
 import { HighlightsDialog } from './highlights-dialog';
@@ -120,17 +122,20 @@ export function MarksTab({ athleteId }: { athleteId: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+      <PageToolbar>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-medium md:min-h-control">
           <Checkbox checked={onlyCompetitions} onCheckedChange={setOnlyCompetitions} />
           Só competições
         </label>
-        {marks.data?.canAddMark && (
+      </PageToolbar>
+      {marks.data?.canAddMark && (
+        <PageActions>
           <Button type="button" onClick={() => setOpen('add')}>
+            <Plus aria-hidden className="size-4" />
             Adicionar marca
           </Button>
-        )}
-      </div>
+        </PageActions>
+      )}
 
       {records.isPending ? (
         <TabLoading />

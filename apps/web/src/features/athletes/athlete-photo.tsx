@@ -1,6 +1,8 @@
 import { client, putApiAthletesByIdPhotoMutation } from '@escolinha/api-client';
 import { useMutation } from '@tanstack/react-query';
-import { useState, type ChangeEvent } from 'react';
+import { Camera } from 'lucide-react';
+import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { Tooltip } from '@/components/ui/tooltip';
 import { messageForError } from '@/features/auth/api-error';
 import { ImageUnreadableError, resizeImage } from '@/lib/image-resize';
 import { cn } from '@/lib/utils';
@@ -106,6 +108,7 @@ export function AthletePhoto({
   const [version, setVersion] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const upload = useMutation(putApiAthletesByIdPhotoMutation());
+  const busy = preparing || upload.isPending;
 
   const base = photoUrl(athleteId);
   const src = version === 0 ? base : `${base}?v=${version}`;
@@ -146,25 +149,38 @@ export function AthletePhoto({
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <PhotoFrame label={canChange ? (busy ? 'Enviando…' : 'Alterar foto') : null}>
       <PhotoCircle
         src={missing ? null : src}
         name={name}
-        className="size-20 text-2xl"
+        className={cn('size-20 text-2xl md:size-16 md:text-xl', busy && 'opacity-50')}
         onError={() => setMissing(true)}
       />
       {canChange && (
-        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            disabled={preparing || upload.isPending}
-            onChange={(event) => void choose(event)}
-          />
-          {preparing || upload.isPending ? 'Enviando…' : 'Alterar foto'}
-        </label>
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          disabled={busy}
+          onChange={(event) => void choose(event)}
+        />
       )}
-    </div>
+    </PhotoFrame>
+  );
+}
+
+/** With a `label` the whole photo is the target that changes it, marked by the camera. */
+function PhotoFrame({ label, children }: { label: string | null; children: ReactNode }) {
+  if (label === null) return <div className="shrink-0">{children}</div>;
+  return (
+    <Tooltip label={label}>
+      <label className="relative shrink-0 cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+        {children}
+        <span className="sr-only">{label}</span>
+        <span className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full border border-border bg-background text-foreground">
+          <Camera aria-hidden="true" className="size-4" />
+        </span>
+      </label>
+    </Tooltip>
   );
 }

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page, PageColumns } from '@/components/ui/page';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
@@ -188,20 +188,23 @@ export function AccountPage() {
   const { actor, user, status } = useCurrentActor();
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <PageHeader title="Minha conta" />
+    <Page title="Minha conta">
       {status === 'loading' || !user || !actor ? (
         <p role="status" className="text-sm text-muted-foreground">
           Carregando…
         </p>
       ) : (
         <>
-          <Profile user={user} />
-          <ChangePasswordSection expiresAt={user.passwordExpiresAt} />
-          {can(actor, 'calendarFeed.manage') && <CalendarFeedSection />}
+          <PageColumns>
+            <div className="flex min-w-0 flex-col gap-6">
+              <Profile user={user} />
+              <ChangePasswordSection expiresAt={user.passwordExpiresAt} />
+            </div>
+            {can(actor, 'calendarFeed.manage') && <CalendarFeedSection />}
+          </PageColumns>
           <Sessions actor={actor} />
         </>
       )}
-    </div>
+    </Page>
   );
 }

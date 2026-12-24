@@ -5,7 +5,7 @@ import { FileCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { NO_ACCESS } from '@/features/athletes/labels';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -41,7 +41,7 @@ function Queue() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {list.data.documents.length === 0 ? (
         <ListEmptyState
           icon={FileCheck}
@@ -58,7 +58,10 @@ function Queue() {
         />
       )}
       {pages > 1 && (
-        <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
+        <nav
+          aria-label="Páginas"
+          className="flex items-center justify-between gap-3 md:justify-end"
+        >
           <Button
             type="button"
             variant="secondary"
@@ -87,7 +90,7 @@ function Queue() {
           onClose={() => setAsking(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -97,9 +100,8 @@ export function ReviewQueuePage() {
   const allowed = actor !== null && can(actor, 'documents.review');
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <PageHeader title="Documentos" />
+    <Page title="Documentos">
       {status === 'loading' ? <TabLoading /> : allowed ? <Queue /> : <p>{NO_ACCESS}</p>}
-    </div>
+    </Page>
   );
 }

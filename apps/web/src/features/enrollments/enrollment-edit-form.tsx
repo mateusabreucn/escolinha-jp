@@ -9,6 +9,8 @@ import { useMemo, type ReactNode } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { formWidth, PageColumns } from '@/components/ui/page';
+import { cn } from '@/lib/utils';
 import { toast } from '@/components/ui/sonner';
 import { messageForError } from '@/features/auth/api-error';
 import {
@@ -58,6 +60,8 @@ export function toFormValues(data: EnrollmentFormData): FormValues {
 }
 
 const EDIT_STEPS = STEPS.filter((step) => step.id !== 'documents' && step.id !== 'review');
+const half = Math.ceil(EDIT_STEPS.length / 2);
+const COLUMNS = [EDIT_STEPS.slice(0, half), EDIT_STEPS.slice(half)];
 
 function Section({ id, children }: { id: StepId; children: ReactNode }) {
   const title = STEPS.find((step) => step.id === id)?.title ?? id;
@@ -129,13 +133,19 @@ export function EnrollmentEditForm({
         noValidate
         aria-label="Editar inscrição"
         onSubmit={(event) => void submit(event)}
-        className="flex flex-col gap-4"
+        className={cn('flex flex-col gap-4', formWidth)}
       >
-        {EDIT_STEPS.map((step) => (
-          <Section key={step.id} id={step.id}>
-            {sections[step.id]}
-          </Section>
-        ))}
+        <PageColumns className="gap-y-4">
+          {COLUMNS.map((steps, column) => (
+            <div key={column} className="flex min-w-0 flex-col gap-4">
+              {steps.map((step) => (
+                <Section key={step.id} id={step.id}>
+                  {sections[step.id]}
+                </Section>
+              ))}
+            </div>
+          ))}
+        </PageColumns>
         {form.formState.isSubmitted && !form.formState.isValid && (
           <p role="alert" className="text-sm font-medium text-danger">
             Alguns campos precisam de ajuste. Confira as mensagens em vermelho.
