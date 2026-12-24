@@ -92,7 +92,7 @@ school is and how to call, in one scroll.
 | M9-D19 | **SEO.** Per page `title`, description, canonical, Open Graph and Twitter card (the hero image or the post's first image, public URL); `sitemap.xml` (home, `/novidades`, each public post, legal pages); `robots.txt` allowing everything except `/api`; JSON-LD `SportsOrganization` on the home (name, address, phone, CBAt data if set, Instagram). Post pages get `Article` JSON-LD. |
 | M9-D20 | **Empty and failed states.** If the API is down the site serves the last cached pages (Next cache); on a first load without cache the home shows the static "Estamos atualizando o site. Volte em instantes." page with the phone and Instagram from a small built-in fallback. A site with no content yet (fresh install) shows Hero with the foundation's name, and Onde estamos. |
 | M9-D21 | **Cutover.** Pointing `escolinhajp.com.br` from the WordPress host to the new site is a go-live step in M10 (domain transfer is a client dependency). Until then the site runs on the staging host. Initial content is typed in the panel by management at the M10 data load; §11 lists the sources on the current site. |
-| M9-D22 | **First version with real-looking content (Mateus, 2026-12-11: the first version must not have empty texts, images or links).** A demo seed command (`pnpm --filter @escolinha/api db:seed:demo`) fills the site tables and the public bucket so staging and local development show the finished look. It never runs in production (refuses when `APP_ENV=production`), is idempotent, and fills only what is empty, so it never overwrites what management typed. Content: the "Quem somos" text and the 17 years from the current site; the foundation's real address, phone, e-mail and Instagram; the six partner groups with the real names and the logos taken from the current site (listed in §11); four races of the next circuit year with sample dates, cities and banners, the first with a sample registration link; the four "números"; hero and about photos. Everything that is a sample is marked in the panel only, so management knows what to replace: `is_sample` on races and partners and `sample_content` on `site_settings` (§6); the panel shows "Exemplo" until the item is edited, and the API clears the flag on save. Public reads never return the markers. Images: real assets from the current site where they exist; otherwise generated or free-licence placeholders stored under `apps/api/seed-assets/demo/` (never hot-linked from an external service). |
+| M9-D22 | **First version with real-looking content (Mateus, 2026-12-11: the first version must not have empty texts, images or links).** A demo seed command (`pnpm --filter @escolinha/api db:seed:demo`) fills the site tables and the public bucket so staging and local development show the finished look. It never runs in production (refuses when `APP_ENV=production`), is idempotent, and fills only what is empty, so it never overwrites what management typed. Content: the "Quem somos" text from the current site (the 17 years stay inside it, never among the numbers: DEV-355); the foundation's real address, phone, e-mail and Instagram; the six partner groups with the real names and the logos taken from the current site (listed in §11); four races of the next circuit year with sample dates, cities and banners, the first with a sample registration link; one "número", the 4 races of the circuit (only numbers the current site proves); hero and about photos. Everything that is a sample is marked in the panel only, so management knows what to replace: `is_sample` on races and partners and `sample_content` on `site_settings` (§6); the panel shows "Exemplo" until the item is edited, and the API clears the flag on save. Public reads never return the markers. Images: real assets from the current site where they exist; otherwise generated or free-licence placeholders stored under `apps/api/seed-assets/demo/` (never hot-linked from an external service). |
 | M9-D23 | **How the home is designed and built (Mateus, 2026-12-11).** The agent that builds the home (M9-8) uses the skills `frontend-design:frontend-design` and `design-taste-frontend` and the project's `brand-guidelines`; where they disagree, `brand-guidelines` and this spec win (Barlow and the client's colours, `apps/site` stack as it is, one `h1`, no new dependency the issue did not name). The design avoids the usual generic look: no purple gradient, no three equal feature cards, no decorative strips, no fake numbers, no em-dashes in any visible text, real images only. Motion follows the skill's rule that every animation has a reason, with `prefers-reduced-motion` honoured. The builder declares a one-line design read (page kind, audience, vibe) in the PR. |
 
 ## 4. Users, screens and permissions
@@ -110,16 +110,21 @@ school is and how to call, in one scroll.
 Header (sticky): [escudo] Escolinha JP   Corridas · Quem somos · Parceiros · Novidades · Onde estamos   [Instagram]
                  (phone: escudo + menu button; the menu lists the same anchors)
 
-1  HERO         full-width photo, headline, sub-line, button "Ver o circuito 2027" (anchor to 2)
-2  CIRCUITO     "Circuito de Corridas de Rua 2027": 4 cards (banner, "1ª Etapa", 05 abr · Rio Verde,
-                note, button Inscreva-se | Em breve | Encerrada)
-3  QUEM SOMOS   text + photo + up to 4 números; "Filiada à CBAt, código XXXX"
+1  HERO         the next race: title, date, "Inscreva-se" (its link) or "Inscrições em breve", on a solid
+                panel beside a photo with a slanted edge; headline above, sub-line below. No race to
+                announce: the headline is the title, with "Ver o circuito 2027" (anchor to 2)
+2  CIRCUITO     "Circuito de Corridas de Rua 2027": 4 races (photo, "5 de abril", "1ª Etapa", place,
+                note, Inscreva-se | Inscrições em breve | Encerrada)
+3  QUEM SOMOS   opening of the text, the rest behind "Ler a história completa" (always in the HTML),
+                photo, up to 4 números; "Filiada à CBAt, código XXXX"
 4  PARCEIROS    rows by kind: Realização · Patrocinadores · Parceiros · Supervisão · Cronometragem · Seguro
 5  NOVIDADES    3 newest public posts (image, title, day) + "Ver todas"
 6  EVENTOS      next 4 open events marked for the website (hidden when none)
 7  ONDE ESTAMOS map, address, phone/WhatsApp, e-mail, hours, "Abrir no Google Maps", Instagram
-Footer: emblem, name, CNPJ, address, phone, e-mail, Instagram, Privacidade · Termos
+Footer: emblem, name, Instagram, Privacidade · Termos (the contact is in 7, once)
 ```
+
+Hero, circuit, about text and footer as redesigned in DEV-355 (direction "Largada").
 
 ### 4.3 The panel: "Site" (management and admin; nav entry "Site")
 
@@ -270,8 +275,8 @@ does not fail the write); the copy and removal of post image copies; hidden sect
   hours).
 - The initial content on the current site, for the M10 data load: the "Quem somos" text ("17 anos
   de atuação como Fundação Social"), the logos (Realização: JP and Prefeitura de Rio Verde
-  Esportes; Patrocinadores: Açaí Land, Machado, Bons Tempos, Imdor, Diniz, Med; Supervisão: FGAt;
-  Cronometragem; Seguro), the Instagram `https://www.instagram.com/escolinhajp/` and the
+  Esportes; Patrocinadores: Açaíland, Machado, Hotel Bons Tempos, Imdor, Óticas Diniz, MedPrev;
+  Supervisão: FGAt; Cronometragem: Crono Club; Seguro: Brasil Rio Corretora de Seguros), the Instagram `https://www.instagram.com/escolinhajp/` and the
   registration link of the 1ª Etapa of 2026 (Correagora). The client still has to send photos and
   the 2027 races.
 

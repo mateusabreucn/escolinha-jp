@@ -108,10 +108,98 @@ is normal; only blank fields are filled.
 ## Check the result
 
 - **Public site** (`https://hml.mateusdev.io`): open the homepage and confirm the hero photo and
-  headline, the "Quem somos" text and four numbers, the four circuit races for next year, and all
-  six partner/sponsor groups with logos. The public site never displays sample markers.
+  headline, the "Quem somos" text and its number (4 etapas), the four circuit races for next year,
+  and all six partner/sponsor groups with logos. The public site never displays sample markers.
 - **Panel** (`https://app-hml.mateusdev.io` → **Site**): sign in as management or admin and open
   the **Site** area. Invented demo entries carry the **"Exemplo"** badge (the sample-content
   notice on the general settings screen, the four sample races under **Corridas**, and the sample
   partner under **Parceiros**). Real partners imported from `escolinhajp.com.br` have no badge.
   Editing or replacing a sample item in the panel clears its badge.
+
+## Replace the content by hand (after DEV-355)
+
+The seed fills only what is empty. Staging was seeded before DEV-355, so running the seed again
+**changes nothing there**: the old photos, partner names and numbers stay until someone edits them in
+the panel. That is on purpose (the seed can never overwrite what management typed), and it is why
+these steps are done by hand, once.
+
+**Where:** everything below happens in the **browser on your laptop**, in the panel. There is no
+command to run and nothing to do on the VPS.
+
+**Before you start**
+
+1. The pull request of DEV-355 is merged and deployed to staging. With the old version online the new
+   photos would be cropped by the old layout.
+2. You have the six photos on your laptop, in `/home/dev-unirv/dev-355-phase2/imagens-para-o-hub/`.
+   They are real photos from the current site, already in the accepted format and size (JPEG, PNG or
+   WebP, up to 5 MB, at least 100 px). If the folder is gone, the same photos are in this repository, in
+   `apps/api/seed-assets/demo/` (`hero.jpg`, `about.jpg` and `races/etapa-1.jpg` to `etapa-4.jpg`).
+3. Open `https://app-hml.mateusdev.io`, sign in as management or admin and choose **Site** in the
+   menu. **Success:** you see four tabs: **Corridas**, **Parceiros**, **Textos e fotos**, **Seções**.
+
+### 1. Texts, photos and the number (tab "Textos e fotos")
+
+1. Under **Topo**, in **Subtítulo**, type:
+   `Formação de atletas e cidadãos pelo esporte e o Circuito de Corridas de Rua da Escolinha JP.`
+2. Still under **Topo**, in **Foto principal**, choose **Trocar foto** and pick
+   `1-topo-corredora.jpg`. **Success:** the preview shows the runner.
+3. Under **Quem somos**, in **Foto de Quem somos**, choose **Trocar foto** and pick
+   `2-quem-somos-equipe.jpg`. **Success:** the preview shows the team with raised arms.
+4. In the list of numbers, choose **Remover** on every number the foundation has not confirmed. Keep,
+   or create with **Adicionar número**, only this one: value `4`, description
+   `etapas no Circuito de Corridas de Rua`. The 17 years stay in the text, where they have their
+   context.
+5. Choose **Salvar** at the end of the page. **Success:** the message "Salvo." appears. Until you save,
+   the site does not change, even though the preview does.
+
+### 2. The four races (tab "Corridas")
+
+For each race choose **Editar**, then **Trocar banner**, pick the file and choose **Salvar**.
+
+| Race     | File                                | Observação                                    |
+| -------- | ----------------------------------- | --------------------------------------------- |
+| 1ª Etapa | `3-corrida-1a-etapa-largada.jpg`    | `Percursos e horários na página de inscrição` |
+| 2ª Etapa | `4-corrida-2a-etapa-calcada.jpg`    | `Inscrições abrem perto da data da prova`     |
+| 3ª Etapa | `5-corrida-3a-etapa-estrada.jpg`    | leave as it is                                |
+| 4ª Etapa | `6-corrida-4a-etapa-medalha.jpg`    | leave as it is                                |
+
+**Success:** the card shows the new photo and loses the **Exemplo** badge. The badge only means "nobody
+has edited this yet": the dates and places are still samples until the foundation confirms them.
+
+The top of the site always announces the **next** race by itself: title, date and, when the race has a
+**Link de inscrição**, the "Inscreva-se" button. Without a link it says "Inscrições em breve".
+
+### 3. The partner names (tab "Parceiros")
+
+The name is what a screen reader says in place of the logo, so it must match the logo. Choose
+**Editar** on each one, correct **Nome** and choose **Salvar**. The logos do not change.
+
+| Group          | Name on staging today | Correct name                      |
+| -------------- | --------------------- | --------------------------------- |
+| Patrocinadores | Açaí Land             | `Açaíland`                        |
+| Patrocinadores | Bons Tempos           | `Hotel Bons Tempos`               |
+| Patrocinadores | Diniz                 | `Óticas Diniz`                    |
+| Patrocinadores | Med                   | `MedPrev`                         |
+| Cronometragem  | Cronometragem         | `Crono Club`                      |
+| Seguro         | Brasil Seguros        | `Brasil Rio Corretora de Seguros` |
+
+**Apoio Esportivo Local**, in the group Parceiros, is an invented sample. Choose **Desativar** on it if
+it should not appear. **Success:** the list shows the new names; the site shows the same logos.
+
+### 4. Check the site
+
+Open `https://hml.mateusdev.io` on your phone and on the laptop. The site updates a few seconds after
+each save; reload once if you still see the old photo.
+
+**Success:** the first screen shows the runner, the next race, its date and "Inscreva-se" without
+scrolling; "Quem somos" shows the team and only the number 4; "Ler a história completa" opens the rest
+of the text.
+
+### Choosing other photos later
+
+The site crops each photo by itself and never puts text on top of it, so no editing is needed.
+
+- **Topo:** a wide photo, 1600 px or more. The crop keeps the **right** side and the upper part, so the
+  person should be in the middle or on the right.
+- **Quem somos:** a wide photo of the group, 800 px or more.
+- **Corridas:** any photo with the subject in the middle: a phone shows it as a square.
