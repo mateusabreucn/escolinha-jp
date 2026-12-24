@@ -316,10 +316,13 @@ describe('chat timeline: order and paging', () => {
   it('answers 400 to a bad cursor, limit, id or both cursors at once', async () => {
     const member = await athleteCaller();
     const { newerCursor } = await f.timeline(member.athleteId, member);
-    const forged = Buffer.from('{"at":"x","rank":1,"id":"y"}').toString('base64url');
+    const forged = (at: string) =>
+      Buffer.from(JSON.stringify({ at, rank: 1, id: member.athleteId })).toString('base64url');
     for (const query of [
       '?before=nope',
-      `?after=${forged}`,
+      `?after=${forged('x')}`,
+      `?after=${forged('2026-02-31T00:00:00.000000Z')}`,
+      `?before=${forged('0000-01-01T00:00:00.000000Z')}`,
       '?limit=0',
       '?limit=101',
       '?limit=x',
@@ -430,7 +433,13 @@ describe('chat list', () => {
 
   it('answers 400 to a bad cursor, limit or search', async () => {
     const coach = await caller(['coach']);
-    for (const query of ['?cursor=nope', '?limit=0', '?limit=51', `?search=${'a'.repeat(101)}`]) {
+    for (const query of [
+      '?cursor=nope',
+      '?limit=0',
+      '?search=a%00b',
+      '?limit=51',
+      `?search=${'a'.repeat(101)}`,
+    ]) {
       expect([query, (await call('GET', `${LIST_URL}${query}`, coach)).statusCode]).toEqual([
         query,
         400,

@@ -3,15 +3,24 @@ import { z } from 'zod';
 // Cursors are opaque to the client: base64url JSON. They hold ids and instants only, never a name
 // or a text, because they travel in the URL.
 
+/** `Date` turns February 31 into March 3, where the database refuses it. */
+const isRealInstant = (at: string) => {
+  const parsed = new Date(at);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 19) === at.slice(0, 19);
+};
+
 /** An instant of the database with its microseconds, always in this form, so it sorts as text. */
-const preciseInstant = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/);
+const preciseInstant = z
+  .string()
+  .regex(/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/)
+  .refine(isRealInstant);
 
 /**
  * A place in the timeline: instant, then the kind of item, then its id. Two items never share
  * one, so the order is total even when many have the same instant.
  */
 const positionSchema = z.object({
-  at: preciseInstant.refine((at) => !Number.isNaN(Date.parse(at))),
+  at: preciseInstant,
   rank: z.int().min(0).max(9),
   id: z.uuid(),
 });
@@ -19,7 +28,7 @@ export type Position = z.infer<typeof positionSchema>;
 
 /** The place of a conversation in the list: its last item's instant (null: none) and athlete. */
 const conversationCursorSchema = z.object({
-  at: positionSchema.shape.at.nullable(),
+  at: preciseInstant.nullable(),
   athleteId: z.uuid(),
 });
 export type ConversationCursor = z.infer<typeof conversationCursorSchema>;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -147,6 +147,7 @@ describe('chat: send', () => {
       { clientId: randomUUID(), body: '' },
       { clientId: randomUUID(), body: '  \n ' },
       { clientId: randomUUID(), body: 'a'.repeat(2001) },
+      { clientId: randomUUID(), body: 'a\u0000b' },
       { clientId: 'abc', body: 'Oi' },
       { body: 'Oi' },
       { clientId: randomUUID() },
@@ -408,5 +409,25 @@ describe('chat: log', () => {
     await call('DELETE', messageUrl(member.athleteId, id), member);
     expect(logLines.length).toBeGreaterThan(0);
     expect(logLines.join('')).not.toContain(SECRET);
+  });
+
+  it('keeps the message out of the log and the answer when the database fails', async () => {
+    const member = await athleteCaller();
+    await db().execute(sql`
+      create function chat_test_fail() returns trigger language plpgsql
+      as $$ begin raise exception 'insert refused'; end $$`);
+    await db().execute(sql`
+      create trigger chat_test_fail before insert on chat_messages
+      for each row execute function chat_test_fail()`);
+    try {
+      logLines.length = 0;
+      const response = await f.send(member.athleteId, member, SECRET);
+      expect(response.statusCode).toBe(500);
+      expect(response.payload).not.toContain(SECRET);
+      expect(logLines.join('')).toContain('insert refused');
+      expect(logLines.join('')).not.toContain(SECRET);
+    } finally {
+      await db().execute(sql`drop function chat_test_fail() cascade`);
+    }
   });
 });

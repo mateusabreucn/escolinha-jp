@@ -8,8 +8,13 @@ export const chatAthleteParamsSchema = z.object({ athleteId: z.uuid() });
 export const chatMessageParamsSchema = chatAthleteParamsSchema.extend({ messageId: z.uuid() });
 
 export const chatListQuerySchema = z.object({
-  /** Part of the athlete's name. */
-  search: z.string().trim().max(100).optional(),
+  /** Part of the athlete's name. Postgres text cannot hold a null character. */
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((text) => !text.includes('\u0000'), 'null character')
+    .optional(),
   cursor: conversationCursorParam.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
