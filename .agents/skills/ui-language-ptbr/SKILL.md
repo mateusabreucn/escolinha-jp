@@ -54,6 +54,7 @@ the panel and site are the exception: they are pt-BR (`/atletas`, `/entrar`).
 | ----------------- | -------------------------------------- | ---------------- |
 | Date              | `dd/MM/yyyy`                           | 16/11/2026       |
 | Date with weekday | `Intl.DateTimeFormat('pt-BR', …)`      | seg., 16 de nov. |
+| Race day (site)   | `formatDayMonth` in `apps/site`        | 5 de abril       |
 | Time              | 24 h, `HH:mm`                          | 19:30            |
 | Timezone          | Always `America/Sao_Paulo` for display |                  |
 | Number            | `Intl.NumberFormat('pt-BR')`           | 1.234,5          |
