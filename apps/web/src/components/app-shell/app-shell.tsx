@@ -1,11 +1,9 @@
-import { getApiSettingsFoundationOptions } from '@escolinha/api-client';
-import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, LogOut, UserRound } from 'lucide-react';
-import { can } from '@escolinha/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Tooltip } from '@/components/ui/tooltip';
 import { PendingMarksBanner } from '@/features/attendance/pending-banner';
 import { useDecidableJustifications } from '@/features/attendance/use-pending-justifications';
 import { useWeekNews } from './use-week-news';
@@ -19,6 +17,7 @@ import { ContextSwitcher } from '@/features/my-area/context-switcher';
 import { cn } from '@/lib/utils';
 import { CountBadge, NavCountsContext, hrefOf, type NavCounts } from './nav-badges';
 import { visibleNavItems, type NavItem } from './nav-items';
+import { useScrollAreas } from './use-scroll-areas';
 import { useSignOut } from './use-sign-out';
 
 // A `ghost` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
@@ -157,7 +156,7 @@ function Navigation({
       className={cn(
         orientation === 'bottom'
           ? 'fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden'
-          : 'hidden w-56 shrink-0 flex-col gap-1 border-r border-border p-3 md:flex',
+          : 'hidden w-56 relative shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain border-r border-border p-3 md:flex',
       )}
     >
       <NavigationLinks
@@ -170,6 +169,12 @@ function Navigation({
   );
 }
 
+/**
+ * The frame of every signed-in screen. From `md` it is exactly the window: the header, the notices
+ * and the side menu stay, and the space left (`main`) belongs to the `Page` on screen, which
+ * scrolls its own content (or, in a short window, `main` scrolls; see `shell-fixed` in index.css).
+ * Below `md` the document scrolls between the sticky header and the fixed bottom bar.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   // The toasts sit above the tab bar only while it is on screen (see `--toast-bottom` in index.css).
   useEffect(() => {
@@ -178,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       delete document.documentElement.dataset.tabBar;
     };
   }, []);
+  useScrollAreas();
   const { actor, user, offline } = useCurrentActor();
   const items = visibleNavItems(actor);
   const weekNews = useWeekNews(actor);
@@ -189,46 +195,28 @@ export function AppShell({ children }: { children: ReactNode }) {
     unreadPosts: useUnreadPosts(actor),
     lowStock: useLowStockCount(actor),
   };
-  // The foundation's name under the brand; only management and admin can read the settings.
-  const foundation = useQuery({
-    ...getApiSettingsFoundationOptions(),
-    enabled: actor !== null && can(actor, 'settings.readFoundation'),
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
-  const foundationName = foundation.data?.name?.trim() || null;
   const userId = user?.id ?? null;
   // Only a session the API confirmed sends roll call marks, never the user cached offline.
   useAttendanceSync(offline ? null : userId);
   const { signOut, signingOut, confirmation } = useSignOut(userId);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden">
       {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
-      <header className="flex h-17 items-center justify-between gap-2 bg-primary px-2 text-primary-foreground md:h-15 md:px-4">
-        {/* The shield fills the header minus an 8 px margin: 52 px in 68, 44 px in 60. */}
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center justify-between gap-2 bg-primary pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] text-primary-foreground md:min-h-18 md:pr-4 md:pl-3">
+        {/* 8 px (10 px from md) above and below the shield; its link starts where the menu does. */}
+        <Link
+          to="/"
+          className="flex min-h-11 items-center rounded-md px-2 focus-visible:outline-accent md:px-3"
+        >
           <img
             src="/brand/shield.svg"
-            alt=""
+            alt="Escolinha JP"
             width={52}
             height={52}
-            className="size-13 shrink-0 md:size-11"
+            className="size-10 shrink-0 md:size-13"
           />
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate font-display text-xl leading-none font-bold">
-              Escolinha JP
-            </span>
-            {foundationName && (
-              <span
-                data-slot="foundation-name"
-                className="mt-1 hidden truncate text-xs leading-none md:block"
-              >
-                {foundationName}
-              </span>
-            )}
-          </span>
-        </div>
+        </Link>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Button
             asChild
@@ -240,26 +228,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden sm:inline">Minha conta</span>
             </Link>
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            aria-label="Sair"
-            onClick={signOut}
-            disabled={signingOut}
-            className={cn(headerActionClass, 'min-w-11 px-2 sm:px-4')}
-          >
-            <LogOut aria-hidden />
-            <span className="hidden sm:inline">Sair</span>
-          </Button>
+          <Tooltip label="Sair" side="bottom" align="end">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label="Sair"
+              onClick={signOut}
+              disabled={signingOut}
+              className={cn(headerActionClass, 'min-w-11 px-2 md:min-w-control')}
+            >
+              <LogOut aria-hidden />
+            </Button>
+          </Tooltip>
         </div>
       </header>
       <PasswordExpiryBanner />
       <ContextSwitcher />
       <PendingMarksBanner userId={userId} />
       {confirmation}
-      <div className="flex flex-1">
+      <div className="flex min-h-0 flex-1">
         <Navigation orientation="side" items={items} counts={counts} />
-        <main className="min-w-0 flex-1 p-4 pb-24 md:pb-4">
+        <main className="relative flex min-w-0 flex-1 flex-col pb-(--tab-bar-space) md:@container-size/main md:overflow-y-auto md:pb-0">
           <NavCountsContext.Provider value={counts}>{children}</NavCountsContext.Provider>
         </main>
       </div>
