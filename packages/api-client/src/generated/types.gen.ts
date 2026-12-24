@@ -2159,6 +2159,7 @@ export type CurrentUserWithContexts = {
     derivedRoles: Array<'athlete' | 'guardian'>;
     email: string;
     fullName: string;
+    hasPhoto?: boolean;
     id: string;
     passwordExpired?: boolean;
     passwordExpiresAt?: string | null;
@@ -2177,6 +2178,7 @@ export type CurrentUserWithContextsInput = {
     derivedRoles: Array<'athlete' | 'guardian'>;
     email: string;
     fullName: string;
+    hasPhoto?: boolean;
     id: string;
     passwordExpired?: boolean;
     passwordExpiresAt?: string | null;
@@ -13035,6 +13037,110 @@ export type GetApiMeEventNoticesResponses = {
 };
 
 export type GetApiMeEventNoticesResponse = GetApiMeEventNoticesResponses[keyof GetApiMeEventNoticesResponses];
+
+export type DeleteApiMePhotoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/photo';
+};
+
+export type DeleteApiMePhotoErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type DeleteApiMePhotoError = DeleteApiMePhotoErrors[keyof DeleteApiMePhotoErrors];
+
+export type DeleteApiMePhotoResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type DeleteApiMePhotoResponse = DeleteApiMePhotoResponses[keyof DeleteApiMePhotoResponses];
+
+export type GetApiMePhotoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/photo';
+};
+
+export type GetApiMePhotoErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetApiMePhotoError = GetApiMePhotoErrors[keyof GetApiMePhotoErrors];
+
+export type GetApiMePhotoResponses = {
+    /**
+     * The photo, served inline
+     */
+    200: Blob | File;
+};
+
+export type GetApiMePhotoResponse = GetApiMePhotoResponses[keyof GetApiMePhotoResponses];
+
+export type PutApiMePhotoData = {
+    body: {
+        /**
+         * JPEG, PNG or WEBP, at most 5 MB; the type is read from the content
+         */
+        photo: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/me/photo';
+};
+
+export type PutApiMePhotoErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    429: ErrorResponse;
+};
+
+export type PutApiMePhotoError = PutApiMePhotoErrors[keyof PutApiMePhotoErrors];
+
+export type PutApiMePhotoResponses = {
+    /**
+     * No content
+     */
+    204: void;
+};
+
+export type PutApiMePhotoResponse = PutApiMePhotoResponses[keyof PutApiMePhotoResponses];
 
 export type PutApiParticipationsByIdDisciplinesData = {
     body: {

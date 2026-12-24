@@ -41,6 +41,8 @@ export const disciplineKindEnum = pgEnum('discipline_kind', ['individual', 'rela
  * `attendance_justifications.file_id`, `events.authorization_template_file_id`,
  * `travel_authorizations.file_id`, `foundation_settings.travel_authorization_template_file_id`,
  * `post_images.file_id`).
+ * `athlete_photo` is the photo of any person (`people.photo_file_id`), athlete or not: the name is
+ * from when only athletes had one, and one person has one photo whichever screen sent it (DEV-356).
  */
 export const fileKindEnum = pgEnum('file_kind', [
   'enrollment_document',

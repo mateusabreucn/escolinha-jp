@@ -2,12 +2,12 @@ import {
   deleteApiAuthSessionsByIdMutation,
   deleteApiAuthSessionsMutation,
   getApiAuthSessionsOptions,
-  type CurrentUser,
   type GetApiAuthSessionsResponses,
 } from '@escolinha/api-client';
 import { can, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LogOut, MonitorOff } from 'lucide-react';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -20,26 +20,33 @@ import { formatDateTime } from '@/lib/format-date-time';
 import { CalendarFeedSection } from './calendar-feed-section';
 import { ChangePasswordSection } from './change-password-section';
 import { deviceLabel } from './device-label';
+import { OwnPhotoActions } from './own-photo';
+import { useOwnPhotoUrl, type PhotoUser } from './own-photo-state';
 
 const GENERIC_ERROR = 'Não foi possível encerrar a sessão. Tente novamente.';
 const NOT_INFORMED = 'Não informado';
 
-function Profile({ user }: { user: CurrentUser }) {
+function Profile({ user }: { user: PhotoUser }) {
+  const photo = useOwnPhotoUrl(user);
   return (
     <section aria-labelledby="profile-title" className="flex flex-col gap-3">
       <h2 id="profile-title" className="text-lg font-semibold">
         Seus dados
       </h2>
-      <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted-foreground">Nome</dt>
-          <dd className="break-words font-medium">{user.fullName}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">E-mail</dt>
-          <dd className="break-all font-medium">{user.email}</dd>
-        </div>
-      </dl>
+      <div className="flex items-center gap-4">
+        <Avatar src={photo} name={user.fullName} alt="Sua foto" className="size-20 text-2xl" />
+        <dl className="flex min-w-0 flex-1 flex-col gap-3 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Nome</dt>
+            <dd className="break-words font-medium">{user.fullName}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">E-mail</dt>
+            <dd className="break-all font-medium">{user.email}</dd>
+          </div>
+        </dl>
+      </div>
+      <OwnPhotoActions user={user} />
     </section>
   );
 }
@@ -184,7 +191,7 @@ function Sessions({ actor }: { actor: Actor }) {
   );
 }
 
-/** "Minha conta": name and email (read-only), the password and the user's own sessions. */
+/** "Minha conta": the photo, name and email (read-only), the password and the user's own sessions. */
 export function AccountPage() {
   const { actor, user, status } = useCurrentActor();
 

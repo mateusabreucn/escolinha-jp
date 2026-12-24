@@ -1,4 +1,3 @@
-import type { CurrentUser } from '@escolinha/api-client';
 import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useRef } from 'react';
 import { Link } from 'react-router';
@@ -12,11 +11,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { athletePhotoUrl } from '@/features/athletes/athlete-photo';
+import { useOwnPhotoUrl, type PhotoUser } from '@/features/account/own-photo-state';
 import { cn } from '@/lib/utils';
 
 interface AccountMenuProps {
-  user: Pick<CurrentUser, 'fullName' | 'derived'> | null;
+  user: Pick<PhotoUser, 'id' | 'fullName' | 'hasPhoto'> | null;
   /** `useSignOut`: it may ask first, about roll call marks still on the phone. */
   signOut: () => void;
   signingOut: boolean;
@@ -29,9 +28,7 @@ export function AccountMenu({ user, signOut, signingOut, className }: AccountMen
   const leaving = useRef(false);
   const name = user?.fullName ?? '';
   const firstName = name.trim().split(/\s+/)[0];
-  // Only an athlete has a photo the panel can show, and reads their own.
-  const athleteId = user?.derived.athleteIds[0];
-  const photo = athleteId === undefined ? null : athletePhotoUrl(athleteId);
+  const photo = useOwnPhotoUrl(user);
 
   return (
     <DropdownMenu>

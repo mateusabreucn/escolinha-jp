@@ -434,15 +434,6 @@ export async function upsertSocioeconomic(
     .onConflictDoUpdate({ target: athleteSocioeconomic.athleteId, set: values });
 }
 
-/** Points the person at a new photo. The previous file row and object stay (M4-D5). */
-export async function setPersonPhoto(
-  tx: DbTransaction,
-  personId: string,
-  photoFileId: string,
-): Promise<void> {
-  await tx.update(people).set({ photoFileId }).where(eq(people.id, personId));
-}
-
 // Guardians (M4-D8, M4-D10)
 
 export type GuardianRelationship = (typeof athleteGuardians.$inferSelect)['relationship'];

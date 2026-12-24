@@ -313,6 +313,7 @@ describe('GET /api/auth/me and the session hook', () => {
       coachedAthleteCount: 0,
       passwordExpiresAt: null,
       passwordExpired: false,
+      hasPhoto: false,
     });
   });
 

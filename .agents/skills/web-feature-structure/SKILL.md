@@ -102,6 +102,9 @@ writes its own `h1`, page padding or centred `max-w-*`.
 - If the hook you need doesn't exist, the route isn't in the contract yet. That is a backend change
   (`api-route-and-contract`), not something to work around.
 - After a mutation, invalidate the queries it affects using the generated query keys.
+- **Photo of a person:** build its address with `usePhotoVersion` and send it with `usePhotoUpload`
+  (`components/photo/`). The address of a photo never changes, so without the version the browser
+  keeps showing the old one, or the one of whoever was signed in before.
 - Server data stays in TanStack Query. Don't copy it into `useState` or a global store.
 - The panel and the API share an origin, so URLs are relative and the session is a cookie.
 

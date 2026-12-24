@@ -190,6 +190,7 @@ export async function findUserProfile(db: DbExecutor, userId: string) {
       personId: users.personId,
       email: users.email,
       fullName: people.fullName,
+      hasPhoto: sql<boolean>`${people.photoFileId} is not null`,
     })
     .from(users)
     .innerJoin(people, eq(people.id, users.personId))

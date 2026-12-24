@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, coachUser, errorBody, mockSession } from '@/test/api-mocks';
+import { fakeBrowserImage, restoreBrowserImage } from '@/test/fake-browser-image';
 import { useNativeMultipart } from '@/test/native-multipart';
 import { server } from '@/test/msw-server';
 import { inToasts, renderRoutes } from '@/test/render-routes';
@@ -28,53 +29,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Not `vi.unstubAllGlobals()`: that would also undo `useNativeMultipart` for the next test.
-  Reflect.deleteProperty(globalThis, 'createImageBitmap');
-  vi.restoreAllMocks();
+  restoreBrowserImage();
 });
-
-/**
- * jsdom has no image decoder and no canvas, so the browser functions the resize uses are faked:
- * `createImageBitmap` answers a picture of the given size, and the canvas "encodes" `bytes` bytes
- * (a type other than JPEG becomes PNG when `webp` is false, as Safari does).
- */
-function fakeBrowserImage({
-  width,
-  height,
-  bytes = 40_000,
-  webp = true,
-  unreadable = false,
-}: {
-  width: number;
-  height: number;
-  bytes?: number;
-  webp?: boolean;
-  unreadable?: boolean;
-}) {
-  const canvases: { width: number; height: number; type: string }[] = [];
-  const bitmapOptions: unknown[] = [];
-  Object.assign(globalThis, {
-    createImageBitmap: (_file: Blob, options?: unknown) => {
-      bitmapOptions.push(options);
-      return unreadable
-        ? Promise.reject(new DOMException('The source image could not be decoded.'))
-        : Promise.resolve({ width, height, close: () => undefined });
-    },
-  });
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => ({ fillRect: () => undefined, drawImage: () => undefined }) as never,
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
-    this: HTMLCanvasElement,
-    callback: BlobCallback,
-    type?: string,
-  ) {
-    canvases.push({ width: this.width, height: this.height, type: type ?? '' });
-    const answered = type === 'image/webp' && !webp ? 'image/png' : (type ?? 'image/png');
-    callback(new Blob([new Uint8Array(bytes)], { type: answered }));
-  });
-  return { canvases, bitmapOptions };
-}
 
 /** Records the multipart upload; answers `answer`. */
 function mockUpload(answer: () => Response = () => new HttpResponse(null, { status: 204 })) {
@@ -340,5 +296,39 @@ describe('Athlete photo', () => {
     tracked.stop();
     expect(screen.queryByLabelText('Alterar foto')).not.toBeInTheDocument();
     expect(tracked.urls).not.toContain(PHOTO_PATH);
+  });
+
+  it("a signed-in athlete's new photo reaches the header at once, without a reload", async () => {
+    mockUpload();
+    let hasPhoto = false;
+    const athlete = {
+      ...guardianUser,
+      derived: { athleteIds: [ATHLETE_ID], guardianOfAthleteIds: [] },
+    };
+    server.use(
+      http.get('*/api/auth/me', () => HttpResponse.json({ ...athlete, hasPhoto })),
+      http.put(`*${PHOTO_PATH}`, () => {
+        hasPhoto = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderRoutes(PATH);
+    const input = await screen.findByLabelText('Alterar foto');
+    const header = screen.getByRole('banner');
+    expect(header.querySelector('img[src*="/api/me/photo"]')).toBeNull();
+
+    await userEvent.setup().upload(input, picture());
+
+    await waitFor(() =>
+      expect(header.querySelector('img[src*="/api/me/photo"]')).toBeInTheDocument(),
+    );
+  });
+
+  it("another athlete's new photo leaves the header as it was", async () => {
+    mockUpload();
+    renderRoutes(PATH);
+    await userEvent.setup().upload(await screen.findByLabelText('Alterar foto'), picture());
+    expect(await inToasts().findByText('Foto atualizada.')).toBeVisible();
+    expect(screen.getByRole('banner').querySelector('img[src*="/photo"]')).toBeNull();
   });
 });

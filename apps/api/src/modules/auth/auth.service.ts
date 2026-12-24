@@ -198,6 +198,8 @@ export interface CurrentUserWithContexts extends CurrentUser {
   actingFor: ActingFor[];
   coachId: string | null;
   coachedAthleteCount: number;
+  /** Whether `GET /me/photo` has a photo to answer (DEV-356). */
+  hasPhoto: boolean;
   /** ISO 8601; null while no date is stored (DEV-338). */
   passwordExpiresAt: string | null;
 }

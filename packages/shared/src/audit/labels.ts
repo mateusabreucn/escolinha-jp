@@ -130,6 +130,9 @@ const ACTION_LABELS: Record<string, string> = {
   'chat_message.delete': 'Mensagem da conversa excluída',
   // DEV-338
   'user.password_change': 'Senha alterada',
+  // DEV-356: the photo of "Minha conta"; the one sent from an athlete profile is athlete.photo_update.
+  'person.photo_update': 'Foto da conta atualizada',
+  'person.photo_remove': 'Foto da conta removida',
 };
 
 /** pt-BR labels for the entities `recordAudit` writes (`entity` values in apps/api). */
