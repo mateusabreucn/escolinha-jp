@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { queueTaps, storeOpenedRollCall } from '@/features/attendance/offline-queue';
 import { ANA, TODAY, session } from '@/features/attendance/test-fixtures';
+import type { PhotoUser } from '@/features/account/own-photo-state';
 import { chooseSignOut, findAccountButton } from '@/test/account-menu';
 import { adminUser, coachUser, mockSession } from '@/test/api-mocks';
 import { server } from '@/test/msw-server';
@@ -19,7 +20,7 @@ const athleteUser: CurrentUser = {
 };
 
 /** `/minha-conta` renders for everyone, whatever their role. */
-async function openMenu(user: CurrentUser = adminUser) {
+async function openMenu(user: PhotoUser = adminUser) {
   mockSession(user);
   const events = userEvent.setup();
   const { router } = renderRoutes('/minha-conta');
@@ -102,21 +103,25 @@ describe('account menu', () => {
   });
 
   describe('avatar', () => {
-    const photos = () => [...document.querySelectorAll('img[src*="/photo"]')];
+    const photos = () => [...document.querySelectorAll('img[src*="/photo"][alt=""]')];
 
-    it('is the photo of an athlete, from the route they already read', async () => {
-      const { trigger, menu } = await openMenu(athleteUser);
+    it.each([
+      ['staff', { ...adminUser, hasPhoto: true }],
+      ['an athlete', { ...athleteUser, hasPhoto: true }],
+    ])('is the own photo of %s, from the route without an id', async (_, user) => {
+      const { trigger, menu } = await openMenu(user);
       for (const place of [trigger, menu]) {
         const photo = place.querySelector('img');
-        expect(photo?.getAttribute('src')).toContain('/api/athletes/athlete-1/photo');
+        expect(photo?.getAttribute('src')).toContain('/api/me/photo?v=');
         // The name is beside it: read once.
         expect(photo).toHaveAttribute('alt', '');
       }
-      expect(trigger).toHaveAccessibleName('Conta de Júlia Ramos Teixeira');
+      expect(trigger).toHaveAccessibleName(`Conta de ${user.fullName}`);
     });
 
     it('is the initials when the photo does not load', async () => {
-      const { trigger, menu } = await openMenu(athleteUser);
+      const { trigger, menu } = await openMenu({ ...athleteUser, hasPhoto: true });
+      expect(photos()).toHaveLength(2);
       for (const photo of photos()) fireEvent.error(photo);
       expect(photos()).toEqual([]);
       expect(within(trigger).getByText('JT')).toBeInTheDocument();
@@ -124,12 +129,18 @@ describe('account menu', () => {
     });
 
     it.each([
-      ['staff', adminUser],
+      ['staff', { ...adminUser, hasPhoto: false }],
+      ['an athlete', { ...athleteUser, hasPhoto: false }],
+      ['an answer from before the field existed', athleteUser],
       [
-        'a guardian, even of an athlete with a photo',
-        { ...athleteUser, derived: { athleteIds: [], guardianOfAthleteIds: ['athlete-1'] } },
+        'a guardian of an athlete with a photo',
+        {
+          ...athleteUser,
+          hasPhoto: false,
+          derived: { athleteIds: [], guardianOfAthleteIds: ['athlete-1'] },
+        },
       ],
-    ])('is the initials for %s, who has no photo of their own', async (_, user) => {
+    ])('is the initials, and asks for no photo, for %s without one', async (_, user) => {
       await openMenu(user);
       expect(photos()).toEqual([]);
     });

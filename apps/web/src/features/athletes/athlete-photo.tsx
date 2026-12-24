@@ -1,24 +1,23 @@
-import { client, putApiAthletesByIdPhotoMutation } from '@escolinha/api-client';
-import { useMutation } from '@tanstack/react-query';
+import { client, putApiAthletesByIdPhoto } from '@escolinha/api-client';
+import { useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
+import { usePhotoVersion } from '@/components/photo/photo-version';
+import { usePhotoUpload } from '@/components/photo/use-photo-upload';
 import { Avatar } from '@/components/ui/avatar';
 import { Tooltip } from '@/components/ui/tooltip';
-import { messageForError } from '@/features/auth/api-error';
-import { ImageUnreadableError, resizeImage } from '@/lib/image-resize';
+import { setOwnPhoto } from '@/features/account/own-photo-state';
 import { cn } from '@/lib/utils';
-import { ATHLETE_ERROR_CODES } from './labels';
-import { toast } from '@/components/ui/sonner';
-
-/** The API refuses a photo over 5 MB (M4-D5); the panel checks the shrunk file and says so before the upload starts. */
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const TOO_LARGE = 'A foto passa de 5 MB. Escolha uma imagem menor.';
-const UNREADABLE = 'Não foi possível ler a imagem. Escolha outra foto.';
-const PHOTO_ERROR = 'Não foi possível enviar a foto. Tente novamente.';
 
 /** The photo route itself: same origin and session cookie, as the CSP's `img-src 'self'` asks. */
-export const athletePhotoUrl = (athleteId: string) =>
-  client.buildUrl({ url: '/api/athletes/{id}/photo', path: { id: athleteId } });
+function useAthletePhotoUrl(athleteId: string): string {
+  const version = usePhotoVersion();
+  return client.buildUrl({
+    url: '/api/athletes/{id}/photo',
+    path: { id: athleteId },
+    query: { v: version },
+  });
+}
 
 /**
  * A photo to look at, never to change. `hasPhoto: false` asks for nothing; a photo that fails to
@@ -35,9 +34,10 @@ export function AthleteAvatar({
   hasPhoto: boolean;
   className: string;
 }) {
+  const src = useAthletePhotoUrl(athleteId);
   return (
     <Avatar
-      src={hasPhoto ? athletePhotoUrl(athleteId) : null}
+      src={hasPhoto ? src : null}
       name={name}
       alt={`Foto de ${name}`}
       className={className}
@@ -60,46 +60,22 @@ export function AthletePhoto({
   name: string;
   canChange: boolean;
 }) {
-  const [version, setVersion] = useState(0);
-  const [preparing, setPreparing] = useState(false);
-  const upload = useMutation(putApiAthletesByIdPhotoMutation());
-  const busy = preparing || upload.isPending;
+  const queryClient = useQueryClient();
+  const src = useAthletePhotoUrl(athleteId);
+  const { upload, busy } = usePhotoUpload({
+    send: (photo) =>
+      putApiAthletesByIdPhoto({ path: { id: athleteId }, body: { photo }, throwOnError: true }),
+    // An athlete's own photo is also the one of their account and of the header.
+    onSent: () =>
+      setOwnPhoto(queryClient, ({ derived }) => derived.athleteIds.includes(athleteId), true),
+  });
 
-  const base = athletePhotoUrl(athleteId);
-  const src = version === 0 ? base : `${base}?v=${version}`;
-
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
+  function choose(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     // Cleared so choosing the same file again (after a refusal) still fires `change`.
     input.value = '';
-    if (!file) return;
-    // Scaled on the phone first: the list shows up to 25 photos in 48 px circles. A picture the
-    // browser cannot read is not uploaded. The size limit applies to the shrunk file.
-    setPreparing(true);
-    let photo: File;
-    try {
-      photo = await resizeImage(file);
-    } catch (error) {
-      toast.error(error instanceof ImageUnreadableError ? UNREADABLE : PHOTO_ERROR);
-      return;
-    } finally {
-      setPreparing(false);
-    }
-    if (photo.size > MAX_PHOTO_BYTES) {
-      toast.error(TOO_LARGE);
-      return;
-    }
-    upload.mutate(
-      { path: { id: athleteId }, body: { photo } },
-      {
-        onSuccess: () => {
-          setVersion(Date.now());
-          toast.success('Foto atualizada.');
-        },
-        onError: (error) => toast.error(messageForError(error, ATHLETE_ERROR_CODES, PHOTO_ERROR)),
-      },
-    );
+    if (file) upload(file);
   }
 
   return (
@@ -111,13 +87,7 @@ export function AthletePhoto({
         className={cn('size-20 text-2xl md:size-16 md:text-xl', busy && 'opacity-50')}
       />
       {canChange && (
-        <input
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          disabled={busy}
-          onChange={(event) => void choose(event)}
-        />
+        <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={choose} />
       )}
     </PhotoFrame>
   );
