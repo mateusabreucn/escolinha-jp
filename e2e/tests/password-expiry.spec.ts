@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { expirePassword, panel } from '../support/accounts.js';
 import { clientAddress, invitedCoach } from '../support/setup.js';
+import { expectHome } from '../support/panel.js';
 
 const oldPassword = 'Antiga-Senha-1';
 const newPassword = 'Nova-Senha-2';
@@ -40,10 +41,10 @@ test('an expired password is changed before anything else, then home opens', asy
   await page.getByRole('button', { name: 'Salvar nova senha' }).click();
 
   await expect(page).toHaveURL(`${panel}/`);
-  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+  await expectHome(page);
   await expect(page.getByText('Senha alterada.')).toBeVisible();
   // The same session, read again from the API.
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+  await expectHome(page);
   await expect(page).toHaveURL(`${panel}/`);
 });
