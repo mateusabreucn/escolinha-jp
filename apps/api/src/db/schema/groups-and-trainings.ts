@@ -256,6 +256,8 @@ export const trainingFeedbacks = pgTable(
       table.assignmentId,
       table.athleteId,
     ),
+    // One athlete's answers in the order they were sent: the conversation's timeline (DEV-351).
+    index('training_feedbacks_athlete_created_idx').on(table.athleteId, table.createdAt, table.id),
     check(
       'training_feedbacks_rpe_range',
       sql`${table.rpe} is null or ${table.rpe} between 1 and 10`,

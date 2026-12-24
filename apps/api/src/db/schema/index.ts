@@ -3,6 +3,7 @@ export * from './attendance.js';
 export * from './audit-logs.js';
 export * from './auth-sessions.js';
 export * from './catalogs.js';
+export * from './chat.js';
 export * from './email-outbox.js';
 export * from './enrollments.js';
 export * from './enums.js';

@@ -120,6 +120,13 @@
       "when": 1797711808382,
       "tag": "0016_password_history_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798088383146,
+      "tag": "0017_m10_chat",
+      "breakpoints": true
     }
   ]
 }
