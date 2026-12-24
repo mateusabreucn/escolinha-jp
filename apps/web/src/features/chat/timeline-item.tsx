@@ -110,7 +110,7 @@ function Written({
         <Link
           to={trainingHref(link, item.assignment)}
           replace={link.replace}
-          className="flex min-h-11 max-w-full items-center gap-1.5 rounded-md text-sm text-primary hover:underline md:min-h-0 md:pb-1 md:text-xs"
+          className="flex min-h-11 max-w-full items-center gap-1.5 rounded-md text-sm text-link hover:underline md:min-h-0 md:pb-1 md:text-xs"
         >
           <Dumbbell aria-hidden className="size-3.5 shrink-0" />
           <span className="min-w-0 truncate">Comentário em {item.assignment.title}</span>

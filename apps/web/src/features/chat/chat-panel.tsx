@@ -120,7 +120,7 @@ export function ChatPanel({
       className={cn(
         'fixed inset-0 z-40 flex flex-col overflow-hidden bg-background text-foreground focus:outline-none',
         'md:inset-auto md:right-6 md:bottom-23 md:h-[min(40rem,100dvh-11rem)] md:min-h-[min(20rem,100dvh-6.75rem)] md:w-90',
-        'md:rounded-lg md:border md:border-border md:shadow-md',
+        'md:rounded-lg md:border md:border-border md:surface-raised md:shadow-md',
         // Grows out of the button. A phone changes screens at once, as the Back button does.
         'md:origin-bottom-right md:transition-[opacity,scale] md:duration-150 md:ease-[cubic-bezier(0.23,1,0.32,1)] md:starting:scale-97 md:starting:opacity-0',
         'motion-reduce:transition-opacity motion-reduce:starting:scale-100',

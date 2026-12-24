@@ -83,6 +83,14 @@ describe('Chat button: the count', () => {
 });
 
 describe('Chat panel from md', () => {
+  it('floats on the raised surface and its button has a hover of its own, in every theme', async () => {
+    stubWide();
+    fakeChatApi(MARIA).add(MARIA_ATHLETE, [message()]);
+    await openChat(mariaUser);
+    expect(chat()).toHaveClass('bg-background', 'md:surface-raised');
+    expect(await launcher()).toHaveClass('bg-primary', 'hover:bg-primary-hover');
+  });
+
   it('opens over the page without blocking it, and Escape gives the focus back', async () => {
     stubWide();
     fakeChatApi(MARIA).add(MARIA_ATHLETE, [message()]);

@@ -142,7 +142,7 @@ function Dock({ userId, entry, family }: { userId: string; entry: ChatEntry; fam
           }}
           className={cn(
             'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(var(--tab-bar-space)+0.75rem)] z-30 md:right-6 md:bottom-6',
-            'flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-surface-inverse',
+            'flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary-hover',
             'transition-[background-color,scale] duration-150 ease-out active:scale-97 motion-reduce:transition-none motion-reduce:active:scale-100',
           )}
         >
