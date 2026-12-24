@@ -10,6 +10,7 @@ export {
   type JustificationSubmitOutcome,
   type TrainingSessionRef,
 } from './attendance-access.js';
+export type { ChatMessageRef, ChatPostRef } from './chat-access.js';
 export type {
   AssignmentRef,
   AssignmentTargetRef,
