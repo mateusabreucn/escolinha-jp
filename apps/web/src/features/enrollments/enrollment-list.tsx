@@ -17,7 +17,7 @@ function columnsFor(modalityNames: ModalityNames): DataColumn<EnrollmentSummary>
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <RowLink
             to={`/inscricoes/${enrollment.id}`}
-            className="min-w-0 break-words font-medium underline md:truncate"
+            className="min-w-0 break-words font-medium underline cut-cells:truncate"
           >
             {enrollment.athleteName}
           </RowLink>

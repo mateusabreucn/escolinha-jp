@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readCachedUser, writeCachedUser } from '@/features/attendance/offline-db';
 import { adminUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { inToasts, renderRoutes } from '@/test/render-routes';
 
@@ -84,7 +85,7 @@ describe('an expired password', () => {
     queryClient.setQueryData(['left-over'], 'from before');
     await changeIt();
 
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeVisible();
     expect(router.state.location.pathname).toBe('/');
     expect(await inToasts().findByRole('status')).toHaveTextContent('Senha alterada.');
     expect(queryClient.getQueryData(['left-over'])).toBeUndefined();
@@ -177,7 +178,7 @@ describe('/senha-expirada', () => {
     mockSession(CURRENT);
     mockHealth();
     const { router } = renderRoutes('/senha-expirada');
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeVisible();
     expect(router.state.location.pathname).toBe('/');
   });
 

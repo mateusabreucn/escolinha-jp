@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { derivedUser, pedro } from '@/features/my-area/test-fixtures';
 import { adminUser, errorBody, mockSession, mockSessionStartedByLogin } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { inToasts, renderRoutes } from '@/test/render-routes';
 
@@ -393,7 +394,7 @@ describe('after setting the password', () => {
     const { router } = openLink('/convite#token=tok123');
     await fill('Segredo#123');
     await userEvent.click(screen.getByRole('button', { name: 'Criar senha e entrar' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 

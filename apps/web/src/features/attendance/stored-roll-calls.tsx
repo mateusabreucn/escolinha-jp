@@ -55,7 +55,7 @@ export function StoredRollCalls() {
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               )}
             >
-              <span className="break-words font-semibold text-primary">{header.title}</span>
+              <span className="break-words font-semibold text-link">{header.title}</span>
               <span className="break-words">{header.targetName}</span>
               <span className="text-sm text-muted-foreground">{longDay(header.date)}</span>
             </Link>

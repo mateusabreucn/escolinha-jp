@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 const badgeClass: Record<DocumentFolderStatus, string> = {
   missing: 'border-border text-muted-foreground',
-  pending: 'border-primary text-primary',
+  pending: 'border-info text-info',
   approved: 'border-success text-success',
   expired: 'border-danger text-danger',
   resubmit_requested: 'border-accent bg-accent text-accent-foreground',

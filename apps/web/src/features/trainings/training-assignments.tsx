@@ -22,7 +22,7 @@ import {
 import { TargetLabel } from './target-label';
 
 const linkClass =
-  'flex min-h-11 items-center text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'flex min-h-11 items-center text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** "Atribuir" on a training: opens the dialog and confirms what was scheduled. */
 export function AssignTraining({
@@ -97,7 +97,7 @@ export function ScheduledList({ trainingId }: { trainingId: string }) {
               to={`/atribuicoes/${assignment.id}`}
               className="flex min-h-11 flex-col gap-1 rounded-lg border border-border p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <span className="font-semibold text-primary">
+              <span className="font-semibold text-link">
                 {formatDay(assignment.date)} · {timeRange(assignment)}
               </span>
               <TargetLabel target={assignment.target} />

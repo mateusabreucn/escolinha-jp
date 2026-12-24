@@ -58,7 +58,7 @@ export function RejectDialog({
             value={reason}
             aria-invalid={missing}
             aria-describedby={missing ? 'reject-reason-error' : undefined}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-danger"
             onChange={(event) => {
               setReason(event.target.value);
               setMissing(false);

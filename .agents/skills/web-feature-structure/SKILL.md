@@ -124,7 +124,9 @@ A 403 from the API shows "Você não tem permissão para ver isto." Hiding the b
 - Navigation is the bottom bar below `md` and the sidebar from `md` up. Keep page content clear of
   the bottom bar: the shell reserves its height and the safe area, a screen adds nothing.
 - Primary actions sit within thumb reach. Roll call and feedback must work one-handed.
-- Lists become cards on small screens; tables only from `md` up.
+- Lists become cards on small screens; tables only from `md` up. With a large text (125% or more, from
+  the "Acessibilidade" menu) also where the main area is narrow; `DataList` does it. Check a new
+  screen at 150%, at 1280×720 and 360×640.
 - Respect the safe areas: `env(safe-area-inset-bottom)`.
 
 ## Accessibility (WCAG 2.1 AA on core flows)

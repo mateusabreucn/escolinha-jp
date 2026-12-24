@@ -67,7 +67,7 @@ export function CancelEventDialog({
             maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </div>
         {message && <FormError>{message}</FormError>}

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { derivedUser, pedro } from '@/features/my-area/test-fixtures';
 import { adminUser, errorBody, mockNoSession, mockSessionStartedByLogin } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { inToasts, renderRoutes } from '@/test/render-routes';
 
@@ -173,7 +174,7 @@ describe('LoginPage', () => {
     );
     const { router } = renderRoutes('/entrar');
     await fillAndSubmit();
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
     expect(sent()).toEqual({ email: 'ana@example.com', password: 'Segredo#123' });
     expect(router.state.location.pathname).toBe('/');
   });
@@ -197,7 +198,7 @@ describe('LoginPage', () => {
     );
     const { router } = renderRoutes(`/entrar?voltar=${voltar}`);
     await fillAndSubmit();
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     expect(router.state.location.pathname).toBe('/');
   });
 

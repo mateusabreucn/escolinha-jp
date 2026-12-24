@@ -138,7 +138,7 @@ function Option({ option }: { option: ParsedOption }) {
       className={cn(optionClasses)}
     >
       <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator className="absolute right-3 flex items-center justify-center text-primary">
+      <SelectPrimitive.ItemIndicator className="absolute right-3 flex items-center justify-center text-link">
         <Check aria-hidden="true" className="size-4" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
@@ -192,6 +192,8 @@ export function Select({
         onKeyDown={unlessDisabled(onKeyDown)}
         className={cn(
           'flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-left text-base text-foreground md:min-h-control md:text-sm',
+          // Radix's own wrapper around the value: without this the text runs over the arrow.
+          '[&>span:first-child]:min-w-0',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           'disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger',
           className,
@@ -199,7 +201,7 @@ export function Select({
         {...props}
       >
         <SelectPrimitive.Value>
-          <span className="block truncate">{selected?.label}</span>
+          <span className="block truncate large-text:whitespace-normal">{selected?.label}</span>
         </SelectPrimitive.Value>
         <SelectPrimitive.Icon asChild>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -213,7 +215,7 @@ export function Select({
           sideOffset={4}
           // The dialog (or the page) must not also react to the Escape that closes the list.
           onEscapeKeyDown={(event) => event.stopPropagation()}
-          className="z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border bg-background text-foreground shadow-md"
+          className="z-50 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-border surface-raised text-foreground shadow-md"
         >
           <SelectPrimitive.Viewport className="max-h-72 w-full min-w-(--radix-select-trigger-width) overflow-y-auto">
             {entries.map((entry, index) =>

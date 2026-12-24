@@ -147,7 +147,7 @@ export function AssignDialog({
             {TARGET_KINDS.map(({ value, label }) => (
               <label
                 key={value}
-                className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium has-[:checked]:border-link has-[:checked]:bg-muted"
               >
                 <input
                   type="radio"

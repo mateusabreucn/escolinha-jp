@@ -8,6 +8,11 @@ function navName(name: string): RegExp {
   return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\d+ .+)?$`);
 }
 
+/** The home, known by its shortcuts: its title is a greeting that changes with every visit. */
+export async function expectHome(page: Page) {
+  await expect(page.getByRole('navigation', { name: 'Atalhos' })).toBeVisible();
+}
+
 /** The side or bottom menu. The home tiles repeat its links, so a nav link is looked up in it. */
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Navegação principal' });
 

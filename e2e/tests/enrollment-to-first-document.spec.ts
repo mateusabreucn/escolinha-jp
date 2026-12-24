@@ -8,7 +8,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { adminStatePath, inviteToken, panel, randomCpf } from '../support/accounts.js';
-import { choose, openFromNav } from '../support/panel.js';
+import { choose, expectHome, openFromNav } from '../support/panel.js';
 
 const pdf = fileURLToPath(new URL('../fixtures/documento.pdf', import.meta.url));
 const identityType = 'Documento de identidade do atleta';
@@ -134,7 +134,7 @@ test.describe('enrollment to approval to the guardian first document', () => {
 
   test('the admin sees both people as new in the preview and approves', async ({ browser }) => {
     const page = await signedIn(browser, adminStatePath);
-    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    await expectHome(page);
     await openFromNav(page, 'Inscrições');
     await page.getByLabel('Buscar por nome, CPF ou protocolo').fill(athleteName);
     await page.getByRole('link', { name: athleteName }).click();
@@ -226,7 +226,7 @@ test.describe('enrollment to approval to the guardian first document', () => {
     await coach.getByLabel('Nova senha', { exact: true }).fill(coachPassword);
     await coach.getByLabel('Confirmar nova senha').fill(coachPassword);
     await coach.getByRole('button', { name: 'Criar senha e entrar' }).click();
-    await expect(coach.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    await expectHome(coach);
     await expect(coach.getByRole('link', { name: 'Inscrições' })).toHaveCount(0);
     // This coach has no group yet, so "Atletas" opens on its empty state, not on the athletes.
     await openFromNav(coach, 'Atletas');

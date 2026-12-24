@@ -54,8 +54,12 @@ export interface DateFieldProps extends Omit<
 
 export const INVALID_DATE = 'Data inválida. Use dd/mm/aaaa.';
 
-/** A day is 44 px below `md` (a touch target) and 36 px from `md`; the calendar and the year list share it. */
-const CELL_SIZE = '[--cell-size:2.75rem] md:[--cell-size:2.25rem]';
+/**
+ * A day is 44 px below `md` (a touch target) and 36 px from `md`; the calendar and the year list
+ * share it. With a large text on a phone it stops where the seven columns fill the screen: 8 px at
+ * each side of the popover, its padding and its border.
+ */
+const CELL_SIZE = '[--cell-size:min(2.75rem,(100vw-18px-1.5rem)/7)] md:[--cell-size:2.25rem]';
 
 // The calendar (react-day-picker and its pt-BR locale) is loaded when a field first shows its
 // button, not with the page: most screens never open one.

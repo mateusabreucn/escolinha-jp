@@ -5,7 +5,7 @@ import { useOverlayContainer } from './overlay-container';
 
 /**
  * shadcn/ui `popover` (CLI 4.24.1) on Radix, restyled to look like the open list of the `Select`:
- * an 8 px radius, a hairline border, the one shadow of floating layers, white. It renders in the
+ * an 8 px radius, a hairline border, the one shadow of floating layers, the raised surface. It renders in the
  * overlay container, so inside a `Dialog` it stays in the modal (see `overlay-container.tsx`).
  */
 function Popover(props: ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -42,7 +42,7 @@ function PopoverContent({
           onEscapeKeyDown?.(event);
         }}
         className={cn(
-          'z-50 max-w-(--radix-popover-content-available-width) rounded-md border border-border bg-background text-foreground shadow-md outline-none',
+          'z-50 max-h-(--radix-popover-content-available-height) max-w-(--radix-popover-content-available-width) overflow-y-auto overscroll-contain rounded-md border border-border surface-raised text-foreground shadow-md outline-none',
           className,
         )}
         {...props}

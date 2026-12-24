@@ -108,6 +108,9 @@ Use one term per concept, everywhere.
 | post flags                 | Fixado / Importante / Público         | _(provisional)_                            |
 | post actions               | Curtir / Comentar / Votar             | _(provisional)_                            |
 | poll                       | Enquete                               |                                            |
+| theme                      | Tema                                  | Claro / Escuro / Usar o do aparelho        |
+| text size                  | Tamanho do texto                      | Never "zoom"                               |
+| full screen                | Tela cheia                            |                                            |
 | inventory / uniform loan   | Estoque / Empréstimo de uniforme      |                                            |
 | inventory item / variant   | Item / Variação / Tamanho             | _(provisional)_                            |
 | stock movement kinds       | Entrada / Saída / Devolução / Ajuste  | _(provisional)_                            |

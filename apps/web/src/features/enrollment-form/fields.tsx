@@ -65,7 +65,7 @@ function FieldShell({ name, label, hint, children }: ShellProps) {
 }
 
 const CONTROL =
-  'min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-danger';
+  'min-h-11 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-danger';
 
 interface TextFieldProps extends Pick<
   ComponentProps<'input'>,

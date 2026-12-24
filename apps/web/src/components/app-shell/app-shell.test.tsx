@@ -1,11 +1,14 @@
 import { getApiAuthMeQueryKey } from '@escolinha/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { setPreferences } from '@/features/preferences/preferences';
+import { resetPreferences } from '@/features/preferences/test-device';
 import { adminUser, coachUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { inToasts, renderRoutes } from '@/test/render-routes';
 import { AppShell } from './app-shell';
@@ -121,9 +124,18 @@ describe('AppShell', () => {
       expect(screen.getByRole('tooltip')).toHaveTextContent('Sair');
     });
 
-    it('keeps the two buttons together at the right edge, apart from the logo', () => {
+    it('has the accessibility menu', async () => {
+      renderShell();
+      await userEvent
+        .setup()
+        .click(within(header()).getByRole('button', { name: 'Acessibilidade' }));
+      expect(await screen.findByRole('dialog', { name: 'Acessibilidade' })).toBeInTheDocument();
+    });
+
+    it('keeps the three buttons together at the right edge, apart from the logo', () => {
       renderShell();
       const actions = screen.getByRole('button', { name: 'Sair' }).parentElement!;
+      expect(actions).toContainElement(screen.getByRole('button', { name: 'Acessibilidade' }));
       expect(actions).toContainElement(screen.getByRole('link', { name: 'Minha conta' }));
       expect(actions).toHaveClass('ml-auto', 'gap-1');
     });
@@ -139,7 +151,7 @@ describe('AppShell', () => {
   it('marks the active bottom link with weight and the yellow bar', () => {
     renderShell();
     const bottomLink = screen.getAllByRole('link', { name: 'Início' })[1];
-    expect(bottomLink).toHaveClass('font-semibold', 'text-primary', 'before:bg-accent');
+    expect(bottomLink).toHaveClass('font-semibold', 'text-link', 'before:bg-accent');
     expect(bottomLink).toHaveAttribute('aria-current', 'page');
   });
 
@@ -190,6 +202,18 @@ describe('AppShell', () => {
       expect(within(side!).getAllByRole('link')).toHaveLength(15);
       expect(within(bottom!).getAllByRole('link')).toHaveLength(4);
       expect(within(bottom!).getByRole('button', { name: 'Mais' })).toHaveClass('min-h-11');
+    });
+
+    it('keeps one item less when the text is large, so the labels still fit', async () => {
+      setPreferences({ textSize: 125 });
+      renderShell();
+      await screen.findAllByRole('link', { name: 'Usuários' });
+      const bottom = screen.getAllByRole('navigation', { name: 'Navegação principal' })[1]!;
+      expect(within(bottom).getAllByRole('link')).toHaveLength(3);
+      expect(within(bottom).getByRole('button', { name: 'Mais' })).toBeInTheDocument();
+      act(() => setPreferences({ textSize: 110 }));
+      expect(within(bottom).getAllByRole('link')).toHaveLength(4);
+      resetPreferences();
     });
 
     it('opens the other items from "Mais" and closes after choosing one', async () => {
@@ -544,7 +568,7 @@ describe('AppShell', () => {
       expect(await inToasts().findByRole('alert')).toHaveTextContent(
         'Não foi possível sair agora. Tente novamente.',
       );
-      expect(screen.getByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
     });
   });
 });

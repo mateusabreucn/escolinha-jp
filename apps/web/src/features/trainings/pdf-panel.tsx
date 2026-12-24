@@ -74,7 +74,7 @@ export function PdfPanel({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Abrir ${pdf.name} (abre em uma nova aba)`}
-              className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span className="break-all">{pdf.name}</span>
               <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
@@ -98,7 +98,7 @@ export function PdfPanel({
           </p>
           <label
             htmlFor={inputId}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
           >
             <input
               id={inputId}

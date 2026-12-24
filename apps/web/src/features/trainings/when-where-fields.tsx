@@ -80,7 +80,7 @@ export function WhenWhereFields({
           />
         )}
       </FormField>
-      <div className="grid grid-cols-2 items-start gap-3">
+      <div className="grid grid-cols-2 items-start gap-3 large-text:grid-cols-1">
         <FormField id={`${id}-start`} label="Início (opcional)">
           {(describedBy) => (
             <Input
@@ -135,7 +135,7 @@ export function WhenWhereFields({
       {query.isError && (
         <button
           type="button"
-          className="min-h-11 self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="min-h-11 self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onClick={() => void query.refetch()}
         >
           Carregar os locais novamente

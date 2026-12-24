@@ -1,7 +1,7 @@
 import type { CurrentUser, PostListItem } from '@escolinha/api-client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   EVENT_ID,
   PARTICIPATION_ID,
@@ -19,6 +19,7 @@ import {
 } from '@/features/my-area/test-fixtures';
 import { useFixedWeek } from '@/features/trainings/assignment-fixtures';
 import { coachUser, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { http, HttpResponse } from 'msw';
@@ -80,7 +81,7 @@ describe('Início, card "Hoje"', () => {
     mockNotices(withToday);
     renderRoutes('/');
     expect(await card()).toHaveTextContent('Festa');
-    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Joana.' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: anyGreeting })).toBeVisible();
   });
 });
 
@@ -195,7 +196,7 @@ describe('Início, card "Avisos em destaque"', () => {
 
     renderRoutes('/');
 
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Avisos em destaque' })).toBeNull();
     });
@@ -289,7 +290,7 @@ describe('Início, card "Estoque baixo"', () => {
 
     renderRoutes('/');
 
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
     });
@@ -349,7 +350,7 @@ describe('Início, card "Estoque baixo"', () => {
 
     renderRoutes('/');
 
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     expect(screen.queryByRole('region', { name: /Estoque baixo/ })).toBeNull();
     expect(summaryCalls).toBe(0);
   });
@@ -390,17 +391,86 @@ const menuHrefs = () => {
     .filter((href) => href !== '/');
 };
 
-describe('Início, welcome', () => {
-  it('greets the person by their first name', async () => {
-    mockSession(adminUser);
-    renderRoutes('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana.' })).toBeVisible();
+describe('Início, "Recentes"', () => {
+  const recents = () => screen.queryByRole('navigation', { name: 'Recentes' });
+  const recentHrefs = () =>
+    within(recents()!)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+
+  it('is hidden until two areas were visited, then lists them above the shortcuts', async () => {
+    mockSession(coachUser);
+    const { router } = renderRoutes('/');
+    await shortcuts();
+    expect(recents()).not.toBeInTheDocument();
+
+    await act(() => router.navigate('/atletas/0b5e8a9e-1111-4111-8111-111111111111?aba=marcas'));
+    await act(() => router.navigate('/'));
+    await shortcuts();
+    expect(recents()).not.toBeInTheDocument();
+
+    await act(() => router.navigate('/mural'));
+    await act(() => router.navigate('/'));
+    const all = await shortcuts();
+    // The area of the profile, without the profile.
+    expect(recentHrefs()).toEqual(['/mural', '/atletas']);
+    expect(recents()!.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The full list stays whole.
+    expect(await tileNames()).toEqual(menuHrefs());
   });
 
-  it('says only "Olá." to a person without a name', async () => {
+  it('leaves out an area this person cannot open, even when it was saved', async () => {
+    mockSession(coachUser);
+    localStorage.setItem(
+      `escolinha-jp:recent-areas:${coachUser.id}`,
+      JSON.stringify(['/usuarios', '/mural', '/atletas']),
+    );
+    renderRoutes('/');
+    await shortcuts();
+    expect(recentHrefs()).toEqual(['/mural', '/atletas']);
+  });
+
+  it('does not show what someone else visited on this device', async () => {
+    mockSession(coachUser);
+    localStorage.setItem(
+      'escolinha-jp:recent-areas:user-someone-else',
+      JSON.stringify(['/mural', '/atletas']),
+    );
+    renderRoutes('/');
+    await shortcuts();
+    expect(recents()).not.toBeInTheDocument();
+  });
+});
+
+describe('Início, welcome', () => {
+  const greeting = () => screen.findByRole('heading', { level: 1, name: anyGreeting });
+
+  it('greets the person by their first name, with no full stop', async () => {
+    mockSession(adminUser);
+    renderRoutes('/');
+    expect(await greeting()).toHaveTextContent(/, Ana\??$/);
+  });
+
+  it('greets a person without a name too', async () => {
     mockSession({ ...adminUser, fullName: '   ' });
     renderRoutes('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Olá.' })).toBeVisible();
+    expect(await greeting()).toHaveTextContent(/^[^,.]+$/);
+  });
+
+  it('keeps the same greeting for the whole visit, back from another screen included', async () => {
+    mockSession({ ...adminUser, id: 'user-one-visit' });
+    // Every call says something else: a second draw would be seen.
+    let draw = 0;
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => (draw += 0.13) % 1);
+    const { router } = renderRoutes('/');
+    const first = (await greeting()).textContent;
+    for (let i = 0; i < 3; i++) {
+      await act(() => router.navigate('/minha-conta'));
+      await screen.findByRole('heading', { level: 1, name: 'Minha conta' });
+      await act(() => router.navigate('/'));
+      expect((await greeting()).textContent).toBe(first);
+    }
+    random.mockRestore();
   });
 
   it('has no system status card and no enrollment link', async () => {

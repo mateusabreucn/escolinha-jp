@@ -8,15 +8,16 @@ const styles: Record<BadgeStatus, string> = {
   inactive: 'border-border bg-muted text-muted-foreground',
   invited: 'border-border bg-muted text-muted-foreground',
   attention: 'border-accent bg-accent text-accent-foreground',
-  info: 'border-primary text-primary',
+  info: 'border-info text-info',
   danger: 'border-danger text-danger',
 };
 
 /**
  * The status of a row ("Ativo", "Convidado", "Inativo") as a small pill: an outline for active, a
- * muted fill for inactive and invited, an accent fill for what waits on someone (`attention`), a
- * primary outline for work in progress (`info`) and a danger outline for a refusal or a problem. The text is the meaning; the style only supports it, so
- * pass the pt-BR label as `children` and never rely on the colour alone.
+ * muted fill for inactive and invited, an accent fill for what waits on someone (`attention`), an
+ * outline for work in progress (`info`) and another for a refusal or a problem (`danger`). The text
+ * is the meaning; the style only supports it, so pass the pt-BR label as `children` and never rely
+ * on the colour alone.
  */
 export function StatusBadge({
   status,

@@ -1,7 +1,10 @@
 /*
  * Tailwind v4 mapping of the panel-only tokens (type scale and control heights). Import it in
  * apps/web after theme.css. The public site does not import it, so it keeps Tailwind's type scale.
+ * The panel's own colours, with the dark theme and the colour options, come along.
  */
+@import './panel-colors.css';
+
 @theme inline {
   --text-xs: var(--panel-text-xs);
   --text-sm: var(--panel-text-sm);

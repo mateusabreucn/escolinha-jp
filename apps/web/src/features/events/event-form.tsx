@@ -51,7 +51,7 @@ import {
 
 const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024;
 const TEXTAREA =
-  'min-h-28 w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+  'min-h-28 w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -323,7 +323,7 @@ export function EventForm({ event }: { event?: EventFullView }) {
             )}
           </Field>
           <p className="text-sm text-muted-foreground">Horários de Brasília.</p>
-          <div className="grid grid-cols-2 items-start gap-3">
+          <div className="grid grid-cols-2 items-start gap-3 large-text:grid-cols-1">
             <Field id={`${id}-start-date`} label="Data de início" error={errors.startDate}>
               {(props) => (
                 <FormDate {...props} control={control} name="startDate" after={followStart} />

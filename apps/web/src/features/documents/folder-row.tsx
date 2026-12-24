@@ -106,7 +106,7 @@ export function FolderRow({
             </p>
           )}
           {current.status === 'resubmit_requested' && current.reviewNote !== null && (
-            <p className="rounded-md border border-accent bg-accent/30 p-3 text-sm">
+            <p className="rounded-md border border-accent bg-attention p-3 text-sm">
               <span className="font-medium">Motivo do reenvio: </span>
               {current.reviewNote}
             </p>
@@ -116,7 +116,7 @@ export function FolderRow({
 
       {previousVersions.length > 0 && (
         <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Versões anteriores ({previousVersions.length})
           </summary>
           <ul className="flex flex-col gap-3 pt-2">

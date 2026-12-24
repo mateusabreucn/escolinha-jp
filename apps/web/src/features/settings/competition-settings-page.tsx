@@ -146,7 +146,7 @@ function TemplateSection({ settings }: { settings: CompetitionSettings }) {
             href={templateUrl()}
             target="_blank"
             rel="noreferrer"
-            className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Ver modelo atual
           </a>
@@ -154,7 +154,7 @@ function TemplateSection({ settings }: { settings: CompetitionSettings }) {
       ) : (
         <p className="text-muted-foreground">Nenhum modelo enviado.</p>
       )}
-      <label className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary sm:w-auto sm:self-start">
+      <label className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:w-auto sm:self-start">
         <input
           type="file"
           accept="application/pdf,.pdf"

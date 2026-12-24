@@ -14,9 +14,9 @@ function Tile({ item, counts }: { item: NavItem; counts: NavCounts }) {
       to={hrefOf(item, counts)}
       aria-labelledby={nameId}
       aria-describedby={descriptionId}
-      className="flex h-full min-h-16 cursor-pointer items-start gap-3 rounded-md border border-border bg-background p-4 hover:border-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex h-full min-h-16 cursor-pointer items-start gap-3 rounded-md border border-border bg-background p-4 hover:border-link hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+      <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-link" />
       <span className="flex min-w-0 flex-col gap-1">
         <span id={nameId} className="text-base leading-6 font-semibold text-foreground">
           {label}
@@ -27,6 +27,33 @@ function Tile({ item, counts }: { item: NavItem; counts: NavCounts }) {
         </span>
       </span>
     </Link>
+  );
+}
+
+/** The last areas the person visited, as a quiet row above the tiles. Nothing when there is none. */
+export function RecentShortcuts({ items }: { items: NavItem[] }) {
+  const counts = useContext(NavCountsContext);
+  const titleId = useId();
+  if (items.length === 0) return null;
+  return (
+    <nav aria-labelledby={titleId} className="flex flex-col gap-2">
+      <h2 id={titleId} className="text-sm font-semibold text-muted-foreground">
+        Recentes
+      </h2>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((item) => (
+          <li key={item.to} className="min-w-0">
+            <Link
+              to={hrefOf(item, counts)}
+              className="flex min-h-11 items-center gap-2 rounded-md border border-transparent bg-muted px-3 text-base font-medium hover:border-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-control md:text-sm"
+            >
+              <item.icon aria-hidden className="size-4 shrink-0 text-link" />
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 

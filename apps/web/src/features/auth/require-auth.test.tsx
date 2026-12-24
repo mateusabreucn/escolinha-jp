@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { adminUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 
@@ -17,7 +18,7 @@ describe('RequireAuth', () => {
     mockSession(adminUser);
     mockHealth();
     renderRoutes('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
   });
 
   it('shows a loading state while the session is being checked', () => {
@@ -48,7 +49,7 @@ describe('RequireAuth', () => {
     mockSession(adminUser);
     mockHealth();
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
   });
 
   it('shows a not-found page for an unknown path once logged in', async () => {

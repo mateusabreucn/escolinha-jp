@@ -60,8 +60,21 @@ Amarelo JP on white is 1.51:1: unreadable. So:
 - Every text/background pair must reach WCAG AA (4.5:1). The pairs are tested in
   `packages/design-tokens/src/contrast.test.ts`; add a pair there when you introduce one.
 - State is never shown by colour alone: pair it with weight, an icon, text or `aria-current`.
-- No gradients over the brand colours and no extra accent colours. The panel has no dark mode;
-  the site uses `surface-inverse` bands, not a full dark theme.
+- No gradients over the brand colours and no extra accent colours. The panel has a dark theme and
+  three colour options (next section); the site has one look, with `surface-inverse` bands.
+
+## Panel themes and colour options (apps/web)
+
+The panel has a light and a dark theme and, for each, three sets of status colours, chosen in the
+header's "Acessibilidade" menu. The values are in `panel-colors.css`; read `panel-themes.md`, beside
+this file, before adding a token or a floating layer. What every screen follows:
+
+- **A component never knows the theme:** no `dark:` class and no colours of its own. Use the role.
+- Azul JP has two roles: **`primary` is a fill** under white text, **`link` is the blue that is
+  read** (links, linked titles, icons, the chosen tab). `text-primary` is an error.
+- A floating layer takes `surface-raised`, not `bg-background`.
+- Statuses are `success`, `danger`, `info`; each colour option changes them, so never pick one for its
+  hue and never leave a state to colour alone.
 
 ## Typography
 
@@ -95,9 +108,9 @@ keeps Tailwind's own scale).
   space, type size and alignment to group things; do not wrap each block in a bordered card.
 - **Radius, one rule:** controls and buttons `rounded-md` (8 px); dialogs and panels `rounded-lg`
   (12 px); list cards `rounded-md`. No other radius.
-- **Surfaces:** white page, `muted` only for hover and subtle bands, a hairline `border` on lists.
+- **Surfaces:** `background` page, `surface-raised` floating layers, `muted` only for hover and subtle bands, a hairline `border` on lists.
   Shadow only on floating layers (dialog, popover, tooltip, toast). No gradients, glows or coloured shadows.
-- **Tooltip** (`components/ui/tooltip.tsx`): white on `foreground`, 14 px, `rounded-md`. Never the
+- **Tooltip** (`components/ui/tooltip.tsx`): `background` on `foreground` (so it inverts in the dark theme), 14 px, `rounded-md`. Never the
   native `title`. When to use one: `web-feature-structure`.
 - **Buttons** (`components/ui/button.tsx`, shadcn base): `primary` (Azul JP, one per screen),
   `secondary` (outline), `ghost`, `danger`, and `link` (no underline, hover on `muted`, an icon if
@@ -110,7 +123,8 @@ keeps Tailwind's own scale).
   `focus-visible:outline-accent`.
 - **Icons:** `lucide-react`, stroke 1.75 set once in `index.css`.
 - Every text/surface pair of these controls is listed in `packages/design-tokens/src/panel-pairs.ts`
-  and held to AA by `contrast.test.ts`. A new control pair goes in that list.
+  and held to AA by `panel-colors.test.ts`, in every theme and colour option. A new control pair goes
+  in that list.
 - **shadcn/ui** is the component base. Add components with a pinned CLI
   (`pnpm dlx shadcn@4.24.1 add <name>` in `apps/web`, never `@latest`), then restyle them with these
   tokens. The CLI rewrites imports (`cn`, Radix): check the result, keep `@/lib/utils` and the
@@ -162,7 +176,8 @@ pnpm brand:assets    # regenerates every output; re-running must leave git statu
 ```
 
 The PWA manifest (`apps/web/vite.config.ts`) and `apps/web/index.html` use
-`theme_color: '#004FA6'` and `background_color: '#FFFFFF'`.
+`theme_color: '#004FA6'` and `background_color: '#FFFFFF'`. The `theme-color` tag of the page then
+follows the theme (`BROWSER_BAR_COLORS`); the manifest cannot.
 
 ## Changing a logo
 
@@ -176,6 +191,7 @@ The PWA manifest (`apps/web/vite.config.ts`) and `apps/web/index.html` use
 ## Checklist
 
 - [ ] Only token classes; no hex values in app code
+- [ ] Panel: seen in both themes; blue text is `text-link`, a floating layer is `surface-raised`
 - [ ] No yellow text on light surfaces; yellow backgrounds carry indigo text
 - [ ] New text/background pair added to the contrast test (`panel-pairs.ts` for panel controls)
 - [ ] Original emblem untouched; right file for the size and surface, with clear space and `alt`

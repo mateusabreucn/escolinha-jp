@@ -35,12 +35,12 @@ const columns = (opens: (member: GroupMember) => boolean): DataColumn<GroupMembe
         {opens(member) ? (
           <RowLink
             to={`/atletas/${member.athleteId}`}
-            className="min-w-0 break-words font-medium underline md:truncate"
+            className="min-w-0 break-words font-medium underline cut-cells:truncate"
           >
             {member.fullName}
           </RowLink>
         ) : (
-          <span className="min-w-0 break-words md:truncate">{member.fullName}</span>
+          <span className="min-w-0 break-words cut-cells:truncate">{member.fullName}</span>
         )}
         {member.status !== 'active' && <Badge>{athleteStatusLabels[member.status]}</Badge>}
       </span>

@@ -31,7 +31,7 @@ describe('StatusBadge', () => {
     expect(screen.getByText('Ativo')).toHaveClass('shrink-0', 'whitespace-nowrap');
   });
 
-  it('has an accent fill for attention, a primary outline for info and a danger outline', () => {
+  it('has an accent fill for attention, an info outline and a danger outline', () => {
     render(
       <>
         <StatusBadge status="attention">Pendente</StatusBadge>
@@ -40,7 +40,7 @@ describe('StatusBadge', () => {
       </>,
     );
     expect(screen.getByText('Pendente')).toHaveClass('bg-accent', 'text-accent-foreground');
-    expect(screen.getByText('Em análise')).toHaveClass('border-primary', 'text-primary');
+    expect(screen.getByText('Em análise')).toHaveClass('border-info', 'text-info');
     expect(screen.getByText('Recusada')).toHaveClass('border-danger', 'text-danger');
   });
 });

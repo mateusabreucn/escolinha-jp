@@ -80,7 +80,7 @@ describe('Auditoria: the list', () => {
         .map((header) => header.textContent),
     ).toEqual(['Data e hora', 'Quem', 'Ação', 'Registro', 'IP']);
     const row = within(table).getByRole('row', { name: /Pessoa atualizada/ });
-    expect(within(row).getByText('203.0.113.9')).toHaveClass('hidden', 'lg:block');
+    expect(within(row).getByText('203.0.113.9')).toHaveClass('hidden', 'as-table:lg:block');
     expect(within(row).queryByText('Maria Silva')).not.toBeInTheDocument();
     expect(within(row).queryByText('Antes')).not.toBeInTheDocument();
   });

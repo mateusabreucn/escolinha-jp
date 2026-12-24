@@ -3,9 +3,9 @@ import { can } from '@escolinha/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FileCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/ui/empty-state';
 import { Page } from '@/components/ui/page';
+import { Pagination } from '@/components/ui/pagination';
 import { TabError, TabLoading } from '@/features/athletes/tab-states';
 import { NO_ACCESS } from '@/features/athletes/labels';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -57,32 +57,7 @@ function Queue() {
           onAskResubmission={setAsking}
         />
       )}
-      {pages > 1 && (
-        <nav
-          aria-label="Páginas"
-          className="flex items-center justify-between gap-3 md:justify-end"
-        >
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Anterior
-          </Button>
-          <p className="text-sm text-muted-foreground">
-            Página {page} de {pages}
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={page >= pages}
-            onClick={() => setPage(page + 1)}
-          >
-            Próxima
-          </Button>
-        </nav>
-      )}
+      <Pagination page={page} pages={pages} onChange={setPage} />
       {asking && (
         <ResubmissionDialog
           documentId={asking.id}

@@ -38,6 +38,18 @@ describe('index.css', () => {
     expect(css).toMatch(/\.lucide\s*{[^}]*stroke-width:\s*1\.75/);
   });
 
+  it('shows a list as a table from md, and as cards when a large text leaves no room for one', () => {
+    expect(css).toMatch(
+      /@custom-variant as-table \{\s*@media \(width >= 48rem\) \{\s*:root:not\(\[data-large-text\]\) &[^@]*@slot;\s*\}\s*@container main \(width >= 48rem\)/,
+    );
+  });
+
+  it('cuts the text of a cell only while the text is not large', () => {
+    expect(css).toMatch(
+      /@custom-variant cut-cells \{\s*@media \(width >= 48rem\) \{\s*:root:not\(\[data-large-text\]\) &/,
+    );
+  });
+
   it('removes the toast slide and fade when the user prefers reduced motion', () => {
     expect(css).toMatch(
       /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*{[^@]*\[data-sonner-toast\][^}]*transition:\s*none/,

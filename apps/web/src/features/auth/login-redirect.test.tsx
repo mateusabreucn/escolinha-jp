@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adminUser, errorBody, mockNoSession, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import { installUnauthorizedHandler } from './unauthorized-handler';
@@ -37,7 +38,7 @@ describe('LoginPage with an existing session', () => {
   it('goes to "/" when the session is valid', async () => {
     mockSession(adminUser);
     const { router } = renderRoutes('/entrar');
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -51,7 +52,7 @@ describe('LoginPage with an existing session', () => {
   it('ignores an unsafe ?voltar and goes to "/"', async () => {
     mockSession(adminUser);
     const { router } = renderRoutes('/entrar?voltar=%2F%2Fevil.example');
-    await screen.findByRole('heading', { level: 1, name: /^Olá/ });
+    await screen.findByRole('heading', { level: 1, name: anyGreeting });
     expect(router.state.location.pathname).toBe('/');
   });
 

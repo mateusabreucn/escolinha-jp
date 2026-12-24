@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { installUnauthorizedHandler } from '@/features/auth/unauthorized-handler';
 import { REQUEST_TIMEOUT_MS } from '@/lib/request-timeout';
 import { adminUser, coachUser, mockNoSession, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { server } from '@/test/msw-server';
 import { renderRoutes } from '@/test/render-routes';
 import {
@@ -501,7 +502,7 @@ describe('when the signal drops with the panel open', () => {
     const { batches } = mockRollCall();
     comeBackOnline();
 
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
     await waitFor(() => expect(batches.flat().map((mark) => mark.athleteId)).toEqual([ANA]));
   });
 
@@ -539,7 +540,7 @@ describe('the session error screen keeps working', () => {
     mockSession(coachUser);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
   });
 
   it.each([
@@ -563,7 +564,7 @@ describe('the session error screen keeps working', () => {
     mockSession(coachUser);
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
   });
 
   it('skips malformed entries and still offers the good one', async () => {

@@ -1,0 +1,147 @@
+/*
+ * The panel's colour roles, its dark theme and its colour options. Only apps/web imports it (through
+ * panel.css): the public site has one look, and tokens.css stays as it is for it.
+ *
+ * On the root element, `data-theme` is `light` or `dark` and `data-colors` is `red-green` or
+ * `blue-yellow` (nothing for the standard set). `data-colors` also works on any element inside, to
+ * show one option next to another. Values and pairs are checked in panel-colors.test.ts.
+ */
+:root {
+  color-scheme: light;
+
+  /* Azul JP has two roles that need two blues on a dark surface: `primary` fills (buttons, a chosen
+   * day) and `link` is read (links, titles that open something, icons, the chosen tab, the focus). */
+  --color-link: var(--color-primary);
+  --color-primary-hover: var(--color-surface-inverse);
+  --color-header: var(--color-primary);
+  --color-header-hover: var(--color-surface-inverse);
+
+  /* A floating layer; see `surface-raised` below. */
+  --color-raised: #ffffff;
+  --color-raised-muted: #eef3fa;
+  /* Behind a dialog. */
+  --color-scrim: rgb(30 8 63 / 0.5);
+  /* A note that waits on someone: Amarelo JP at 30% on white. */
+  --color-attention: #fff0b3;
+  /* The emblem only goes on white (brand guidelines), in every theme. */
+  --color-logo-surface: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-background: #10172a;
+  --color-foreground: #e8edf7;
+  --color-muted: #1f2a44;
+  --color-muted-foreground: #a9b5cc;
+  --color-border: #35435f;
+  --color-ring: #8ab8ff;
+
+  --color-primary: #1a66c4;
+  --color-primary-hover: #2872d3;
+  --color-link: #8ab8ff;
+  --color-header: #00336d;
+  --color-header-hover: #004fa6;
+
+  --color-raised: #1a2338;
+  --color-raised-muted: #2a3654;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-attention: #3d3516;
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5);
+}
+
+/*
+ * Status and chart colours. The standard set follows the brand; its green is a shade darker than the
+ * shared one, which misses AA (4.499:1) on a hovered row.
+ */
+:root,
+[data-colors='standard'] {
+  --color-success: #147a3a;
+  --color-danger: #b91c1c;
+  --color-danger-fill: #b91c1c;
+  --color-info: #004fa6;
+  --color-chart-training: #004fa6;
+  --color-chart-competition: #ffcc00;
+}
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-colors='standard'] {
+  --color-success: #5fd38a;
+  --color-danger: #ff938c;
+  --color-danger-fill: #b91c1c;
+  --color-info: #8ab8ff;
+  --color-chart-training: #8ab8ff;
+  --color-chart-competition: #ffcc00;
+}
+
+/*
+ * Protanopia and deuteranopia: green and red look the same, so success is blue, danger orange and
+ * info violet. Blue and yellow are the pair they tell apart best, so the chart keeps it.
+ */
+[data-colors='red-green'] {
+  --color-success: #1870a1;
+  --color-danger: #a64b00;
+  --color-danger-fill: #a64b00;
+  --color-info: #3c2161;
+  --color-chart-training: #004fa6;
+  --color-chart-competition: #ffcc00;
+}
+:root[data-theme='dark'][data-colors='red-green'],
+:root[data-theme='dark'] [data-colors='red-green'] {
+  --color-success: #a3f5fa;
+  --color-danger: #f49752;
+  --color-danger-fill: #a64b00;
+  --color-info: #8aa1ea;
+  --color-chart-training: #8ab8ff;
+  --color-chart-competition: #ffcc00;
+}
+
+/*
+ * Tritanopia: blue and green look the same, and so do yellow and pink. Green and red are safe, info
+ * leaves the blue for a plum, and the chart sets a teal against a pink.
+ */
+[data-colors='blue-yellow'] {
+  --color-success: #177c52;
+  --color-danger: #b63325;
+  --color-danger-fill: #b63325;
+  --color-info: #560553;
+  --color-chart-training: #0f6b62;
+  --color-chart-competition: #ff9db0;
+}
+:root[data-theme='dark'][data-colors='blue-yellow'],
+:root[data-theme='dark'] [data-colors='blue-yellow'] {
+  --color-success: #6ad895;
+  --color-danger: #fc8e72;
+  --color-danger-fill: #b63325;
+  --color-info: #f0c7f9;
+  --color-chart-training: #7fe0cf;
+  --color-chart-competition: #f0708a;
+}
+
+@theme inline {
+  --color-link: var(--color-link);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-header: var(--color-header);
+  --color-header-hover: var(--color-header-hover);
+  --color-raised: var(--color-raised);
+  --color-raised-muted: var(--color-raised-muted);
+  --color-scrim: var(--color-scrim);
+  --color-attention: var(--color-attention);
+  --color-logo-surface: var(--color-logo-surface);
+  --color-danger-fill: var(--color-danger-fill);
+  --color-info: var(--color-info);
+  --color-chart-training: var(--color-chart-training);
+  --color-chart-competition: var(--color-chart-competition);
+}
+
+/*
+ * A layer above the page (dialog, popover, list, toast): lighter than the page in the dark theme,
+ * where a shadow does not show. It moves `background` and `muted` for everything inside, so a field,
+ * a sticky title or a hovered row in a dialog needs nothing of its own.
+ */
+@utility surface-raised {
+  --color-background: var(--color-raised);
+  --color-muted: var(--color-raised-muted);
+  background-color: var(--color-raised);
+}

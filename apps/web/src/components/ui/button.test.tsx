@@ -34,7 +34,7 @@ describe('Button variants', () => {
     render(<Button variant="link">Esqueci minha senha</Button>);
     const button = screen.getByRole('button', { name: 'Esqueci minha senha' });
     expect(button).not.toHaveClass('underline', 'hover:underline');
-    expect(button).toHaveClass('text-primary');
+    expect(button).toHaveClass('text-link');
   });
 });
 
@@ -110,6 +110,6 @@ describe('Button states', () => {
     );
     const link = screen.getByRole('link', { name: 'Entrar' });
     expect(link).toHaveAttribute('href', '/entrar');
-    expect(link).toHaveClass('cursor-pointer', 'text-primary');
+    expect(link).toHaveClass('cursor-pointer', 'text-link');
   });
 });

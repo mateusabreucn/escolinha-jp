@@ -9,7 +9,6 @@ import { can, type Actor } from '@escolinha/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LogOut, MonitorOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardTitle } from '@/components/ui/card';
 import { DataList, RowAction, type DataColumn } from '@/components/ui/data-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Page, PageColumns } from '@/components/ui/page';
@@ -27,9 +26,11 @@ const NOT_INFORMED = 'Não informado';
 
 function Profile({ user }: { user: CurrentUser }) {
   return (
-    <Card>
-      <CardTitle>Seus dados</CardTitle>
-      <dl className="mt-2 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+    <section aria-labelledby="profile-title" className="flex flex-col gap-3">
+      <h2 id="profile-title" className="text-lg font-semibold">
+        Seus dados
+      </h2>
+      <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground">Nome</dt>
           <dd className="break-words font-medium">{user.fullName}</dd>
@@ -39,7 +40,7 @@ function Profile({ user }: { user: CurrentUser }) {
           <dd className="break-all font-medium">{user.email}</dd>
         </div>
       </dl>
-    </Card>
+    </section>
   );
 }
 
@@ -195,14 +196,16 @@ export function AccountPage() {
         </p>
       ) : (
         <>
-          <PageColumns>
-            <div className="flex min-w-0 flex-col gap-6">
+          <PageColumns className="gap-y-8">
+            <div className="flex min-w-0 flex-col gap-8">
               <Profile user={user} />
               <ChangePasswordSection expiresAt={user.passwordExpiresAt} />
             </div>
             {can(actor, 'calendarFeed.manage') && <CalendarFeedSection />}
           </PageColumns>
-          <Sessions actor={actor} />
+          <div className="mt-4">
+            <Sessions actor={actor} />
+          </div>
         </>
       )}
     </Page>

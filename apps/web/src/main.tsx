@@ -14,6 +14,7 @@ import './index.css';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { installUnauthorizedHandler } from './features/auth/unauthorized-handler';
+import { startPreferences } from './features/preferences/preferences';
 import { loadRuntimeConfig } from './features/site/site-url';
 import { routes } from './router';
 
@@ -26,6 +27,9 @@ const queryClient = new QueryClient({
 const router = createBrowserRouter(routes);
 // Any 401 from the API (an ended session) sends the user to /entrar.
 installUnauthorizedHandler({ router });
+
+// Already on the page since theme.js; from here on they follow the menu, the other tabs and the device.
+startPreferences();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');

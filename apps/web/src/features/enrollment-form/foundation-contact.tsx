@@ -7,7 +7,7 @@ export const FOUNDATION_CONTACT = {
 } as const;
 
 const LINK_CLASS =
-  'inline-flex min-h-11 items-center break-all font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'inline-flex min-h-11 items-center break-all font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /** How to reach the foundation: WhatsApp and phone, e-mail and address. */
 export function FoundationContact() {

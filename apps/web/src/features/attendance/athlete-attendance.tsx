@@ -55,7 +55,7 @@ function Summary({ summary }: { summary: AthleteAttendanceMonth['summary'] }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-display text-5xl font-bold text-primary">
+        <span className="font-display text-5xl font-bold text-link">
           {summary.percentage === null ? '—' : `${summary.percentage}%`}
         </span>
         <span className="text-sm text-muted-foreground">

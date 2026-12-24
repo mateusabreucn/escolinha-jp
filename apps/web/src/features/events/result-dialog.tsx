@@ -410,7 +410,7 @@ export function ResultDialog({
               {...control}
               rows={2}
               maxLength={500}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               value={draft.notes}
               onChange={(e) => set({ notes: e.target.value })}
             />

@@ -33,12 +33,12 @@ type WeekAssignment = AssignmentWeek['assignments'][number];
 
 function AssignmentCard({ assignment }: { assignment: WeekAssignment }) {
   return (
-    <li className="flex flex-col gap-1">
+    <li className="flex flex-col rounded-md border border-border">
       <Link
         to={`/atribuicoes/${assignment.id}`}
-        className="flex min-h-11 flex-col gap-1 rounded-lg border border-border p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex min-h-11 flex-col gap-1 rounded-md p-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="break-words text-base font-semibold text-primary">
+        <span className="break-words text-base font-semibold text-link">
           {assignment.training.title}
         </span>
         <TargetLabel target={assignment.target} />
@@ -63,6 +63,7 @@ function AssignmentCard({ assignment }: { assignment: WeekAssignment }) {
         assignmentId={assignment.id}
         date={assignment.date}
         progress={assignment.attendance}
+        className="self-stretch rounded-none rounded-b-md border-t border-border px-3 hover:bg-muted focus-visible:-outline-offset-2"
       />
     </li>
   );

@@ -60,7 +60,7 @@ function EnrollmentLayout({ children }: { children: ReactNode }) {
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-3">
         <img src="/brand/shield.svg" alt="" width={56} height={56} className="shrink-0" />
-        <p className="text-base font-semibold leading-tight text-primary">
+        <p className="text-base font-semibold leading-tight text-link">
           Escolinha de Atletismo e Fundação Social JP
         </p>
       </header>
@@ -293,7 +293,7 @@ function EnrollmentWizard({ options }: { options: EnrollmentOptions }) {
             aria-label="Progresso da inscrição"
             value={stepIndex + 1}
             max={STEPS.length}
-            className="h-2 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
+            className="h-2 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-link [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-link"
           />
         </div>
         <Card className="flex flex-col gap-4">

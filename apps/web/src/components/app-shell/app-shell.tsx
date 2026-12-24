@@ -1,6 +1,6 @@
 import { Ellipsis, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -14,6 +14,9 @@ import { useAuthorizationsToReview } from '@/features/events/use-authorizations-
 import { useUnreadPosts } from '@/features/feed/use-unread-posts';
 import { useLowStockCount } from '@/features/inventory/use-low-stock-count';
 import { ContextSwitcher } from '@/features/my-area/context-switcher';
+import { AccessibilityMenu } from '@/features/preferences/accessibility-menu';
+import { isLargeText, usePreferences } from '@/features/preferences/preferences';
+import { recordArea } from '@/features/preferences/recent-areas';
 import { cn } from '@/lib/utils';
 import { CountBadge, NavCountsContext, hrefOf, type NavCounts } from './nav-badges';
 import { visibleNavItems, type NavItem } from './nav-items';
@@ -22,7 +25,7 @@ import { useSignOut } from './use-sign-out';
 
 // A `ghost` button on the indigo header: white text, the deep blue on hover, a yellow focus ring.
 const headerActionClass =
-  'text-primary-foreground hover:bg-surface-inverse focus-visible:outline-accent';
+  'text-primary-foreground hover:bg-header-hover focus-visible:outline-accent';
 
 // The active entry: full-strength indigo on yellow, semibold, and a slightly larger icon.
 const activeLinkClass = 'bg-accent font-semibold text-accent-foreground';
@@ -34,13 +37,11 @@ const linkClass = cn(
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 );
 
-/** The bottom bar holds at most five entries; past that, four stay and "Mais" opens the rest. */
-const BOTTOM_LIMIT = 5;
-
-// Icon above the label so four or five items fit in 360 px; a two-word label wraps, centred.
+// Icon above the label so four or five items fit in 360 px; a two-word label wraps, centred. The
+// label stops growing where the longest one ("Documentos") would no longer fit its entry.
 const bottomItemClass = cn(
   linkClass,
-  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-center text-xs md:text-xs',
+  'relative min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-none px-1 text-center text-[length:min(var(--panel-text-xs),4.2vw)] md:text-xs',
 );
 
 // On the bottom bar the count sits over the icon; in a list it goes to the end of the line.
@@ -68,7 +69,7 @@ function NavigationLinks({
                 bottomItemClass,
                 // Active state on mobile: weight and a yellow bar, never colour alone.
                 isActive &&
-                  'font-semibold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
+                  'font-semibold text-link before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-full before:bg-accent',
               )
         }
       >
@@ -149,7 +150,10 @@ function Navigation({
   items: NavItem[];
   counts: NavCounts;
 }) {
-  const overflow = orientation === 'bottom' && items.length > BOTTOM_LIMIT;
+  // The bottom bar holds at most five entries, four with a large text; past that, the last place is
+  // "Mais", which opens the rest.
+  const limit = isLargeText(usePreferences().textSize) ? 4 : 5;
+  const overflow = orientation === 'bottom' && items.length > limit;
   return (
     <nav
       aria-label="Navegação principal"
@@ -160,11 +164,11 @@ function Navigation({
       )}
     >
       <NavigationLinks
-        items={overflow ? items.slice(0, BOTTOM_LIMIT - 1) : items}
+        items={overflow ? items.slice(0, limit - 1) : items}
         orientation={orientation}
         counts={counts}
       />
-      {overflow && <MoreMenu items={items.slice(BOTTOM_LIMIT - 1)} counts={counts} />}
+      {overflow && <MoreMenu items={items.slice(limit - 1)} counts={counts} />}
     </nav>
   );
 }
@@ -198,12 +202,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const userId = user?.id ?? null;
   // Only a session the API confirmed sends roll call marks, never the user cached offline.
   useAttendanceSync(offline ? null : userId);
+  // What "Recentes" on the home lists.
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (userId !== null) recordArea(userId, pathname, visibleNavItems(actor));
+  }, [userId, pathname, actor]);
   const { signOut, signingOut, confirmation } = useSignOut(userId);
 
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden">
       {/* Interactive elements placed on the indigo header use `focus-visible:outline-accent`. */}
-      <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center justify-between gap-2 bg-primary pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] text-primary-foreground md:min-h-18 md:pr-4 md:pl-3">
+      <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center justify-between gap-2 bg-header pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] text-primary-foreground md:min-h-18 md:pr-4 md:pl-3">
         {/* 8 px (10 px from md) above and below the shield; its link starts where the menu does. */}
         <Link
           to="/"
@@ -218,6 +227,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
         </Link>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <AccessibilityMenu className={headerActionClass} />
           <Button
             asChild
             variant="ghost"

@@ -75,7 +75,7 @@ export function LowStockHomeCard() {
         <p className="text-sm text-muted-foreground">{lowStockDescription(count)}</p>
         <Link
           to="/estoque?aba=baixo"
-          className="flex min-h-11 items-center self-start text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-h-11 items-center self-start text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {VIEW_LOW_STOCK_LABEL}
         </Link>

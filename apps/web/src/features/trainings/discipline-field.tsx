@@ -100,7 +100,7 @@ export function DisciplineField({
         ))}
       </Select>
       {suggestion && (
-        <div className="flex flex-col items-start gap-2 rounded-md border border-accent bg-accent/30 p-3 text-sm">
+        <div className="flex flex-col items-start gap-2 rounded-md border border-accent bg-attention p-3 text-sm">
           <p className="break-words font-medium">Sugestão: {suggestion.name} — confirmar?</p>
           <p>A prova só é salva depois de confirmar.</p>
           <Button

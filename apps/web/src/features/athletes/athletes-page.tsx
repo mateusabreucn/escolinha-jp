@@ -19,6 +19,7 @@ import { ListEmptyState } from '@/components/ui/empty-state';
 import { FilterBar, FilterField } from '@/components/ui/filter-bar';
 import { Input } from '@/components/ui/input';
 import { Page } from '@/components/ui/page';
+import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
 import { readApiError } from '@/features/auth/api-error';
 import { useCurrentActor } from '@/features/auth/use-current-actor';
@@ -265,32 +266,7 @@ function List({ asCoach, userId }: { asCoach: boolean; userId: string | null }) 
     body = (
       <>
         <Results data={list.data} stale={list.isPlaceholderData} />
-        {pages > 1 && (
-          <nav
-            aria-label="Páginas"
-            className="flex items-center justify-between gap-3 md:justify-end"
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => show(filters, page - 1)}
-            >
-              Anterior
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Página {page} de {pages}
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={page >= pages}
-              onClick={() => show(filters, page + 1)}
-            >
-              Próxima
-            </Button>
-          </nav>
-        )}
+        <Pagination page={page} pages={pages} onChange={(next) => show(filters, next)} />
       </>
     );
   }

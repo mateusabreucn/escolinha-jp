@@ -42,7 +42,7 @@ function LockedNotice({ trainingId, canDuplicate }: { trainingId: string; canDup
   return (
     <section
       aria-label="Treino com respostas"
-      className="flex flex-col items-start gap-3 rounded-lg border border-accent bg-accent/30 p-4 text-sm"
+      className="flex flex-col items-start gap-3 rounded-lg border border-accent bg-attention p-4 text-sm"
     >
       <p>
         Este treino já tem respostas dos atletas, por isso os blocos e o PDF não podem mais ser
@@ -194,7 +194,7 @@ export function TrainingEditor({
                   {TRAINING_MODES.map((value) => (
                     <label
                       key={value}
-                      className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-muted"
+                      className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm font-medium has-[:checked]:border-link has-[:checked]:bg-muted"
                     >
                       <input
                         type="radio"

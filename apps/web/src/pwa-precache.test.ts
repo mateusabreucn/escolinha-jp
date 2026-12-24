@@ -36,6 +36,10 @@ describe('built service worker', () => {
     expect(precached).toContain('brand/shield.svg');
   });
 
+  it('precaches the theme script: the panel opens in the chosen theme offline too', () => {
+    expect(precached).toContain('theme.js');
+  });
+
   it('precaches every woff2 font the build emits', async () => {
     const emitted = (await readdir(join(outDir, 'assets'))).filter((file) =>
       file.endsWith('.woff2'),

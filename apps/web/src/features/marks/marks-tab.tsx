@@ -84,8 +84,8 @@ function SpeedCard({ speed }: { speed: AthleteRecords['speed'] }) {
   }
   const { measurement, name } = speed.discipline;
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-primary p-4">
-      <p className="text-3xl font-semibold text-primary">{formatSpeed(speed.kmh)}</p>
+    <div className="flex flex-col gap-1 rounded-lg border border-link p-4">
+      <p className="text-3xl font-semibold text-link">{formatSpeed(speed.kmh)}</p>
       <p>{`${name} em ${formatMark(speed.value, measurement)}`}</p>
       <MarkDetails mark={speed} measurement={measurement} />
     </div>

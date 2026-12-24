@@ -125,7 +125,7 @@ describe('Select: the open list', () => {
       'rounded-md',
       'border',
       'border-border',
-      'bg-background',
+      'surface-raised',
       'shadow-md',
     );
     expect(popover?.className).toMatch(/max-h-/);

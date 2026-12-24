@@ -53,7 +53,7 @@ const columns: DataColumn<UniformLoan>[] = [
       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
         <RowLink
           to={`/atletas/${loan.athleteId}`}
-          className="min-w-0 break-words font-medium underline md:truncate"
+          className="min-w-0 break-words font-medium underline cut-cells:truncate"
         >
           {loan.athleteName}
         </RowLink>

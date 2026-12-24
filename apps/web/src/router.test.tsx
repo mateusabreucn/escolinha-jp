@@ -1,13 +1,14 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { adminUser, mockNoSession, mockSession } from '@/test/api-mocks';
+import { anyGreeting } from '@/test/greeting';
 import { renderRoutes } from '@/test/render-routes';
 
 describe('routes', () => {
   it('renders the home page at "/" for a logged-in user', async () => {
     mockSession(adminUser);
     renderRoutes('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: anyGreeting })).toBeInTheDocument();
   });
 
   it.each([

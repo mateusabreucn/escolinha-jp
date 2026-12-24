@@ -17,7 +17,7 @@ export function AuthLayout({ title, children }: AuthLayoutProps) {
     <div className="flex min-h-dvh flex-col md:flex-row">
       <header className="flex flex-col items-center justify-center gap-6 bg-surface-inverse p-5 text-center text-surface-inverse-foreground md:w-[45%] md:p-8">
         {/* The emblem only on white, at 192 px; under 120 px, the shield (brand guidelines). */}
-        <picture className="md:rounded-lg md:bg-background md:p-8">
+        <picture className="md:rounded-lg md:bg-logo-surface md:p-8">
           <source media="(min-width: 48rem)" srcSet="/brand/emblem.svg" width={192} height={204} />
           <img src="/brand/shield.svg" alt="Escolinha JP" width={80} height={80} />
         </picture>

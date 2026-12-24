@@ -116,7 +116,8 @@ export function Calendar({ className, classNames, onYearClick, ...props }: Calen
           button_previous: cn(navButton, 'left-0'),
           button_next: cn(navButton, 'right-0'),
           month_caption:
-            'flex h-(--cell-size) items-center justify-center gap-1 px-(--cell-size) text-base font-medium md:text-sm',
+            // The arrows stand partly in the padding of the popover: the caption clears only the rest.
+            'flex h-(--cell-size) items-center justify-center gap-1 px-[calc(var(--cell-size)-0.75rem)] text-base font-medium md:text-sm',
           month_grid: 'border-collapse',
           weekdays: 'flex',
           weekday:

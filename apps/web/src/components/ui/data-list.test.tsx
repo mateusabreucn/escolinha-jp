@@ -86,7 +86,7 @@ describe('DataList: table semantics', () => {
   it('puts the header row in the desktop layout only', () => {
     renderList();
     const header = screen.getAllByRole('columnheader')[0]!.closest('[role="row"]')!;
-    expect(header).toHaveClass('hidden', 'md:grid');
+    expect(header).toHaveClass('hidden', 'as-table:grid');
   });
 });
 
@@ -95,8 +95,13 @@ describe('DataList: responsive layout classes', () => {
     renderList();
     const row = screen.getByRole('row', { name: 'Maria Souza' });
     expect(row).toHaveClass('rounded-md', 'border', 'p-3');
-    expect(row).toHaveClass('md:min-h-12', 'md:rounded-none', 'md:border-0', 'md:border-b');
-    expect(row).toHaveClass('md:hover:bg-muted');
+    expect(row).toHaveClass(
+      'as-table:min-h-12',
+      'as-table:rounded-none',
+      'as-table:border-0',
+      'as-table:border-b',
+    );
+    expect(row).toHaveClass('as-table:hover:bg-muted');
   });
 
   it('shares one column template between the header and the rows', () => {
@@ -106,7 +111,7 @@ describe('DataList: responsive layout classes', () => {
     const template = row.style.getPropertyValue('--cols');
     expect(template).toBe('minmax(0,1.4fr) minmax(0,1.6fr) minmax(0,6rem) minmax(0,6rem)');
     expect((header as HTMLElement).style.getPropertyValue('--cols')).toBe(template);
-    expect(row).toHaveClass('md:grid-cols-[var(--cols)]');
+    expect(row).toHaveClass('as-table:grid-cols-[var(--cols)]');
   });
 
   it('hides a column below md when it says hideBelow', () => {
@@ -115,7 +120,7 @@ describe('DataList: responsive layout classes', () => {
     });
     const row = screen.getByRole('row', { name: 'Maria Souza' });
     const age = within(row).getByText('31 anos').closest('[role="cell"]');
-    expect(age).toHaveClass('hidden', 'md:block');
+    expect(age).toHaveClass('hidden', 'as-table:block');
   });
 
   it('shows the status badge top right of the card', () => {
@@ -128,7 +133,7 @@ describe('DataList: responsive layout classes', () => {
     renderList();
     const row = screen.getByRole('row', { name: 'Maria Souza' });
     const label = within(row).getByText('Idade:');
-    expect(label).toHaveClass('md:hidden');
+    expect(label).toHaveClass('as-table:hidden');
     expect(within(row).queryByText('E-mail:')).not.toBeInTheDocument();
   });
 
@@ -136,7 +141,7 @@ describe('DataList: responsive layout classes', () => {
     renderList();
     const email = screen.getByText('maria@example.org');
     expect(document.querySelector('[title]')).toBeNull();
-    expect(email).toHaveClass('md:truncate');
+    expect(email).toHaveClass('cut-cells:truncate');
     expect(email).toHaveClass('[overflow-wrap:anywhere]');
   });
 
@@ -162,7 +167,7 @@ describe('DataList: actions and row link', () => {
     });
     const row = screen.getByRole('row', { name: 'Maria Souza' });
     const button = within(row).getByRole('button', { name: 'Editar Maria Souza' });
-    expect(button.closest('[role="cell"]')).toHaveClass('md:justify-end');
+    expect(button.closest('[role="cell"]')).toHaveClass('as-table:justify-end');
   });
 
   it('makes the name a link that covers the row when the screen has a detail page', () => {
@@ -221,15 +226,15 @@ describe('RowAction', () => {
     render(<RowAction label="Editar" ariaLabel="Editar Maria Souza" icon={Inbox} />);
     const button = screen.getByRole('button', { name: 'Editar Maria Souza' });
     expect(button).not.toHaveAttribute('title');
-    expect(within(button).getByText('Editar')).toHaveClass('md:sr-only');
+    expect(within(button).getByText('Editar')).toHaveClass('as-table:sr-only');
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(button).toHaveClass('md:w-control-sm', 'md:px-0');
+    expect(button).toHaveClass('as-table:w-control-sm', 'as-table:px-0');
   });
 
   it('keeps the visible text on desktop when there is no icon', () => {
     render(<RowAction label="Papéis" />);
     const label = screen.getByText('Papéis');
-    expect(label).not.toHaveClass('md:sr-only');
+    expect(label).not.toHaveClass('as-table:sr-only');
   });
 
   it('is a compact secondary button: 44 px on phones and 32 px from md', () => {
@@ -288,7 +293,7 @@ describe('DataList: wrapping', () => {
     renderList({
       columns: columns.map((c) => (c.key === 'email' ? { ...c, wrap: true } : c)),
     });
-    expect(screen.getByText('maria@example.org')).not.toHaveClass('md:truncate');
+    expect(screen.getByText('maria@example.org')).not.toHaveClass('cut-cells:truncate');
   });
 });
 
@@ -323,7 +328,7 @@ describe('DataList: custom cells', () => {
     });
     const link = screen.getByRole('link', { name: 'maria@example.org' });
     expect(link).toHaveAttribute('href', '/contato/1');
-    expect(link).toHaveClass('relative', 'z-10', 'min-h-11', 'md:min-h-0');
+    expect(link).toHaveClass('relative', 'z-10', 'min-h-11', 'as-table:min-h-0');
   });
 
   describe('a truncated cell', () => {
@@ -376,7 +381,7 @@ describe('DataList: custom cells', () => {
   it('keeps the column names in sight while the rows scroll, from md', () => {
     renderList();
     const header = screen.getAllByRole('columnheader')[0]!.closest('[role="rowgroup"]');
-    expect(header).toHaveClass('md:sticky', 'md:top-0', 'bg-background');
+    expect(header).toHaveClass('as-table:sticky', 'as-table:top-0', 'bg-background');
   });
 
   it('adds the class a screen asks for on one row', () => {
@@ -407,12 +412,12 @@ describe('DataList: rows that open something', () => {
       columns: [...columns, { key: 'ip', label: 'IP', render: () => '::1', hideBelow: 'lg' }],
     });
     const header = screen.getByRole('columnheader', { name: 'IP' });
-    expect(header).toHaveClass('hidden', 'lg:block');
+    expect(header).toHaveClass('hidden', 'as-table:lg:block');
     const row = screen.getByRole('row', { name: 'Maria Souza' });
-    expect(within(row).getByText('::1')).toHaveClass('hidden', 'lg:block');
+    expect(within(row).getByText('::1')).toHaveClass('hidden', 'as-table:lg:block');
     const tracks = (name: string) => row.style.getPropertyValue(name).split(' ').length;
     expect(tracks('--cols')).toBe(4);
     expect(tracks('--cols-lg')).toBe(5);
-    expect(row).toHaveClass('lg:grid-cols-[var(--cols-lg)]');
+    expect(row).toHaveClass('as-table:lg:grid-cols-[var(--cols-lg)]');
   });
 });

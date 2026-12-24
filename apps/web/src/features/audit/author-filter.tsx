@@ -81,7 +81,7 @@ export function AuthorFilter({
           <Note alert>Não foi possível buscar os usuários.</Note>
           <button
             type="button"
-            className="min-h-11 rounded-md px-3 text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="min-h-11 rounded-md px-3 text-sm font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             onClick={() => void users.refetch()}
           >
             Tentar novamente
@@ -176,7 +176,7 @@ export function AuthorFilter({
         {panel && (
           // Keeps the focus in the input, so a tap on an option or on "Tentar novamente" lands.
           <div
-            className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-border bg-background shadow-md lg:w-80 lg:right-auto"
+            className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-border surface-raised shadow-md lg:w-80 lg:right-auto"
             onMouseDown={(event) => event.preventDefault()}
           >
             {panel}
@@ -193,7 +193,7 @@ export function AuthorFilter({
           <button
             type="button"
             aria-label={`Limpar autor: ${author.fullName}`}
-            className="flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             onClick={() => {
               setChosen(null);
               onChange('');

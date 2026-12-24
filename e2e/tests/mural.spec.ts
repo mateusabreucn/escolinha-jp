@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 import { adminStatePath, panel } from '../support/accounts.js';
-import { choose, openFromNav } from '../support/panel.js';
+import { choose, expectHome, openFromNav } from '../support/panel.js';
 import {
   adminApi,
   apiAs,
@@ -111,7 +111,7 @@ test.describe('mural: group post, isolation, coach restrictions, poll and public
     // Management visits Início first to prime the highlights cache, then publishes an important
     // post with an image aimed at the group and confirms Início refreshes immediately.
     const adminPage = await signedIn(browser, adminStatePath, '/');
-    await expect(adminPage.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    await expectHome(adminPage);
     await openFromNav(adminPage, 'Mural');
     await adminPage.getByRole('link', { name: 'Novo post' }).click();
     await expect(

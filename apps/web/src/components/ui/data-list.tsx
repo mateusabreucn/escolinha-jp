@@ -85,16 +85,16 @@ interface DataListProps<T> {
 const DEFAULT_ACTIONS_WIDTH = '9.5rem';
 
 const slotClass: Record<CardSlot | 'title' | 'actions', string> = {
-  title: 'font-semibold md:font-medium',
-  subtitle: 'col-span-2 text-muted-foreground md:col-span-1 md:text-foreground',
+  title: 'font-semibold as-table:font-medium',
+  subtitle: 'col-span-2 text-muted-foreground as-table:col-span-1 as-table:text-foreground',
   badge:
-    'col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto md:justify-self-start',
-  body: 'col-span-2 md:col-span-1',
+    'col-start-2 row-start-1 justify-self-end as-table:col-start-auto as-table:row-start-auto as-table:justify-self-start',
+  body: 'col-span-2 as-table:col-span-1',
   actions:
-    'relative z-10 col-span-2 mt-1 flex flex-wrap gap-2 md:col-span-1 md:mt-0 md:flex-nowrap md:justify-end md:gap-1',
+    'relative z-10 col-span-2 mt-1 flex flex-wrap gap-2 as-table:col-span-1 as-table:mt-0 as-table:flex-nowrap as-table:justify-end as-table:gap-1',
 };
 
-const hiddenClass = { md: 'hidden md:block', lg: 'hidden lg:block' };
+const hiddenClass = { md: 'hidden as-table:block', lg: 'hidden as-table:lg:block' };
 
 function template<T>(columns: DataColumn<T>[], actionsWidth: string | null): string {
   const tracks = columns.map((column) => `minmax(0,${column.width ?? '1fr'})`);
@@ -113,7 +113,7 @@ function templates<T>(columns: DataColumn<T>[], actionsWidth: string | null): CS
 
 /** Phone card: two tracks (name and badge); from `md` the shared `--cols` template. */
 const rowGrid =
-  'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 md:grid-cols-[var(--cols)] md:gap-x-4 lg:grid-cols-[var(--cols-lg)]';
+  'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 as-table:grid-cols-[var(--cols)] as-table:gap-x-4 as-table:lg:grid-cols-[var(--cols-lg)]';
 
 function cellClass<T>(column: DataColumn<T>, content: ReactNode, first: boolean): string {
   const slot = first ? 'title' : (column.slot ?? 'body');
@@ -122,8 +122,8 @@ function cellClass<T>(column: DataColumn<T>, content: ReactNode, first: boolean)
     'min-w-0',
     slotClass[slot],
     isText && '[overflow-wrap:anywhere]',
-    isText && !column.wrap && 'md:truncate md:[overflow-wrap:normal]',
-    column.align === 'end' && 'md:text-right',
+    isText && !column.wrap && 'cut-cells:truncate cut-cells:[overflow-wrap:normal]',
+    column.align === 'end' && 'as-table:text-right',
     column.hideBelow && hiddenClass[column.hideBelow],
   );
 }
@@ -219,8 +219,8 @@ function DataRowView<T>({
       className={cn(
         rowGrid,
         'relative items-center rounded-md border border-border bg-background p-3 text-base',
-        'md:min-h-12 md:rounded-none md:border-0 md:border-b md:bg-transparent md:px-3 md:py-2 md:text-sm',
-        'md:hover:bg-muted',
+        'as-table:min-h-12 as-table:rounded-none as-table:border-0 as-table:border-b as-table:bg-transparent as-table:px-3 as-table:py-2 as-table:text-sm',
+        'as-table:hover:bg-muted',
         rowClassName?.(item),
       )}
     >
@@ -237,7 +237,7 @@ function DataRowView<T>({
             className={cellClass(column, content, first)}
           >
             {column.labelOnCard && !first && (
-              <span data-card-label className="mr-1 text-muted-foreground md:hidden">
+              <span data-card-label className="mr-1 text-muted-foreground as-table:hidden">
                 {column.label}:
               </span>
             )}
@@ -283,7 +283,7 @@ function SkeletonRows<T>({
   count: number;
 }) {
   return (
-    <div role="rowgroup" aria-hidden="true" className="flex flex-col gap-2 md:gap-0">
+    <div role="rowgroup" aria-hidden="true" className="flex flex-col gap-2 as-table:gap-0">
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
@@ -292,7 +292,7 @@ function SkeletonRows<T>({
           className={cn(
             rowGrid,
             'items-center rounded-md border border-border p-3',
-            'md:min-h-12 md:rounded-none md:border-0 md:border-b md:px-3 md:py-2',
+            'as-table:min-h-12 as-table:rounded-none as-table:border-0 as-table:border-b as-table:px-3 as-table:py-2',
           )}
         >
           {columns.map((column, position) => (
@@ -307,7 +307,7 @@ function SkeletonRows<T>({
             />
           ))}
           {withActions && (
-            <div className="col-span-2 h-8 w-28 rounded bg-muted md:col-span-1 md:ml-auto motion-safe:animate-pulse" />
+            <div className="col-span-2 h-8 w-28 rounded bg-muted as-table:col-span-1 as-table:ml-auto motion-safe:animate-pulse" />
           )}
         </div>
       ))}
@@ -318,7 +318,7 @@ function SkeletonRows<T>({
 /**
  * The list of records of a panel screen: a real table on desktop (a header naming every column,
  * 48 px rows with a hairline divider, no outer card), compact cards on phones. One DOM tree: the
- * rows are `role="row"` grids, so a screen reader announces columns on desktop, and `md:` classes
+ * rows are `role="row"` grids, so a screen reader announces columns on desktop, and `as-table:` classes
  * turn each row into a card below `md` (8 px radius, 12 px padding, hairline border). Each card is
  * one row named by `getLabel`.
  *
@@ -376,15 +376,22 @@ export function DataList<T>({
         aria-label={label}
         aria-busy={loading || undefined}
         // The 12 px a row has at each side hang out from md, so its text lines up with the title.
-        className={cn('flex flex-col gap-6 md:-mx-3 md:gap-0', stale && 'opacity-60', className)}
+        className={cn(
+          'flex flex-col gap-6 as-table:-mx-3 as-table:gap-0',
+          stale && 'opacity-60',
+          className,
+        )}
       >
-        <div role="rowgroup" className="hidden bg-background md:sticky md:top-0 md:z-20 md:block">
+        <div
+          role="rowgroup"
+          className="hidden bg-background as-table:sticky as-table:top-0 as-table:z-20 as-table:block"
+        >
           <div
             role="row"
             style={cols}
             className={cn(
               'hidden items-end border-b border-border px-3 pt-1 pb-2 text-xs font-semibold text-muted-foreground',
-              'md:grid md:grid-cols-[var(--cols)] md:gap-x-4 lg:grid-cols-[var(--cols-lg)]',
+              'as-table:grid as-table:grid-cols-[var(--cols)] as-table:gap-x-4 as-table:lg:grid-cols-[var(--cols-lg)]',
             )}
           >
             {columns.map((column) => (
@@ -422,16 +429,16 @@ export function DataList<T>({
                 key={group.id}
                 role="rowgroup"
                 aria-labelledby={group.heading ? headingId : undefined}
-                className="flex flex-col gap-2 md:gap-0"
+                className="flex flex-col gap-2 as-table:gap-0"
               >
                 {group.heading && (
                   <div role="row">
                     <div
                       role="cell"
                       aria-colspan={span}
-                      className="md:rounded-md md:bg-muted md:px-3 md:py-2"
+                      className="as-table:rounded-md as-table:bg-muted as-table:px-3 as-table:py-2"
                     >
-                      <h2 id={headingId} className="text-lg font-semibold md:text-sm">
+                      <h2 id={headingId} className="text-lg font-semibold as-table:text-sm">
                         {group.heading}
                       </h2>
                     </div>
@@ -475,7 +482,7 @@ export function CellLink({ className, ...props }: ComponentProps<typeof Link>) {
   return (
     <Link
       className={cn(
-        'relative z-10 inline-flex min-h-11 items-center text-primary underline md:min-h-0',
+        'relative z-10 inline-flex min-h-11 items-center text-link underline as-table:min-h-0',
         linkFocus,
         className,
       )}
@@ -507,11 +514,11 @@ export function RowAction({
       variant={variant}
       size="sm"
       aria-label={ariaLabel ?? label}
-      className={cn('text-sm', Icon && 'md:w-control-sm md:px-0')}
+      className={cn('text-sm', Icon && 'as-table:w-control-sm as-table:px-0')}
       {...props}
     >
       {Icon && <Icon aria-hidden="true" />}
-      <span className={cn(Icon && 'md:sr-only')}>{label}</span>
+      <span className={cn(Icon && 'as-table:sr-only')}>{label}</span>
     </Button>
   );
   // A button that shows its text has nothing to add.

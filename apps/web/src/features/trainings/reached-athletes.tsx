@@ -213,7 +213,7 @@ function PersonalizedCopy({
         <Link
           to={`/atribuicoes/${copy.assignmentId}`}
           aria-describedby={describedBy}
-          className="flex min-h-11 items-center font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-h-11 items-center font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {PERSONALIZED_LINK}
         </Link>

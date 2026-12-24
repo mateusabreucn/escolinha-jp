@@ -97,7 +97,7 @@ export function Dialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/50 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim sm:items-center sm:p-4"
       onPointerDown={(event) => {
         pressedOutside.current = event.target === event.currentTarget;
       }}
@@ -113,7 +113,7 @@ export function Dialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'max-h-[90dvh] w-full overflow-y-auto rounded-t-lg border border-border bg-background p-4 shadow-lg focus:outline-none sm:rounded-lg',
+          'max-h-[90dvh] w-full overflow-y-auto rounded-t-lg border border-border surface-raised p-4 shadow-lg focus:outline-none sm:rounded-lg',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
         )}
       >

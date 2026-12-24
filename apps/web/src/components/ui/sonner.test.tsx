@@ -127,7 +127,7 @@ describe('toast', () => {
     expect(card).toHaveClass(
       'rounded-md',
       'shadow-md',
-      'bg-background',
+      'surface-raised',
       'text-foreground',
       'border-border',
     );

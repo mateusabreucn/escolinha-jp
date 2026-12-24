@@ -140,8 +140,8 @@ function SectionsForm({ settings }: { settings: SiteSettings }) {
                     >
                       <span
                         className={cn(
-                          'size-4 rounded-full bg-background transition-transform',
-                          checked && 'translate-x-5',
+                          'size-4 rounded-full transition-transform',
+                          checked ? 'translate-x-5 bg-primary-foreground' : 'bg-muted-foreground',
                         )}
                       />
                     </span>
