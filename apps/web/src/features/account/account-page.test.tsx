@@ -75,6 +75,27 @@ describe('/minha-conta', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  it('gives its four sections one look: a title each, on the page, with no box around some', async () => {
+    mockSession(adminUser);
+    mockSessions();
+    renderRoutes('/minha-conta');
+    for (const name of [
+      'Seus dados',
+      'Alterar senha',
+      'Agenda no Google',
+      'Onde você está conectado',
+    ]) {
+      const section = await screen.findByRole('region', { name });
+      expect(within(section).getByRole('heading', { level: 2, name })).toHaveClass(
+        'text-lg',
+        'font-semibold',
+      );
+      expect(section).toHaveClass('flex', 'flex-col', 'gap-3');
+      expect(section.closest('[data-slot="card"]')).toBeNull();
+      expect(section.querySelector('[data-slot="card"]')).toBeNull();
+    }
+  });
+
   it('lists sessions with device, IP and last use, and marks the current one', async () => {
     mockSession(adminUser);
     mockSessions();

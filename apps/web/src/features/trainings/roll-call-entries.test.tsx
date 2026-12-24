@@ -48,6 +48,17 @@ describe('"Minha semana" cards', () => {
       'href',
       `/chamada/${ASSIGNMENT_ID}`,
     );
+    // Inside the card of its training: one box holds both links, and neither has its own.
+    const card = within(tuesday).getByRole('listitem');
+    expect(card).toHaveClass('rounded-md', 'border');
+    for (const link of within(card).getAllByRole('link')) {
+      expect(link).not.toHaveClass('border');
+    }
+    expect(
+      within(card)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([`/atribuicoes/${ASSIGNMENT_ID}`, `/chamada/${ASSIGNMENT_ID}`]);
     const wednesday = screen.getByRole('region', { name: 'quarta-feira, 02/12' });
     expect(
       within(wednesday).getByRole('link', { name: 'Chamada: 3 de 5 marcados' }),

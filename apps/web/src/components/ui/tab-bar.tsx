@@ -20,8 +20,9 @@ interface TabBarProps<Id extends string> {
 
 /**
  * The tabs of a page, in its `toolbar`. On a phone the bar runs from edge to edge and scrolls
- * sideways, so the active tab (the one a `?aba=` link opened) is brought into view instead of
- * staying off screen. From `md` the first label starts under the title.
+ * sideways: each tab is as wide as its label, wider when they all fit. The active tab (the one a
+ * `?aba=` link opened) is brought into view instead of staying off screen. From `md` the first
+ * label starts under the title.
  */
 export function TabBar<Id extends string>({
   label,
@@ -54,10 +55,10 @@ export function TabBar<Id extends string>({
             aria-selected={selected}
             aria-controls={`${prefix}-panel-${tab.id}`}
             className={cn(
-              'min-h-11 min-w-24 flex-1 whitespace-nowrap border-b-2 px-4 text-sm font-medium md:min-h-control md:min-w-0 md:flex-none md:px-0',
+              'min-h-11 min-w-20 shrink-0 grow basis-auto whitespace-nowrap border-b-2 px-3 text-sm font-medium md:min-h-control md:min-w-0 md:grow-0 md:px-0',
               'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
               selected
-                ? 'border-primary text-primary'
+                ? 'border-link text-link'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
             onClick={() => onSelect(tab.id)}
