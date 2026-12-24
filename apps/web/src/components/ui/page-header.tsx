@@ -78,7 +78,7 @@ export function PageHeader({ title, titleId, description, actions, back, media }
 
 const stretch = '[&>*]:w-full md:[&>*]:w-auto';
 const actionsClass = cn(
-  'flex w-full flex-col gap-2 md:w-auto md:shrink-0 md:flex-row md:flex-wrap md:justify-end',
+  'flex w-full flex-col gap-2 md:w-auto md:shrink-0 md:flex-row md:flex-wrap md:items-start md:justify-end',
   // Nothing in it (a tab that has no action): no gap either.
   'has-[>[data-slot=page-actions-outlet]:only-child:empty]:hidden',
   stretch,
