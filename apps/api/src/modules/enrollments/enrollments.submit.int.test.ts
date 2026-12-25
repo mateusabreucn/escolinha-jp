@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ import {
   TRACKED_NOTES,
 } from '../../../test/helpers/enrollment-forms.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
+import { leakyPhoto } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
@@ -412,6 +414,29 @@ describe('POST /api/public/enrollments', () => {
       expect(after.links).toBe(before.links);
       expect(after.objects).toBe(before.objects);
     });
+
+    it.each(['jpeg', 'png', 'webp'] as const)(
+      'keeps a photographed document (%s) byte for byte, metadata included: it is evidence',
+      async (format) => {
+        const photo = await leakyPhoto(format);
+
+        const response = await submit({ documents: [{ content: photo.bytes }] });
+
+        expect(response.statusCode).toBe(201);
+        const { protocol } = response.json<{ protocol: string }>();
+        const [stored] = await db()
+          .select({ file: files })
+          .from(enrollmentFiles)
+          .innerJoin(files, eq(files.id, enrollmentFiles.fileId))
+          .where(eq(enrollmentFiles.enrollmentId, (await enrollmentByProtocol(protocol)).id));
+        const bytes = await readFile(join(storageDir, stored!.file.storageKey));
+        expect(bytes.equals(photo.bytes)).toBe(true);
+        expect(stored!.file).toMatchObject({
+          sizeBytes: photo.bytes.length,
+          sha256: createHash('sha256').update(photo.bytes).digest('hex'),
+        });
+      },
+    );
 
     it('stores two documents anonymously and links each to the enrollment with its type', async () => {
       const pdf = fixtures.pdf(100);

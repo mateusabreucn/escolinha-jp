@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -8,6 +9,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ENROLLMENT_TEST_NOW, nextCpf } from '../../../test/helpers/enrollment-forms.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
+import { leakyPhoto } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { createTestUser } from '../../../test/helpers/test-users.js';
@@ -612,6 +614,30 @@ describe('POST /athletes/:id/documents', () => {
       isPublic: false,
     });
   });
+
+  it.each(['jpeg', 'png', 'webp'] as const)(
+    'keeps a photographed document (%s) byte for byte, metadata included: it is evidence',
+    async (format) => {
+      const { athlete, callers } = await family();
+      const photo = await leakyPhoto(format);
+
+      const created = await uploadDocument(
+        athlete.id,
+        callers.guardian,
+        types.identity.id,
+        photo.bytes,
+      );
+
+      const { fileId } = await documentRow(created.id);
+      const [file] = await db().select().from(files).where(eq(files.id, fileId));
+      const bytes = await readFile(join(storageDir, file!.storageKey));
+      expect(bytes.equals(photo.bytes)).toBe(true);
+      expect(file).toMatchObject({
+        sizeBytes: photo.bytes.length,
+        sha256: createHash('sha256').update(photo.bytes).digest('hex'),
+      });
+    },
+  );
 
   it('accepts the file part before the type part', async () => {
     const { athlete, callers } = await family();
