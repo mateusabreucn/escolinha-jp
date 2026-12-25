@@ -250,7 +250,8 @@ Produces: the action names in §4.2; `actingFor` in the client.
 **M4-4 · File storage.** `StorageDriver` (`r2`, `local`), `storeUpload(tx, file, { kind,
 uploadedBy })`, `sendFile(reply, fileId)`, env (§6), `docs/operations/staging-files.md`. `uploadedBy`
 may be empty only for `kind: enrollment_document` (M4-D3). No route of its own. Produces:
-`storeUpload`, `sendFile`.
+`storeUpload`, `sendFile`. _Since DEV-359, `storeUpload` takes only the kinds stored as received;
+photos go through `prepareUpload`, outside the transaction, and `storePrepared(tx, …)`._
 
 ### Phase B — catalogs and enrollment
 
