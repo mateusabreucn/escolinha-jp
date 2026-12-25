@@ -13,13 +13,12 @@ export const fixtures = {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
       'base64',
     ),
+  /** 8 x 8, blue: a picture a decoder opens, since photos are decoded (DEV-357). */
   jpeg: () =>
-    Buffer.concat([
-      Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
-      Buffer.from('JFIF\0'),
-      Buffer.alloc(64, 0),
-      Buffer.from([0xff, 0xd9]),
-    ]),
+    Buffer.from(
+      '/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCaAoAv/9k=',
+      'base64',
+    ),
   html: () => Buffer.from('<!doctype html><html><body><script>alert(1)</script></body></html>'),
   random: (size: number) => randomBytes(size),
 };

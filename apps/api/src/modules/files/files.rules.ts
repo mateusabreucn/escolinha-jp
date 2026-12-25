@@ -92,6 +92,36 @@ export function ruleFor(kind: FileKind): KindRule {
   }
 }
 
+/**
+ * What storage keeps of an uploaded image: `clean`, the picture encoded again without any metadata
+ * (no place, no camera, upright), or `original`, the received bytes.
+ */
+export type ImageHandling = 'clean' | 'original';
+
+/**
+ * The choice for every kind (DEV-357), one line each on purpose: a new kind does not compile until
+ * someone decides whether its images may keep the place where they were taken.
+ */
+const IMAGE_HANDLING: Record<FileKind, ImageHandling> = {
+  // Photos other people open.
+  post_image: 'clean',
+  athlete_photo: 'clean',
+  attendance_justification: 'clean',
+  // Cleaned on its own path (`storePublicImage`): `storeUpload` refuses this kind.
+  site_image: 'clean',
+  // Evidence: the file as the family sent it.
+  enrollment_document: 'original',
+  athlete_document: 'original',
+  travel_authorization: 'original',
+  // PDF only: these kinds take no image.
+  training_pdf: 'original',
+  event_authorization_template: 'original',
+};
+
+export function imageHandling(kind: FileKind): ImageHandling {
+  return IMAGE_HANDLING[kind];
+}
+
 const TYPE_LABELS: Record<AllowedType, string> = {
   'application/pdf': 'PDF',
   'image/jpeg': 'JPEG',

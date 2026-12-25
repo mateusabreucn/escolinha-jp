@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PostTarget } from '@escolinha/shared';
@@ -8,6 +8,7 @@ import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { errorOf, feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
+import { samePicture } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
@@ -477,7 +478,10 @@ describe('Post images API — streaming, headers and audience isolation', () => 
     expect(res.headers['cache-control']).toBe('private, no-store');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['content-security-policy']).toBe(FILE_CSP);
-    expect(res.rawPayload.equals(pngBytes)).toBe(true);
+    const [stored] = await db().select().from(files).where(eq(files.id, uploaded.fileId));
+    const object = await readFile(join(storageDir, stored!.storageKey));
+    expect(res.rawPayload.equals(object)).toBe(true);
+    expect(await samePicture(res.rawPayload, pngBytes)).toBe(true);
   });
 
   it('returns 404 on stream for a guardian of another athlete, an inactive athlete, a deleted post, or a mismatched fileId', async () => {

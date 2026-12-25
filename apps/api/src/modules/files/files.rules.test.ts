@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentDisposition, ruleFor, storedName } from './files.rules.js';
+import { fileKindEnum } from '../../db/schema/enums.js';
+import { contentDisposition, imageHandling, ruleFor, storedName } from './files.rules.js';
 
 const MB = 1024 * 1024;
 
@@ -60,6 +61,25 @@ describe('ruleFor', () => {
     expect(ruleFor('travel_authorization')).toEqual({
       maxBytes: 10 * MB,
       allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+    });
+  });
+});
+
+describe('imageHandling (DEV-357)', () => {
+  it('says for every kind what happens to an image: photos are cleaned, evidence is not', () => {
+    // A new kind fails here (and in the type check) until someone decides for it.
+    expect(
+      Object.fromEntries(fileKindEnum.enumValues.map((kind) => [kind, imageHandling(kind)])),
+    ).toEqual({
+      post_image: 'clean',
+      athlete_photo: 'clean',
+      attendance_justification: 'clean',
+      site_image: 'clean',
+      enrollment_document: 'original',
+      athlete_document: 'original',
+      travel_authorization: 'original',
+      training_pdf: 'original',
+      event_authorization_template: 'original',
     });
   });
 });

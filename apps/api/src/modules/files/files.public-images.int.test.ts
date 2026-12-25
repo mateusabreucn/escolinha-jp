@@ -86,8 +86,8 @@ async function readPublic(storageKey: string): Promise<Buffer> {
 describe('files.copyToPublic', () => {
   it('copies a private image into the public bucket without its metadata', async () => {
     const original = await jpegWithGps(2600, 1300);
-    const { stored, staff } = await privateFile('post_image', original, 'foto.jpg');
-    // The private copy keeps what the uploader sent.
+    // A document keeps what the uploader sent, metadata included; a post image no longer does.
+    const { stored, staff } = await privateFile('athlete_document', original, 'foto.jpg');
     expect((await readFile(join(storageDir, stored.storageKey))).includes(EXIF_MARKER)).toBe(true);
 
     const copy = await db().transaction((tx) =>
@@ -112,7 +112,11 @@ describe('files.copyToPublic', () => {
 
     // The private original is untouched.
     const [original_row] = await db().select().from(files).where(eq(files.id, stored.id));
-    expect(original_row).toMatchObject({ kind: 'post_image', bucket: 'local', isPublic: false });
+    expect(original_row).toMatchObject({
+      kind: 'athlete_document',
+      bucket: 'local',
+      isPublic: false,
+    });
     expect((await readFile(join(storageDir, stored.storageKey))).equals(original)).toBe(true);
   });
 

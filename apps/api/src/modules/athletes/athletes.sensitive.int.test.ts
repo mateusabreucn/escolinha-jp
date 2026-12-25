@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
@@ -14,6 +14,7 @@ import {
   TRACKED_NOTES,
 } from '../../../test/helpers/enrollment-forms.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
+import { samePicture } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { createTestUser } from '../../../test/helpers/test-users.js';
@@ -885,7 +886,14 @@ describe('GET /athletes/:id/photo', () => {
     const response = await getPhoto(athlete.id, callers[role]);
 
     expect(response.statusCode).toBe(200);
-    expect(response.rawPayload.equals(fixtures.png())).toBe(true);
+    const [stored] = await db()
+      .select({ storageKey: files.storageKey })
+      .from(files)
+      .innerJoin(people, eq(people.photoFileId, files.id))
+      .where(eq(people.id, athlete.personId));
+    const object = await readFile(join(storageDir, stored!.storageKey));
+    expect(response.rawPayload.equals(object)).toBe(true);
+    expect(await samePicture(response.rawPayload, fixtures.png())).toBe(true);
     expect(response.headers['content-type']).toBe('image/png');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['cache-control']).toBe('private, no-store');

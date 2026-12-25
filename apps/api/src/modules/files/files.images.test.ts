@@ -1,8 +1,18 @@
 import { crc32 } from 'node:zlib';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import {
+  animatedPng,
+  animatedWebp,
+  corruptJpeg,
+  decompressionBomb,
+  leakyPhoto,
+  leaksIn,
+  noisyJpeg,
+  pictureOf,
+} from '../../../test/helpers/images.js';
 import { HttpError } from '../../http/errors.js';
-import { processPublicImage } from './files.images.js';
+import { processPrivateImage, processPublicImage } from './files.images.js';
 
 // The public image pipeline (M9-D8): type from the bytes, size cap by purpose, one re-encode that
 // drops every piece of metadata. Images are built in code so no binary fixture lives in the repo.
@@ -220,4 +230,84 @@ describe('processPublicImage', () => {
       code: 'file_type_not_allowed',
     });
   }, 15_000);
+});
+
+describe('processPrivateImage (DEV-357)', () => {
+  it.each(['jpeg', 'png', 'webp'] as const)(
+    'leaves only the picture in a %s, upright and at its full size',
+    async (format) => {
+      const photo = await leakyPhoto(format, { width: 2600, height: 1300 });
+      const out = await processPrivateImage(photo.bytes, 'post_image');
+      expect(out).toMatchObject({ mimeType: photo.mimeType, width: 1300, height: 2600 });
+      expect(leaksIn(out.bytes, photo.planted)).toEqual([]);
+      expect(await pictureOf(out.bytes)).toMatchObject({ top: 'red', bottom: 'blue' });
+    },
+  );
+
+  it.each([
+    [3, { width: 120, height: 80, left: 'blue', right: 'red' }],
+    [8, { width: 80, height: 120, top: 'blue', bottom: 'red' }],
+  ])('turns the pixels for orientation %i', async (orientation, expected) => {
+    const photo = await leakyPhoto('jpeg', { orientation });
+    const out = await processPrivateImage(photo.bytes, 'athlete_photo');
+    expect(await pictureOf(out.bytes)).toMatchObject(expected);
+  });
+
+  it('drops a second picture kept after the first, as phones do (MPO, motion photo)', async () => {
+    const photo = await leakyPhoto('jpeg');
+    const out = await processPrivateImage(
+      Buffer.concat([photo.bytes, photo.bytes]),
+      'athlete_photo',
+    );
+    expect(leaksIn(out.bytes, photo.planted)).toEqual([]);
+  });
+
+  it('accepts a single pixel: the smallest side belongs to the public site', async () => {
+    const pixel = await solid(1, 1).png().toBuffer();
+    expect(await processPrivateImage(pixel, 'athlete_photo')).toMatchObject({
+      width: 1,
+      height: 1,
+    });
+  });
+
+  it.each([
+    ['athlete_photo', 'Tipo de arquivo não permitido. Envie um arquivo JPEG, PNG ou WEBP.'],
+    [
+      'attendance_justification',
+      'Tipo de arquivo não permitido. Envie um arquivo PDF, JPEG ou PNG.',
+    ],
+  ] as const)('refuses for %s with its own list of types', async (kind, message) => {
+    for (const build of [corruptJpeg, animatedWebp, animatedPng, decompressionBomb]) {
+      expect(await refusal(processPrivateImage(await build(), kind))).toMatchObject({
+        statusCode: 400,
+        code: 'file_type_not_allowed',
+        message,
+      });
+    }
+  });
+});
+
+describe('the image pipeline', () => {
+  it('decodes one image at a time, private and public together', async () => {
+    // One 40-megapixel photo can take most of the API container's memory: never two at once.
+    const photo = await noisyJpeg(1500, 1000, 60);
+    const corrupt = await corruptJpeg();
+    let most = 0;
+    const count = () => {
+      const { queue, process } = sharp.counters();
+      most = Math.max(most, queue + process);
+    };
+    sharp.queue.on('change', count);
+    try {
+      await Promise.all([
+        processPrivateImage(photo, 'post_image'),
+        processPublicImage(photo, 'post'),
+        refusal(processPrivateImage(corrupt, 'post_image')),
+        processPrivateImage(photo, 'attendance_justification'),
+      ]);
+    } finally {
+      sharp.queue.off('change', count);
+    }
+    expect(most).toBe(1);
+  });
 });
