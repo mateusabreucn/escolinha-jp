@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { listSubjectHistory } from '../audit/audit.report.js';
 import { recordAudit } from '../audit/audit.service.js';
+import type { ReloadActor } from '../auth/auth.plugin.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import { localDay, localYear } from '../../lib/rio-verde-date.js';
 import { replacePhoto, type PhotoDeps, type PhotoUpload } from '../users/own-photo.service.js';
@@ -777,22 +778,24 @@ export async function putAthleteSocioeconomic(
 
 /**
  * `PUT /athletes/:id/photo`. The permission is checked before `readPhoto` reads a byte of the
- * body, and again on the locked rows. The photo is stored by `replacePhoto`, which "Minha conta"
- * shares (type from the content, 5 MB, the previous file kept), audited as `athlete.photo_update`.
+ * body, and again on the locked rows, after the image was processed. The photo is stored by
+ * `replacePhoto`, which "Minha conta" shares (type from the content, 5 MB, the previous file kept),
+ * audited as `athlete.photo_update`.
  */
 export async function putAthletePhoto(
   deps: AthletesDeps,
   actor: Actor,
   id: string,
   readPhoto: () => Promise<PhotoUpload>,
+  reloadActor: ReloadActor,
   meta: RequestMeta,
 ): Promise<void> {
   await authorized(deps.db, actor, id, 'athletes.updatePhoto');
-  await replacePhoto(deps, actor, readPhoto, async (tx, link) => {
-    const { athlete, person } = await authorizedForUpdate(tx, actor, id, 'athletes.updatePhoto');
+  await replacePhoto(deps, reloadActor, readPhoto, async (tx, current, link) => {
+    const { athlete, person } = await authorizedForUpdate(tx, current, id, 'athletes.updatePhoto');
     const photoFileId = await link(person.id);
     await recordAudit(tx, {
-      actor,
+      actor: current,
       action: 'athlete.photo_update',
       entity: ENTITY,
       entityId: athlete.id,

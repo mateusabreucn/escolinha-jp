@@ -1,4 +1,3 @@
-import { Readable } from 'node:stream';
 import {
   POST_MAX_IMAGES,
   can,
@@ -10,6 +9,8 @@ import {
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound, rateLimited } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
+import type { ReloadActor } from '../auth/auth.plugin.js';
+import type { DbTransaction } from '../auth/auth.repository.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
 import type { StoredFile } from '../files/files.service.js';
@@ -21,7 +22,7 @@ import {
   findPostImagesForPost,
   insertPostImageAt,
 } from './post-images.repository.js';
-import { withPublicCopies, type PublicCopyLog } from './post-images.public.js';
+import { withPublicCopies, type PublicCopies, type PublicCopyLog } from './post-images.public.js';
 import type { PostImageUpload } from './post-images.upload.js';
 import {
   findReachablePostById,
@@ -60,17 +61,61 @@ function remapFilesUploadError(error: unknown): never {
 }
 
 /**
+ * The post of an image about to be added, locked: the caller as they are now (session, roles,
+ * groups), their access to the post as it is now, and room for one more image.
+ */
+async function lockPostForImage(tx: DbTransaction, reloadActor: ReloadActor, postId: string) {
+  const actor = await reloadActor(tx);
+  const scope = await loadActorFeedScope(tx, actor);
+  const row = await lockReachablePostById(tx, toFeedActor(actor, scope), postId);
+  if (!row) throw postNotFound();
+  const targetRows = await findTargetsForPosts(tx, [row.id]);
+  const postRef: PostRef = {
+    postId: row.id,
+    authorUserId: row.authorUserId,
+    deletedAt: row.deletedAt,
+    targets: targetRows.map(toPostTarget),
+    scope,
+  };
+  if (!can(actor, 'posts.read', postRef)) throw postNotFound();
+  if (!can(actor, 'postImages.upload', postRef)) throw forbidden();
+
+  const existing = await findPostImagesForPost(tx, row.id);
+  if (existing.length >= POST_MAX_IMAGES) {
+    throw new HttpError(409, 'too_many_images', feedErrorLabels.too_many_images);
+  }
+  return { actor, row, existing };
+}
+
+/** Reads and processes the image, whose received bytes are let go when this returns. */
+async function prepareImage(
+  deps: PostImagesDeps,
+  postId: string,
+  readUpload: () => Promise<PostImageUpload>,
+  reloadActor: ReloadActor,
+) {
+  const { caption, position, ...file } = await readUpload();
+  // Before any work on the image: a full or deleted post costs nothing.
+  await deps.db.transaction((tx) => lockPostForImage(tx, reloadActor, postId));
+  const prepared = await deps.files.prepareUpload(file, 'post_image').catch(remapFilesUploadError);
+  return { prepared, caption, position };
+}
+
+/**
  * `PUT /posts/:id/images` (M8-D6, §4.1, §5): verifies audience and `postImages.upload` before
- * reading the multipart body, acquires a concurrency slot, then locks the post row, enforces the
- * 6-image cap (409 `too_many_images`), stores the file via `files` (JPEG/PNG/WebP by content, 5 MB;
- * 413/415 on refusal), links the `post_images` row, makes its public copy when the post is public
- * (M9-D10) and audits `post.update` (no post body).
+ * reading the multipart body, acquires a concurrency slot, checks everything on the locked post
+ * (`lockPostForImage`, 409 `too_many_images` on the seventh image), and only then processes the
+ * file via `files` (JPEG/PNG/WebP by content, 5 MB; 413/415 on refusal). The image waits and is
+ * processed outside any transaction (DEV-359); the one that stores it runs `lockPostForImage`
+ * again, links the `post_images` row and its public copy when the post is public (M9-D10), and
+ * audits `post.update` (no post body).
  */
 export async function uploadPostImage(
   deps: PostImagesDeps,
   actor: Actor,
   postId: string,
   readUpload: () => Promise<PostImageUpload>,
+  reloadActor: ReloadActor,
   meta: RequestMeta,
 ): Promise<PostImageItem> {
   const scope = await loadActorFeedScope(deps.db, actor);
@@ -92,53 +137,32 @@ export async function uploadPostImage(
   if (!deps.imageSlots.tryAcquire()) throw rateLimited();
   let stored: StoredFile | undefined;
   try {
-    // Read before opening a transaction so a slow upload never holds a DB connection or row lock.
-    // The concurrency slot stays held until storage write + transaction finish so peak memory stays bounded.
-    const upload = await readUpload();
+    // The slot stays held until the storage write and the transaction finish, so peak memory
+    // stays bounded.
+    const { prepared, caption, position } = await prepareImage(
+      deps,
+      postId,
+      readUpload,
+      reloadActor,
+    );
 
     let isPublicPost = false;
-    const item = await withPublicCopies(deps, (copies) =>
+    const work = (copies: PublicCopies) =>
       deps.db.transaction(async (tx) => {
-        const row = await lockReachablePostById(tx, feedActor, postId);
-        if (!row) throw postNotFound();
-        const targetRows = await findTargetsForPosts(tx, [row.id]);
-        const postRef: PostRef = {
-          postId: row.id,
-          authorUserId: row.authorUserId,
-          deletedAt: row.deletedAt,
-          targets: targetRows.map(toPostTarget),
-          scope,
-        };
-        if (!can(actor, 'posts.read', postRef)) throw postNotFound();
-        if (!can(actor, 'postImages.upload', postRef)) throw forbidden();
-
-        const existing = await findPostImagesForPost(tx, row.id);
-        if (existing.length >= POST_MAX_IMAGES) {
-          throw new HttpError(409, 'too_many_images', feedErrorLabels.too_many_images);
-        }
-
-        try {
-          stored = await deps.files.storeUpload(
-            tx,
-            { file: Readable.from(upload.bytes), filename: upload.filename },
-            { kind: 'post_image', uploadedBy: actor.userId },
-          );
-        } catch (error) {
-          remapFilesUploadError(error);
-        }
+        const { actor, row, existing } = await lockPostForImage(tx, reloadActor, postId);
+        // M9-D10: an image added to a public post gets its public copy at once.
+        if (row.isPublic) await copies.prepare(tx, row.id, prepared);
+        stored = await deps.files.storePrepared(tx, prepared, actor.userId);
 
         const targetPosition =
-          upload.position === undefined
-            ? existing.length
-            : Math.min(upload.position, existing.length);
+          position === undefined ? existing.length : Math.min(position, existing.length);
 
         await insertPostImageAt(tx, {
           postId: row.id,
           fileId: stored.id,
           position: targetPosition,
-          caption: upload.caption,
+          caption,
         });
-        // M9-D10: an image added to a public post gets its public copy at once.
         if (row.isPublic) await copies.sync(tx, row.id, true, actor.userId);
         isPublicPost = row.isPublic;
 
@@ -164,10 +188,10 @@ export async function uploadPostImage(
         return {
           fileId: stored.id,
           position: targetPosition,
-          caption: upload.caption,
+          caption,
         };
-      }),
-    );
+      });
+    const item = await withPublicCopies(deps, work, prepared);
     if (isPublicPost) deps.siteRevalidator.notify();
     return item;
   } catch (error) {

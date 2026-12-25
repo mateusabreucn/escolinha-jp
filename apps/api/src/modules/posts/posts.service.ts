@@ -17,6 +17,7 @@ import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
+import type { ReloadActor } from '../auth/auth.plugin.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import type { FilesApi } from '../files/files.plugin.js';
@@ -503,18 +504,20 @@ export async function createPost(
 
 export async function updatePostAs(
   deps: PostsDeps,
-  actor: Actor,
   postId: string,
   input: PostUpdate,
+  reloadActor: ReloadActor,
   meta: RequestMeta,
 ): Promise<PostDetail> {
-  const scope = await loadActorFeedScope(deps.db, actor);
-  const feedActor = toFeedActor(actor, scope);
   const now = deps.now();
 
   let shouldRevalidate = false;
   const detail = await withPublicCopies(deps, (copies) =>
     deps.db.transaction(async (tx) => {
+      // The caller as they are now: this runs again after the images of the post were copied.
+      const actor = await reloadActor(tx);
+      const scope = await loadActorFeedScope(tx, actor);
+      const feedActor = toFeedActor(actor, scope);
       const row = await lockReachablePostById(tx, feedActor, postId);
       if (!row) throw postNotFound();
 

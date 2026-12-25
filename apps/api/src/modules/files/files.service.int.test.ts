@@ -1,18 +1,20 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fixtures, multipartFile } from '../../../test/helpers/files.js';
+import { jpegWithGps } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { createTestUser } from '../../../test/helpers/test-users.js';
 import { buildApp } from '../../app.js';
 import { createDb, type DbConnection } from '../../db/client.js';
 import { files } from '../../db/schema/index.js';
-import type { FileKind } from './files.rules.js';
+import type { FileKind, OriginalKind } from './files.rules.js';
 
 const MB = 1024 * 1024;
 
@@ -36,11 +38,18 @@ function addTestRoutes(app: FastifyInstance, connection: DbConnection): void {
     async (request) => {
       const part = await request.file();
       if (!part) throw new Error('the test sent no file');
+      const { kind, uploadedBy = null } = request.query;
+      if (kind === 'athlete_photo') {
+        const upload = await app.files.prepareUpload(
+          { filename: part.filename, bytes: await part.toBuffer() },
+          kind,
+        );
+        return connection.db.transaction((tx) =>
+          app.files.storePrepared(tx, upload, uploadedBy as string),
+        );
+      }
       return connection.db.transaction((tx) =>
-        app.files.storeUpload(tx, part, {
-          kind: request.query.kind,
-          uploadedBy: request.query.uploadedBy ?? null,
-        }),
+        app.files.storeUpload(tx, part, { kind: kind as OriginalKind, uploadedBy }),
       );
     },
   );
@@ -249,17 +258,80 @@ describe('files service with the local driver', () => {
         expect(row).toMatchObject({ kind: 'enrollment_document', uploadedBy: null });
       });
 
-      it.each(['athlete_document', 'athlete_photo'] as const)(
-        'refuses a %s with no uploader before reading it, storing nothing',
-        async (kind) => {
-          await expectNothingStored(async () => {
-            const content = kind === 'athlete_photo' ? fixtures.png() : fixtures.pdf();
-            const response = await upload('arquivo', content, { kind, uploadedBy: null });
-            expect(response.statusCode).toBe(500);
-            expect(response.json<{ error: { code: string } }>().error.code).toBe('internal_error');
+      it('refuses an athlete_document with no uploader before reading it, storing nothing', async () => {
+        await expectNothingStored(async () => {
+          const response = await upload('arquivo', fixtures.pdf(), {
+            kind: 'athlete_document',
+            uploadedBy: null,
           });
-        },
-      );
+          expect(response.statusCode).toBe(500);
+          expect(response.json<{ error: { code: string } }>().error.code).toBe('internal_error');
+        });
+      });
+
+      it('refuses a photo with no uploader, storing nothing', async () => {
+        await expectNothingStored(async () => {
+          const response = await upload('arquivo', fixtures.png(), {
+            kind: 'athlete_photo',
+            uploadedBy: null,
+          });
+          expect(response.statusCode).toBe(500);
+        });
+      });
+    });
+  });
+
+  // DEV-359: a photo is processed before the transaction, so storing has two doors. Neither may let
+  // an image through with the place where it was taken.
+  describe('a kind whose images are cleaned', () => {
+    it.each(['post_image', 'athlete_photo', 'attendance_justification'] as const)(
+      'storeUpload refuses %s, even when the types are bypassed, and stores nothing',
+      async (kind) => {
+        const bytes = await jpegWithGps();
+        await expectNothingStored(async () => {
+          await expect(
+            connection.db.transaction((tx) =>
+              app.files.storeUpload(
+                tx,
+                { file: Readable.from(bytes), filename: 'foto.jpg' },
+                // @ts-expect-error: the types refuse it first.
+                { kind, uploadedBy: uploaderId },
+              ),
+            ),
+          ).rejects.toThrow(/prepareUpload/);
+        });
+      },
+    );
+
+    it('storePrepared refuses anything prepareUpload did not make, and stores nothing', async () => {
+      const bytes = await jpegWithGps();
+      const real = await app.files.prepareUpload({ filename: 'foto.jpg', bytes }, 'post_image');
+      await expectNothingStored(async () => {
+        for (const forged of [
+          {
+            fileId: randomUUID(),
+            kind: 'post_image',
+            filename: 'a',
+            bytes,
+            mimeType: 'image/jpeg',
+          },
+          { ...real, bytes },
+        ]) {
+          await expect(
+            connection.db.transaction((tx) =>
+              // @ts-expect-error: the types refuse it first.
+              app.files.storePrepared(tx, forged, uploaderId),
+            ),
+          ).rejects.toThrow(/prepareUpload/);
+        }
+      });
+    });
+
+    it('prepareUpload refuses a kind that keeps the received bytes', async () => {
+      await expect(
+        // @ts-expect-error: the types refuse it first.
+        app.files.prepareUpload({ filename: 'rg.pdf', bytes: fixtures.pdf() }, 'athlete_document'),
+      ).rejects.toThrow(/storeUpload/);
     });
   });
 

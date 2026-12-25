@@ -433,8 +433,8 @@ export const athletesRoutes: FastifyPluginAsyncZod<AthletesRoutesOptions> = (
           : zodValidator({ schema: athleteIdParamsSchema, httpPart, method, url }),
     },
     async (request, reply) => {
-      const { actor } = sessionOf(request);
-      await putAthletePhoto(deps, actor, request.params.id, () => readPhoto(request), {
+      const { actor, reloadActor } = sessionOf(request);
+      await putAthletePhoto(deps, actor, request.params.id, () => readPhoto(request), reloadActor, {
         ip: request.ip,
       });
       return reply.code(204).send();

@@ -1,4 +1,3 @@
-import { Readable } from 'node:stream';
 import {
   attendanceJustificationBodySchema,
   can,
@@ -17,9 +16,11 @@ import type { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { forbidden, HttpError, notFound, rateLimited } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
+import type { ReloadActor } from '../auth/auth.plugin.js';
 import type { DbExecutor, DbTransaction } from '../auth/auth.repository.js';
 import type { SubmissionSlots } from '../enrollments/enrollments.upload.js';
 import type { FilesApi } from '../files/files.plugin.js';
+import type { StoredFile } from '../files/files.service.js';
 import type { RequestMeta } from '../trainings/trainings.service.js';
 import { shareLockLiveAthlete } from './attendance.repository.js';
 import { lockedMonthState, monthClosed } from './month-gate.js';
@@ -46,7 +47,7 @@ export interface JustificationsDeps {
   /** The server clock: today in Rio Verde, the month gate, submission and decision times. */
   now: () => Date;
   /** Checked uploads (M4-D5), after this module's `can()`. */
-  files: Pick<FilesApi, 'storeUpload'>;
+  files: Pick<FilesApi, 'prepareUpload' | 'storePrepared' | 'discardUpload'>;
   /** Justifications being read and stored right now, across every user. */
   uploadSlots: SubmissionSlots;
 }
@@ -225,19 +226,19 @@ async function responseOf(
 
 /**
  * `POST /athletes/:id/attendance/justifications`. The permission is checked before a byte of the
- * body is read, and an upload slot is taken after it (a 429 never stands in for a 404). In one
- * transaction: the athlete is checked again, each month of the period is looked up under the
- * month gate's lock (the audit records the reopenings it goes through), the period rules answer
- * 400 (`invalid_justification_period`) or 409 (`attendance_month_closed`), and only then is the
- * file stored, so a refused request stores nothing. The status comes from
- * `justificationSubmitOutcome`: `accepted` at once, decided by its author, for a decider;
- * `pending` otherwise.
+ * body is read, and an upload slot is taken after it (a 429 never stands in for a 404).
+ * `checkSubmission` then answers every refusal that does not depend on the file, and only after
+ * it is the file processed, outside any transaction (DEV-359). The transaction that stores it
+ * runs `checkSubmission` again, for the caller, the athlete and the months as they are after the
+ * wait, so a refused request stores nothing. The status comes from `justificationSubmitOutcome`:
+ * `accepted` at once, decided by its author, for a decider; `pending` otherwise.
  */
 export async function submitJustification(
   deps: JustificationsDeps,
   actor: Actor,
   athleteId: string,
   readUpload: () => Promise<JustificationUpload>,
+  reloadActor: ReloadActor,
   meta: RequestMeta,
 ): Promise<JustificationResponse> {
   const athlete = await findLiveAthlete(deps.db, athleteId);
@@ -257,44 +258,63 @@ export async function submitJustification(
         ? invalidPeriod(['invalid_date'])
         : invalidJustification();
     }
-    return await storeJustification(deps, actor, athlete, parsed.data, upload.file, meta);
+    return await storeJustification(deps, reloadActor, athlete, parsed.data, upload.file, meta);
   } finally {
     deps.uploadSlots.release();
   }
 }
 
+type SubmissionFields = z.output<typeof attendanceJustificationBodySchema>;
+
+/**
+ * What must hold for a justification to be sent, under the locks of `tx`: the session, the live
+ * athlete, the permission, the period and its open months (400 `invalid_justification_period` or
+ * 409 `attendance_month_closed`). The share lock keeps the athlete from being deleted while `tx`
+ * commits. The audit records the reopenings it goes through.
+ */
+async function checkSubmission(
+  tx: DbTransaction,
+  reloadActor: ReloadActor,
+  athleteId: string,
+  { fromDate, toDate }: SubmissionFields,
+  now: Date,
+) {
+  const actor = await reloadActor(tx);
+  if (!(await shareLockLiveAthlete(tx, athleteId))) throw athleteNotFound();
+  const outcome = justificationSubmitOutcome(actor, { athleteId });
+  if (outcome === 'denied') throw athleteNotFound();
+
+  const months = justificationPeriodMonths(fromDate, toDate);
+  const { closed, reopeningIds } = await lockedMonths(tx, months, now);
+  const openMonths = months.filter((month) => !closed.includes(month));
+  const errors = justificationPeriodErrors(fromDate, toDate, localDay(now), openMonths);
+  const periodErrors = errors.filter((error) => error !== 'month_closed');
+  if (periodErrors.length > 0) throw invalidPeriod(periodErrors);
+  const [firstClosed] = closed;
+  if (firstClosed !== undefined) throw monthClosed(firstClosed);
+  return { actor, outcome, reopeningIds };
+}
+
 async function storeJustification(
   deps: JustificationsDeps,
-  actor: Actor,
+  reloadActor: ReloadActor,
   athleteId: string,
-  fields: z.output<typeof attendanceJustificationBodySchema>,
+  fields: SubmissionFields,
   file: JustificationUpload['file'],
   meta: RequestMeta,
 ): Promise<JustificationResponse> {
+  const check = (tx: DbTransaction, now: Date) =>
+    checkSubmission(tx, reloadActor, athleteId, fields, now);
+  if (file) await deps.db.transaction((tx) => check(tx, deps.now()));
+  const upload = file ? await deps.files.prepareUpload(file, 'attendance_justification') : null;
+
+  // Read after the wait: the month may have closed meanwhile.
   const now = deps.now();
-  const id = await deps.db.transaction(async (tx) => {
-    // Again under a share lock: the athlete cannot be deleted while this commits.
-    if (!(await shareLockLiveAthlete(tx, athleteId))) throw athleteNotFound();
-    const outcome = justificationSubmitOutcome(actor, { athleteId });
-    if (outcome === 'denied') throw athleteNotFound();
-
+  let stored: StoredFile | undefined;
+  const save = async (tx: DbTransaction) => {
+    const { actor, outcome, reopeningIds } = await check(tx, now);
     const { fromDate, toDate, reason } = fields;
-    const months = justificationPeriodMonths(fromDate, toDate);
-    const { closed, reopeningIds } = await lockedMonths(tx, months, now);
-    const openMonths = months.filter((month) => !closed.includes(month));
-    const errors = justificationPeriodErrors(fromDate, toDate, localDay(now), openMonths);
-    const periodErrors = errors.filter((error) => error !== 'month_closed');
-    if (periodErrors.length > 0) throw invalidPeriod(periodErrors);
-    const [firstClosed] = closed;
-    if (firstClosed !== undefined) throw monthClosed(firstClosed);
-
-    const stored = file
-      ? await deps.files.storeUpload(
-          tx,
-          { file: Readable.from(file.bytes), filename: file.filename },
-          { kind: 'attendance_justification', uploadedBy: actor.userId },
-        )
-      : null;
+    if (upload) stored = await deps.files.storePrepared(tx, upload, actor.userId);
     const accepted = outcome === 'accepted';
     const created = await insertJustification(tx, {
       athleteId,
@@ -325,9 +345,16 @@ async function storeJustification(
       sensitiveFields: ['reason'],
       ip: meta.ip,
     });
-    return created;
-  });
-  return responseOf(deps.db, actor, id, now);
+    return { id: created, actor };
+  };
+  let saved: Awaited<ReturnType<typeof save>>;
+  try {
+    saved = await deps.db.transaction(save);
+  } catch (error) {
+    if (stored !== undefined) await deps.files.discardUpload(stored).catch(() => undefined);
+    throw error;
+  }
+  return responseOf(deps.db, saved.actor, saved.id, now);
 }
 
 // Reads (M6-D19)
