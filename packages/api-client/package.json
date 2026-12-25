@@ -15,7 +15,7 @@
     "generate": "openapi-ts"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.6"
+    "@tanstack/react-query": "^5.108.9"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0"
