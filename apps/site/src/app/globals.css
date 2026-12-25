@@ -1,15 +1,58 @@
 @import 'tailwindcss';
 @import '@escolinha/design-tokens/theme.css';
 
+/*
+ * Stand-ins until our fonts arrive, as wide as the real letters, so that no text wraps again and the
+ * menu does not move when they come in. next/font generates one from Arial alone, for the regular
+ * weight; Android has Roboto and Linux has Liberation Sans in its place. `size-adjust` is measured:
+ * the width at which most race titles and texts take as many lines as with the real font. Ascent and
+ * descent are 100% and 20% divided by it.
+ */
+@font-face {
+  font-family: 'Barlow Condensed Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular');
+  font-weight: 700 900;
+  size-adjust: 82%;
+  ascent-override: 122%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Barlow Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular');
+  font-weight: 400 500;
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 20.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Barlow Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular');
+  font-weight: 600;
+  size-adjust: 98%;
+  ascent-override: 102%;
+  descent-override: 20.4%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Same tokens as the panel, with the next/font families and their stand-ins first. Not in a layer:
+ * the tokens are not either, and an unlayered rule always wins over a layered one.
+ */
+:root {
+  --font-sans:
+    var(--font-barlow), 'Barlow Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display:
+    var(--font-barlow-condensed), 'Barlow Condensed Fallback', 'Arial Narrow', ui-sans-serif,
+    system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
 @layer base {
-  /* Same tokens as the panel, with the self-hosted next/font families first. */
   html {
-    --font-sans:
-      var(--font-barlow), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-      'Helvetica Neue', Arial, sans-serif;
-    --font-display:
-      var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, -apple-system,
-      'Segoe UI', Roboto, sans-serif;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
@@ -31,5 +74,29 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+/*
+ * Yellow text, for large type on the deep blue band only (8.2:1). On a light surface it is
+ * unreadable: see the yellow rule in .agents/skills/brand-guidelines/SKILL.md.
+ */
+@utility text-accent-on-inverse {
+  color: var(--color-accent);
+}
+
+/*
+ * The hero photo settles into place once, on load. It is always visible and always covers its frame
+ * (6% larger, moved by 2.5%), so nothing depends on the animation and nothing shifts.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-photo {
+    animation: hero-photo-settle 500ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @keyframes hero-photo-settle {
+    from {
+      transform: translateX(2.5%) scale(1.06);
+    }
   }
 }

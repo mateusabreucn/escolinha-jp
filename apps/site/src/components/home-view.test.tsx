@@ -1,5 +1,6 @@
 import type { PublicSite } from '@escolinha/api-client';
 import { render, screen, within } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HomeView } from './home-view';
 import { RaceCard } from './race-card';
@@ -216,6 +217,169 @@ describe('RaceCard status button', () => {
     expect(screen.getByText('Encerrada')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Inscreva-se/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+function hero(): HTMLElement {
+  const section = screen.getByRole('heading', { level: 1 }).closest('section');
+  if (section === null) throw new Error('The hero has no section.');
+  return section;
+}
+
+describe('HomeView hero', () => {
+  it('leads with the next race, its date and the registration link', () => {
+    render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+
+    expect(within(hero()).getByText('2ª Etapa')).toBeInTheDocument();
+    expect(within(hero()).getByText('13 de junho')).toHaveAttribute('datetime', '2027-06-13');
+    const link = within(hero()).getByRole('link', { name: /Inscreva-se/ });
+    expect(link).toHaveAttribute('href', 'https://www.correagora.com.br/etapa-2');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(hero()).getByRole('link', { name: 'Ver todas as etapas' })).toHaveAttribute(
+      'href',
+      '#circuito',
+    );
+  });
+
+  it.each([
+    ['no link', null],
+    ['an unsafe link', 'http://inseguro.example.com'],
+  ])('shows the race and date without Inscreva-se when the race has %s', (_name, url) => {
+    const races = sampleSite().races.map((race) => ({ ...race, registrationUrl: url }));
+    render(<HomeView now={FIXED_NOW} site={sampleSite({ races })} />);
+
+    expect(within(hero()).getByText('2ª Etapa')).toBeInTheDocument();
+    expect(within(hero()).getByText('13 de junho')).toBeInTheDocument();
+    expect(within(hero()).getByText('Inscrições em breve')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Inscreva-se/ })).not.toBeInTheDocument();
+  });
+
+  it('falls back to the headline and the circuit when every race has passed', () => {
+    render(<HomeView now={new Date('2027-12-01T15:00:00Z')} site={sampleSite()} />);
+
+    expect(within(hero()).queryByText(/Etapa/)).not.toBeInTheDocument();
+    expect(within(hero()).getByRole('link', { name: 'Ver o circuito 2027' })).toHaveAttribute(
+      'href',
+      '#circuito',
+    );
+  });
+
+  it.each([
+    ['there is no race', { races: [] }],
+    [
+      'the races section is hidden in the hub',
+      { sections: { ...sampleSite().sections, races: false } },
+    ],
+  ])('falls back to the headline and the address when %s', (_name, overrides) => {
+    render(<HomeView now={FIXED_NOW} site={sampleSite(overrides)} />);
+
+    expect(within(hero()).queryByText(/Etapa/)).not.toBeInTheDocument();
+    expect(within(hero()).queryByRole('link', { name: /etapas|circuito/ })).toBeNull();
+    expect(within(hero()).getByRole('link', { name: 'Onde estamos' })).toHaveAttribute(
+      'href',
+      '#onde-estamos',
+    );
+  });
+
+  it('keeps the sub-line of the hub with and without a race', () => {
+    const subline = sampleSite().settings.heroSubline!;
+    const { rerender } = render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+    expect(within(hero()).getByText(subline)).toBeInTheDocument();
+    rerender(<HomeView now={FIXED_NOW} site={sampleSite({ races: [] })} />);
+    expect(within(hero()).getByText(subline)).toBeInTheDocument();
+  });
+
+  it('shows the photo, and only the panel when the hub has no photo', () => {
+    const { rerender } = render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+    expect(within(hero()).getByRole('img')).toHaveAttribute(
+      'src',
+      sampleSite().settings.heroImageUrl,
+    );
+    rerender(
+      <HomeView
+        now={FIXED_NOW}
+        site={sampleSite({ settings: { ...sampleSite().settings, heroImageUrl: null } })}
+      />,
+    );
+    expect(within(hero()).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(hero()).getByText('2ª Etapa')).toBeInTheDocument();
+  });
+});
+
+describe('HomeView without JavaScript', () => {
+  it('sends no hidden content in the server HTML', () => {
+    const html = renderToStaticMarkup(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+    expect(html).toContain('Festival de Atletismo Escolar');
+    expect(html).not.toMatch(/opacity-0|invisible/);
+  });
+});
+
+describe('HomeView Quem somos', () => {
+  const paragraph = (text: string) => ({
+    type: 'paragraph' as const,
+    children: [{ type: 'text' as const, text }],
+  });
+  const siteWithStory = (...texts: string[]) =>
+    sampleSite({
+      settings: {
+        ...sampleSite().settings,
+        aboutText: { type: 'document', children: texts.map(paragraph) },
+      },
+    });
+
+  it('opens a long text with Ler a história completa and keeps all of it in the HTML', () => {
+    const lead = 'A Escolinha forma atletas em Rio Verde. '.repeat(8).trim();
+    const rest = 'Nosso objetivo é ajudar mais jovens e adultos. '.repeat(8).trim();
+    const { container } = render(<HomeView now={FIXED_NOW} site={siteWithStory(lead, rest)} />);
+
+    const details = container.querySelector('#quem-somos details');
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute('open');
+    expect(details!.querySelector('summary')).toHaveTextContent('Ler a história completa');
+    expect(details).toHaveTextContent(rest);
+    expect(details).not.toHaveTextContent(lead);
+    expect(screen.getByText(lead)).toBeInTheDocument();
+  });
+
+  it('shows no button for a short text', () => {
+    const { container } = render(
+      <HomeView now={FIXED_NOW} site={siteWithStory('Projeto social de atletismo.', 'Venha!')} />,
+    );
+    expect(container.querySelector('#quem-somos details')).toBeNull();
+    expect(screen.getByText('Venha!')).toBeInTheDocument();
+  });
+});
+
+describe('HomeView keeps every hub field', () => {
+  it('shows race place and note, numbers, contact details, news and events', () => {
+    render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+
+    const card = screen.getByRole('heading', { name: '2ª Etapa', level: 3 }).closest('article')!;
+    expect(within(card).getByText('13 de junho')).toBeInTheDocument();
+    expect(within(card).getByText('Rio Verde, Avenida Presidente Vargas')).toBeInTheDocument();
+    expect(within(card).getByText('Lote 1 até 20/05')).toBeInTheDocument();
+
+    expect(screen.getByText('etapas no Circuito de Corridas de Rua')).toBeInTheDocument();
+    expect(screen.getByText(/das 7h30 às 11h/)).toBeInTheDocument();
+    expect(screen.getByText(/esquina da Rua 24/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute(
+      'href',
+      'https://wa.me/5564992737883',
+    );
+    expect(screen.getByRole('link', { name: /conquistam pódio/ })).toBeInTheDocument();
+    expect(screen.getByText('Estádio Mozart Veloso do Carmo')).toBeInTheDocument();
+    expect(screen.getByText('15/05/2027')).toBeInTheDocument();
+  });
+
+  it('gives the contact details once: the footer only has the name and the links', () => {
+    render(<HomeView now={FIXED_NOW} site={sampleSite()} />);
+
+    expect(screen.getAllByText('(64) 99273-7883')).toHaveLength(1);
+    const footer = screen.getByRole('contentinfo');
+    for (const name of [/Instagram/, 'Privacidade', 'Termos']) {
+      expect(within(footer).getByRole('link', { name })).toBeInTheDocument();
+    }
   });
 });
 

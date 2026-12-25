@@ -47,7 +47,7 @@ Amarelo JP on white is 1.51:1: unreadable. So:
   (`packages/design-tokens/src/brand-usage.test.ts`) fails on the `text-accent` class; it does not
   catch CSS or inline styles, so that part is on you.
 - **Yellow is a background with indigo on top:** `bg-accent text-accent-foreground`.
-- On blue (`primary`, `surface-inverse`) yellow may also be text, a focus outline or a small mark
+- On blue, yellow may be text (site: `text-accent-on-inverse`), a focus outline or a small mark
   (`focus-visible:outline-accent`); yellow on Azul JP is 5.2:1, on the deep band 8.2:1.
 - Yellow is the one thing that should stand out (a badge, the active nav item, the main CTA on a
   blue band), not a large surface and not every button.

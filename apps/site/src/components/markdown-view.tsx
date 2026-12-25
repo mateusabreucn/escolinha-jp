@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 
 export interface MarkdownViewProps {
   tree: MarkdownDocument | null | undefined;
+  /** Must set the type size (`text-base` for running text). */
   className?: string;
 }
 
@@ -116,11 +117,11 @@ function renderBlock(block: MarkdownBlock, index: number): ReactNode {
 /**
  * Renders the limited Markdown tree (M8-D5) strictly as React elements, never `dangerouslySetInnerHTML`.
  */
-export function MarkdownView({ tree, className = '' }: MarkdownViewProps) {
+export function MarkdownView({ tree, className = 'text-base' }: MarkdownViewProps) {
   if (!tree || tree.children.length === 0) return null;
 
   return (
-    <div className={`space-y-4 text-base text-foreground ${className}`}>
+    <div className={`space-y-4 text-foreground ${className}`}>
       {tree.children.map((block, index) => renderBlock(block, index))}
     </div>
   );

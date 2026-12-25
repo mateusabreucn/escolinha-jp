@@ -21,8 +21,9 @@ proves nothing.
 
 One package: `pnpm --filter @escolinha/api test`. One file: `pnpm --filter @escolinha/web exec vitest run src/pages/login-page.test.tsx`.
 
-`apps/site` has no test runner yet. Site behaviour is covered by E2E; pure logic the site needs
-goes in `packages/shared` with unit tests.
+`apps/site` runs Vitest and Testing Library too (`apps/site/src/**/*.test.ts(x)`): views are rendered
+with plain data, no network. What needs a real browser (first screen, no JavaScript, motion, layout
+shift) is in `e2e/tests/site-home.spec.ts`.
 
 ## API integration tests
 

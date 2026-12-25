@@ -4,11 +4,13 @@ import type { ReactNode } from 'react';
 import { getSiteUrl } from '@/lib/seo';
 import './globals.css';
 
-// next/font downloads the files at build time and serves them from our own origin.
+// next/font downloads the files at build time and serves them from our own origin. Its generated
+// fallbacks are off: globals.css has measured ones for the weights we use.
 const barlow = Barlow({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   display: 'swap',
+  adjustFontFallback: false,
   variable: '--font-barlow',
 });
 const barlowCondensed = Barlow_Condensed({
@@ -16,6 +18,7 @@ const barlowCondensed = Barlow_Condensed({
   weight: ['700', '800', '900'],
   style: ['normal', 'italic'],
   display: 'swap',
+  adjustFontFallback: false,
   variable: '--font-barlow-condensed',
 });
 

@@ -68,7 +68,7 @@ export function SiteHeader({
               href={safeInstagram}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none lg:inline-flex"
+              className="hidden min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-sm font-semibold whitespace-nowrap text-foreground transition-[transform,color,border-color] hover:border-primary hover:text-primary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none lg:inline-flex"
             >
               <span>Instagram</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -118,7 +118,7 @@ export function SiteHeader({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMenuOpen(false)}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border px-4 text-base font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span>Instagram</span>
                 <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />

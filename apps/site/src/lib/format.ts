@@ -22,13 +22,15 @@ function parseCalendarDay(isoDay: string): Date {
   return new Date(`${isoDay}T12:00:00Z`);
 }
 
-export function formatShortDay(isoDay: string): string {
-  const formatted = new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: 'short',
+/** "5 de abril"; the first of the month reads "1º de maio". */
+export function formatDayMonth(isoDay: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'long',
     timeZone: SAO_PAULO_TZ,
-  }).format(parseCalendarDay(isoDay));
-  return formatted.replace(/\.$/, '');
+  })
+    .format(parseCalendarDay(isoDay))
+    .replace(/^1 /, '1º ');
 }
 
 export function formatFullDate(isoDay: string): string {
