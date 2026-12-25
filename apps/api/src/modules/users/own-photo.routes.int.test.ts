@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nextCpf } from '../../../test/helpers/enrollment-forms.js';
 import { fixtures, multipartForm, type FormPart } from '../../../test/helpers/files.js';
+import { samePicture } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { createTestUser } from '../../../test/helpers/test-users.js';
@@ -160,6 +161,25 @@ async function photoFileIdOf(who: Pick<Caller, 'personId'>): Promise<string | nu
   return row?.photoFileId ?? null;
 }
 
+/** The object in storage behind the person's photo. */
+async function storedPhotoOf(who: Pick<Caller, 'personId'>): Promise<Buffer> {
+  const [file] = await db()
+    .select()
+    .from(files)
+    .where(eq(files.id, (await photoFileIdOf(who))!));
+  return readFile(join(storageDir, file!.storageKey));
+}
+
+/** The answer is the person's stored photo, byte for byte, and the picture is the one sent. */
+async function expectPhoto(
+  response: { rawPayload: Buffer },
+  who: Pick<Caller, 'personId'>,
+  sent: Buffer,
+) {
+  expect(response.rawPayload.equals(await storedPhotoOf(who))).toBe(true);
+  expect(await samePicture(response.rawPayload, sent)).toBe(true);
+}
+
 /** What a refused request must leave identical: the person, and how many files and audit rows. */
 async function stateOf(who: Caller) {
   const [person] = await db().select().from(people).where(eq(people.id, who.personId));
@@ -249,7 +269,7 @@ describe('who may use /me/photo', () => {
       expect((await send(who)).statusCode).toBe(204);
       const sent = await read(who);
       expect(sent.statusCode).toBe(200);
-      expect(sent.rawPayload.equals(fixtures.png())).toBe(true);
+      await expectPhoto(sent, who, fixtures.png());
       expect((await remove(who)).statusCode).toBe(204);
       expect((await read(who)).statusCode).toBe(404);
     },
@@ -267,7 +287,7 @@ describe('who may use /me/photo', () => {
     expect((await call('DELETE', `${URL}${ids}`, who)).statusCode).toBe(204);
 
     expect(await photoFileIdOf(other)).toBe(before);
-    expect((await read(other)).rawPayload.equals(fixtures.jpeg())).toBe(true);
+    await expectPhoto(await read(other), other, fixtures.jpeg());
   });
 });
 
@@ -366,7 +386,7 @@ describe('PUT /me/photo', () => {
     const second = (await photoFileIdOf(who))!;
 
     expect(second).not.toBe(first);
-    expect((await read(who)).rawPayload.equals(fixtures.jpeg())).toBe(true);
+    await expectPhoto(await read(who), who, fixtures.jpeg());
     expect(await db().select().from(files).where(eq(files.id, first))).toHaveLength(1);
     const entries = await auditsOf(who, 'person.photo_update');
     expect(entries.map((entry) => entry.changes)).toEqual([
@@ -430,7 +450,7 @@ describe('an athlete with a login has one photo', () => {
     for (const reader of [who, guardian, management]) {
       const shown = await read(reader, athletePhoto(athleteId));
       expect(shown.statusCode).toBe(200);
-      expect(shown.rawPayload.equals(fixtures.jpeg())).toBe(true);
+      await expectPhoto(shown, who, fixtures.jpeg());
     }
 
     await remove(who);
@@ -446,7 +466,7 @@ describe('an athlete with a login has one photo', () => {
       (await send(management, [photoPart(fixtures.jpeg())], athletePhoto(athleteId))).statusCode,
     ).toBe(204);
 
-    expect((await read(who)).rawPayload.equals(fixtures.jpeg())).toBe(true);
+    await expectPhoto(await read(who), who, fixtures.jpeg());
     expect(await hasPhoto(who)).toBe(true);
     // The one who sent it changed the athlete's photo, never their own.
     expect(await hasPhoto(management)).toBe(false);

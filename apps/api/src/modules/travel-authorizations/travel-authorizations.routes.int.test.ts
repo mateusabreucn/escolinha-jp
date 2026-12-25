@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { asc, eq, inArray } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { errorOf, feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { fixtures, multipartForm } from '../../../test/helpers/files.js';
+import { leakyPhoto } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
 import { startTestDatabase, type TestDatabase } from '../../../test/helpers/test-database.js';
 import { buildApp } from '../../app.js';
@@ -319,6 +320,26 @@ describe('POST /participations/:id/travel-authorizations', () => {
       }),
     ]);
   });
+
+  it.each(['jpeg', 'png'] as const)(
+    'keeps a photographed term (%s) byte for byte, metadata included: it is evidence',
+    async (format) => {
+      const { guardian, participationId } = await owed();
+      const photo = await leakyPhoto(format);
+
+      const response = await upload(participationId, guardian, photo.bytes, 'termo');
+
+      expect(response.statusCode).toBe(201);
+      const [row] = await versionRows(participationId);
+      const [file] = await db().select().from(files).where(eq(files.id, row!.fileId));
+      const bytes = await readFile(join(storageDir, file!.storageKey));
+      expect(bytes.equals(photo.bytes)).toBe(true);
+      expect(file).toMatchObject({
+        sizeBytes: photo.bytes.length,
+        sha256: createHash('sha256').update(photo.bytes).digest('hex'),
+      });
+    },
+  );
 
   it('lets management upload, also as the athlete, and accepts JPEG and PNG', async () => {
     const manager = await caller(['management']);

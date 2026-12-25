@@ -4,7 +4,9 @@ import { fileTypeFromBuffer } from 'file-type';
 import type { Db } from '../../db/client.js';
 import { HttpError, notFound } from '../../http/errors.js';
 import { findFileById, insertFile, type FileRow, type FilesExecutor } from './files.repository.js';
+import { processPrivateImage } from './files.images.js';
 import {
+  imageHandling,
   isAllowedType,
   ruleFor,
   storedName,
@@ -70,24 +72,19 @@ const fileTooLarge = (rule: KindRule) =>
 const fileTypeNotAllowed = (rule: KindRule) =>
   new HttpError(400, 'file_type_not_allowed', typeNotAllowedMessage(rule));
 
-/** Reads the stream into memory, refusing as soon as it passes `maxBytes`, and hashes it on the way. */
-async function readWithinLimit(
-  file: UploadedFile['file'],
-  rule: KindRule,
-): Promise<{ bytes: Buffer; sha256: string }> {
-  const hash = createHash('sha256');
+/** Reads the stream into memory, refusing as soon as it passes `maxBytes`. */
+async function readWithinLimit(file: UploadedFile['file'], rule: KindRule): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of file as AsyncIterable<Buffer>) {
     size += chunk.length;
     // Leaving the loop destroys the stream: the rest of the file is never read.
     if (size > rule.maxBytes) throw fileTooLarge(rule);
-    hash.update(chunk);
     chunks.push(chunk);
   }
   // The multipart parser stops a file at its own cap (just above the largest kind limit).
   if (file.truncated) throw fileTooLarge(rule);
-  return { bytes: Buffer.concat(chunks, size), sha256: hash.digest('hex') };
+  return Buffer.concat(chunks, size);
 }
 
 /**
@@ -107,10 +104,12 @@ export function createFilesService({
      * enforced while streaming; the type comes from the content; the key is generated here. On a
      * refusal (400 `file_too_large` or `file_type_not_allowed`) nothing is stored. The bytes are
      * held in memory (at most 10 MB) until they pass every check, so a refused file never reaches
-     * the bucket. The row is inserted before the object is written: if the write fails, the error
-     * rolls the caller's transaction back. If the caller's transaction fails after this returns,
-     * the object stays in the bucket, unreferenced and never served, unless the caller passes the
-     * result to `discardUpload` after the rollback.
+     * the bucket. An image of a `clean` kind (`imageHandling`) is stored re-encoded, without
+     * metadata, and may take more bytes than were received; every other file is stored as
+     * received. The row describes the stored bytes. It is inserted before the object is written:
+     * if the write fails, the error rolls the caller's transaction back. If the caller's
+     * transaction fails after this returns, the object stays in the bucket, unreferenced and never
+     * served, unless the caller passes the result to `discardUpload` after the rollback.
      */
     async storeUpload(tx, file, { kind, uploadedBy }) {
       const rule = ruleFor(kind);
@@ -126,10 +125,14 @@ export function createFilesService({
         );
       }
 
-      const { bytes, sha256 } = await readWithinLimit(file.file, rule);
-      const detected = await fileTypeFromBuffer(bytes);
+      const received = await readWithinLimit(file.file, rule);
+      const detected = await fileTypeFromBuffer(received);
       if (!isAllowedType(rule, detected?.mime)) throw fileTypeNotAllowed(rule);
-      const mimeType = detected.mime;
+      const { bytes, mimeType } =
+        imageHandling(kind) === 'clean' && detected.mime !== 'application/pdf'
+          ? await processPrivateImage(received, kind)
+          : { bytes: received, mimeType: detected.mime };
+      const sha256 = createHash('sha256').update(bytes).digest('hex');
 
       const storageKey = newStorageKey();
       const row = await insertFile(tx, {

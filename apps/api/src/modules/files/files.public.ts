@@ -73,7 +73,10 @@ export interface PublicImagesService {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The largest private image a copy reads into memory (the largest private upload limit). */
+/**
+ * The largest image a copy reads into memory (the largest private upload limit). A private photo
+ * cleaned by `storeUpload` can be larger than what was received: its row says how large.
+ */
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
@@ -184,7 +187,7 @@ export function createPublicImagesService({
         if (isMissingObject(error)) throw notFound();
         throw error;
       }
-      const bytes = await readAll(body, MAX_SOURCE_BYTES);
+      const bytes = await readAll(body, Math.max(MAX_SOURCE_BYTES, source.sizeBytes));
       // Too large to be a photo: the pipeline would refuse it, so refuse it as "not an image".
       return storePublicImage(tx, { bytes: bytes ?? Buffer.alloc(0), ...options });
     },

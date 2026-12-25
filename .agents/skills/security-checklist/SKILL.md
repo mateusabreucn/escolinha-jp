@@ -50,6 +50,8 @@ one updates this skill with the real file paths.
 ## Files _(M3)_
 
 - Uploads go through the API: size limit, type allowlist, content sniffing, server-generated keys.
+- A photo other people open is stored without metadata (no place, no camera); evidence is stored
+  byte for byte. `imageHandling` in `files.rules.ts` says which, for every file kind (DEV-357).
 - Downloads are streamed through the API after a permission check (M4-D4); no signed or public URL
   is ever issued. The files bucket is private.
 

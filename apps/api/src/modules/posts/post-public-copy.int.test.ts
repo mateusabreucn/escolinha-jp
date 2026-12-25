@@ -128,17 +128,24 @@ describe('public copy of post images', () => {
     const postId = await createPost(false);
     const privateIds = [await upload(postId), await upload(postId)];
     for (const image of await imagesOf(postId)) expect(image.publicFileId).toBeNull();
+    const privateImages = async () =>
+      Promise.all(
+        (await Promise.all(privateIds.map((id) => copyRows([id])))).flat().map(async (row) => ({
+          row,
+          bytes: await readFile(join(storageDir, row.storageKey)),
+        })),
+      );
+    const before = await privateImages();
 
     await setPublic(postId, true);
 
     const copies = await expectCopies(postId, 2);
-    // The private originals are untouched and keep what the uploader sent.
-    const originals = await copyRows(privateIds);
-    for (const original of originals) {
-      expect(original).toMatchObject({ kind: 'post_image', isPublic: false });
-      const bytes = await readFile(join(storageDir, original.storageKey));
-      expect(bytes.includes(EXIF_MARKER)).toBe(true);
+    // The private images are untouched: same rows, same bytes.
+    expect(before).toHaveLength(2);
+    for (const { row } of before) {
+      expect(row).toMatchObject({ kind: 'post_image', isPublic: false });
     }
+    expect(await privateImages()).toEqual(before);
     expect(copies.map((row) => row.id)).not.toContain(privateIds[0]);
   });
 
