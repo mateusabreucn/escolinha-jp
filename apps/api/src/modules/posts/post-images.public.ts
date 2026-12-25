@@ -4,10 +4,10 @@ import type { FilesApi } from '../files/files.plugin.js';
 import { findPostImageCopies, setPostImagePublicFileId } from './post-images.repository.js';
 
 // The public copy of post images (M9-D10). While a post is public, each of its images has a
-// metadata-free copy in the public bucket (`post_images.public_file_id`), made through the M9-D8
+// copy in the public bucket (`post_images.public_file_id`), made through the M9-D8
 // pipeline; the moment the post stops being public, is deleted, or loses an image, the copy's row
 // goes in the same transaction and its object right after the commit. Only the public read API
-// shows the copies; the panel keeps using the private originals.
+// shows the copies; the panel keeps using the private images.
 
 export interface PublicCopyLog {
   warn(data: object, message: string): void;
