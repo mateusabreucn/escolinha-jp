@@ -266,8 +266,8 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (
       },
     },
     async (request, reply) => {
-      const { actor } = sessionOf(request);
-      const updated = await updatePostAs(deps, actor, request.params.id, request.body, {
+      const { reloadActor } = sessionOf(request);
+      const updated = await updatePostAs(deps, request.params.id, request.body, reloadActor, {
         ip: request.ip,
       });
       return reply.code(200).send(updated);
@@ -396,7 +396,7 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (
         params: postIdParamsSchema,
         body: uploadPostImageBodySchema,
         // 400: invalid_image, validation_failed. 409: too_many_images.
-        // 413: file_too_large. 415: file_type_not_allowed. 429: rate_limited.
+        // 413: file_too_large (bytes or pixels). 415: file_type_not_allowed. 429: rate_limited.
         response: {
           201: postImageItemSchema,
           ...onePostErrors,
@@ -414,12 +414,13 @@ export const postsRoutes: FastifyPluginAsyncZod<PostsRoutesOptions> = (
           : zodValidator({ schema: postIdParamsSchema, httpPart, method, url }),
     },
     async (request, reply) => {
-      const { actor } = sessionOf(request);
+      const { actor, reloadActor } = sessionOf(request);
       const created = await uploadPostImage(
         imageDeps,
         actor,
         request.params.id,
         () => readPostImage(request),
+        reloadActor,
         { ip: request.ip },
       );
       return reply.code(201).send(created);

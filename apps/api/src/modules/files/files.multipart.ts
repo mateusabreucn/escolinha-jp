@@ -30,7 +30,7 @@ async function readWithinLimit(part: MultipartFile, rule: KindRule): Promise<Buf
  * Reads a multipart body made of exactly one part, a file named `file`, refusing it as soon as it
  * passes the size limit of `kind` (400 `file_too_large`). Anything else (another part, a second
  * file, a body that is not multipart) answers `invalid()`. The type is checked afterwards, from the
- * content, by `storeUpload`. Read before any transaction, so a slow upload holds no connection.
+ * content, by `storeUpload` or `prepareUpload`. Read before any transaction, so a slow upload holds no connection.
  */
 export async function readSingleFile(
   request: FastifyRequest,

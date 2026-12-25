@@ -102,7 +102,7 @@ export type ImageHandling = 'clean' | 'original';
  * The choice for every kind (DEV-357), one line each on purpose: a new kind does not compile until
  * someone decides whether its images may keep the place where they were taken.
  */
-const IMAGE_HANDLING: Record<FileKind, ImageHandling> = {
+const IMAGE_HANDLING = {
   // Photos other people open.
   post_image: 'clean',
   athlete_photo: 'clean',
@@ -116,7 +116,14 @@ const IMAGE_HANDLING: Record<FileKind, ImageHandling> = {
   // PDF only: these kinds take no image.
   training_pdf: 'original',
   event_authorization_template: 'original',
-};
+} as const satisfies Record<FileKind, ImageHandling>;
+
+/** The kinds `storeUpload` takes: stored as received. */
+export type OriginalKind = {
+  [K in FileKind]: (typeof IMAGE_HANDLING)[K] extends 'original' ? K : never;
+}[FileKind];
+/** The kinds `prepareUpload` takes: an image is stored re-encoded (`site_image` has its own path). */
+export type CleanKind = Exclude<FileKind, OriginalKind | 'site_image'>;
 
 export function imageHandling(kind: FileKind): ImageHandling {
   return IMAGE_HANDLING[kind];
@@ -143,6 +150,22 @@ export function isAllowedType(rule: KindRule, mime: string | undefined): mime is
 /** pt-BR, for the `file_too_large` body. */
 export function tooLargeMessage(rule: KindRule): string {
   return `O arquivo passa do limite de ${rule.maxBytes / MB} MB.`;
+}
+
+const MEGAPIXEL = 1_000_000;
+const megapixels = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 1,
+  // 40,000,001 pixels are over 40 megapixels: never "são 40 e o limite é 40".
+  roundingMode: 'ceil',
+});
+
+/** pt-BR, for the `file_too_large` body of an image with more pixels than the API can decode. */
+export function tooManyPixelsMessage(pixels: number, limit: number): string {
+  return (
+    `A foto tem pixels demais: são ${megapixels.format(pixels / MEGAPIXEL)} megapixels e o limite ` +
+    `para este tipo de arquivo é ${megapixels.format(limit / MEGAPIXEL)}. ` +
+    'Diminua a resolução na câmera do celular ou envie uma cópia menor da foto.'
+  );
 }
 
 /** pt-BR, for the 400 `file_type_not_allowed` body: "PDF, JPEG, PNG ou WEBP". */

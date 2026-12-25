@@ -7,15 +7,12 @@ import type { FilesExecutor } from './files.repository.js';
 import { contentDisposition, MAX_UPLOAD_BYTES } from './files.rules.js';
 import {
   createFilesService,
+  type FilesService,
   type StoredFile,
   type StoreUploadOptions,
   type UploadedFile,
 } from './files.service.js';
-import {
-  createPublicImagesService,
-  type PublicImagesService,
-  type StorePublicImageOptions,
-} from './files.public.js';
+import { createPublicImagesService, type PublicImagesService } from './files.public.js';
 import {
   createPublicStorageDriver,
   createStorageDriver,
@@ -30,7 +27,14 @@ export interface FilesApi {
     options: StoreUploadOptions,
   ): Promise<StoredFile>;
   /**
-   * Removes the stored object of an upload whose transaction failed after `storeUpload` returned
+   * Checks and re-encodes an upload of a kind whose images are cleaned, **outside any
+   * transaction**; `storePrepared` then stores it inside one, where the caller checks the
+   * permission and the state again.
+   */
+  prepareUpload: FilesService['prepareUpload'];
+  storePrepared: FilesService['storePrepared'];
+  /**
+   * Removes the stored object of an upload whose transaction failed after it was stored
    * (the `files` row rolled back with it). Call it only after the rollback.
    */
   discardUpload(stored: Pick<StoredFile, 'storageKey'>): Promise<void>;
@@ -43,25 +47,26 @@ export interface FilesApi {
   sendFile(reply: FastifyReply, fileId: string): Promise<FastifyReply>;
   /**
    * Re-encodes an image without any metadata and stores it in the **public** bucket (M9-D8), then
-   * inserts its `files` row (kind `site_image`) with `tx`. 400 `file_type_not_allowed` or
-   * `image_too_small` on a refusal. No permission check.
+   * inserts its `files` row (kind `site_image`). Pass the database, not a transaction. 400
+   * `file_type_not_allowed`, `file_too_large` or `image_too_small` on a refusal. No permission
+   * check.
    */
-  storePublicImage(
-    tx: FilesExecutor,
-    input: { bytes: Buffer } & StorePublicImageOptions,
-  ): Promise<StoredFile>;
+  storePublicImage: PublicImagesService['storePublicImage'];
   /**
-   * Copies an existing private image into the public bucket through the same pipeline (used by the
-   * public copy of post images and by "copy races of the year"). The source is untouched. 404 for an
-   * unknown or already public source, 400 `file_type_not_allowed` when it is not an image.
+   * Copies a private image into the public bucket through the same pipeline (the public copy of a
+   * post image), outside any transaction: `withMadeCopies` calls it, `insertPublicImage` adds the
+   * row. The source is untouched. 404 for an unknown or already public source, 400 when it is not
+   * an image.
    */
   copyToPublic: PublicImagesService['copyToPublic'];
   /**
-   * Copies a public site image into a new public image of its own (a new row and a new object),
-   * used when a year of races is copied. The source is untouched. 404 when it is not a public site
-   * image.
+   * Copies a public site image into a new public object of its own, used when a year of races is
+   * copied. Outside any transaction, like `copyToPublic`. The source is untouched. 404 when it is
+   * not a public site image.
    */
   copyPublicImage: PublicImagesService['copyPublicImage'];
+  /** Inserts, with `tx`, the row of an object that a copy put in the public bucket. */
+  insertPublicImage: PublicImagesService['insertPublicImage'];
   /** True when the file is a `site_image` in the public bucket: the only kind a site field may use. */
   isPublicImage: PublicImagesService['isPublicImage'];
   /**
@@ -70,7 +75,7 @@ export interface FilesApi {
    * transaction commits, with `discardPublicUpload`.
    */
   removePublicImage: PublicImagesService['removePublicImage'];
-  /** Removes the public object of an upload whose transaction failed after `storePublicImage`. */
+  /** Removes a public object that no row points to: its transaction failed or deleted the row. */
   discardPublicUpload: PublicImagesService['discardPublicUpload'];
   /**
    * Streams a public image: `Cache-Control: public, max-age=31536000, immutable` and `nosniff`.
@@ -124,12 +129,15 @@ export const filesPlugin = fp<FilesPluginOptions>(
 
     app.decorate('files', {
       storeUpload: (tx, file, options) => service.storeUpload(tx, file, options),
+      prepareUpload: (file, kind) => service.prepareUpload(file, kind),
+      storePrepared: (tx, upload, uploadedBy) => service.storePrepared(tx, upload, uploadedBy),
       discardUpload: (stored) => service.discardUpload(stored),
-      storePublicImage: (tx, input) => publicImages.storePublicImage(tx, input),
-      copyToPublic: (tx, sourceFileId, options) =>
-        publicImages.copyToPublic(tx, sourceFileId, options),
-      copyPublicImage: (tx, sourceFileId, options) =>
-        publicImages.copyPublicImage(tx, sourceFileId, options),
+      storePublicImage: (executor, input) => publicImages.storePublicImage(executor, input),
+      copyToPublic: (source, purpose) => publicImages.copyToPublic(source, purpose),
+      copyPublicImage: (sourceFileId, purpose) =>
+        publicImages.copyPublicImage(sourceFileId, purpose),
+      insertPublicImage: (tx, object, uploadedBy) =>
+        publicImages.insertPublicImage(tx, object, uploadedBy),
       isPublicImage: (executor, fileId) => publicImages.isPublicImage(executor, fileId),
       removePublicImage: (tx, fileId) => publicImages.removePublicImage(tx, fileId),
       discardPublicUpload: (stored) => publicImages.discardPublicUpload(stored),

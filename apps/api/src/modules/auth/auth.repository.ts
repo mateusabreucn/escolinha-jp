@@ -1,5 +1,18 @@
 import type { StoredRole } from '@escolinha/shared';
-import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import {
   athleteGuardians,
@@ -64,6 +77,20 @@ export async function findSessionByTokenHash(
   db: DbExecutor,
   tokenHash: string,
 ): Promise<SessionWithUser | undefined> {
+  return findSessionWithUser(db, eq(authSessions.tokenHash, tokenHash));
+}
+
+export async function findSessionById(
+  db: DbExecutor,
+  sessionId: string,
+): Promise<SessionWithUser | undefined> {
+  return findSessionWithUser(db, eq(authSessions.id, sessionId));
+}
+
+async function findSessionWithUser(
+  db: DbExecutor,
+  condition: SQL,
+): Promise<SessionWithUser | undefined> {
   const [row] = await db
     .select({
       sessionId: authSessions.id,
@@ -78,7 +105,7 @@ export async function findSessionByTokenHash(
     })
     .from(authSessions)
     .innerJoin(users, eq(users.id, authSessions.userId))
-    .where(eq(authSessions.tokenHash, tokenHash));
+    .where(condition);
   return row;
 }
 

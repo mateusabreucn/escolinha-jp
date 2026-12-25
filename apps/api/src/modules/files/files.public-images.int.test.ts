@@ -6,7 +6,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { feedbackFixtures } from '../../../test/helpers/feedback-fixtures.js';
+import { feedbackFixtures, type Caller } from '../../../test/helpers/feedback-fixtures.js';
 import { fixtures } from '../../../test/helpers/files.js';
 import { EXIF_MARKER, jpegWithGps } from '../../../test/helpers/images.js';
 import { testConfig } from '../../../test/helpers/test-config.js';
@@ -27,6 +27,7 @@ import {
   PURGE_SCHEDULE,
   purgeOrphanSiteImages,
 } from './files.purge.js';
+import type { PublicImagePurpose } from './files.images.js';
 import { createFilesService } from './files.service.js';
 import { createPublicStorageDriver, createStorageDriver } from './files.storage.js';
 
@@ -69,14 +70,24 @@ async function privateFile(
   filename: string,
 ) {
   const staff = await f.caller(['management']);
+  const upload =
+    kind === 'post_image' ? await app.files.prepareUpload({ filename, bytes }, kind) : null;
   const stored = await db().transaction((tx) =>
-    app.files.storeUpload(
-      tx,
-      { file: Readable.from(bytes), filename },
-      { kind, uploadedBy: staff.userId },
-    ),
+    upload
+      ? app.files.storePrepared(tx, upload, staff.userId)
+      : app.files.storeUpload(
+          tx,
+          { file: Readable.from(bytes), filename },
+          { kind: 'athlete_document', uploadedBy: staff.userId },
+        ),
   );
   return { stored, staff };
+}
+
+/** The public copy of a private image with its row, as a post makes it. */
+async function publicCopy(sourceFileId: string, purpose: PublicImagePurpose, who: Caller) {
+  const object = await app.files.copyToPublic(sourceFileId, purpose);
+  return db().transaction((tx) => app.files.insertPublicImage(tx, object, who.userId));
 }
 
 async function readPublic(storageKey: string): Promise<Buffer> {
@@ -90,9 +101,7 @@ describe('files.copyToPublic', () => {
     const { stored, staff } = await privateFile('athlete_document', original, 'foto.jpg');
     expect((await readFile(join(storageDir, stored.storageKey))).includes(EXIF_MARKER)).toBe(true);
 
-    const copy = await db().transaction((tx) =>
-      app.files.copyToPublic(tx, stored.id, { purpose: 'about', uploadedBy: staff.userId }),
-    );
+    const copy = await publicCopy(stored.id, 'about', staff);
 
     expect(copy.id).not.toBe(stored.id);
     expect(copy.storageKey).not.toBe(stored.storageKey);
@@ -122,27 +131,20 @@ describe('files.copyToPublic', () => {
 
   it('copies the same source twice into two independent files', async () => {
     const { stored, staff } = await privateFile('post_image', await jpegWithGps(), 'foto.jpg');
-    const [a, b] = await Promise.all(
-      [1, 2].map(() =>
-        db().transaction((tx) =>
-          app.files.copyToPublic(tx, stored.id, { purpose: 'race', uploadedBy: staff.userId }),
-        ),
-      ),
-    );
+    const [a, b] = await Promise.all([1, 2].map(() => publicCopy(stored.id, 'race', staff)));
     expect(a!.id).not.toBe(b!.id);
     expect(a!.storageKey).not.toBe(b!.storageKey);
   });
 
   it('refuses a source that is not an image and stores nothing', async () => {
-    const { stored, staff } = await privateFile('athlete_document', fixtures.pdf(), 'laudo.pdf');
+    const { stored } = await privateFile('athlete_document', fixtures.pdf(), 'laudo.pdf');
     const [before] = await db()
       .select({ n: sql<number>`count(*)::int` })
       .from(files);
-    await expect(
-      db().transaction((tx) =>
-        app.files.copyToPublic(tx, stored.id, { purpose: 'hero', uploadedBy: staff.userId }),
-      ),
-    ).rejects.toMatchObject({ statusCode: 400, code: 'file_type_not_allowed' });
+    await expect(app.files.copyToPublic(stored.id, 'hero')).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'file_type_not_allowed',
+    });
     const [after] = await db()
       .select({ n: sql<number>`count(*)::int` })
       .from(files);
@@ -152,27 +154,19 @@ describe('files.copyToPublic', () => {
   it('answers 404 for an unknown source and for a source that is already public', async () => {
     const staff = await f.caller(['management']);
     await expect(
-      db().transaction((tx) =>
-        app.files.copyToPublic(tx, '99999999-9999-4999-8999-999999999999', {
-          purpose: 'hero',
-          uploadedBy: staff.userId,
-        }),
-      ),
+      app.files.copyToPublic('99999999-9999-4999-8999-999999999999', 'hero'),
     ).rejects.toMatchObject({ statusCode: 404 });
     const bytes = await jpegWithGps();
     const image = await db().transaction((tx) =>
       app.files.storePublicImage(tx, { bytes, purpose: 'hero', uploadedBy: staff.userId }),
     );
-    await expect(
-      db().transaction((tx) =>
-        app.files.copyToPublic(tx, image.id, { purpose: 'hero', uploadedBy: staff.userId }),
-      ),
-    ).rejects.toMatchObject({ statusCode: 404 });
+    await expect(app.files.copyToPublic(image.id, 'hero')).rejects.toMatchObject({
+      statusCode: 404,
+    });
   });
 
   // DEV-296 review: each half of the guard on its own, so removing either one fails a test.
   it('answers 404 for a private-kind source marked public and for a site_image marked private', async () => {
-    const staff = await f.caller(['management']);
     const markedPublic = await privateFile('post_image', await jpegWithGps(), 'a.jpg');
     await db().update(files).set({ isPublic: true }).where(eq(files.id, markedPublic.stored.id));
     const sitePrivate = await privateFile('post_image', await jpegWithGps(), 'b.jpg');
@@ -182,11 +176,9 @@ describe('files.copyToPublic', () => {
       .from(files);
 
     for (const source of [markedPublic.stored.id, sitePrivate.stored.id]) {
-      await expect(
-        db().transaction((tx) =>
-          app.files.copyToPublic(tx, source, { purpose: 'hero', uploadedBy: staff.userId }),
-        ),
-      ).rejects.toMatchObject({ statusCode: 404 });
+      await expect(app.files.copyToPublic(source, 'hero')).rejects.toMatchObject({
+        statusCode: 404,
+      });
     }
     const [after] = await db()
       .select({ n: sql<number>`count(*)::int` })
@@ -194,15 +186,17 @@ describe('files.copyToPublic', () => {
     expect(after!.n).toBe(before!.n);
   });
 
-  it('reads a source inserted earlier in the same transaction', async () => {
+  it('copies an upload that is not stored yet, so both rows go in one transaction', async () => {
     const staff = await f.caller(['management']);
+    const upload = await app.files.prepareUpload(
+      { filename: 'mesma.jpg', bytes: await jpegWithGps() },
+      'post_image',
+    );
+    const object = await app.files.copyToPublic(upload, 'post');
     const copy = await db().transaction(async (tx) => {
-      const stored = await app.files.storeUpload(
-        tx,
-        { file: Readable.from(await jpegWithGps()), filename: 'mesma.jpg' },
-        { kind: 'post_image', uploadedBy: staff.userId },
-      );
-      return app.files.copyToPublic(tx, stored.id, { purpose: 'post', uploadedBy: staff.userId });
+      const stored = await app.files.storePrepared(tx, upload, staff.userId);
+      expect(stored.id).toBe(upload.fileId);
+      return app.files.insertPublicImage(tx, object, staff.userId);
     });
     const bytes = await readPublic(copy.storageKey);
     expect(bytes.includes(EXIF_MARKER)).toBe(false);
@@ -377,6 +371,7 @@ describe('the private route', () => {
         app.files.storeUpload(
           tx,
           { file: Readable.from(fixtures.png()), filename: 'x.png' },
+          // @ts-expect-error: the types refuse it first.
           { kind: 'site_image', uploadedBy: staff.userId },
         ),
       ),

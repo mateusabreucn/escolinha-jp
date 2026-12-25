@@ -10,7 +10,7 @@ import {
 } from '@escolinha/shared';
 import { HttpError, notFound } from '../../http/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
-import type { StoredFile } from '../files/files.service.js';
+import { withMadeCopies, type MadeCopies } from '../files/files.copies.js';
 import {
   countRacesOfYear,
   deleteRace,
@@ -220,9 +220,8 @@ export async function copySiteRaceYear(
 ): Promise<SiteRaceDto[]> {
   requireSiteManage(actor);
   const now = deps.now();
-  const stored: StoredFile[] = [];
-  try {
-    const copied = await deps.db.transaction(async (tx) => {
+  const copyAll = (copies: MadeCopies) =>
+    deps.db.transaction(async (tx) => {
       await lockSettings(tx, localYear(now));
       const sources = await listRacesOfYear(tx, input.fromYear);
       if (sources.length === 0) {
@@ -235,17 +234,25 @@ export async function copySiteRaceYear(
           'O ano de destino já tem corridas. Apague-as antes de copiar.',
         );
       }
+      // The banners are copied outside the transaction, which then runs again (DEV-359). Two races
+      // may show the same banner, and each one gets its own copy.
+      const bannerOf = ({ id, imageFileId }: SiteRaceRow) => `${id} ${imageFileId}`;
+      copies.need(
+        sources.flatMap((source) =>
+          source.imageFileId === null
+            ? []
+            : [{ key: bannerOf(source), sourceFileId: source.imageFileId }],
+        ),
+      );
       const years = input.toYear - input.fromYear;
       const created: SiteRaceRow[] = [];
       for (const source of sources) {
         let imageFileId: string | null = null;
         if (source.imageFileId !== null) {
-          const copy = await deps.files.copyPublicImage(tx, source.imageFileId, {
-            uploadedBy: actor.userId,
-            purpose: 'race',
-          });
-          stored.push(copy);
-          imageFileId = copy.id;
+          const object = copies.take(bannerOf(source));
+          if (object) {
+            imageFileId = (await deps.files.insertPublicImage(tx, object, actor.userId)).id;
+          }
         }
         created.push(
           await insertRace(tx, {
@@ -279,13 +286,18 @@ export async function copySiteRaceYear(
         .sort((a, b) => a.raceDate.localeCompare(b.raceDate) || a.title.localeCompare(b.title))
         .map((row) => toRaceDto(row, now));
     });
-    deps.siteRevalidator.notify();
-    return copied;
-  } catch (error) {
-    // The rows rolled back with the transaction: remove the banner objects already written.
-    await Promise.all(
-      stored.map((file) => deps.files.discardPublicUpload(file).catch(() => undefined)),
-    );
-    throw error;
-  }
+  const copied = await withMadeCopies(
+    {
+      // A banner that cannot be copied stops the whole copy, as before anything was created.
+      make: (fileId) => deps.files.copyPublicImage(fileId, 'race'),
+      async discard(objects) {
+        await Promise.all(
+          objects.map((object) => deps.files.discardPublicUpload(object).catch(() => undefined)),
+        );
+      },
+    },
+    copyAll,
+  );
+  deps.siteRevalidator.notify();
+  return copied;
 }

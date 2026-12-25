@@ -1,11 +1,19 @@
 import { fileTypeFromBuffer } from 'file-type';
-import sharp, { type Sharp } from 'sharp';
 import { HttpError } from '../../http/errors.js';
-import { isAllowedType, ruleFor, typeNotAllowedMessage, type FileKind } from './files.rules.js';
+import type { ImageJob, ImageMimeType } from './files.images.decoder.js';
+import { runImageJob } from './files.images.process.js';
+import {
+  isAllowedType,
+  ruleFor,
+  tooManyPixelsMessage,
+  typeNotAllowedMessage,
+  type FileKind,
+} from './files.rules.js';
 
 // The image pipeline. The type comes from the bytes and the image is decoded and encoded again, so
 // EXIF, GPS, camera data, XMP, IPTC, embedded thumbnails and colour profiles never survive.
-// Nothing of the original upload is kept. Two doors into it:
+// Nothing of the original upload is kept. The decoding runs in a process of its own
+// (`files.images.process.ts`). Two doors into it:
 // - `processPublicImage` (M9-D8): every image that reaches the public bucket, cut to a size;
 // - `processPrivateImage` (DEV-357): the private photos other people open, at their full size.
 
@@ -30,17 +38,9 @@ const MAX_SIDE: Record<PublicImagePurpose, number> = {
 /** The longest side of the smallest image the site accepts. */
 export const MIN_SITE_IMAGE_SIDE = 100;
 
-/**
- * Most pixels the decoder will open (a 5 MB file can hold a far larger image: a decompression
- * bomb). 40 megapixels is a 7000 x 5700 photo, more than any camera upload the site needs.
- */
-const MAX_INPUT_PIXELS = 40_000_000;
-
-const QUALITY = 85;
-
 export interface ProcessedImage {
   bytes: Buffer;
-  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  mimeType: ImageMimeType;
   /** Size of the re-encoded image. */
   width: number;
   height: number;
@@ -56,9 +56,6 @@ const imageTooSmall = () =>
     'image_too_small',
     `A imagem é pequena demais. Envie uma imagem com pelo menos ${MIN_SITE_IMAGE_SIDE} px no lado maior.`,
   );
-
-// libvips keeps its own cache of decoded images; the API container is small and uploads are rare.
-sharp.cache(false);
 
 const PNG_SIGNATURE_LENGTH = 8;
 
@@ -76,35 +73,28 @@ function isAnimatedPng(bytes: Buffer): boolean {
   return false;
 }
 
-let lastImage: Promise<void> = Promise.resolve();
+/** A queue that runs one piece of work at a time, in order, whatever the ones before it did. */
+export function createQueue(): <T>(work: () => Promise<T>) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (work) => {
+    const result = last.then(work);
+    last = result.catch(() => undefined);
+    return result;
+  };
+}
 
 /**
- * Runs `work` after every image before it: one 40-megapixel photo can take more than half of the
- * API container's 512 MB, so two decoded together would end the process. Each route's upload slots
- * bound how many wait.
+ * One image at a time in the whole API: one photo can take half of the container's 512 MB, so two
+ * decoded together would not fit. Each route's upload slots bound how many wait.
+ * Never wait here inside a database transaction (DEV-359): the wait can last for many images.
  */
-function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
-  const result = lastImage.then(work);
-  lastImage = result.then(
-    () => undefined,
-    () => undefined,
-  );
-  return result;
-}
+const oneAtATime = createQueue();
 
-interface Reencoding {
-  /** The kind whose types are allowed and named in a refusal. */
-  kind: FileKind;
-  /** Longest side after the cut; without it the image keeps its size. */
-  maxSide?: number;
-  /** The longest side of the smallest image accepted; without it any size is. */
-  minSide?: number;
-  encode: (pipeline: Sharp, mimeType: ProcessedImage['mimeType']) => Sharp;
-}
-
+/** `kind` is the one whose types are allowed and named in a refusal. */
 async function reencode(
   bytes: Buffer,
-  { kind, maxSide, minSide, encode }: Reencoding,
+  kind: FileKind,
+  options: Omit<ImageJob, 'mimeType'>,
 ): Promise<ProcessedImage> {
   const detected = await fileTypeFromBuffer(bytes);
   if (!isAllowedType(ruleFor(kind), detected?.mime)) throw notAnImage(kind);
@@ -112,35 +102,16 @@ async function reencode(
   const mimeType = detected.mime;
   if (mimeType === 'image/png' && isAnimatedPng(bytes)) throw notAnImage(kind);
 
-  try {
-    const input = sharp(bytes, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS });
-    const meta = await input.metadata();
-    const { width, height } = meta;
-    if (width === undefined || height === undefined) throw notAnImage(kind);
-    if ((meta.pages ?? 1) > 1) throw notAnImage(kind);
-    if (width * height > MAX_INPUT_PIXELS) throw notAnImage(kind);
-    if (minSide !== undefined && Math.max(width, height) < minSide) throw imageTooSmall();
-
-    const upright = input.rotate();
-    const sized =
-      maxSide === undefined
-        ? upright
-        : upright.resize({
-            width: maxSide,
-            height: maxSide,
-            fit: 'inside',
-            withoutEnlargement: true,
-          });
-    // Convert wide-gamut / non-sRGB profiles to sRGB before dropping the ICC profile.
-    const pipeline = sized.toColourspace('srgb');
-    // No `withMetadata`: sharp then writes none of the input's metadata. The format stays the one
-    // detected from the bytes.
-    const out = await encode(pipeline, mimeType).toBuffer({ resolveWithObject: true });
-    return { bytes: out.data, mimeType, width: out.info.width, height: out.info.height };
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
-    // A decoder error can quote the input; only the fixed refusal leaves this function.
-    throw notAnImage(kind);
+  const { answer, image } = await runImageJob(bytes, { ...options, mimeType });
+  switch (answer.outcome) {
+    case 'done':
+      return { bytes: image, mimeType, width: answer.width, height: answer.height };
+    case 'too_many_pixels':
+      throw new HttpError(400, 'file_too_large', tooManyPixelsMessage(answer.pixels, answer.limit));
+    case 'too_small':
+      throw imageTooSmall();
+    case 'not_an_image':
+      throw notAnImage(kind);
   }
 }
 
@@ -148,26 +119,21 @@ async function reencode(
  * Validates and re-encodes one image for the public bucket.
  *
  * Refuses with 400 `file_type_not_allowed` anything that is not a still JPEG, PNG or WEBP by its
- * bytes (SVG, GIF, HTML, a PDF, an animation, a corrupt file, a decompression bomb), and with 400
- * `image_too_small` an image whose longest side is under 100 px. The client's file name and
- * declared type are never consulted. The EXIF orientation is applied to the pixels first, so a
- * phone photo stays upright after its metadata is gone.
+ * bytes (SVG, GIF, HTML, a PDF, an animation, a corrupt file), with 400 `file_too_large` one with
+ * too many pixels (`PIXEL_LIMITS` of the decoder), and with 400 `image_too_small` one whose longest
+ * side is under 100 px. The client's file name and declared type are never consulted. The EXIF
+ * orientation is applied to the pixels first, so a phone photo stays upright after its metadata is
+ * gone.
  */
 export function processPublicImage(
   bytes: Buffer,
   purpose: PublicImagePurpose,
 ): Promise<ProcessedImage> {
   return oneAtATime(() =>
-    reencode(bytes, {
-      kind: 'site_image',
+    reencode(bytes, 'site_image', {
+      encoding: 'small',
       maxSide: MAX_SIDE[purpose],
       minSide: MIN_SITE_IMAGE_SIDE,
-      encode: (pipeline, mimeType) =>
-        mimeType === 'image/jpeg'
-          ? pipeline.jpeg({ quality: QUALITY })
-          : mimeType === 'image/png'
-            ? pipeline.png({ compressionLevel: 9 })
-            : pipeline.webp({ quality: QUALITY }),
     }),
   );
 }
@@ -177,22 +143,7 @@ export function processPublicImage(
  * taken. It keeps every pixel (a photographed medical certificate must stay readable) and has no
  * smallest size. The result can take more bytes than `bytes`: the size limit of the kind is for
  * what is received. Refuses as `processPublicImage` does, with the list of types of `kind`.
- *
- * The encoders are the ones that fit the API container at full size, 40 megapixels on one CPU:
- * without `optimiseCoding` a JPEG is written as it is decoded instead of being held whole (383 MB
- * become 156 MB for a turned photo), PNG level 6 takes 2 seconds where level 9 takes 34, and WEBP
- * effort 2 takes 2 where the default takes 9.
  */
 export function processPrivateImage(bytes: Buffer, kind: FileKind): Promise<ProcessedImage> {
-  return oneAtATime(() =>
-    reencode(bytes, {
-      kind,
-      encode: (pipeline, mimeType) =>
-        mimeType === 'image/jpeg'
-          ? pipeline.jpeg({ quality: QUALITY, optimiseCoding: false })
-          : mimeType === 'image/png'
-            ? pipeline.png({ compressionLevel: 6, adaptiveFiltering: true })
-            : pipeline.webp({ quality: QUALITY, effort: 2 }),
-    }),
-  );
+  return oneAtATime(() => reencode(bytes, kind, { encoding: 'fast' }));
 }

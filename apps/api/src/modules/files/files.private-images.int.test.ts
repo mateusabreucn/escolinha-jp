@@ -18,6 +18,7 @@ import {
   noisyJpeg,
   PHOTO_MIME,
   pictureOf,
+  plainImage,
   type PhotoFormat,
 } from '../../../test/helpers/images.js';
 import { TEST_APP_URL, testConfig } from '../../../test/helpers/test-config.js';
@@ -311,7 +312,6 @@ describe.each([
     ['a corrupt image', corruptJpeg],
     ['an animated WEBP', animatedWebp],
     ['an animated PNG', animatedPng],
-    ['a decompression bomb', decompressionBomb],
   ])('refuses %s: no row, no object, and what was there stays', async (_name, build) => {
     const target = await newTarget();
     const previous = await sentTo(target, (await leakyPhoto('jpeg')).bytes);
@@ -324,6 +324,41 @@ describe.each([
     expect(await everythingStored()).toEqual(before);
     expect(await storedFor(target)).toEqual(previous);
   });
+
+  it.each([
+    ['a photo of 50 megapixels', () => plainImage('jpeg', 8160, 6120), '50', '40'],
+    ['a decompression bomb', decompressionBomb, '40,6', '40'],
+    [
+      'a progressive photo of 27 megapixels',
+      () => plainImage('jpeg progressive', 6000, 4500),
+      '27',
+      '25',
+    ],
+  ])('refuses %s, says why, and keeps what was there', async (_name, build, has, limit) => {
+    const target = await newTarget();
+    const previous = await sentTo(target, (await leakyPhoto('jpeg')).bytes);
+    const before = await everythingStored();
+
+    const response = await target.send(await build());
+
+    expect(response.statusCode).toBe(refusal.status === 415 ? 413 : 400);
+    expect(errorOf(response)).toEqual({
+      code: 'file_too_large',
+      message:
+        `A foto tem pixels demais: são ${has} megapixels e o limite para este tipo de arquivo é ${limit}. ` +
+        'Diminua a resolução na câmera do celular ou envie uma cópia menor da foto.',
+    });
+    expect(await everythingStored()).toEqual(before);
+    expect(await storedFor(target)).toEqual(previous);
+  });
+
+  it.each(['jpeg', 'jpeg progressive'] as const)(
+    'accepts a %s photo of 24 megapixels',
+    async (writing) => {
+      const { bytes } = await sentTo(await newTarget(), await plainImage(writing, 5712, 4284));
+      expect(await sharp(bytes).metadata()).toMatchObject({ width: 5712, height: 4284 });
+    },
+  );
 });
 
 describe('a photo of a public post', () => {
