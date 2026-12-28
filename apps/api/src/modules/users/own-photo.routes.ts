@@ -86,8 +86,8 @@ export const ownPhotoRoutes: FastifyPluginAsyncZod<OwnPhotoRoutesOptions> = (
       validatorCompiler: () => (data: unknown) => ({ value: data }),
     },
     async (request, reply) => {
-      const { actor } = sessionOf(request);
-      await putOwnPhoto(deps, actor, () => readPhoto(request), { ip: request.ip });
+      const { actor, reloadActor } = sessionOf(request);
+      await putOwnPhoto(deps, actor, () => readPhoto(request), reloadActor, { ip: request.ip });
       return reply.code(204).send();
     },
   );

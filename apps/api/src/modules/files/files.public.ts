@@ -4,11 +4,16 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { files } from '../../db/schema/index.js';
 import { notFound } from '../../http/errors.js';
-import { processPublicImage, type PublicImagePurpose } from './files.images.js';
+import {
+  createQueue,
+  processPublicImage,
+  type ProcessedImage,
+  type PublicImagePurpose,
+} from './files.images.js';
 import { findFileById, insertFile, type FileRow, type FilesExecutor } from './files.repository.js';
 import { siteImageUnreferenced } from './files.references.js';
 import { newStorageKey, type StorageDriver } from './files.storage.js';
-import type { StoredFile } from './files.service.js';
+import type { PreparedUpload, StoredFile } from './files.service.js';
 
 // The public side of the files module (M9-D8, D9): images that went through `processPublicImage`,
 // stored in the public bucket, and the one read that serves them. Like `storeUpload`, nothing here
@@ -20,38 +25,50 @@ export interface StorePublicImageOptions {
   purpose: PublicImagePurpose;
 }
 
+/** A processed image already in the public bucket, with no `files` row yet: nothing serves it. */
+export interface PublicObject {
+  storageKey: string;
+  purpose: PublicImagePurpose;
+  mimeType: ProcessedImage['mimeType'];
+  sizeBytes: number;
+  sha256: string;
+}
+
 export interface PublicImagesService {
   /**
    * Re-encodes `bytes` (see `processPublicImage`), stores the result in the public bucket under a
-   * fresh random key and inserts its `files` row (kind `site_image`, public) with `tx`. The row is
-   * inserted before the object is written, as `storeUpload` does. The original is not kept.
-   * Refusals are 400 `file_type_not_allowed` and `image_too_small`; nothing is stored then.
+   * fresh random key and inserts its `files` row (kind `site_image`, public) with `db`. The
+   * original is not kept. Refusals are 400 `file_type_not_allowed`, `file_too_large` and
+   * `image_too_small`; nothing is stored then, nor when the insert fails. It waits for its turn
+   * and takes seconds: **pass the database, not a transaction** (DEV-359). Only a one-off job with
+   * a connection of its own (the demo seed) passes one.
    */
   storePublicImage(
-    tx: FilesExecutor,
+    db: FilesExecutor,
     input: { bytes: Buffer } & StorePublicImageOptions,
   ): Promise<StoredFile>;
   /**
-   * Copies an existing **private** image (any private file of an image type) into the public
-   * bucket through the same pipeline. The source stays as it is. The source row is read with `tx`,
-   * so a file stored earlier in the same transaction can be copied. 404 when `sourceFileId` is
-   * unknown or already public; 400 `file_type_not_allowed` when it is not an image.
+   * Makes the public copy of a **private** image through the same pipeline: an existing private
+   * file, by its id, or an upload not stored yet. The source stays as it is. Writes the object and
+   * no row (`insertPublicImage`), so it is called outside any transaction. 404 when the source is
+   * unknown, already public or its object is gone; 400 when it is not an image the pipeline takes.
    */
-  copyToPublic(
-    tx: FilesExecutor & Pick<Db, 'select'>,
-    sourceFileId: string,
-    options: StorePublicImageOptions,
-  ): Promise<StoredFile>;
+  copyToPublic(source: string | PreparedUpload, purpose: PublicImagePurpose): Promise<PublicObject>;
   /**
-   * Copies an existing **public** site image into a new public image of its own (a new row, a new
-   * random object), through the same pipeline. Used when a whole year of races is copied, so that
-   * deleting one race never breaks another. The source stays as it is. 404 when `sourceFileId` is
-   * not a public site image or its object is gone.
+   * Copies an existing **public** site image into a new public object of its own, through the same
+   * pipeline. Used when a whole year of races is copied, so that deleting one race never breaks
+   * another. Same rules as `copyToPublic`. 404 when `sourceFileId` is not a public site image or
+   * its object is gone.
    */
-  copyPublicImage(
+  copyPublicImage(sourceFileId: string, purpose: PublicImagePurpose): Promise<PublicObject>;
+  /**
+   * Inserts the `files` row (kind `site_image`, public) of an object already in the public bucket.
+   * If the transaction fails, the caller removes the object with `discardPublicUpload`.
+   */
+  insertPublicImage(
     tx: FilesExecutor,
-    sourceFileId: string,
-    options: StorePublicImageOptions,
+    object: PublicObject,
+    uploadedBy: string | null,
   ): Promise<StoredFile>;
   /** True when `fileId` is a `site_image` in the public bucket, the only kind a site field may use. */
   isPublicImage(executor: Pick<Db, 'select'>, fileId: string): Promise<boolean>;
@@ -75,7 +92,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The largest image a copy reads into memory (the largest private upload limit). A private photo
- * cleaned by `storeUpload` can be larger than what was received: its row says how large.
+ * cleaned by `prepareUpload` can be larger than what was received: its row says how large.
  */
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
@@ -110,28 +127,47 @@ export function createPublicImagesService({
   privateStorage: StorageDriver;
   publicStorage: StorageDriver;
 }): PublicImagesService {
-  async function storePublicImage(
-    tx: FilesExecutor,
-    { bytes, purpose, uploadedBy }: { bytes: Buffer } & StorePublicImageOptions,
-  ): Promise<StoredFile> {
+  /**
+   * One copy at a time reads its source: the ones waiting hold no image in memory, however many
+   * there are. Apart from the images' own queue, so a slow bucket never stops the uploads.
+   */
+  const oneCopyAtATime = createQueue();
+
+  async function putPublicObject(
+    bytes: Buffer,
+    purpose: PublicImagePurpose,
+  ): Promise<PublicObject> {
     const image = await processPublicImage(bytes, purpose);
     const storageKey = newStorageKey();
-    const sha256 = createHash('sha256').update(image.bytes).digest('hex');
+    await publicStorage.put(storageKey, Readable.from(image.bytes), {
+      contentType: image.mimeType,
+      sizeBytes: image.bytes.length,
+    });
+    return {
+      storageKey,
+      purpose,
+      mimeType: image.mimeType,
+      sizeBytes: image.bytes.length,
+      sha256: createHash('sha256').update(image.bytes).digest('hex'),
+    };
+  }
+
+  async function insertPublicImage(
+    tx: FilesExecutor,
+    { storageKey, purpose, mimeType, sizeBytes, sha256 }: PublicObject,
+    uploadedBy: string | null,
+  ): Promise<StoredFile> {
     const row = await insertFile(tx, {
       storageKey,
       bucket: publicStorage.bucket,
       // The client's file name can name a person or a place: it is not kept.
-      originalName: `${purpose}.${EXTENSIONS[image.mimeType]}`,
-      mimeType: image.mimeType,
-      sizeBytes: image.bytes.length,
+      originalName: `${purpose}.${EXTENSIONS[mimeType]}`,
+      mimeType,
+      sizeBytes,
       sha256,
       kind: 'site_image',
       uploadedBy,
       isPublic: true,
-    });
-    await publicStorage.put(storageKey, Readable.from(image.bytes), {
-      contentType: image.mimeType,
-      sizeBytes: image.bytes.length,
     });
     return {
       id: row.id,
@@ -144,6 +180,23 @@ export function createPublicImagesService({
       uploadedBy: row.uploadedBy,
       createdAt: row.createdAt,
     };
+  }
+
+  /** Reads a stored image whole; 404 when the object is gone. */
+  async function readObject(
+    storage: StorageDriver,
+    storageKey: string,
+    maxBytes: number,
+  ): Promise<Buffer> {
+    let body: Readable;
+    try {
+      body = await storage.get(storageKey);
+    } catch (error) {
+      if (isMissingObject(error)) throw notFound();
+      throw error;
+    }
+    // Too large to be a photo: the pipeline refuses the empty buffer as "not an image".
+    return (await readAll(body, maxBytes)) ?? Buffer.alloc(0);
   }
 
   /** The row of a public site image in the public bucket, or null. */
@@ -174,35 +227,40 @@ export function createPublicImagesService({
   }
 
   return {
-    storePublicImage,
-
-    async copyToPublic(tx, sourceFileId, options) {
-      if (!UUID.test(sourceFileId)) throw notFound();
-      const source = await findFileById(tx, sourceFileId);
-      if (!source || source.isPublic || source.kind === 'site_image') throw notFound();
-      let body: Readable;
+    async storePublicImage(executor, { bytes, purpose, uploadedBy }) {
+      const object = await putPublicObject(bytes, purpose);
       try {
-        body = await privateStorage.get(source.storageKey);
+        return await insertPublicImage(executor, object, uploadedBy);
       } catch (error) {
-        if (isMissingObject(error)) throw notFound();
+        await publicStorage.delete(object.storageKey).catch(() => undefined);
         throw error;
       }
-      const bytes = await readAll(body, Math.max(MAX_SOURCE_BYTES, source.sizeBytes));
-      // Too large to be a photo: the pipeline would refuse it, so refuse it as "not an image".
-      return storePublicImage(tx, { bytes: bytes ?? Buffer.alloc(0), ...options });
     },
 
-    async copyPublicImage(tx, sourceFileId, options) {
-      const source = await openPublicRow(sourceFileId);
-      let body: Readable;
-      try {
-        body = await publicStorage.get(source.storageKey);
-      } catch (error) {
-        if (isMissingObject(error)) throw notFound();
-        throw error;
-      }
-      const bytes = await readAll(body, MAX_SOURCE_BYTES);
-      return storePublicImage(tx, { bytes: bytes ?? Buffer.alloc(0), ...options });
+    insertPublicImage,
+
+    async copyToPublic(source, purpose) {
+      if (typeof source !== 'string') return putPublicObject(source.bytes, purpose);
+      if (!UUID.test(source)) throw notFound();
+      const row = await findFileById(db, source);
+      if (!row || row.isPublic || row.kind === 'site_image') throw notFound();
+      return oneCopyAtATime(async () =>
+        putPublicObject(
+          await readObject(
+            privateStorage,
+            row.storageKey,
+            Math.max(MAX_SOURCE_BYTES, row.sizeBytes),
+          ),
+          purpose,
+        ),
+      );
+    },
+
+    async copyPublicImage(sourceFileId, purpose) {
+      const { storageKey } = await openPublicRow(sourceFileId);
+      return oneCopyAtATime(async () =>
+        putPublicObject(await readObject(publicStorage, storageKey, MAX_SOURCE_BYTES), purpose),
+      );
     },
 
     async isPublicImage(executor, fileId) {

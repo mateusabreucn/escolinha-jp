@@ -5,11 +5,10 @@ import {
   animatedPng,
   animatedWebp,
   corruptJpeg,
-  decompressionBomb,
   leakyPhoto,
   leaksIn,
-  noisyJpeg,
   pictureOf,
+  plainImage,
 } from '../../../test/helpers/images.js';
 import { HttpError } from '../../http/errors.js';
 import { processPrivateImage, processPublicImage } from './files.images.js';
@@ -227,7 +226,7 @@ describe('processPublicImage', () => {
     const huge = await solid(9000, 9000).png({ compressionLevel: 1 }).toBuffer();
     expect(huge.length).toBeLessThan(5 * 1024 * 1024);
     expect(await refusal(processPublicImage(huge, 'hero'))).toMatchObject({
-      code: 'file_type_not_allowed',
+      code: 'file_too_large',
     });
   }, 15_000);
 });
@@ -277,7 +276,7 @@ describe('processPrivateImage (DEV-357)', () => {
       'Tipo de arquivo não permitido. Envie um arquivo PDF, JPEG ou PNG.',
     ],
   ] as const)('refuses for %s with its own list of types', async (kind, message) => {
-    for (const build of [corruptJpeg, animatedWebp, animatedPng, decompressionBomb]) {
+    for (const build of [corruptJpeg, animatedWebp, animatedPng]) {
       expect(await refusal(processPrivateImage(await build(), kind))).toMatchObject({
         statusCode: 400,
         code: 'file_type_not_allowed',
@@ -287,27 +286,89 @@ describe('processPrivateImage (DEV-357)', () => {
   });
 });
 
-describe('the image pipeline', () => {
-  it('decodes one image at a time, private and public together', async () => {
-    // One 40-megapixel photo can take most of the API container's memory: never two at once.
-    const photo = await noisyJpeg(1500, 1000, 60);
-    const corrupt = await corruptJpeg();
-    let most = 0;
-    const count = () => {
-      const { queue, process } = sharp.counters();
-      most = Math.max(most, queue + process);
-    };
-    sharp.queue.on('change', count);
-    try {
-      await Promise.all([
-        processPrivateImage(photo, 'post_image'),
-        processPublicImage(photo, 'post'),
-        refusal(processPrivateImage(corrupt, 'post_image')),
-        processPrivateImage(photo, 'attendance_justification'),
-      ]);
-    } finally {
-      sharp.queue.off('change', count);
+const MB = 1024 * 1024;
+
+/** 12, 24 and 50 megapixels, as phones write them. */
+const PHONE_12 = [4080, 3060] as const;
+const PHONE_24 = [5712, 4284] as const;
+const PHONE_50 = [8160, 6120] as const;
+
+describe('the pixel limits (DEV-359)', () => {
+  it.each([
+    ['jpeg', PHONE_12],
+    ['jpeg progressive', PHONE_12],
+    ['webp', PHONE_12],
+    ['jpeg', PHONE_24],
+    ['jpeg progressive', PHONE_24],
+    ['webp', PHONE_24],
+  ] as const)('accept a phone photo written as %s of %j', async (writing, [width, height]) => {
+    const out = await processPrivateImage(await plainImage(writing, width, height), 'post_image');
+    expect(out).toMatchObject({ width, height });
+  });
+
+  it.each([
+    // [how the file is written, the limit in megapixels, as the message says it]
+    ['jpeg', 40, '40'],
+    ['jpeg cmyk', 40, '40'],
+    ['png', 40, '40'],
+    ['jpeg progressive', 25, '25'],
+    ['jpeg multi-scan', 25, '25'],
+    ['png 16-bit', 25, '25'],
+    ['png interlaced', 25, '25'],
+    ['webp', 25, '25'],
+    ['jpeg cmyk progressive', 12.5, '12,5'],
+    ['png 16-bit interlaced', 12.5, '12,5'],
+    ['webp transparent', 12.5, '12,5'],
+    ['webp lossless', 12.5, '12,5'],
+  ] as const)(
+    '%s: takes %d megapixels and refuses more',
+    async (writing, megapixels, label) => {
+      const width = 2500;
+      const most = (megapixels * 1_000_000) / width;
+      expect(
+        await processPrivateImage(await plainImage(writing, width, most), 'athlete_photo'),
+      ).toMatchObject({ width, height: most });
+
+      const over = await plainImage(writing, width, most + 1);
+      expect(over.length).toBeLessThan(5 * MB);
+      const error = await refusal(processPrivateImage(over, 'athlete_photo'));
+      expect(error).toMatchObject({ statusCode: 400, code: 'file_too_large' });
+      expect(error.message).toContain(`o limite para este tipo de arquivo é ${label}.`);
+    },
+    // The CMYK ones take 15 seconds on a free machine, most of it to build the picture.
+    120_000,
+  );
+
+  it('says how many pixels the photo has, the limit and what to do', async () => {
+    const photo = await plainImage('jpeg', ...PHONE_50);
+    expect((await refusal(processPrivateImage(photo, 'post_image'))).message).toBe(
+      'A foto tem pixels demais: são 50 megapixels e o limite para este tipo de arquivo é 40. ' +
+        'Diminua a resolução na câmera do celular ou envie uma cópia menor da foto.',
+    );
+  });
+
+  it('never says a refused photo has as many pixels as the limit', async () => {
+    const photo = await plainImage('jpeg', 8000, 5001);
+    expect((await refusal(processPrivateImage(photo, 'post_image'))).message).toContain(
+      'são 40,1 megapixels e o limite para este tipo de arquivo é 40.',
+    );
+  });
+
+  it('are the same for an image of the public site', async () => {
+    for (const writing of ['jpeg progressive', 'webp'] as const) {
+      expect(
+        await refusal(processPublicImage(await plainImage(writing, 5000, 5001), 'hero')),
+      ).toMatchObject({ statusCode: 400, code: 'file_too_large' });
     }
-    expect(most).toBe(1);
+  });
+
+  it('refuse a picture that claims far more pixels than it holds, without decoding it', async () => {
+    const small = await plainImage('png', 100, 100);
+    small.writeUInt32BE(60_000, 16);
+    small.writeUInt32BE(60_000, 20);
+    small.writeUInt32BE(crc32(small.subarray(12, 29)), 29);
+    expect(await refusal(processPrivateImage(small, 'post_image'))).toMatchObject({
+      code: 'file_too_large',
+    });
   });
 });

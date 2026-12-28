@@ -52,6 +52,10 @@ one updates this skill with the real file paths.
 - Uploads go through the API: size limit, type allowlist, content sniffing, server-generated keys.
 - A photo other people open is stored without metadata (no place, no camera); evidence is stored
   byte for byte. `imageHandling` in `files.rules.ts` says which, for every file kind (DEV-357).
+- An image is decoded only by `processPrivateImage` and `processPublicImage`: one at a time, in a
+  process of its own, under a pixel limit measured for the API container (DEV-359). Never call them
+  or wait for them inside a transaction. Check permission and state before, and **again inside the
+  transaction that stores the result** (`prepareUpload`, then `reloadActor` and `storePrepared`).
 - Downloads are streamed through the API after a permission check (M4-D4); no signed or public URL
   is ever issued. The files bucket is private.
 

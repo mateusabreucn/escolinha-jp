@@ -99,12 +99,13 @@ export const justificationsRoutes: FastifyPluginAsyncZod<JustificationsRoutesOpt
           : zodValidator({ schema: athleteIdParamsSchema, httpPart, method, url }),
     },
     async (request, reply) => {
-      const { actor } = sessionOf(request);
+      const { actor, reloadActor } = sessionOf(request);
       const created = await submitJustification(
         deps,
         actor,
         request.params.id,
         () => readJustification(request),
+        reloadActor,
         { ip: request.ip },
       );
       return reply.code(201).send(created);

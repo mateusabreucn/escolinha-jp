@@ -4,7 +4,8 @@ import fp from 'fastify-plugin';
 import type { AppConfig } from '../../config/env.js';
 import type { Db } from '../../db/client.js';
 import { errorResponseSchema, forbidden, unauthorized } from '../../http/errors.js';
-import { resolveSession } from './auth.service.js';
+import type { DbExecutor } from './auth.repository.js';
+import { reloadSession, resolveSession } from './auth.service.js';
 import { sessionCookieName, setSessionCookie } from './session-cookie.js';
 
 declare module 'fastify' {
@@ -15,9 +16,16 @@ declare module 'fastify' {
      * The session behind `actor`, so routes can tell the current session apart, and whether the
      * user's password has expired (DEV-339), which `requireSession` acts on.
      */
-    authSession: { id: string; passwordExpired: boolean } | null;
+    authSession: { id: string; passwordExpired: boolean; reloadActor: ReloadActor } | null;
   }
 }
+
+/**
+ * Reads the caller again with the given transaction: the roles, links and coached athletes they
+ * have now. Throws what `requireSession` would answer now (401, or 403 `password_expired`). For a
+ * service that waits between its first check and its writes (DEV-359); nothing else needs it.
+ */
+export type ReloadActor = (tx: DbExecutor) => Promise<Actor>;
 
 export interface AuthPluginOptions {
   db: Db;
@@ -67,7 +75,16 @@ export const authPlugin = fp<AuthPluginOptions>(
       const resolved = await resolveSession(db, token, new Date(), now());
       if (!resolved) return;
       request.actor = resolved.actor;
-      request.authSession = { id: resolved.sessionId, passwordExpired: resolved.passwordExpired };
+      request.authSession = {
+        id: resolved.sessionId,
+        passwordExpired: resolved.passwordExpired,
+        async reloadActor(tx) {
+          const current = await reloadSession(tx, resolved.sessionId, new Date(), now());
+          if (!current) throw unauthorized();
+          if (current.passwordExpired) throw passwordExpired();
+          return current.actor;
+        },
+      };
       if (resolved.refreshedExpiresAt) {
         setSessionCookie(reply, config.appEnv, token, resolved.refreshedExpiresAt);
       }
@@ -105,7 +122,12 @@ export function requireSession(request: FastifyRequest): Promise<void> {
 }
 
 /** The actor and session of a request that passed `requireSession`. */
-export function sessionOf(request: FastifyRequest): { actor: Actor; sessionId: string } {
+export function sessionOf(request: FastifyRequest): {
+  actor: Actor;
+  sessionId: string;
+  reloadActor: ReloadActor;
+} {
   if (!request.actor || !request.authSession) throw unauthorized();
-  return { actor: request.actor, sessionId: request.authSession.id };
+  const { id, reloadActor } = request.authSession;
+  return { actor: request.actor, sessionId: id, reloadActor };
 }

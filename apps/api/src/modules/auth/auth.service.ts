@@ -16,6 +16,7 @@ import {
   findDerivedLinks,
   findLoginCandidate,
   findPasswordState,
+  findSessionById,
   findSessionByTokenHash,
   findSessionOwner,
   findStoredRoles,
@@ -27,6 +28,7 @@ import {
   updateLastLogin,
   updateSessionTimes,
   type DbExecutor,
+  type SessionWithUser,
 } from './auth.repository.js';
 import type { LoginFailureCounter } from './login-failures.js';
 import { verifyPassword } from './password.js';
@@ -110,26 +112,57 @@ export async function resolveSession(
   derivedAt: Date = now,
 ): Promise<ResolvedSession | null> {
   const found = await findSessionByTokenHash(db, hashSessionToken(token));
-  if (!found || !isSessionUsable(found, now)) return null;
-  if (found.userStatus !== 'active' || found.userDeletedAt !== null) return null;
+  if (!isUsable(found, now)) return null;
 
   const refresh = sessionRefresh(found, now);
   if (refresh) await updateSessionTimes(db, found.sessionId, refresh);
 
-  const roles = await findStoredRoles(db, found.userId);
   return {
-    actor: {
-      userId: found.userId,
-      personId: found.personId,
-      roles,
-      derived: {
-        ...(await loadDerived(db, found.personId)),
-        coachedAthleteIds: await loadCoachedAthleteIds(db, found.userId, roles, derivedAt),
-      },
-    },
+    actor: await actorOf(db, found, derivedAt),
     sessionId: found.sessionId,
     refreshedExpiresAt: refresh?.expiresAt ?? null,
     passwordExpired: isPasswordExpired(found.passwordExpiresAt, derivedAt),
+  };
+}
+
+/**
+ * The actor of a session already resolved, read again with `db` (a transaction): null when the
+ * session or its user no longer counts. For work that waits between the request's checks and its
+ * writes (DEV-359). Refreshes nothing.
+ */
+export async function reloadSession(
+  db: DbExecutor,
+  sessionId: string,
+  now: Date,
+  derivedAt: Date,
+): Promise<{ actor: Actor; passwordExpired: boolean } | null> {
+  const found = await findSessionById(db, sessionId);
+  if (!isUsable(found, now)) return null;
+  return {
+    actor: await actorOf(db, found, derivedAt),
+    passwordExpired: isPasswordExpired(found.passwordExpiresAt, derivedAt),
+  };
+}
+
+function isUsable(found: SessionWithUser | undefined, now: Date): found is SessionWithUser {
+  return (
+    found !== undefined &&
+    isSessionUsable(found, now) &&
+    found.userStatus === 'active' &&
+    found.userDeletedAt === null
+  );
+}
+
+async function actorOf(db: DbExecutor, found: SessionWithUser, derivedAt: Date): Promise<Actor> {
+  const roles = await findStoredRoles(db, found.userId);
+  return {
+    userId: found.userId,
+    personId: found.personId,
+    roles,
+    derived: {
+      ...(await loadDerived(db, found.personId)),
+      coachedAthleteIds: await loadCoachedAthleteIds(db, found.userId, roles, derivedAt),
+    },
   };
 }
 

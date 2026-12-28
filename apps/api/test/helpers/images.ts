@@ -400,3 +400,78 @@ export function noisyJpeg(width: number, height: number, quality: number): Promi
     .jpeg({ quality })
     .toBuffer();
 }
+
+// Images over a pixel limit (DEV-359): how much memory a picture takes to decode depends on how the
+// file is written, so each way of writing has its own limit.
+
+/** Every way of writing an image that the limits tell apart. */
+export type ImageWriting =
+  | 'jpeg'
+  | 'jpeg progressive'
+  | 'jpeg multi-scan'
+  | 'jpeg cmyk'
+  | 'jpeg cmyk progressive'
+  | 'png'
+  | 'png 16-bit'
+  | 'png interlaced'
+  | 'png 16-bit interlaced'
+  | 'webp'
+  | 'webp transparent'
+  | 'webp lossless';
+
+/** A plain picture of `width` x `height`, so even a very large one is a small file. */
+export async function plainImage(
+  writing: ImageWriting,
+  width: number,
+  height: number,
+): Promise<Buffer> {
+  if (writing === 'jpeg multi-scan') return multiScanJpeg(width, height);
+  const transparent = writing === 'webp transparent';
+  const image = sharp({
+    create: {
+      width,
+      height,
+      channels: transparent ? 4 : 3,
+      background: { r: 51, g: 102, b: 153, alpha: transparent ? 0.5 : 1 },
+    },
+  });
+  const sixteenBits = writing.includes('16-bit');
+  const space = writing.includes('cmyk') ? 'cmyk' : sixteenBits ? 'rgb16' : 'srgb';
+  const pipeline = image.toColourspace(space);
+  if (writing.startsWith('jpeg')) {
+    return pipeline.jpeg({ progressive: writing.endsWith('progressive') }).toBuffer();
+  }
+  if (writing.startsWith('png')) {
+    return pipeline.png({ progressive: writing.endsWith('interlaced') }).toBuffer();
+  }
+  return pipeline.webp({ lossless: writing === 'webp lossless', effort: 0 }).toBuffer();
+}
+
+/**
+ * A grey baseline (not progressive) JPEG whose three colours come in three scans, one after the
+ * other. Decoders keep such a picture whole in memory, as they do a progressive one. Written by
+ * hand: sharp always writes baseline JPEGs in one scan.
+ */
+function multiScanJpeg(width: number, height: number): Buffer {
+  const components = [1, 2, 3];
+  // One Huffman code of one bit ("0"), for "no difference" (DC) and "end of block" (AC).
+  const oneCode = Buffer.concat([Buffer.from([1]), Buffer.alloc(16)]);
+  const frame = Buffer.from([8, 0, 0, 0, 0, components.length]);
+  frame.writeUInt16BE(height, 1);
+  frame.writeUInt16BE(width, 3);
+  const bits = Math.ceil(width / 8) * Math.ceil(height / 8) * 2;
+  const scan = Buffer.alloc(Math.ceil(bits / 8));
+  if (bits % 8 !== 0) scan[scan.length - 1] = 0xff >> (bits % 8);
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    jpegSegment(0xdb, Buffer.concat([Buffer.from([0]), Buffer.alloc(64, 16)])),
+    jpegSegment(
+      0xc0,
+      Buffer.concat([frame, ...components.map((id) => Buffer.from([id, 0x11, 0]))]),
+    ),
+    jpegSegment(0xc4, Buffer.concat([Buffer.from([0x00]), oneCode])),
+    jpegSegment(0xc4, Buffer.concat([Buffer.from([0x10]), oneCode])),
+    ...components.flatMap((id) => [jpegSegment(0xda, Buffer.from([1, id, 0, 0, 63, 0])), scan]),
+    Buffer.from([0xff, 0xd9]),
+  ]);
+}

@@ -58,7 +58,7 @@ function parsePosition(raw: string): number | undefined {
  * Reads the multipart body of `PUT /posts/:id/images`: one required file part `file`, plus
  * optional text parts `caption` (<= 200 chars) and `position` (integer 0..5). Refuses oversized
  * uploads with 413 `file_too_large` as soon as the 5 MB cap is crossed; MIME type is verified from
- * magic bytes by `files.storeUpload`.
+ * magic bytes by `files.prepareUpload`.
  */
 export async function readPostImage(request: FastifyRequest): Promise<PostImageUpload> {
   let file: { filename: string; bytes: Buffer } | undefined;
